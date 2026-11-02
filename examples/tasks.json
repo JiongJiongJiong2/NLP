@@ -1,0 +1,15 @@
+[
+  {
+    "id": "inspect-text",
+    "prompt": "Inspect this text using text_stats: Multi agent collaboration needs shared interfaces.",
+    "requiredCapabilities": ["text"],
+    "expectedContains": ["MOCK"]
+  },
+  {
+    "id": "review-text",
+    "prompt": "Read the result of inspect-text with read_shared, then inspect this text using text_stats: Shared evaluation makes comparison easier.",
+    "requiredCapabilities": ["analysis"],
+    "dependsOn": ["inspect-text"],
+    "expectedContains": ["MOCK"]
+  }
+]

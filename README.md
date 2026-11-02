@@ -1,0 +1,66 @@
+# NLP 多 Agent 课程项目：共同底座
+
+基于 Pi Agent 的本地 TypeScript 框架，供小组在相同任务、模型入口、预算和日志格式上开发各自方案。当前提供单 Agent 与固定轮流分配两种顺序执行基线，以及真实 Pi 工具循环的离线演示。悬赏、委员会、动态黑板、经验学习和统一用户交互仍是待接入的成员方案。
+
+## 立即运行
+
+需要 Node.js 22 或 24 和 npm。在仓库根目录执行：
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm run demo
+```
+
+演示不需要 API key，不调用外部模型。两个角色依次处理带依赖的示例任务，通过 `text_stats` 和 `read_shared` 工具验证执行及交接。输出会标记 `MOCK / plumbing test`。这证明公共流程可以运行，不代表模型已经完成真实 NLP 任务。
+
+每次运行生成独立的 `runs/<run-id>/`，包含 `config.json`（密钥已隐藏）、`tasks.json`、`events.jsonl` 和 `report.json`。控制台会打印实际目录。查看日志：
+
+```sh
+npm run replay -- runs/<run-id>/events.jsonl
+```
+
+回放是本地终端事件回放，目前未接入 AgentBoard。`runs/` 和 `.env` 已加入 Git 忽略；日志可能包含任务文本与回答。
+
+## 稍后接入 UST API
+
+将 `.env.example` 复制为 `.env`（PowerShell：`Copy-Item .env.example .env`），填写学校实际提供的 `UST_API_KEY`、`UST_BASE_URL` 和 `UST_MODEL`。`UST_BASE_URL` 应是 API 根路径，不含末尾 `/chat/completions`。仓库未填写或猜测学校地址、模型标识。
+
+```sh
+npm start -- doctor --config configs/ust.example.json
+npm start -- run --config configs/ust.example.json --tasks examples/ust-smoke.json
+```
+
+`doctor` 只检查配置，不发请求。第二条命令才会使用真实 API。当前适配按 OpenAI Chat Completions 的流式响应及工具调用协议预留；实际 UST 服务仍需联调。如果学校协议不同，集中修改 `src/runtime/pi-runtime.ts`。默认不开启推理强度参数。确认网关支持流式 usage 后，可在配置中设置 `supportsUsageInStreaming: true`；未返回的 token 用量显示为 0，不能据此判断免费或没有消耗。
+
+真实接口示例独立放在 `examples/ust-smoke.json`，没有 mock 专用断言。执行成功只表示运行完成；没有验证器时，报告的 `evaluation.successRate` 为 `null`，不表示正确率为 100%。
+
+## 团队从哪里开始
+
+| 位置 | 用途 |
+| --- | --- |
+| `src/core/contracts.ts` | 共同的 Agent、任务、结果、策略、预算及事件类型 |
+| `src/core/runner.ts`、`registry.ts` | 运行入口、依赖和预算检查、能力路由及共享结果 |
+| `src/runtime/` | Pi Agent 与模型适配，集中维护 API 行为 |
+| `src/strategies/baselines.ts` | `single` 和 `round-robin` 基线，新策略参考此处 |
+| `src/extensions/contracts.ts` | 记忆、用户交互、评估及日志导出的扩展接口 |
+| `configs/`、`examples/` | 公共实验配置和冒烟样例 |
+| `tests/` | 离线测试及本机模拟 API 测试 |
+
+所有角色使用同一个模型配置，各任务创建独立 Pi Agent。共享内容是已完成任务的结果快照，不共享私有对话历史。当前工具只做文本统计及结果读取；`text_stats` 返回 `characters`（Unicode 码点数）和 `words`（空白分隔数量），不做中文分词。
+
+自定义工具通过 `new PiRuntime(config.runtime, { createTools })` 注入；工厂接收 Agent、任务和运行上下文，返回 Pi 原生工具列表。公共导出统一放在 `src/index.ts`。
+
+成员实现 `CollaborationStrategy`，通过 `runExperiment(..., { strategy })` 接入，使用 `context.execute()` 调用公共运行层。具体扩展方式见 [架构说明](docs/architecture.md) 和 [团队协作约定](docs/collaboration.md)。可用下面的命令切换基线，保持其余配置一致：
+
+```sh
+npm start -- run --config configs/mock.json --tasks examples/tasks.json --strategy single
+```
+
+目前运行入口会串行化执行，自定义策略中的 `Promise.all` 也不会产生并发模型请求。预算包含每任务轮数、单次输出 token 上限、超时，以及整次运行的任务数和逻辑模型调用数。上游 SDK 可能自动重试，因此 `modelCalls` 不是 HTTP 请求次数硬上限，也不是精确的总 token 或费用预算。正式比较协作方案仍需补充真实任务集、验证器和实验设计；AgentBench、AgentBoard 与 agent harness 尚未接入。
+
+## 本地仓库与依赖
+
+公共流程采用 `main`（稳定）和 `develop`（集成），成员后续从 `develop` 创建功能分支。本次不创建个人方案分支，也不创建 GitHub 远端或邀请协作者。`.github/workflows/ci.yml` 已准备好，远端建立后会检查 Windows / Ubuntu 与 Node.js 22 / 24；这份 CI 尚未在 GitHub 上运行。
+
+按照旧版简洁底座的需求，Pi 两个包固定为 `0.57.1` 并提交 lockfile。npm 会提示旧包命名空间已弃用，这是已知的版本选择，不应各自升级成不同底座。来源和本次范围见 [材料与边界](docs/sources-and-scope.md)。

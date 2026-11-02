@@ -1,0 +1,19 @@
+{
+  "name": "shared-foundation-smoke",
+  "runtime": {
+    "provider": "mock",
+    "maxTurns": 4,
+    "maxOutputTokens": 1024,
+    "timeoutMs": 10000,
+    "temperature": 0,
+    "contextWindow": 32768
+  },
+  "strategy": "round-robin",
+  "agents": [
+    { "id": "worker-a", "systemPrompt": "You are a course project worker. Use text_stats to inspect text. Read prior task results using read_shared when useful. Give a concise answer.", "capabilities": ["text", "analysis"] },
+    { "id": "worker-b", "systemPrompt": "You are a course project reviewer. Inspect the task and prior results with available tools. State what you checked and give a concise answer.", "capabilities": ["text", "analysis"] }
+  ],
+  "maxTasks": 20,
+  "maxModelCalls": 30,
+  "outputDir": "runs"
+}

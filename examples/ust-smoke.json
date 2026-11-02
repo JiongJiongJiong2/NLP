@@ -1,0 +1,4 @@
+[
+  { "id": "ust-first", "prompt": "Use text_stats once on the exact text 'shared agent foundation' and report the words and characters fields.", "requiredCapabilities": ["text"] },
+  { "id": "ust-review", "prompt": "Read ust-first using read_shared. Briefly summarize the observed result without inventing additional evidence.", "requiredCapabilities": ["analysis"], "dependsOn": ["ust-first"] }
+]
