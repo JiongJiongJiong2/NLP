@@ -4,6 +4,8 @@
 
 当前提供单 Agent 与固定轮流分配两种顺序执行基线，以及真实 Pi 工具循环的离线演示。基线用于验证平台和提供参考，成员可以自行实现与接入其他执行方式。
 
+新成员从 [开发入口](CONTRIBUTING.md) 开始，依次阅读 [开发契约](docs/development-contract.md) 和 [研究契约](docs/research-contract.md)。记录实验时复制 [实验记录模板](templates/experiment-record.md)，正式任务评分的设计见 [评测建议](docs/evaluation-design.md)。
+
 ## 立即运行
 
 需要 Node.js 22 或 24 和 npm。在仓库根目录执行：
@@ -52,6 +54,8 @@ npm start -- run --config configs/ust.example.json --tasks examples/ust-smoke.js
 所有角色使用同一个模型配置，各任务创建独立 Pi Agent。共享内容是已完成任务的结果快照，不共享私有对话历史。当前工具只做文本统计及结果读取；`text_stats` 返回 `characters`（Unicode 码点数）和 `words`（空白分隔数量），不做中文分词。
 
 自定义工具通过 `new PiRuntime(config.runtime, { createTools })` 注入；工厂接收 Agent、任务和运行上下文，返回 Pi 原生工具列表。公共导出统一放在 `src/index.ts`。
+
+自定义策略的完整接入示例在 `examples/member-strategy.ts`，可以运行 `npm run example:member`。它通过 SDK 的 `strategy` 选项传入实现；JSON 配置里的 `strategy` 仍只接受内置基线名称。示例同样使用离线模型并保存配置、任务、日志和报告。
 
 成员实现 `CollaborationStrategy`，通过 `runExperiment(..., { strategy })` 接入，使用 `context.execute()` 调用公共运行层。具体扩展方式见 [架构说明](docs/architecture.md) 和 [团队协作约定](docs/collaboration.md)。可用下面的命令切换基线，保持其余配置一致：
 

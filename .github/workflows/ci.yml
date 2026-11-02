@@ -27,3 +27,4 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run demo
+      - run: npm run example:member
