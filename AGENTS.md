@@ -1,6 +1,6 @@
 # Repository guidance
 
-Prefer concise paragraph-style explanations. This repository is the shared foundation for a course project; keep member research strategies separate from core interfaces and the Pi runtime. Do not implement or select a member's research mechanism unless requested.
+Prefer concise paragraph-style explanations. This repository provides only the shared platform for a course project. Meeting discussions describe individual members' ideas; they are not platform requirements, a backlog, or a roadmap. Members independently choose and implement their projects. Keep shared infrastructure generic and use actual integration needs to evolve interfaces. Do not infer a plan to implement, combine, or adopt member ideas from meeting notes. Implement a specific mechanism only when explicitly requested.
 
 Use the pinned Pi package versions and the shared runtime for all model calls. Keep UST credentials in environment variables or the ignored `.env`; never place keys in source, fixtures, JSON config or reports. Tests and the default demo must remain offline. Clearly distinguish mock plumbing checks, successful execution and validated task correctness.
 
