@@ -63,6 +63,8 @@ npm start -- run --config configs/mock.json --tasks examples/tasks.json --strate
 
 ## 本地仓库与依赖
 
-公共流程采用 `main`（稳定）和 `develop`（集成），成员后续从 `develop` 创建功能分支。本次不创建个人方案分支，也不创建 GitHub 远端或邀请协作者。`.github/workflows/ci.yml` 已准备好，远端建立后会检查 Windows / Ubuntu 与 Node.js 22 / 24；这份 CI 尚未在 GitHub 上运行。
+GitHub 私有仓库：[JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2/NLP)。公共流程采用 `main`（稳定）和 `develop`（集成），成员从 `develop` 创建功能分支。`.github/workflows/ci.yml` 配置了 Windows / Ubuntu 与 Node.js 22 / 24 的离线检查，运行状态见仓库 Actions。
+
+关于固定任务场景、组员系统的快速评分、公平对照及 AgentBoard 的适用范围，见 [公共评测设计建议](docs/evaluation-design.md)。该文档是设计建议；当前 mock 演示和工程测试不提供成员项目能力排名。
 
 按照旧版简洁底座的需求，Pi 两个包固定为 `0.57.1` 并提交 lockfile。npm 会提示旧包命名空间已弃用，这是已知的版本选择，不应各自升级成不同底座。来源和本次范围见 [材料与边界](docs/sources-and-scope.md)。

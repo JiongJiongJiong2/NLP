@@ -28,4 +28,4 @@
 
 UST 的实际协议、base URL、认证方式、模型 ID、上下文大小和工具调用能力尚未提供。本版本按 OpenAI Chat Completions 兼容网关预留配置；如果学校协议不同，需要替换运行层适配，不能仅通过填入地址保证兼容。当前验证不消耗真实 API，也不宣称真实模型效果。
 
-GitHub 远端、成员权限、具体评测数据集、AgentBench/AgentBoard/harness 的版本与格式，以及原始课程评分细则也尚未确定。它们不阻碍离线底座运行，但在正式实验和展示前需要补齐。
+用户随后授权推送 GitHub，私有远端已建立为 [JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2/NLP)。成员权限、具体评测数据集及原始课程评分细则仍待确定。AgentBoard 调研和快速评分的建议见 [公共评测设计](evaluation-design.md)，外部评测工具尚未接入。
