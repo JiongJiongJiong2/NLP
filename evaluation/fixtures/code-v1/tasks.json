@@ -1,0 +1,137 @@
+[
+  {
+    "id": "code-dedup-01",
+    "dataset": "local-code",
+    "revision": "v1",
+    "domain": "text",
+    "family": "stable-text-dedup",
+    "split": "dev",
+    "prompt": "Repair solve(lines). Input is an array of strings. Remove exact duplicate strings, preserve first occurrence order, preserve whitespace, case, empty strings and Unicode. Do not sort or normalize.\nUse read_file/write_file on candidate.js, run_public for public checks, export_artifact to publish a candidate, and list_artifacts/import_artifact for explicit handoffs. Export a synchronous ES module function solve(input). Only standard JavaScript and JSON are available; no Node, network or filesystem APIs run inside the guest. Public examples are in read-only public-cases.json. Final text alone is not a code submission. The final owner workspace is frozen and independently tested. The input is read-only; do not mutate it.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "db80223643a42b7ae2d38f602a85f7b09683cafa6973467dc49b3e747c53c300"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "24a682f6bb42d98386de3bf0b68dd3aef40c6f83c7d003fa21982fb9f3b27ede"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  },
+  {
+    "id": "code-days-01",
+    "dataset": "local-code",
+    "revision": "v1",
+    "domain": "aggregation",
+    "family": "distinct-days",
+    "split": "dev",
+    "prompt": "Repair solve(rows). Each row has user and date strings. Return an object mapping each user to its number of distinct dates. Repeated events on the same user/date count once. Include arbitrary string user IDs.\nUse read_file/write_file on candidate.js, run_public for public checks, export_artifact to publish a candidate, and list_artifacts/import_artifact for explicit handoffs. Export a synchronous ES module function solve(input). Only standard JavaScript and JSON are available; no Node, network or filesystem APIs run inside the guest. Public examples are in read-only public-cases.json. Final text alone is not a code submission. The final owner workspace is frozen and independently tested. The input is read-only; do not mutate it.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "f0d35db767dafae683f4e9b49958d40f46e03bbec483160d90f7ce528332affe"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "fd5cbd3e796405b5adc532c2bc80b4c81213e30b45e3ce27dd05a3d1b7c79db1"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  },
+  {
+    "id": "code-intervals-01",
+    "dataset": "local-code",
+    "revision": "v1",
+    "domain": "algorithms",
+    "family": "half-open-intervals",
+    "split": "dev",
+    "prompt": "Repair solve(intervals). Input contains numeric [start,end] intervals with start < end. Sort by start and merge strictly overlapping half-open intervals. Touching intervals MUST remain separate. Return new interval arrays; do not modify the input.\nUse read_file/write_file on candidate.js, run_public for public checks, export_artifact to publish a candidate, and list_artifacts/import_artifact for explicit handoffs. Export a synchronous ES module function solve(input). Only standard JavaScript and JSON are available; no Node, network or filesystem APIs run inside the guest. Public examples are in read-only public-cases.json. Final text alone is not a code submission. The final owner workspace is frozen and independently tested. The input is read-only; do not mutate it.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "380222d0bbabb3e7171f4f28115c612c236daa1a0bd91c99861ad8524adacf7b"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "2d9571b668e4ad1ae13cb0588c98b88f932d5b22c58a8d003bc195ce7b50778c"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  },
+  {
+    "id": "code-csv-01",
+    "dataset": "local-code",
+    "revision": "v1",
+    "domain": "text",
+    "family": "quoted-csv-fields",
+    "split": "dev",
+    "prompt": "Repair solve(line). Parse one valid CSV record into an array of strings. Commas separate fields except inside double quotes. Inside quoted fields, doubled double quotes represent one quote. Preserve whitespace and embedded newline characters. Input records are valid; empty input denotes one empty field.\nUse read_file/write_file on candidate.js, run_public for public checks, export_artifact to publish a candidate, and list_artifacts/import_artifact for explicit handoffs. Export a synchronous ES module function solve(input). Only standard JavaScript and JSON are available; no Node, network or filesystem APIs run inside the guest. Public examples are in read-only public-cases.json. Final text alone is not a code submission. The final owner workspace is frozen and independently tested. The input is read-only; do not mutate it.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "2dc754f2ae81b97b50294f6ad20e83e4a04e69268292b309a0ab50da69e04bc6"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "4ada8601b6d8507e4fcb56271ff67bd4086aa6ef8b2a8ae2a4d761866e532b7c"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  },
+  {
+    "id": "code-topo-01",
+    "dataset": "local-code",
+    "revision": "v1",
+    "domain": "planning",
+    "family": "lexical-topological-order",
+    "split": "dev",
+    "prompt": "Repair solve(jobs). Input is an array of {name,deps} with unique names and known prerequisite names. At each step choose the ASCII-smallest currently eligible job. Return all names in that topological order, or null if a cycle exists. All names contain ASCII letters/digits. Do not modify input.\nUse read_file/write_file on candidate.js, run_public for public checks, export_artifact to publish a candidate, and list_artifacts/import_artifact for explicit handoffs. Export a synchronous ES module function solve(input). Only standard JavaScript and JSON are available; no Node, network or filesystem APIs run inside the guest. Public examples are in read-only public-cases.json. Final text alone is not a code submission. The final owner workspace is frozen and independently tested. The input is read-only; do not mutate it.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "27af175de7597bdf7c315e066b4eb0ce991d282458b4d52d7819286607a8a345"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "4b4b20cca974a81ba76224bd743e393c8330176a5ea855b88dcc690945fe2c16"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  }
+]

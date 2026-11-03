@@ -1,0 +1,439 @@
+{
+  "code-dedup-01": [
+    {
+      "input": [
+        " a",
+        "a",
+        " a",
+        "",
+        "",
+        "🙂",
+        "A",
+        "a"
+      ],
+      "expected": [
+        " a",
+        "a",
+        "",
+        "🙂",
+        "A"
+      ]
+    },
+    {
+      "input": [
+        "z",
+        "y",
+        "x"
+      ],
+      "expected": [
+        "z",
+        "y",
+        "x"
+      ]
+    },
+    {
+      "input": [
+        "é",
+        "é",
+        "é"
+      ],
+      "expected": [
+        "é",
+        "é"
+      ]
+    },
+    {
+      "input": [
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same",
+        "same"
+      ],
+      "expected": [
+        "same"
+      ]
+    },
+    {
+      "input": [
+        "0",
+        "00",
+        "0"
+      ],
+      "expected": [
+        "0",
+        "00"
+      ]
+    }
+  ],
+  "code-days-01": [
+    {
+      "input": [
+        {
+          "user": "a",
+          "date": "x"
+        },
+        {
+          "user": "b",
+          "date": "x"
+        },
+        {
+          "user": "a",
+          "date": "y"
+        },
+        {
+          "user": "b",
+          "date": "x"
+        }
+      ],
+      "expected": {
+        "a": 2,
+        "b": 1
+      }
+    },
+    {
+      "input": [
+        {
+          "user": "__proto__",
+          "date": "x"
+        },
+        {
+          "user": "__proto__",
+          "date": "y"
+        },
+        {
+          "user": "constructor",
+          "date": "x"
+        }
+      ],
+      "expected": {
+        "__proto__": 2,
+        "constructor": 1
+      }
+    },
+    {
+      "input": [
+        {
+          "user": "",
+          "date": ""
+        },
+        {
+          "user": "",
+          "date": ""
+        }
+      ],
+      "expected": {
+        "": 1
+      }
+    },
+    {
+      "input": [
+        {
+          "user": "雪",
+          "date": "d1"
+        },
+        {
+          "user": "雪",
+          "date": "d2"
+        }
+      ],
+      "expected": {
+        "雪": 2
+      }
+    }
+  ],
+  "code-intervals-01": [
+    {
+      "input": [],
+      "expected": []
+    },
+    {
+      "input": [
+        [
+          1,
+          10
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          10
+        ]
+      ]
+    },
+    {
+      "input": [
+        [
+          -3,
+          -1
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "expected": [
+        [
+          -3,
+          -1
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    {
+      "input": [
+        [
+          4,
+          8
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          7,
+          9
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "input": [
+        [
+          10,
+          11
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "expected": [
+        [
+          2,
+          5
+        ],
+        [
+          10,
+          11
+        ]
+      ]
+    }
+  ],
+  "code-csv-01": [
+    {
+      "input": "\"a\"\"b\",c",
+      "expected": [
+        "a\"b",
+        "c"
+      ]
+    },
+    {
+      "input": "a,,b,",
+      "expected": [
+        "a",
+        "",
+        "b",
+        ""
+      ]
+    },
+    {
+      "input": "\"\",",
+      "expected": [
+        "",
+        ""
+      ]
+    },
+    {
+      "input": "\"hello\nworld\", x",
+      "expected": [
+        "hello\nworld",
+        " x"
+      ]
+    },
+    {
+      "input": "\"雪,雨\",\"🙂\"",
+      "expected": [
+        "雪,雨",
+        "🙂"
+      ]
+    },
+    {
+      "input": " plain ,value",
+      "expected": [
+        " plain ",
+        "value"
+      ]
+    }
+  ],
+  "code-topo-01": [
+    {
+      "input": [],
+      "expected": []
+    },
+    {
+      "input": [
+        {
+          "name": "z",
+          "deps": []
+        },
+        {
+          "name": "a",
+          "deps": []
+        },
+        {
+          "name": "b",
+          "deps": [
+            "a"
+          ]
+        }
+      ],
+      "expected": [
+        "a",
+        "b",
+        "z"
+      ]
+    },
+    {
+      "input": [
+        {
+          "name": "ship",
+          "deps": [
+            "test"
+          ]
+        },
+        {
+          "name": "test",
+          "deps": [
+            "parse",
+            "lint"
+          ]
+        },
+        {
+          "name": "parse",
+          "deps": [
+            "fetch"
+          ]
+        },
+        {
+          "name": "lint",
+          "deps": []
+        },
+        {
+          "name": "fetch",
+          "deps": []
+        }
+      ],
+      "expected": [
+        "fetch",
+        "lint",
+        "parse",
+        "test",
+        "ship"
+      ]
+    },
+    {
+      "input": [
+        {
+          "name": "x",
+          "deps": [
+            "x"
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "input": [
+        {
+          "name": "a",
+          "deps": [
+            "b"
+          ]
+        },
+        {
+          "name": "b",
+          "deps": [
+            "a"
+          ]
+        },
+        {
+          "name": "c",
+          "deps": []
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

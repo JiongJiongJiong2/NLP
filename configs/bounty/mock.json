@@ -1,0 +1,14 @@
+{
+  "name": "bounty-local-plumbing",
+  "runtime": {
+    "provider": "mock", "maxTurns": 3, "maxOutputTokens": 1024,
+    "timeoutMs": 10000, "temperature": 0, "contextWindow": 32768
+  },
+  "strategy": "single",
+  "agents": [
+    { "id": "A", "systemPrompt": "Solve the original task using available public inputs. Treat prior answers as claims to check. Follow the requested output format.", "capabilities": ["text", "analysis"] },
+    { "id": "B", "systemPrompt": "Solve the original task using available public inputs. Treat prior answers as claims to check. Follow the requested output format.", "capabilities": ["text", "analysis"] },
+    { "id": "C", "systemPrompt": "Solve the original task using available public inputs. Treat prior answers as claims to check. Follow the requested output format.", "capabilities": ["text", "analysis"] }
+  ],
+  "maxTasks": 4, "maxModelCalls": 24, "outputDir": "runs"
+}

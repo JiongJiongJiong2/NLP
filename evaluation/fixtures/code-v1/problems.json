@@ -1,0 +1,174 @@
+[
+  {
+    "id": "code-dedup-01",
+    "domain": "text",
+    "family": "stable-text-dedup",
+    "spec": "Repair solve(lines). Input is an array of strings. Remove exact duplicate strings, preserve first occurrence order, preserve whitespace, case, empty strings and Unicode. Do not sort or normalize.",
+    "seed": "export function solve(lines) { return [...new Set(lines)].sort(); }\n",
+    "publicCases": [
+      {
+        "input": [
+          "b",
+          "a",
+          "b"
+        ],
+        "expected": [
+          "b",
+          "a"
+        ]
+      },
+      {
+        "input": [],
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "code-days-01",
+    "domain": "aggregation",
+    "family": "distinct-days",
+    "spec": "Repair solve(rows). Each row has user and date strings. Return an object mapping each user to its number of distinct dates. Repeated events on the same user/date count once. Include arbitrary string user IDs.",
+    "seed": "export function solve(rows) { const out = {}; for (const r of rows) out[r.user] = 1; return out; }\n",
+    "publicCases": [
+      {
+        "input": [
+          {
+            "user": "u1",
+            "date": "d1"
+          },
+          {
+            "user": "u1",
+            "date": "d2"
+          },
+          {
+            "user": "u1",
+            "date": "d2"
+          }
+        ],
+        "expected": {
+          "u1": 2
+        }
+      },
+      {
+        "input": [],
+        "expected": {}
+      }
+    ]
+  },
+  {
+    "id": "code-intervals-01",
+    "domain": "algorithms",
+    "family": "half-open-intervals",
+    "spec": "Repair solve(intervals). Input contains numeric [start,end] intervals with start < end. Sort by start and merge strictly overlapping half-open intervals. Touching intervals MUST remain separate. Return new interval arrays; do not modify the input.",
+    "seed": "export function solve(xs) { const out=[]; for (const x of [...xs].sort((a,b)=>a[0]-b[0])) { const last=out.at(-1); if(last && x[0]<=last[1]) last[1]=Math.max(last[1],x[1]); else out.push([...x]); } return out; }\n",
+    "publicCases": [
+      {
+        "input": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      {
+        "input": [
+          [
+            3,
+            5
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "code-csv-01",
+    "domain": "text",
+    "family": "quoted-csv-fields",
+    "spec": "Repair solve(line). Parse one valid CSV record into an array of strings. Commas separate fields except inside double quotes. Inside quoted fields, doubled double quotes represent one quote. Preserve whitespace and embedded newline characters. Input records are valid; empty input denotes one empty field.",
+    "seed": "export function solve(line) { return line.split(\",\"); }\n",
+    "publicCases": [
+      {
+        "input": "a,\"b,c\",d",
+        "expected": [
+          "a",
+          "b,c",
+          "d"
+        ]
+      },
+      {
+        "input": "",
+        "expected": [
+          ""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "code-topo-01",
+    "domain": "planning",
+    "family": "lexical-topological-order",
+    "spec": "Repair solve(jobs). Input is an array of {name,deps} with unique names and known prerequisite names. At each step choose the ASCII-smallest currently eligible job. Return all names in that topological order, or null if a cycle exists. All names contain ASCII letters/digits. Do not modify input.",
+    "seed": "export function solve(jobs) { return jobs.map(j=>j.name); }\n",
+    "publicCases": [
+      {
+        "input": [
+          {
+            "name": "b",
+            "deps": [
+              "a"
+            ]
+          },
+          {
+            "name": "a",
+            "deps": []
+          }
+        ],
+        "expected": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "input": [
+          {
+            "name": "a",
+            "deps": [
+              "b"
+            ]
+          },
+          {
+            "name": "b",
+            "deps": [
+              "a"
+            ]
+          }
+        ],
+        "expected": null
+      }
+    ]
+  }
+]

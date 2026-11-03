@@ -1,0 +1,37 @@
+[
+  {
+    "id": "local-sort-01", "dataset": "local-text", "revision": "v1",
+    "domain": "simple", "family": "unique-word-sort", "split": "dev",
+    "prompt": "Return a JSON array containing the unique words from this list in ascending ASCII order. Return no explanation. Input: pear, kiwi, apricot, pear, kiwi.",
+    "inputArtifacts": [], "environment": { "kind": "local-text", "version": "v1" },
+    "limits": { "logicalCalls": 24, "wallTimeMs": 180000 }
+  },
+  {
+    "id": "local-extract-01", "dataset": "local-text", "revision": "v1",
+    "domain": "simple", "family": "explicit-record-extraction", "split": "dev",
+    "prompt": "Extract city, date and owner from the following record. Return only a JSON object with exactly these keys and string values. Record: city=Harbour; date=2026-10-28; owner=Lin; comment=review pending.",
+    "inputArtifacts": [], "environment": { "kind": "local-text", "version": "v1" },
+    "limits": { "logicalCalls": 24, "wallTimeMs": 180000 }
+  },
+  {
+    "id": "local-join-01", "dataset": "local-text", "revision": "v1",
+    "domain": "distributed-information", "family": "latest-effective-memo", "split": "dev",
+    "prompt": "Use the latest effective memo to determine the project deadline as of 2026-11-03. A memo issued after that date is not yet effective. Return only JSON with keys deadline (YYYY-MM-DD) and source (memo ID). memo-a: issued 2026-10-28, deadline 2026-11-06. memo-b: issued 2026-11-02, replaces memo-a, deadline 2026-11-08. memo-c: issued 2026-11-05, replaces memo-b, deadline 2026-11-12.",
+    "inputArtifacts": [], "environment": { "kind": "local-text", "version": "v1" },
+    "limits": { "logicalCalls": 24, "wallTimeMs": 180000 }
+  },
+  {
+    "id": "local-aggregate-01", "dataset": "local-text", "revision": "v1",
+    "domain": "aggregation", "family": "distinct-active-days", "split": "dev",
+    "prompt": "Count distinct active dates per user across BOTH public logs. Repeated rows and multiple events on the same user/date count only once for that date. Return only a JSON object mapping each user ID to an integer. log-a: (u1,2026-10-01,e1), (u1,2026-10-01,e1), (u2,2026-10-02,e2). log-b: (u1,2026-10-02,e3), (u2,2026-10-02,e4), (u1,2026-10-01,e5).",
+    "inputArtifacts": [], "environment": { "kind": "local-text", "version": "v1" },
+    "limits": { "logicalCalls": 24, "wallTimeMs": 180000 }
+  },
+  {
+    "id": "local-dependency-01", "dataset": "local-text", "revision": "v1",
+    "domain": "sequential-reasoning", "family": "lexical-topological-order", "split": "dev",
+    "prompt": "Return a JSON array listing all jobs in a valid topological order. At each step choose the ASCII-smallest currently eligible job. Jobs and prerequisites: fetch: none; parse: fetch; lint: none; test: parse and lint; ship: test. Return only the array.",
+    "inputArtifacts": [], "environment": { "kind": "local-text", "version": "v1" },
+    "limits": { "logicalCalls": 24, "wallTimeMs": 180000 }
+  }
+]

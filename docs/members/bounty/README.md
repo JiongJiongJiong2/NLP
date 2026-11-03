@@ -1,0 +1,61 @@
+# 三 Agent 最小代码修复闭环
+
+当前实现 single / fixed / 普通 SOLVE 悬赏，先做本地五道函数修复题。第一题是保序文本去重；另四题是按用户统计不同日期、半开区间合并、带引号 CSV 解析、按 ASCII 顺序选择的拓扑排序。每题有错误种子代码、公开样例和评测侧隐藏用例。原 local-text/v1 的五道 JSON 答案题仍可运行。
+
+## 一次完整执行与独立评分
+
+使用 Node 22/24，`npm ci --ignore-scripts` 安装原锁定 Pi 与新增固定 QuickJS 依赖。
+
+```sh
+npm run check
+npm run demo
+npm run example:member
+npm run evaluation:run -- --track code --method all --fixture
+npm run evaluation:score -- --matrix ACTUAL_FROZEN_MATRIX_DIRECTORY
+```
+
+将运行输出的 `Frozen matrix:` 路径代入评分命令。也可用 `--method single`、`fixed` 或 `bounty` 单独运行，再用 `evaluation:score -- --suite ACTUAL_FROZEN_SUITE_DIRECTORY` 评分。`--tasks` 支持同版题包的子集；`--config` 可选择配置。
+
+`--fixture` 明确启用脚本化工具夹具：参考修复逐步调用同一 Pi runtime 中的读写、公开检查、导出/导入和悬赏工具，产物冻结后真实执行隐藏测试。它证明工程链路可运行、可拒绝错误产物，不测量模型能力或自主求助价值。manifest 标为 scripted-tool-fixture。没有这个标志时，原始 mock 只执行其演示工具循环，不修复代码，独立验收应失败。两者不得混称真实模型实验。
+
+真实学校模型接通后，使用环境变量或本地 .env 配置学校允许的 DeepSeek/HKGAI，先 doctor 和极小 UST 冒烟，再执行不带 --fixture 的命令：
+
+```sh
+npm start -- doctor --config configs/bounty/code-ust.example.json
+npm run evaluation:run -- --track code --method all --config configs/bounty/code-ust.example.json
+npm run evaluation:score -- --matrix ACTUAL_FROZEN_MATRIX_DIRECTORY
+```
+
+当前没有学校 key、endpoint 或 model ID；未调用真实模型。普通 UST 配置检查不是连通性验证。真实模型、usage 完整性、网关工具调用及正式重复实验计划仍待确认。
+
+## 三种方法与公平边界
+
+single 用 A 完成整题；fixed 固定 A 规划、B 实现、C 复核、A 汇总；bounty 让 A 推进，卡住时自主 post_bounty，两名其他 Agent 可 bid，外层调度器按固定顺序选择真实意愿，再执行 helper，公开检查通过后交回 A。普通悬赏允许正常纠错，尚不提供反证合同。
+
+同一道题三种方法均使用同一输入、公开检查能力、32 次全系统逻辑调用上限、180 秒、相同模型和输出上限。single 的一次根执行可用全部 32 次调用；协作短轮各最多 6 次，全部阶段累计计入同一根预算。两种协作均保守预留最后 6 次用于真实根执行；maxTasks=12 包含子任务与最终根任务。配置与实际用量保留，未知 token 为 null。
+
+`--method all` 在题内交错运行方法并随题轮换顺序，运行前 plan 固定顺序和单次重复。每题每方法创建独立 runtime、工作区、账本、计量和超时。单次开发跑不支持优劣结论；正式比较仍需按研究契约固定重复、模型版本和统计计划。
+
+工具不等待另一个 execute；发布和提交只写账本后立即返回，帮手由外层串行调度。bounty v1 不支持嵌套委派，最多两项活动合同。认领、验证、结算和 owner 导入由确定性服务完成，Agent 无法自己传 valid 或领取积分。有效公开交付不等于最终隐藏验收；测试包含“过拟合公开样例，拿到公开信用但最终失败”的情况。无效帮手不结算，也不会覆盖 owner 产物。
+
+## 文件与隔离执行
+
+[公共执行服务](../../code-execution-services.md) 使用 QuickJS WebAssembly guest 执行纯 JS 函数，无宿主文件、网络、进程或模块桥。每个 Agent 只通过身份绑定工具访问自己的 candidate.js、notes.md 和只读 public-cases.json。其他成员只能导入显式发布的带哈希快照。该范围不覆盖任意 shell、Docker 环境、独立 OS 用户或外部 benchmark。
+
+输入题包只有公共说明和文件哈希。隐藏用例在 evaluation/scorers/code-hidden.json，执行入口不加载该模块，不把该路径或答案传给 Agent。候选执行只接收测试输入，不获得评分期望值或任何宿主文件接口。评分命令在冻结标记、版本和全部文件哈希验证后加载隐藏用例；它不能再调模型或改候选。工作区关闭会等待所有已跟踪工具与 guest 终止，再冻结产物。
+
+公开检查使用原始不可变样例，接收候选哈希并保留结果。所有显式发布版本保存在 workspaces/published/，published-artifacts.json 记录来源身份；最终 owner 文件另存 final-artifact.json。候选失败、取消、预算耗尽均有输出和评分。哈希用于绑定版本与检测修改，不是对本机操作者的签名认证。
+
+## 记录与当前状态
+
+每个 run 保留 manifest、公共题包、配置、原始 runner report、events.jsonl、输出、用量、全部公开产物、私有工作文件、最终产物和 completion seal。密钥脱敏，不可用 token 不填零。整题 elapsedMs 从接收到最终答案/产物冻结，包含协调、检查与初始化；独立隐藏评分时间另算。公开工具执行和调度器公开 verifier 都在该时段内，另报 publicExecutions。
+
+| 工作 | 状态 |
+| --- | --- |
+| P01 任务与独立验收 | 本地文本五题、代码修复五题可运行和评分 |
+| P02 文件/执行/交接/取消 | 已实现纯 JS 函数范围；通用 shell/容器服务待接 |
+| P03 fixed | 已接 Pi runtime 的真实三人流水线，最终根结果真实执行 |
+| P04 普通悬赏 | typed ledger、工具、bid/派发、公开验证、导入、轨迹已接线；自主行为收益待真实模型 |
+| 反证、记忆、演化、AgentBench、GAIA | pending |
+
+公共服务/依赖/离线 fixture 接口与成员机制按独立提交审阅。未创建远端 PR、推送或发布数据。上一批记录保留在 [2026-11-03 验证记录](validation-2026-11-03.md)。

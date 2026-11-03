@@ -1,0 +1,41 @@
+{
+  "name": "bounty-code-live-exploratory",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 6,
+    "maxOutputTokens": 2048,
+    "timeoutMs": 30000,
+    "temperature": 0,
+    "contextWindow": 32768
+  },
+  "strategy": "single",
+  "agents": [
+    {
+      "id": "A",
+      "systemPrompt": "Solve the original task. Use the file and public-check tools. Keep private notes private; publish explicit artifacts for handoffs. Correct prior claims when evidence requires it.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "B",
+      "systemPrompt": "Solve the original task. Use the file and public-check tools. Keep private notes private; publish explicit artifacts for handoffs. Correct prior claims when evidence requires it.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "C",
+      "systemPrompt": "Solve the original task. Use the file and public-check tools. Keep private notes private; publish explicit artifacts for handoffs. Correct prior claims when evidence requires it.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    }
+  ],
+  "maxTasks": 12,
+  "maxModelCalls": 32,
+  "outputDir": "runs"
+}

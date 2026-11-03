@@ -53,6 +53,8 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 `timeoutMs` 限制 PiRuntime 中模型与工具执行阶段的等待时间，不是整个自定义策略的总超时，也不覆盖任意同步 `createTools` 工厂。策略和工厂应保持可终止，工具应处理取消信号；不要把该字段当成所有扩展代码都会被强制中断的保证。
 
+可选 `PiRuntimeOptions.createMockStream(agent, task)` 为离线集成测试创建传输，只有 mock provider 使用它；UST provider 始终使用原真实传输。夹具仍经过 Pi 工具循环和逻辑调用计量，不代表模型能力。通用纯 JS 执行、私有文件和显式产物桥的范围见[执行服务契约](code-execution-services.md)，它们不执行任意 OS 命令。
+
 这些限制不是精确费用预算。上游 SDK 可能重试一次逻辑调用，token 为零也可能表示没有取得 usage；不能解释为零成本。`Usage` 各数值应保留真实计量并为非负安全整数，耗时以毫秒记录。调用失败、取消、超时也必须保留已知消耗，不能为使方案显得便宜而删掉记录。
 
 ## 事件和可选扩展
@@ -62,3 +64,5 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 日志与运行报告可能含任务文本、答案及错误信息；只记录排查或复现实验所需的信息。公共脱敏会处理已知密钥，但不代表任意工具输出都已经安全脱敏，扩展应主动避免输出凭据。
 
 `src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
+
+可选的 `evaluation/` 入口已单独接入 local-text/v1 的五道 JSON 答案任务，以及 local-code/v1 的五道 JS 函数修复任务，运行与评分为两次命令；其 TaskPackage/SystemOutput/Grade 不改变公共 Task/TaskResult。该目录有独立 tsconfig，纳入 `npm run check`。成员 fixed/bounty 基线和使用方法见[本地评测说明](members/bounty/README.md)，默认 CLI 和其他成员策略保持原有接入方式。

@@ -71,4 +71,6 @@ GitHub 私有仓库：[JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2
 
 关于固定任务场景、组员系统的快速评分、公平对照及 AgentBoard 的适用范围，见 [公共评测设计建议](docs/evaluation-design.md)。该文档是设计建议；当前 mock 演示和工程测试不提供成员项目能力排名。
 
+成员方案现有一个可运行的[本地评测入口](docs/members/bounty/README.md)：文本五题支持 `single/fixed`，代码修复五题支持 `single/fixed/bounty`，先冻结输出和产物，再由独立命令评分。代码任务使用[受限 JS 执行与私有文件服务](docs/code-execution-services.md)；默认离线，脚本化工具夹具须显式启用且不能作为模型能力结果。外部 benchmark 尚未集成。
+
 按照旧版简洁底座的需求，Pi 两个包固定为 `0.57.1` 并提交 lockfile。npm 会提示旧包命名空间已弃用，这是已知的版本选择，不应各自升级成不同底座。来源和本次范围见 [材料与边界](docs/sources-and-scope.md)。
