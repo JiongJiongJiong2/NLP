@@ -10,6 +10,8 @@ import { createMockStream, failureStream } from './mock-stream.js';
 export interface PiRuntimeOptions {
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
+  /** Offline integration fixtures only. Never overrides a live provider. */
+  createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
 }
 
 export class PiRuntime implements AgentRuntime {
@@ -81,7 +83,9 @@ export class PiRuntime implements AgentRuntime {
     } catch (error) {
       return failed(error);
     }
-    const transport = this.config.provider === 'mock' ? createMockStream(task) : streamSimple;
+    const transport = this.config.provider === 'mock'
+      ? this.options.createMockStream?.(definition, task) ?? createMockStream(task)
+      : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);

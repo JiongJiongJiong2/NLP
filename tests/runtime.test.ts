@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { Type } from '@sinclair/typebox';
 import { emptyUsage, type AgentDefinition, type RuntimeConfig } from '../src/core/contracts.js';
 import { PiRuntime } from '../src/runtime/pi-runtime.js';
+import { createMockStream } from '../src/runtime/mock-stream.js';
 
 const definition: AgentDefinition = { id: 'worker', capabilities: ['text'], systemPrompt: 'Use available tools when useful.' };
 const config: RuntimeConfig = {
@@ -12,6 +13,26 @@ const config: RuntimeConfig = {
 };
 const task = { id: 'count', prompt: 'hello 世界 🙂' };
 const noOp = () => {};
+
+test('offline fixture transport stays inside Pi tool execution', async () => {
+  let fixtures = 0;
+  const runtime = new PiRuntime(config, { createMockStream: (_agent, input) => { fixtures++; return createMockStream(input); } });
+  const result = await runtime.execute(definition, task, { shared: {}, emit: noOp });
+  assert.equal(fixtures, 1);
+  assert.equal(result.usage.modelCalls, 2);
+  assert.equal(result.usage.toolCalls, 1);
+});
+
+test('a live provider cannot be replaced by the offline fixture option', async () => {
+  await withServer((_request, response) => sendText(response, 'live-local-server'), async (baseUrl) => {
+    const runtime = new PiRuntime({ ...config, provider: 'ust', baseUrl, apiKey: 'synthetic-local-key' }, {
+      createMockStream: () => { throw new Error('Offline override must not run'); },
+    });
+    const result = await runtime.execute(definition, task, { shared: {}, emit: noOp });
+    assert.equal(result.status, 'success');
+    assert.equal(result.answer, 'live-local-server');
+  });
+});
 
 test('mock uses the real Pi tool loop and records lifecycle without fabricated tokens', async () => {
   const events: { type: string; data: Record<string, unknown> }[] = [];

@@ -18,7 +18,8 @@
   "dependencies": {
     "@mariozechner/pi-agent-core": "0.57.1",
     "@mariozechner/pi-ai": "0.57.1",
-    "@sinclair/typebox": "0.34.48"
+    "@sinclair/typebox": "0.34.48",
+    "quickjs-emscripten": "0.31.0"
   },
   "devDependencies": {
     "@types/node": "22.15.30",
