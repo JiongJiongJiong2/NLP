@@ -4,7 +4,7 @@ import { AgentRegistry } from '../../core/registry.js';
 import { contentHash } from '../../services/workspaces.js';
 import { BountySession } from './coordination.js';
 import { PhaseRuntime, phaseLimits, type Phase } from './v2-phases.js';
-import { BidDecisionSchema, IntegrationSchema, OwnerDecisionSchema, parseDecision } from './v2-protocol.js';
+import { BidDecisionSchema, IntegrationSchema, OfferSchema, OwnerDecisionSchema, parseDecision } from './v2-protocol.js';
 
 const JSON_ONLY = 'Return ONLY a JSON object matching the schema below. No tools, markdown or extra prose. All necessary public state is provided. Identity is bound by the scheduler.';
 
@@ -12,13 +12,14 @@ export class BountyV2 implements CollaborationStrategy {
   readonly id = 'bounty.solve.v2';
   readonly decisions: Record<string, unknown>[] = [];
   readonly serviceTimings: { phase: string; elapsedMs: number }[] = [];
+  readonly offers: Record<string, unknown>[] = [];
   stopReason = 'not_started';
   private calls = 0; private dispatches = 0; private ownerRounds = 0; private requests = 0; private operations = 0;
   private summary = ''; private roundRobin = 0;
   constructor(readonly session: BountySession, readonly phases: PhaseRuntime,
     readonly policy: { totalModelCalls: number; deadline: number; maxTasks: number }) {}
   get diagnostics() { return { stopReason: this.stopReason, decisions: this.decisions, phases: this.phases.records,
-    serviceTimings: this.serviceTimings, coordinationOperations: this.operations, requests: this.requests }; }
+    serviceTimings: this.serviceTimings, offers: this.offers, coordinationOperations: this.operations, requests: this.requests }; }
 
   async run(context: StrategyContext): Promise<TaskResult[]> {
     if (context.tasks.length !== 1 || context.agents.length !== 3) throw new Error('Bounty v2 requires one root and three agents.');
@@ -62,12 +63,23 @@ export class BountyV2 implements CollaborationStrategy {
       candidate: files.read(owner), publicExamples: files.publicCases, publicResult: { passed: checked.passed, checks: checked.checks, artifactHash: checked.artifactHash },
       lastRound: this.summary, board: this.session.ledger.board(), ownerRounds: this.ownerRounds, helpRequests: this.requests,
       availablePeers: candidates.filter((agent) => agent.id !== owner).map((agent) => ({ id: agent.id, capabilities: agent.capabilities })),
+      peerOffers: this.offers,
       remainingCalls: this.policy.totalModelCalls - this.calls, remainingMs: Math.round(remainingMs()),
       helpEstimatedCalls: 9, finalReserveCalls: 2, finalReserveMs: phaseLimits.final.wallMs,
     });
     let lastHash = ''; let unchanged = 0;
     try {
       this.stopReason = 'bounded_loop';
+      const initial = await check();
+      if (!initial.passed && canDispatch() && this.policy.totalModelCalls - this.calls >= 13 && remainingMs() > 110000) {
+        const peer = candidates.find((agent) => agent.id !== owner)!;
+        const offer = await execute('offer', peer.id, `${JSON_ONLY}\nSchema: ${JSON.stringify(OfferSchema)}\nYou are an idle peer assessing the original PUBLIC input, before any help contract exists. Offer a concrete independently useful implementation or check, or decline if you have nothing useful to add. This is not an assignment or a claim. The owner may ignore your proposal. Do not promise unmeasured superiority.\nPublic source: ${files.read(owner)}\nPublic examples: ${JSON.stringify(files.publicCases)}`);
+        try {
+          const parsed = parseDecision(OfferSchema, offer?.answer ?? '');
+          const record = { ...parsed, actor: peer.id, sourceTaskId: offer!.taskId };
+          this.offers.push(record); event('peer_offer', record, peer.id);
+        } catch { event('protocol_error', { phase: 'offer' }, peer.id); }
+      }
       while (canDispatch()) {
         this.session.phase = 'owner';
         const checked = await check();

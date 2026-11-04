@@ -16,7 +16,8 @@ export function scriptedV2(problem: CodeProblem, task: Task, files: WorkspaceSto
   return (model) => {
     const stream = createAssistantMessageEventStream();
     let text = ''; let tool: { name: string; arguments: Record<string, unknown> } | undefined;
-    if (phase === 'decision') {
+    if (phase === 'offer') text = JSON.stringify(scenario === 'decline' ? { action: 'decline', reason: 'No useful independent plan' } : { action: 'offer', reason: 'Can independently implement the missing logic', plan: 'Supply a tested candidate under the original public specification' });
+    else if (phase === 'decision') {
       const repaired = files.read('A') !== problem.seed || problem.id === 'dev-window-01';
       text = scenario === 'malformed' ? 'invalid' : JSON.stringify(scenario === 'loop' ? { action: 'continue', reason: 'More work' }
         : repaired ? { action: 'finish', reason: 'Publicly checked candidate is ready' }

@@ -37,6 +37,7 @@ test('v2 real Pi fixture covers request, two voluntary bids, lease, submission, 
     assert.equal(run.grade.passed, true);
     for (const kind of ['member.bounty.posted', 'member.bounty.claimed', 'member.bounty.submitted', 'member.bounty.verified', 'member.bounty.v2.integrated']) assert.ok(run.events.some((event) => event.type === kind), kind);
     assert.equal(run.events.filter((event) => event.type === 'member.bounty.v2.bid_decision').length, 2);
+    assert.equal(run.diagnostics.offers.length, 1);
     assert.ok(run.report!.usage.modelCalls <= 32);
     assert.equal(run.report!.results[0]!.taskId, tasks()[index]!.id);
     assert.equal(run.diagnostics.phases.at(-1).phase, 'final');
@@ -78,6 +79,7 @@ test('declines, malformed JSON and repeated no-progress are bounded and remain r
     if (scenario === 'malformed') assert.equal(run.diagnostics.stopReason, 'decision_protocol_error');
     if (scenario === 'loop') assert.equal(run.diagnostics.stopReason, 'no_progress');
     if (scenario === 'decline') assert.ok(run.events.some((event) => event.type === 'member.bounty.v2.unfilled'));
+    if (scenario === 'decline') assert.equal(run.diagnostics.offers[0].action, 'decline');
   }
 });
 

@@ -1,7 +1,8 @@
 import type { AgentDefinition, AgentRuntime, EmitEvent, RuntimeContext, Task, TaskResult } from '../../core/contracts.js';
 
-export type Phase = 'decision' | 'owner_work' | 'bid' | 'solve' | 'integrate' | 'final';
+export type Phase = 'offer' | 'decision' | 'owner_work' | 'bid' | 'solve' | 'integrate' | 'final';
 export const phaseLimits: Record<Phase, { calls: number; wallMs: number }> = {
+  offer: { calls: 1, wallMs: 12000 },
   decision: { calls: 1, wallMs: 15000 }, owner_work: { calls: 4, wallMs: 35000 },
   bid: { calls: 1, wallMs: 12000 }, solve: { calls: 6, wallMs: 45000 },
   integrate: { calls: 1, wallMs: 12000 }, final: { calls: 2, wallMs: 25000 },
