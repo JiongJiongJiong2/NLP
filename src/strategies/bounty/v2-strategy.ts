@@ -61,6 +61,7 @@ export class BountyV2 implements CollaborationStrategy {
     const state = (checked: Awaited<ReturnType<typeof check>>) => ({
       candidate: files.read(owner), publicExamples: files.publicCases, publicResult: { passed: checked.passed, checks: checked.checks, artifactHash: checked.artifactHash },
       lastRound: this.summary, board: this.session.ledger.board(), ownerRounds: this.ownerRounds, helpRequests: this.requests,
+      availablePeers: candidates.filter((agent) => agent.id !== owner).map((agent) => ({ id: agent.id, capabilities: agent.capabilities })),
       remainingCalls: this.policy.totalModelCalls - this.calls, remainingMs: Math.round(remainingMs()),
       helpEstimatedCalls: 9, finalReserveCalls: 2, finalReserveMs: phaseLimits.final.wallMs,
     });

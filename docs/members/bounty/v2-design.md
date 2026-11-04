@@ -14,6 +14,8 @@ v2 的 owner 决策为严格 JSON：continue、request_help、finish、stop，�
 
 owner 随后显式选择 integrate/reject。v2 禁用原来的自动导入；拒绝或无效交付不会自动替换 owner 文件。公开信用与 owner 是否整合、最终隐藏验收是不同事件。模型原有正常纠错能力仍保留。协调操作由程序应用已验证的模型 JSON 决策，单独记 coordinationOperations，不伪造 Pi toolCalls。
 
+首轮真实试跑发现纯 JSON 决策仍能调用 runtime 继承的通用工具，导致单次决策额度耗尽。修正版在 decision/bid/integrate/final 阶段显式禁用通用工具，仅把完整公开状态提供给模型；owner_work/solve 的文件与执行权限保持原配置。首轮结果保留，修正版另建运行目录，不修改题目、隐藏评分或整题预算。
+
 ## 有界循环与统一预算
 
 保持同一 HKGAI 模型和每题 32 次逻辑调用、180 秒上限；一题只有一个 runExperiment，全队所有决策/接单/修复/整合/最终调用都在同一计量入口。原配置 maxTasks=12 不增加；最多 11 个探索阶段加一个真实根执行、3 个 owner 工作轮、2 次请求，连续无进展会停止。未知用量保持未知。

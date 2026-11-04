@@ -69,6 +69,7 @@ export async function runTaskPackage(options: {
   const owner = config.agents[0]!.id;
   const bounty = method.startsWith('bounty') ? new BountySession(owner, config.agents.map((agent) => agent.id), files!, trace.emit, { autoIntegrate: method !== 'bounty-v2' }) : undefined;
   const phases = method === 'bounty-v2' ? new PhaseRuntime((phase, calls, wallMs) => options.runtime ?? new PiRuntime({ ...config.runtime, maxTurns: calls, timeoutMs: wallMs }, {
+    includeBuiltInTools: ['owner_work', 'solve'].includes(phase),
     createTools: (agent, runtimeTask) => ['owner_work', 'solve'].includes(phase) ? [
       ...codeTools(files!, agent.id, trace.emit, runtimeTask.id).filter((tool) => tool.name !== 'import_artifact'),
       ...(phase === 'solve' ? bounty!.tools(agent.id, runtimeTask.id).filter((tool) => tool.name === 'submit_bounty') : []),
