@@ -67,6 +67,7 @@ def summarize(directory):
                          model=report['model'] if report else None, runtime=read(run / 'config.json')['runtime'],
                          startedAt=report.get('startedAt') if report else None,
                          rootStatus=report['results'][0]['status'] if report else None,
+                         rootError=report['results'][0].get('error') if report else 'report_unavailable',
                          passed=grade['passed'], gradeReason=grade.get('reason'), scorerVersion=grade['scorerVersion'],
                          elapsedMs=usage['elapsedMs'], logicalCalls=usage['logicalCalls'], toolCalls=usage['toolCalls'],
                          tokenUsageAvailable=usage['tokenUsageAvailable'], reportedUsage=usage['reportedUsage'],
@@ -83,6 +84,9 @@ def summarize(directory):
                          submissions=count('member.bounty.submitted'), accepted=count('member.bounty.verified', status='accepted'),
                          rejected=count('member.bounty.verified', status='rejected'), integrated=count('member.bounty.v2.integrated'),
                          requestNotScheduled=count('member.bounty.v2.request_not_scheduled'),
+                         helperToolSequences=[dict(taskId=phase['taskId'], tools=[event['data'].get('toolName') for event in events
+                                                  if event['type'] == 'pi.tool_execution_end' and event.get('taskId') == phase['taskId']])
+                                              for phase in phases if phase['phase'] == 'solve'],
                          passedAfterPhaseFailure=grade['passed'] and any(phase['status'] != 'success' for phase in phases)))
     groups = []
     for condition in plan['conditions']:
@@ -90,6 +94,8 @@ def summarize(directory):
         counts = Counter()
         for row in members:
             counts.update(row['decisionCounts'])
+        diagnostics = [decision for row in members for decision in row['decisionDiagnostics']]
+        feasible = [decision for decision in diagnostics if decision['afterDecision']['canScheduleHelp']]
         groups.append(dict(condition=condition['id'], planned=6, attempted=sum(row['condition'] == condition['id'] for row in rows),
                            frozen=len(members), passed=sum(row['passed'] for row in members),
                            perTask={task['id']: dict(passed=sum(row['passed'] for row in members if row['taskId'] == task['id']),
@@ -99,7 +105,14 @@ def summarize(directory):
                            elapsedMs=sum(row['elapsedMs'] for row in members), medianMs=median([row['elapsedMs'] for row in members]) if members else None,
                            logicalCalls=sum(row['logicalCalls'] for row in members) if all(row['logicalCalls'] is not None for row in members) else None,
                            phaseTimeouts=sum(row['phaseTimeouts'] for row in members),
-                           stopReasons=dict(Counter(row['stopReason'] for row in members)), decisionCounts=dict(counts),
+                           phaseFailures=sum(row['phaseFailures'] for row in members),
+                           passedAfterPhaseFailure=sum(row['passedAfterPhaseFailure'] for row in members),
+                           rootErrors=dict(Counter(row['rootError'] for row in members if row['rootError'])),
+                           offerCounts=dict(Counter(offer['action'] for row in members for offer in row['offers'])),
+                           decisionAvailability=dict(total=len(diagnostics), feasible=len(feasible),
+                                                     actionsWhenFeasible=dict(Counter(decision['action'] for decision in feasible)),
+                                                     unavailableReasons=dict(Counter(reason for decision in diagnostics for reason in decision['afterDecision']['reasons']))),
+                           stopReasons=dict(Counter(row['stopReason'] for row in members if row['stopReason'] is not None)), decisionCounts=dict(counts),
                            **{name: sum(row[name] for row in members) for name in ['posts', 'bids', 'claims', 'submissions', 'accepted', 'integrated', 'requestNotScheduled']}))
     pairs = []
     index = {(row['condition'], row['taskId'], row['repeat']): row for row in rows if row['artifactFrozen']}
@@ -113,10 +126,10 @@ def summarize(directory):
                                         elapsedDeltaMs=b['elapsedMs']-a['elapsedMs'],
                                         callsDelta=b['logicalCalls']-a['logicalCalls'] if None not in [a['logicalCalls'], b['logicalCalls']] else None))
         pairs.append(dict(first=first, second=second, pairs=matched))
-    return dict(experimentId=plan['experimentId'], source=plan['source'], kind=plan['kind'],
+    return dict(schemaVersion=1, analysisSha256=sha(Path(__file__)), experimentId=plan['experimentId'], source=plan['source'], kind=plan['kind'],
                 planned=30, actualAttempts=execution['actualAttempts'], frozenAttempts=execution['frozenAttempts'],
                 unrun=execution['unrun'], blocked=execution['blocked'], planSha256=sha(directory / 'time-plan.json'),
-                gradingPaths=grading_paths, groups=groups, pairedComparisons=pairs, attempts=rows,
+                conditions=plan['conditions'], timing=plan['timing'], gradingPaths=grading_paths, groups=groups, pairedComparisons=pairs, attempts=rows,
                 interpretation='Three independent dev tasks, two repeats, five fixed conditions. No inference of statistical equivalence or general superiority. Unknown token/fees are not zero.')
 
 
@@ -127,6 +140,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     result = summarize(args.matrix)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+    args.out.with_suffix(args.out.suffix + '.sha256').write_text(sha(args.out) + '\n')
     for group in result['groups']:
         print(f"{group['condition']}: {group['passed']}/{group['frozen']}, {group['elapsedMs']/1000:.3f}s, "
               f"{group['logicalCalls']} calls, {group['phaseTimeouts']} phase timeouts, {group['posts']} posts")
