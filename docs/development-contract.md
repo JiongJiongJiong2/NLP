@@ -43,6 +43,8 @@
 
 自定义工具通过 `new PiRuntime(config.runtime, { createTools })` 注册。`createTools(agent, task, context)` 为每个任务返回 Pi 原生 `AgentTool[]`，可根据角色选择工具或创建独立闭包状态。内置 `text_stats`、`read_shared` 以及同批工具之间不能重名；工厂异常或重名会在模型请求前返回失败。
 
+`PiRuntimeOptions.includeBuiltInTools` 默认为 true；纯文本决策可设为 false，并返回空的自定义工具列表，从而使该次执行不暴露工具。这是可选的运行时工具选择，不改变模型、provider 或整次运行预算。逻辑请求与工具配对遥测的新增字段见[运行时遥测说明](runtime-request-telemetry.md)，事件外层版本仍为 1。
+
 工具实现需要处理传入的取消信号，说明参数、输出和副作用，并提供适当验证。扩展工具代码与平台在同一进程权限下运行，平台不对任意工具提供沙箱隔离。所有模型调用，包括子角色和评审角色，统一走公共运行层；自行调用另一个 SDK 会使公共计量不完整，不能用于声称符合统一预算的实验。
 
 UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提示词、提交、日志和报告中不存放密钥。默认演示和 CI 保持离线；真实 API 的协议能力先用小样例确认，再开始实验。
