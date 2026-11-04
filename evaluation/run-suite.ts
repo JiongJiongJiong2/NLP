@@ -17,10 +17,11 @@ import { executorVersion } from '../src/services/code-executor.js';
 import { codeTools, loadCodeProblem } from './adapters/code.js';
 import { scriptedCodeStream } from './fixtures/scripted-code.js';
 import { BountyV2 } from '../src/strategies/bounty/v2-strategy.js';
-import { PhaseRuntime, phaseLimits } from '../src/strategies/bounty/v2-phases.js';
+import { PhaseRuntime } from '../src/strategies/bounty/v2-phases.js';
+import { timingPolicy, type TimingProfile } from '../src/strategies/bounty/v2-timing.js';
 import { loadCooperationDev } from './adapters/cooperation-dev.js';
 import { cooperationDevIdentity } from './scorers/cooperation-dev-identity.js';
-import { scriptedV2 } from './fixtures/scripted-bounty-v2.js';
+import { developmentRepairs, scriptedV2 } from './fixtures/scripted-bounty-v2.js';
 import { toRuntimeTask, toSystemOutput } from './adapters/local.js';
 import { parseSystemOutput, parseTaskPackages, type SystemOutput, type TaskPackage } from './contracts.js';
 import { freezeJson, jsonBytes, sha256 } from './io.js';
@@ -29,7 +30,7 @@ import { codeScorerIdentity, localScorerIdentity } from './scorer-identity.js';
 export type Method = 'single' | 'fixed' | 'bounty' | 'bounty-v2';
 const repository = fileURLToPath(new URL('..', import.meta.url));
 
-function sourceIdentity(): Record<string, unknown> {
+export function sourceIdentity(): Record<string, unknown> {
   const git = (...args: string[]): string => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
   const files = git('ls-files', '--cached', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)
     .filter((path) => path.endsWith('.ts') || /(^|\/)tsconfig.*\.json$/.test(path) || /^package(-lock)?\.json$/.test(path));
@@ -46,6 +47,8 @@ export async function runTaskPackage(options: {
   runtime?: AgentRuntime; signal?: AbortSignal;
   fixture?: boolean;
   fixtureScenario?: string;
+  timingProfile?: TimingProfile;
+  attemptMetadata?: { condition: string; repeat: number; order: number; planSha256: string };
 }): Promise<{ runId: string; directory: string; output: SystemOutput; report?: RunReport }> {
   const started = performance.now();
   const { task, method } = options;
@@ -62,7 +65,12 @@ export async function runTaskPackage(options: {
   if (method.startsWith('bounty') && !problem) throw new Error('Bounty requires code tasks.');
   if (options.fixture && (!problem || config.runtime.provider !== 'mock' || options.runtime)) throw new Error('Scripted fixtures require a code task, mock provider, and the real PiRuntime.');
   // Single gets the same whole-root call cap; collaborators use bounded rounds.
-  if (problem && method === 'single') config.runtime.maxTurns = config.maxModelCalls;
+  if (problem && method === 'single') {
+    config.runtime.maxTurns = config.maxModelCalls;
+    // The outer deadline is authoritative; an old config must not cut S600 at 180s.
+    if (independentDev) config.runtime.timeoutMs = task.limits.wallTimeMs;
+  }
+  const timing = timingPolicy(options.timingProfile);
   const runId = `${task.id}-${method}-${randomUUID()}`;
   const trace = new TraceRecorder(runId, config.outputDir, config.runtime.apiKey ? [config.runtime.apiKey] : []);
   const files = problem ? new WorkspaceStore(join(trace.directory, 'workspaces'), config.agents.map((agent) => agent.id), problem.seed, problem.publicCases) : undefined;
@@ -76,7 +84,7 @@ export async function runTaskPackage(options: {
     ] : [],
     ...(options.fixture ? { createMockStream: (_agent, runtimeTask) => scriptedV2(problem!, runtimeTask, files!, options.fixtureScenario ?? 'help') } : {}),
   })) : undefined;
-  const v2 = phases ? new BountyV2(bounty!, phases, { totalModelCalls: config.maxModelCalls, deadline: started + task.limits.wallTimeMs, maxTasks: config.maxTasks }) : undefined;
+  const v2 = phases ? new BountyV2(bounty!, phases, { totalModelCalls: config.maxModelCalls, deadline: started + task.limits.wallTimeMs, maxTasks: config.maxTasks, timingProfile: timing.profile }) : undefined;
   const policy = { totalModelCalls: config.maxModelCalls, maxCallsPerStage: config.runtime.maxTurns };
   const strategy = v2 ?? (method === 'fixed' ? createFixedStrategy({ ...policy, ...(problem ? { ownerId: owner } : {}) })
     : bounty ? createBountyStrategy(bounty, policy) : singleAgentStrategy);
@@ -91,7 +99,10 @@ export async function runTaskPackage(options: {
     method, strategyId: strategy.id, dataset: task.dataset, revision: task.revision,
     family: task.family, split: task.split, taskSha256: sha256(jsonBytes(task)),
     scorerVersion: independentDev ? cooperationDevIdentity() : problem ? codeScorerIdentity() : localScorerIdentity(),
-    ...(v2 ? { cooperationPolicy: { version: 2, decisionSchema: 'explicit-help-assessment-v1', optionalPeerOffer: true, phaseLimits, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
+    ...(v2 ? { cooperationPolicy: { version: 2, decisionSchema: 'explicit-help-assessment-v1', optionalPeerOffer: true, phaseLimits: timing.phases, timing, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
+    ...(options.attemptMetadata ? { timeAblation: options.attemptMetadata } : {}),
+    effectiveTimeouts: { episodeMs: task.limits.wallTimeMs, singleRuntimeMs: method === 'single' ? config.runtime.timeoutMs : null,
+      phaseRuntime: v2 ? 'per-dispatch minimum of phase limit and remaining episode minus final reserve' : null },
     configSha256: sha256(jsonBytes(publicConfig)), limits: task.limits,
     tools: v2 ? [...codingTools, 'submit_bounty'] : ['text_stats', 'read_shared', ...(problem ? ['read_file', 'write_file', 'run_public', 'export_artifact', 'list_artifacts', 'import_artifact'] : []),
       ...(bounty ? ['read_board', 'post_bounty', 'bid_bounty', 'submit_bounty'] : [])],
@@ -118,7 +129,8 @@ export async function runTaskPackage(options: {
     ...(files ? { createTools: (agent, runtimeTask) => [
       ...codeTools(files, agent.id, trace.emit, runtimeTask.id), ...(bounty?.tools(agent.id, runtimeTask.id) ?? []),
     ] } : {}),
-    ...(options.fixture ? { createMockStream: (_agent, runtimeTask) => scriptedCodeStream(problem!, runtimeTask, files!, method) } : {}),
+    ...(options.fixture ? { createMockStream: (_agent, runtimeTask) => scriptedCodeStream(problem!, runtimeTask, files!, method,
+      independentDev ? developmentRepairs[problem!.id] ?? problem!.seed : undefined) } : {}),
   });
   const metered: AgentRuntime = { async execute(...args) {
     try { return await implementation.execute(...args); }
@@ -186,10 +198,12 @@ async function main(): Promise<void> {
     method: { type: 'string', default: 'single' }, config: { type: 'string' },
     tasks: { type: 'string' }, track: { type: 'string', default: 'text' }, fixture: { type: 'boolean', default: false },
     'fixture-scenario': { type: 'string', default: 'help' },
+    'timing-profile': { type: 'string', default: 'current' },
     out: { type: 'string', default: 'runs/local' },
   } });
   if (!['single', 'fixed', 'bounty', 'bounty-v2', 'all'].includes(values.method)) throw new Error('Unknown method.');
   if (!['text', 'code', 'cooperation-dev'].includes(values.track)) throw new Error('Unknown track.');
+  const timingProfile = timingPolicy(values['timing-profile'] as TimingProfile).profile;
   const config = parseConfig(readJson(values.config ?? (values.track !== 'text' ? 'configs/bounty/code-mock.json' : 'configs/bounty/mock.json')));
   const tasks = parseTaskPackages(readJson(values.tasks ?? (values.track === 'cooperation-dev' ? 'evaluation/fixtures/cooperation-dev-v2/tasks.json' : values.track === 'code' ? 'evaluation/fixtures/code-v1/tasks.json' : 'evaluation/fixtures/local-v1/tasks.json')));
   const methods: Method[] = values.method === 'all' ? ['single', 'fixed', 'bounty'] : [values.method as Method];
@@ -211,7 +225,7 @@ async function main(): Promise<void> {
       const order = [...methods.slice(index % methods.length), ...methods.slice(0, index % methods.length)];
       for (const method of order) {
         const suite = suites.find((item) => item.method === method)!;
-        const result = await runTaskPackage({ task, config, method, outputDir: join(base, suite.suiteId), signal: controller.signal, fixture: values.fixture, fixtureScenario: values['fixture-scenario'] });
+        const result = await runTaskPackage({ task, config, method, outputDir: join(base, suite.suiteId), signal: controller.signal, fixture: values.fixture, fixtureScenario: values['fixture-scenario'], timingProfile });
         suite.runs.push({ runId: result.runId, taskId: task.id, executionStatus: result.output.executionStatus });
         console.log(`[${values.fixture ? 'SCRIPTED FIXTURE' : config.runtime.provider === 'mock' ? 'MOCK plumbing' : 'EXPLORATORY'}] ${method}/${task.id}: ${result.output.executionStatus}; correctness=pending`);
       }

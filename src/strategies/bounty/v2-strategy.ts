@@ -3,7 +3,8 @@ import type { CollaborationStrategy, StrategyContext, TaskResult } from '../../c
 import { AgentRegistry } from '../../core/registry.js';
 import { contentHash } from '../../services/workspaces.js';
 import { BountySession } from './coordination.js';
-import { PhaseRuntime, phaseLimits, type Phase } from './v2-phases.js';
+import { PhaseRuntime, type Phase } from './v2-phases.js';
+import { helpFeasibility, timingPolicy, type TimingPolicy } from './v2-timing.js';
 import { BidDecisionSchema, IntegrationSchema, OfferSchema, OwnerDecisionSchema, parseDecision } from './v2-protocol.js';
 
 const JSON_ONLY = 'Return ONLY a JSON object matching the schema below. No tools, markdown or extra prose. All necessary public state is provided. Identity is bound by the scheduler.';
@@ -13,14 +14,20 @@ export class BountyV2 implements CollaborationStrategy {
   readonly decisions: Record<string, unknown>[] = [];
   readonly serviceTimings: { phase: string; elapsedMs: number }[] = [];
   readonly offers: Record<string, unknown>[] = [];
+  readonly decisionDiagnostics: Record<string, unknown>[] = [];
+  readonly timing: TimingPolicy;
   private readonly evidence = new Map<string, { artifactHash: string; code: string }>();
   stopReason = 'not_started';
   private calls = 0; private dispatches = 0; private ownerRounds = 0; private requests = 0; private operations = 0;
   private summary = ''; private roundRobin = 0;
   constructor(readonly session: BountySession, readonly phases: PhaseRuntime,
-    readonly policy: { totalModelCalls: number; deadline: number; maxTasks: number }) {}
+    readonly policy: { totalModelCalls: number; deadline: number; maxTasks: number; timingProfile?: 'current' | 'relaxed' }) {
+    this.timing = timingPolicy(policy.timingProfile);
+  }
   get diagnostics() { return { stopReason: this.stopReason, decisions: this.decisions, phases: this.phases.records,
-    serviceTimings: this.serviceTimings, offers: this.offers, decisionEvidence: [...this.evidence.values()], coordinationOperations: this.operations, requests: this.requests }; }
+    serviceTimings: this.serviceTimings, offers: this.offers, decisionDiagnostics: this.decisionDiagnostics,
+    ownerWorkRounds: Math.min(this.ownerRounds, 3), dispatches: this.dispatches,
+    decisionEvidence: [...this.evidence.values()], coordinationOperations: this.operations, requests: this.requests }; }
 
   async run(context: StrategyContext): Promise<TaskResult[]> {
     if (context.tasks.length !== 1 || context.agents.length !== 3) throw new Error('Bounty v2 requires one root and three agents.');
@@ -29,6 +36,12 @@ export class BountyV2 implements CollaborationStrategy {
     const candidates = registry.compatible(root);
     if (candidates.length !== 3 || root.agentId && root.agentId !== owner) throw new Error('All v2 members must satisfy root routing.');
     const remainingMs = () => this.policy.deadline - performance.now();
+    const phaseLimits = this.timing.phases;
+    const feasibility = () => {
+      const resources = { remainingCalls: this.policy.totalModelCalls - this.calls, remainingMs: remainingMs(),
+        requests: this.requests, dispatches: this.dispatches, maxTasks: this.policy.maxTasks, aborted: Boolean(context.signal?.aborted) };
+      return { ...resources, ownerWorkRounds: Math.min(this.ownerRounds, 3), ...helpFeasibility(this.timing, resources) };
+    };
     const canDispatch = () => !context.signal?.aborted && this.dispatches < Math.min(11, this.policy.maxTasks - 1)
       && this.calls < this.policy.totalModelCalls - 2 && remainingMs() > phaseLimits.final.wallMs + 5;
     const event = (type: string, data: Record<string, unknown>, actor = owner) => context.emit(`member.bounty.v2.${type}`, data, { agentId: actor, taskId: root.id });
@@ -41,9 +54,16 @@ export class BountyV2 implements CollaborationStrategy {
       const wallMs = Math.max(1, Math.min(phaseLimits[phase].wallMs, remainingMs() - (final ? 0 : phaseLimits.final.wallMs)));
       this.phases.planned.set(id, { phase, calls, wallMs });
       this.dispatches++;
+      const decisionBefore = phase === 'decision' ? feasibility() : undefined;
       const result = await context.execute({ ...root, id,
         prompt: `${root.prompt}\n\nV2 PHASE: ${phase}. ${instruction}` }, registry.get(actor));
       this.calls += result.usage.modelCalls;
+      if (decisionBefore) {
+        let action: string = 'protocol_error';
+        try { action = parseDecision(OwnerDecisionSchema, result.answer).action; } catch { /* Diagnostic only. */ }
+        const diagnostic = { sourceTaskId: id, beforeDecision: decisionBefore, afterDecision: feasibility(), action };
+        this.decisionDiagnostics.push(diagnostic); event('decision_resources', diagnostic);
+      }
       this.summary = JSON.stringify({ phase, status: result.status, error: result.error, summary: result.answer.slice(0, 800) });
       return result;
     };
@@ -73,7 +93,7 @@ export class BountyV2 implements CollaborationStrategy {
     try {
       this.stopReason = 'bounded_loop';
       const initial = await check();
-      if (!initial.passed && canDispatch() && this.policy.totalModelCalls - this.calls >= 13 && remainingMs() > 110000) {
+      if (!initial.passed && canDispatch() && this.policy.totalModelCalls - this.calls >= 13 && remainingMs() > this.timing.offerMinRemainingMs) {
         const peer = candidates.find((agent) => agent.id !== owner)!;
         const offer = await execute('offer', peer.id, `${JSON_ONLY}\nSchema: ${JSON.stringify(OfferSchema)}\nYou are an idle peer assessing the original PUBLIC input, before any help contract exists. Offer a concrete independently useful implementation or check, or decline if you have nothing useful to add. This is not an assignment or a claim. The owner may ignore your proposal. Do not promise unmeasured superiority.\nPublic source: ${files.read(owner)}\nPublic examples: ${JSON.stringify(files.publicCases)}`);
         try {
@@ -105,16 +125,15 @@ export class BountyV2 implements CollaborationStrategy {
         if (decision.action === 'continue') {
           if (++this.ownerRounds > 3) { this.stopReason = 'owner_round_limit'; break; }
           const before = contentHash(files.read(owner));
-          await execute('owner_work', owner, `Make concrete progress in candidate.js. You have at most 4 calls and 35 seconds this round. Source and public examples are below; redundant file reads, text_stats and read_shared are unnecessary. Edit, optionally run_public, then end with a SHORT handoff. Do not delegate through prose; the next explicit decision chooses cooperation.\n${JSON.stringify(state(checked))}`);
+          await execute('owner_work', owner, `Make concrete progress in candidate.js. You have at most 4 calls and ${phaseLimits.owner_work.wallMs / 1000} seconds this round. Source and public examples are below; redundant file reads, text_stats and read_shared are unnecessary. Edit, optionally run_public, then end with a SHORT handoff. Do not delegate through prose; the next explicit decision chooses cooperation.\n${JSON.stringify(state(checked))}`);
           const after = contentHash(files.read(owner));
           unchanged = before === after && after === lastHash ? unchanged + 1 : 0; lastHash = after;
           if (unchanged >= 2) { this.stopReason = 'no_progress'; break; }
           continue;
         }
         // Do not create an unserviceable contract near the episode boundary.
-        if (this.requests >= 2 || this.policy.totalModelCalls - this.calls < 11 || remainingMs() < 100000
-          || this.dispatches + 4 >= Math.min(12, this.policy.maxTasks)) {
-          event('request_not_scheduled', { reason: 'Insufficient reserved resources or request limit reached.' });
+        if (!feasibility().canScheduleHelp) {
+          event('request_not_scheduled', { reason: 'Insufficient reserved resources or request limit reached.', ...feasibility() });
           this.stopReason = 'help_resources_unavailable'; break;
         }
         this.requests++;

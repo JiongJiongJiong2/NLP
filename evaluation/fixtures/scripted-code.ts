@@ -13,13 +13,13 @@ export const referenceRepairs: Record<string, string> = {
   'code-topo-01': 'export function solve(jobs) { const done=new Set(),out=[];while(out.length<jobs.length){const next=jobs.filter(j=>!done.has(j.name)&&j.deps.every(x=>done.has(x))).map(j=>j.name).sort()[0];if(next===undefined)return null;done.add(next);out.push(next);}return out; }',
 };
 
-export function scriptedCodeStream(problem: CodeProblem, task: Task, store: WorkspaceStore, method: string): StreamFn {
+export function scriptedCodeStream(problem: CodeProblem, task: Task, store: WorkspaceStore, method: string, repairSource = referenceRepairs[problem.id]): StreamFn {
   type Action = { name: string; args: () => Record<string, unknown> };
   const action = (name: string, args: Record<string, unknown> = {}): Action => ({ name, args: () => args });
   const read = action('read_file', { name: 'candidate.js' });
   const check = action('run_public');
   const publish = action('export_artifact');
-  const repair = action('write_file', { name: 'candidate.js', text: referenceRepairs[problem.id]! });
+  const repair = action('write_file', { name: 'candidate.js', text: repairSource! });
   const incoming: Action = { name: 'import_artifact', args: () => ({ ref: store.list().at(-1)?.ref ?? 'sha256:unavailable' }) };
   let actions: Action[];
   if (task.id.includes('-plan-')) actions = [read, check];
