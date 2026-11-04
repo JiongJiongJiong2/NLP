@@ -4,6 +4,7 @@ import { Value } from '@sinclair/typebox/value';
 export const OwnerDecisionSchema = Type.Object({
   action: Type.Union(['continue', 'request_help', 'finish', 'stop'].map((value) => Type.Literal(value))),
   reason: Type.String({ minLength: 1, maxLength: 1200 }),
+  helpAssessment: Type.String({ minLength: 1, maxLength: 1600 }),
   description: Type.Optional(Type.String({ minLength: 1, maxLength: 2000 })),
 }, { additionalProperties: false });
 export type OwnerDecision = Static<typeof OwnerDecisionSchema>;

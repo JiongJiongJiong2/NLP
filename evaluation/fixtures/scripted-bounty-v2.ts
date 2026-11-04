@@ -31,6 +31,7 @@ export function scriptedV2(problem: CodeProblem, task: Task, files: WorkspaceSto
       ];
       tool = actions[index++]; text = 'Fixture delivery complete';
     } else text = 'Scripted fixture round ended';
+    if (phase === 'decision' && scenario !== 'malformed') text = JSON.stringify({ ...JSON.parse(text), helpAssessment: 'Scripted fixture explicitly evaluates a peer contribution; this is not a live model decision.' });
     const output: AssistantMessage = { role: 'assistant', api: model.api, provider: model.provider, model: model.id,
       timestamp: Date.now(), content: tool ? [{ type: 'toolCall', id: `v2-${index}`, ...tool }] : [{ type: 'text', text }],
       stopReason: tool ? 'toolUse' : 'stop', usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,

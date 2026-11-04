@@ -25,10 +25,10 @@ async function fixture(t: { after(fn: () => void): void }, scenario = 'help', in
 }
 
 test('v2 accepts only explicit typed decisions; no model-authored identity or valid flag', () => {
-  assert.throws(() => parseDecision(OwnerDecisionSchema, '{"action":"request_help","reason":"blocked"}'), /description/);
+  assert.throws(() => parseDecision(OwnerDecisionSchema, '{"action":"request_help","reason":"blocked","helpAssessment":"A peer can independently implement the missing parser"}'), /description/);
   assert.throws(() => parseDecision(OwnerDecisionSchema, '{"action":"finish","reason":"done","agentId":"B"}'), /schema/);
   assert.throws(() => parseDecision(BidDecisionSchema, '{"action":"bid","reason":"can help"}'), /plan/);
-  assert.equal(parseDecision(OwnerDecisionSchema, '```json\n{"action":"stop","reason":"No progress"}\n```').action, 'stop');
+  assert.equal(parseDecision(OwnerDecisionSchema, '```json\n{"action":"stop","reason":"No progress","helpAssessment":"No useful next contribution identified"}\n```').action, 'stop');
 });
 
 test('v2 real Pi fixture covers request, two voluntary bids, lease, submission, public verification and explicit integration', async (t) => {

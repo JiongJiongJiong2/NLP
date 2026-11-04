@@ -90,7 +90,7 @@ export async function runTaskPackage(options: {
     method, strategyId: strategy.id, dataset: task.dataset, revision: task.revision,
     family: task.family, split: task.split, taskSha256: sha256(jsonBytes(task)),
     scorerVersion: independentDev ? cooperationDevIdentity() : problem ? codeScorerIdentity() : localScorerIdentity(),
-    ...(v2 ? { cooperationPolicy: { version: 2, phaseLimits, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
+    ...(v2 ? { cooperationPolicy: { version: 2, decisionSchema: 'explicit-help-assessment-v1', phaseLimits, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
     configSha256: sha256(jsonBytes(publicConfig)), limits: task.limits,
     tools: ['text_stats', 'read_shared', ...(problem ? ['read_file', 'write_file', 'run_public', 'export_artifact', 'list_artifacts', 'import_artifact'] : []),
       ...(bounty ? ['read_board', 'post_bounty', 'bid_bounty', 'submit_bounty'] : [])],

@@ -71,7 +71,7 @@ export class BountyV2 implements CollaborationStrategy {
       while (canDispatch()) {
         this.session.phase = 'owner';
         const checked = await check();
-        const prompt = `${JSON_ONLY}\nSchema: ${JSON.stringify(OwnerDecisionSchema)}\nChoose continue, request_help, finish or stop. Help is OPTIONAL; do not post merely to exercise the mechanism. Consider a concrete independent implementation or review when a requirement is uncertain, including after public examples pass. Public examples do not prove full correctness. Use only the original spec and public evidence; no hidden feedback exists. A request needs description.\nState: ${JSON.stringify(state(checked))}`;
+        const prompt = `${JSON_ONLY}\nSchema: ${JSON.stringify(OwnerDecisionSchema)}\nChoose continue, request_help, finish or stop. Help is OPTIONAL; do not post merely to exercise the mechanism. In helpAssessment explicitly compare the next self-work step with a concrete independent contribution a peer could make, and explain why that tradeoff supports your choice; 'no useful contribution' is valid. Reconsider this tradeoff after failed or bounded work rounds, rather than just restating the code plan. Public examples do not prove full correctness. Use only the original spec and public evidence; no hidden feedback exists. A request needs description.\nState: ${JSON.stringify(state(checked))}`;
         let response = await execute('decision', owner, prompt);
         if (!response) break;
         let decision;
