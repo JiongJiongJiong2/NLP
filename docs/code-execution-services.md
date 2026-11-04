@@ -13,3 +13,9 @@ QuickJS 以固定 `quickjs-emscripten@0.31.0` 添加到公共依赖，Pi 两个�
 PiRuntime 新增可选 `createMockStream(agent, task)`，只在 provider=mock 时用于离线集成夹具；真实 UST 传输忽略该选项。它仍走相同 Pi 工具循环和调用计量。不得把脚本化夹具当作模型效果。
 
 验证包含 guest 越权/循环/分配/输入修改、跨身份路径与符号链接、内容哈希、关闭后写入、取消等待，以及 offline transport 无法覆盖 live provider。测试保持离线。评分端不能作为 Agent 工具提供；最终验收应在输出和产物冻结后另行执行。
+
+## 产物服务 v2
+
+以上基础执行函数的隔离边界保留。新增 checkSyntax 使用 QuickJS compileOnly，不执行代码；WorkspaceStore.write 使用原子替换，旧 write_file 返回草稿/语法诊断。ArtifactService 增加哈希绑定的增量编辑、幂等操作、显式恢复、版本档案及检查/发布/提交凭据。新 ResourceLedger 是 artifact-v2 的权威总预算，替代 legacy 默认64次文件预算的计量职责；新 profile 的工具单位覆盖协调服务，无法与旧 Pi 工具数直接混称。
+
+新工具、签名、确定性完成、文本兼容和评分版本详见[产物执行底座 v2](artifact-foundation-v2.md)。新原始证据另存 runs，历史成绩不以新规则重算。

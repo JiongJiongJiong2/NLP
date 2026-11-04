@@ -5,6 +5,7 @@ import { Type, type TSchema, type Static } from '@sinclair/typebox';
 import type { EmitEvent } from '../../src/core/contracts.js';
 import { contentHash, WorkspaceStore, type PublicCase } from '../../src/services/workspaces.js';
 import { parseTaskPackages, type TaskPackage } from '../contracts.js';
+import { checkSyntax } from '../../src/services/code-executor.js';
 
 export interface CodeProblem { id: string; spec: string; seed: string; publicCases: PublicCase[] }
 export const codeProblems = JSON.parse(readFileSync(new URL('../fixtures/code-v1/problems.json', import.meta.url), 'utf8')) as CodeProblem[];
@@ -36,7 +37,11 @@ export function codeTools(store: WorkspaceStore, actor: string, emit: EmitEvent,
   });
   return [
     tool('read_file', 'Read one file in YOUR private workspace.', Type.Object({ name: file }, { additionalProperties: false }), (p) => ({ name: p.name, text: store.read(actor, p.name) })),
-    tool('write_file', 'Replace your private candidate.js or notes.md. Public cases are read-only.', Type.Object({ name: file, text: Type.String({ maxLength: 65536 }) }, { additionalProperties: false }), (p) => { store.write(actor, p.name, p.text); return { written: p.name }; }),
+    tool('write_file', 'Replace a private draft candidate.js or notes.md. A write is not a submission; inspect syntax diagnostics.', Type.Object({ name: file, text: Type.String({ maxLength: 65536 }) }, { additionalProperties: false }), async (p, signal) => {
+      const before = store.read(actor, p.name); store.write(actor, p.name, p.text);
+      const syntax = p.name === 'candidate.js' ? await checkSyntax(p.text, signal) : null;
+      return { written: p.name, hash: contentHash(p.text), changed: before !== p.text, state: syntax?.status === 'valid' ? 'syntax_complete_candidate' : 'draft', syntax };
+    }),
     tool('run_public', 'Execute your current candidate in a restricted guest on immutable PUBLIC examples. No hidden feedback.', Type.Object({}, { additionalProperties: false }), (_p, signal) => store.check(actor, signal)),
     tool('export_artifact', 'Publish a frozen content-addressed copy of your candidate.js for handoff.', Type.Object({}, { additionalProperties: false }), () => store.export(actor)),
     tool('list_artifacts', 'List explicitly published candidates, including producer IDs. Private files are excluded.', Type.Object({}, { additionalProperties: false }), () => store.list()),

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { constants, lstatSync, mkdirSync, openSync, closeSync, readFileSync, writeFileSync } from 'node:fs';
+import { constants, lstatSync, mkdirSync, openSync, closeSync, readFileSync, writeFileSync, renameSync, unlinkSync, fsyncSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { executeCode, type Execution } from './code-executor.js';
@@ -65,8 +66,11 @@ export class WorkspaceStore {
   write(actor: string, name: string, text: string): void {
     this.live();
     if (name === 'public-cases.json' || Buffer.byteLength(text) > 65536) throw new Error('File is read-only or too large.');
-    const fd = openSync(this.path(actor, name), constants.O_WRONLY | constants.O_TRUNC | constants.O_NOFOLLOW);
-    try { writeFileSync(fd, text); } finally { closeSync(fd); }
+    const target = this.path(actor, name); const temp = `${target}.${randomUUID()}.tmp`;
+    const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+    try { writeFileSync(fd, text); fsyncSync(fd); } catch (error) { closeSync(fd); unlinkSync(temp); throw error; }
+    closeSync(fd);
+    try { this.path(actor, name); renameSync(temp, target); } catch (error) { unlinkSync(temp); throw error; }
   }
   export(actor: string): ExportedArtifact {
     const code = this.read(actor);

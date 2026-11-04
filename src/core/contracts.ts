@@ -11,6 +11,27 @@ export interface Task {
   agentId?: string;
   dependsOn?: string[];
   expectedContains?: string[];
+  outputKind?: 'text' | 'artifact';
+  rootTaskId?: string;
+}
+
+export interface ArtifactReceipt {
+  version: 2; id: string; rootTaskId: string; workUnitId: string; actor: string;
+  scope: 'root' | 'work'; goalId: string; baseHash: string; artifactHash: string;
+  ref: string; publicCheckHash: string; syntax: 'valid'; publicPassed: true;
+  issuedAt: string; signature: string;
+}
+export interface ArtifactAuthority {
+  verify(receipt: ArtifactReceipt, expected: { rootTaskId: string; scope?: 'root' | 'work'; actor?: string }): boolean;
+}
+export interface ResourceSnapshot {
+  spentCalls: number; spentTools: number; spentDispatches: number;
+  remainingCalls: number; remainingTools: number; remainingDispatches: number; remainingMs: number;
+}
+export interface ResourceAccount {
+  snapshot(): ResourceSnapshot;
+  consumeModelCall(): void; consumeTool(): void;
+  recordTokens(input: number, output: number, total: number): void;
 }
 
 export interface Usage {
@@ -29,6 +50,9 @@ export interface TaskResult {
   error?: string;
   elapsedMs: number;
   usage: Usage;
+  completedBy?: 'model_text' | 'artifact_service';
+  artifact?: ArtifactReceipt;
+  execution?: { status: 'completed' | 'failed' | 'cancelled' | 'artifact_terminated'; reason?: string };
 }
 
 export interface TraceEvent {
@@ -49,6 +73,7 @@ export interface RuntimeContext {
   emit: EmitEvent;
   signal?: AbortSignal;
   maxModelCalls?: number;
+  budget?: ResourceAccount;
 }
 
 export interface AgentRuntime {
@@ -61,6 +86,8 @@ export interface StrategyContext {
   execute(task: Task, agent: AgentDefinition): Promise<TaskResult>;
   emit: EmitEvent;
   signal?: AbortSignal;
+  budget?: ResourceAccount;
+  completeArtifact?(rootTaskId: string, receipt: ArtifactReceipt): TaskResult;
 }
 
 export interface CollaborationStrategy {
@@ -104,6 +131,7 @@ export interface RunReport {
   results: TaskResult[];
   usage: Usage;
   evaluation: { checked: number; passed: number; successRate: number | null };
+  contracts?: { completion: 'artifact-v2'; resources: 'root-account-v2' };
 }
 
 export function emptyUsage(): Usage {

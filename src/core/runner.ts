@@ -14,6 +14,8 @@ import {
 } from './contracts.js';
 import { AgentRegistry } from './registry.js';
 import { orderTasks, roundRobinStrategy, singleAgentStrategy } from '../strategies/baselines.js';
+import { ResourceLedger } from './resources.js';
+import type { ArtifactAuthority, ArtifactReceipt } from './contracts.js';
 
 function freezeDeep<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
@@ -46,6 +48,8 @@ export interface RunOptions {
   strategy?: CollaborationStrategy;
   /** Supply the trace writer's ID so report and JSONL events share one identity. */
   runId?: string;
+  artifacts?: ArtifactAuthority;
+  resources?: { deadline: number; maxTools: number; initialUsage?: Usage; initialDispatches?: number; initialTools?: number };
 }
 
 /** Executes strategies through one bounded, sequential runtime gateway. */
@@ -67,10 +71,13 @@ export async function runExperiment(
   const runId = options.runId ?? randomUUID();
   const started = performance.now();
   const startedAt = new Date().toISOString();
-  const usage = emptyUsage();
+  const ledger = options.resources ? new ResourceLedger({ calls: config.maxModelCalls, tools: options.resources.maxTools,
+    dispatches: config.maxTasks, deadline: options.resources.deadline }, { usage: options.resources.initialUsage,
+      dispatches: options.resources.initialDispatches, tools: options.resources.initialTools }) : undefined;
+  const usage = ledger?.usage ?? emptyUsage();
   const completed = new Map<string, TaskResult>();
   const invoked = new Set<string>();
-  let attempts = 0;
+  let attempts = options.resources?.initialDispatches ?? 0;
   let runtimeFault = false;
   let budgetOverrun = false;
   let queue: Promise<void> = Promise.resolve();
@@ -102,18 +109,23 @@ export async function runExperiment(
       result = failure(task, agent.id, 'Run maxModelCalls budget exhausted.');
     } else {
       attempts++;
+      ledger?.consumeDispatch();
       const remainingCalls = config.maxModelCalls - usage.modelCalls;
       const shared = Object.fromEntries([...completed].map(([id, value]) => [id, structuredClone(value)]));
       // Each execution sees an immutable snapshot, never another agent's private transcript.
       Object.setPrototypeOf(shared, null);
       emit('task.started', { remainingModelCalls: remainingCalls }, scope);
       try {
+        const beforeCalls = ledger?.usage.modelCalls;
         result = await runtime.execute(agent, freezeDeep(structuredClone(task)), {
-          shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls,
+          shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls, budget: ledger,
         });
         validateResult(result);
+        if (task.outputKind === 'artifact' && result.status === 'success' && (!result.artifact || result.artifact.workUnitId !== task.id
+          || !options.artifacts?.verify(result.artifact, { rootTaskId: task.rootTaskId ?? task.id, actor: agent.id }))) throw new Error('Artifact runtime success lacks a valid service receipt');
+        if (ledger && result.usage.modelCalls !== ledger.usage.modelCalls - beforeCalls!) throw new Error('Runtime bypassed the shared model resource account');
         if (result.taskId !== task.id || result.agentId !== agent.id) throw new Error('Runtime returned mismatched task/agent IDs.');
-        for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += result.usage[key];
+        if (!ledger) for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += result.usage[key];
         if (result.usage.modelCalls > remainingCalls) {
           budgetOverrun = true;
           result = { ...result, status: 'failed', error: 'Runtime exceeded its supplied model-call budget.' };
@@ -136,9 +148,21 @@ export async function runExperiment(
     return next;
   }
 
+  const completeArtifact = (rootTaskId: string, receipt: ArtifactReceipt): TaskResult => {
+    const root = input.find((task) => task.id === rootTaskId);
+    if (!root || root.outputKind !== 'artifact' || !options.artifacts?.verify(receipt, { rootTaskId, scope: 'root' })) throw new Error('No valid service-issued root artifact receipt');
+    const existing = completed.get(rootTaskId);
+    if (existing?.artifact?.id === receipt.id) return existing;
+    const result: TaskResult = { taskId: rootTaskId, agentId: receipt.actor, status: 'success', answer: '', elapsedMs: performance.now() - started,
+      usage: emptyUsage(), completedBy: 'artifact_service', artifact: receipt,
+      execution: existing?.execution ?? { status: 'artifact_terminated', reason: 'Deterministic service completion; no model call' } };
+    completed.set(rootTaskId, freezeDeep(structuredClone(result)));
+    emit('task.artifact_completed', { receipt, resources: ledger?.snapshot(), modelCallAdded: false }, { taskId: rootTaskId, agentId: receipt.actor });
+    return result;
+  };
   let results: TaskResult[];
   try {
-    results = await strategy.run({ tasks: input, agents: registry.list(), execute, emit, signal: options.signal });
+    results = await strategy.run({ tasks: input, agents: registry.list(), execute, emit, signal: options.signal, budget: ledger, completeArtifact });
     await queue;
     const ids = new Set<string>();
     for (const result of results) {
@@ -177,6 +201,7 @@ export async function runExperiment(
     strategy: strategy.id, status: !runtimeFault && !budgetOverrun && results.every((result) => result.status === 'success') && checked === passed ? 'success' : 'failed',
     startedAt, elapsedMs: performance.now() - started, results, usage,
     evaluation: { checked, passed, successRate: checked ? passed / checked : null },
+    ...(ledger && options.artifacts ? { contracts: { completion: 'artifact-v2' as const, resources: 'root-account-v2' as const } } : {}),
   };
   emit('run.completed', { status: report.status, elapsedMs: report.elapsedMs, usage, evaluation: report.evaluation });
   return report;

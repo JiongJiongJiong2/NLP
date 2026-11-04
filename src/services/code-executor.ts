@@ -7,6 +7,7 @@ export interface Execution {
   elapsedMs: number;
 }
 export const executorVersion = 'quickjs-emscripten-0.31.0-json-function-v1';
+export interface SyntaxDiagnostic { status: 'valid' | 'invalid' | 'cancelled' | 'timeout'; message?: string; line: number | null; column: number | null }
 const quickjsPath = createRequire(import.meta.url).resolve('quickjs-emscripten');
 // Candidate source is DATA in workerData. No host function, module loader,
 // filesystem, process, network or console bridge is installed in the guest.
@@ -48,6 +49,28 @@ const { getQuickJS } = require(${JSON.stringify(quickjsPath)});
   parentPort.postMessage(cases);
 })().catch(() => parentPort.postMessage(null));
 `;
+
+/** Compile-only QuickJS module; no candidate body is evaluated, even at top level. */
+export async function checkSyntax(code: string, signal?: AbortSignal): Promise<SyntaxDiagnostic> {
+  if (signal?.aborted) return { status: 'cancelled', line: null, column: null };
+  if (Buffer.byteLength(code) > 65536) return { status: 'invalid', message: 'Code exceeds 64 KiB', line: null, column: null };
+  const source = `const {parentPort,workerData}=require('node:worker_threads');const {getQuickJS}=require(${JSON.stringify(quickjsPath)});
+  (async()=>{const q=await getQuickJS(),vm=q.newContext();vm.runtime.setMemoryLimit(16*1024*1024);vm.runtime.setMaxStackSize(256*1024);
+  const r=vm.evalCode(workerData,'candidate.js',{type:'module',compileOnly:true});let out={status:'valid',line:null,column:null};
+  if(r.error){const e=vm.dump(r.error);out={status:'invalid',message:String(e.message||e).slice(0,500),line:e.lineNumber||null,column:e.columnNumber||null};
+  const m=String(e.stack||'').match(/candidate.js:(\\d+)(?::(\\d+))?/);if(m){out.line=Number(m[1]);out.column=m[2]?Number(m[2]):null}r.error.dispose()}else r.value.dispose();vm.dispose();parentPort.postMessage(out)})().catch(()=>parentPort.postMessage({status:'invalid',message:'Compilation failed within limits',line:null,column:null}));`;
+  const worker = new Worker(source, { eval: true, workerData: code, env: {}, execArgv: [], resourceLimits: { maxOldGenerationSizeMb: 64 } });
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = async (value: SyntaxDiagnostic) => { if (done) return; done = true; clearTimeout(timer); signal?.removeEventListener('abort', cancel); await worker.terminate(); resolve(value); };
+    const cancel = () => { void finish({ status: 'cancelled', line: null, column: null }); };
+    const timer = setTimeout(() => { void finish({ status: 'timeout', line: null, column: null }); }, 2000);
+    worker.once('message', (value: SyntaxDiagnostic) => { void finish(value); });
+    worker.once('error', () => { void finish({ status: 'invalid', message: 'Compilation worker failed', line: null, column: null }); });
+    worker.once('exit', () => { if (!done) void finish({ status: 'invalid', message: 'Compilation worker exited', line: null, column: null }); });
+    signal?.addEventListener('abort', cancel, { once: true }); if (signal?.aborted) cancel();
+  });
+}
 
 /** Fresh guest per input; a terminable worker bounds the whole batch. */
 export async function executeCode(code: string, inputs: unknown[], options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<Execution> {

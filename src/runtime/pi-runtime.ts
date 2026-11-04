@@ -1,11 +1,15 @@
 import { Agent, type AgentTool, type StreamFn } from '@mariozechner/pi-agent-core';
-import { streamSimple, type Model } from '@mariozechner/pi-ai';
+import { type Model, type AssistantMessage } from '@mariozechner/pi-ai';
 import { Type } from '@sinclair/typebox';
+import { isDeepStrictEqual } from 'node:util';
 import {
   emptyUsage, type AgentDefinition, type AgentRuntime, type RuntimeConfig,
   type RuntimeContext, type Task, type TaskResult,
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
+import { integrityStream } from './integrity-stream.js';
+import { wireStream } from './wire-stream.js';
+import type { ArtifactAuthority, ArtifactReceipt } from '../core/contracts.js';
 
 export interface PiRuntimeOptions {
   /** Default true. Pure decision phases may supply no built-in tools. */
@@ -14,6 +18,9 @@ export interface PiRuntimeOptions {
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
   /** Offline integration fixtures only. Never overrides a live provider. */
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
+  artifactAuthority?: ArtifactAuthority;
+  getCompletion?: () => ArtifactReceipt | undefined;
+  resourceMessages?: boolean;
 }
 
 export class PiRuntime implements AgentRuntime {
@@ -23,7 +30,17 @@ export class PiRuntime implements AgentRuntime {
     const started = Date.now();
     const usage = emptyUsage();
     const scope = { taskId: task.id, agentId: definition.id };
-    let request: { index: number; started: number; firstUpdateMs: number | null } | undefined;
+    let request: { index: number; started: number; firstUpdateMs: number | null; tokens: { input: number; output: number; total: number } } | undefined;
+    const permissions = new Map<string, { allowed: boolean; name: string; args: unknown }>();
+    const toolDenied = new Set<string>();
+    const accountTokens = (reported: AssistantMessage['usage']) => {
+      if (!request) return;
+      const input = Math.max(request.tokens.input, reported.input + reported.cacheRead + reported.cacheWrite);
+      const output = Math.max(request.tokens.output, reported.output); const total = Math.max(request.tokens.total, reported.totalTokens);
+      const delta = { input: input - request.tokens.input, output: output - request.tokens.output, total: total - request.tokens.total };
+      usage.inputTokens += delta.input; usage.outputTokens += delta.output; usage.totalTokens += delta.total;
+      context.budget?.recordTokens(delta.input, delta.output, delta.total); request.tokens = { input, output, total };
+    };
     const cleanError = (value: unknown): string => {
       let text = value instanceof Error ? value.message : String(value);
       if (this.config.apiKey) text = text.split(this.config.apiKey).join('[REDACTED]');
@@ -31,6 +48,7 @@ export class PiRuntime implements AgentRuntime {
     };
     const failed = (error: unknown): TaskResult => ({
       ...scope, status: 'failed', answer: '', error: cleanError(error), elapsedMs: Date.now() - started, usage,
+      ...(task.outputKind === 'artifact' ? { execution: { status: context.signal?.aborted ? 'cancelled' as const : 'failed' as const, reason: cleanError(error) } } : {}),
     });
     if (context.signal?.aborted) return failed('Task cancelled');
     if (this.config.provider === 'ust' && (!this.config.apiKey || !this.config.baseUrl)) {
@@ -83,23 +101,49 @@ export class PiRuntime implements AgentRuntime {
         names.add(tool.name);
       }
       tools.push(...additionalTools);
+      for (const [index, tool] of tools.entries()) {
+        const execute = tool.execute.bind(tool);
+        tools[index] = { ...tool, execute: async (id, params, signal, update) => {
+          const proof = permissions.get(id);
+          if (signal?.aborted) throw new Error('Tool cancelled before side effect');
+          if (toolDenied.has(id)) throw new Error('Root tool budget exhausted');
+          if (completion()) throw new Error('Work unit already has a committed artifact');
+          if (!proof?.allowed || proof.name !== tool.name || !isDeepStrictEqual(proof.args, params)) throw new Error('Tool parameters lack a complete, normally ended response. Retry with smaller complete JSON.');
+          return execute(id, params, signal, update);
+        } };
+      }
     } catch (error) {
       return failed(error);
     }
     const transport = this.config.provider === 'mock'
       ? this.options.createMockStream?.(definition, task) ?? createMockStream(task)
-      : streamSimple;
+      : wireStream(accountTokens, (type, data) => context.emit(type, data, scope));
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
+      if (completion()) { cancel('Service artifact committed'); return failureStream(selectedModel, 'Artifact committed; no further model request', true); }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
-      usage.modelCalls += 1;
-      request = { index: usage.modelCalls, started: performance.now(), firstUpdateMs: null };
-      context.emit('pi.model_request.started', { logicalCall: request.index }, scope);
+      try { context.budget?.consumeModelCall(); } catch (error) { return failureStream(selectedModel, cleanError(error)); }
+      usage.modelCalls += 1; permissions.clear(); toolDenied.clear();
+      request = { index: usage.modelCalls, started: performance.now(), firstUpdateMs: null, tokens: { input: 0, output: 0, total: 0 } };
+      context.emit('pi.model_request.started', { logicalCall: request.index, maxOutputTokens: this.config.maxOutputTokens, transport: this.config.provider === 'mock' ? 'mock' : 'compatible-sse-v2' }, scope);
       try {
-        return await transport(selectedModel, messages, {
+        const liveContext = this.options.resourceMessages && context.budget ? { ...messages,
+          systemPrompt: `${messages.systemPrompt ?? ''}\nActual shared root resources before this response: ${JSON.stringify(context.budget.snapshot())}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` } : messages;
+        const response = await transport(selectedModel, liveContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
+        return integrityStream(response, { mock: this.config.provider === 'mock', model: selectedModel, signal: options?.signal,
+          emit: (type, data) => context.emit(type, data, scope),
+          authorize: (id, allowed, name, args) => {
+            // Pi lifecycle notifications can lag execution. Reserve requested tools
+            // here, before its loop can enter ANY tool in the completed response.
+            let denialReason: string | null = null;
+            try { context.budget?.consumeTool(); } catch (error) { allowed = false; toolDenied.add(id); denialReason = cleanError(error); }
+            permissions.set(id, { allowed, name, args: structuredClone(args) });
+            if (context.budget) context.emit('pi.tool_request.reserved', { toolCallId: id, toolName: name, allowed, denialReason, resources: context.budget.snapshot() }, scope);
+            return allowed;
+          } });
       } catch (error) {
         return failureStream(selectedModel, cleanError(error));
       }
@@ -121,24 +165,30 @@ export class PiRuntime implements AgentRuntime {
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
         if (event.type === 'message_end' && event.message.role === 'assistant') {
+          accountTokens(event.message.usage);
           if (request) {
             context.emit('pi.model_request.completed', { logicalCall: request.index, elapsedMs: performance.now() - request.started,
               firstUpdateMs: request.firstUpdateMs, stopReason: event.message.stopReason }, scope);
             request = undefined;
           }
-          usage.inputTokens += event.message.usage.input + event.message.usage.cacheRead + event.message.usage.cacheWrite;
-          usage.outputTokens += event.message.usage.output;
-          usage.totalTokens += event.message.usage.totalTokens;
           data.stopReason = event.message.stopReason;
           data.totalTokens = event.message.usage.totalTokens;
         }
       }
-      if (event.type === 'tool_execution_start') usage.toolCalls += 1;
+      if (event.type === 'tool_execution_start') {
+        usage.toolCalls += 1;
+      }
       if ('toolName' in event) data.toolName = event.toolName;
       if ('toolCallId' in event) data.toolCallId = event.toolCallId;
       if (event.type === 'tool_execution_end') data.isError = event.isError;
       context.emit(`pi.${event.type}`, data, scope);
+      if (event.type === 'tool_execution_end' && completion()) cancel('Service artifact committed');
     });
+
+    const completion = () => {
+      const receipt = this.options.getCompletion?.();
+      return receipt && receipt.workUnitId === task.id && this.options.artifactAuthority?.verify(receipt, { rootTaskId: task.rootTaskId ?? task.id, actor: definition.id }) ? receipt : undefined;
+    };
 
     let stopReason: string | undefined;
     let stop!: () => void;
@@ -162,12 +212,16 @@ export class PiRuntime implements AgentRuntime {
       // Recheck after attaching the handler, including cancellation from a trace observer.
       if (context.signal?.aborted) onAbort();
       await Promise.race([running, stopped]);
+      const receipt = completion();
+      if (receipt) return { ...scope, status: 'success', answer: '', elapsedMs: Date.now() - started, usage,
+        artifact: receipt, completedBy: 'artifact_service', execution: { status: context.signal?.aborted ? 'cancelled' : 'artifact_terminated', reason: stopReason } };
       if (stopReason) return failed(stopReason);
       const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
       if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
         return failed(agent.state.error ?? last?.errorMessage ?? 'Agent produced no successful response');
       }
       if (last.stopReason === 'length') return failed('Model output token limit reached before completion');
+      if (task.outputKind === 'artifact') return failed('Artifact task ended without a service-issued submission receipt');
       const answer = last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\n');
       if (!answer.trim()) return failed('Agent produced no text answer');
       return { ...scope, status: 'success', answer, elapsedMs: Date.now() - started, usage };
