@@ -1,0 +1,83 @@
+[
+  {
+    "id": "dev-window-01",
+    "dataset": "cooperation-dev-v2",
+    "revision": "v1",
+    "domain": "independent-development",
+    "family": "window-sum-control",
+    "split": "dev",
+    "prompt": "Return sums of all consecutive windows of input.width in input.values, in order. Width is a positive integer. If width exceeds length return []. Do not mutate input.\nThe file candidate.js must export solve(input). The input is read-only. Standard JS and JSON only. Use private file tools for code and immutable public examples, explicit artifacts for handoffs. Final prose alone does not change candidate.js.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "145fa26f35ced0d104a7a5504ec5d06af511babd182266120a768223d78b9812"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "5deeb05c0a94f44deb996eac7989f4e9e50820e2ecab7807f6c0bc04adeb2cb9"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  },
+  {
+    "id": "dev-rational-01",
+    "dataset": "cooperation-dev-v2",
+    "revision": "v1",
+    "domain": "independent-development",
+    "family": "exact-rational-parser",
+    "split": "dev",
+    "prompt": "Implement a synchronous expression evaluator. Input is a string containing decimal numbers (digits, optionally a dot and digits), whitespace, parentheses, unary +/-, and binary + - * /. Standard multiplication/division precedence above addition/subtraction; binary operators are left associative. Use exact rational arithmetic, including decimals. Return {num: string, den: string} in lowest terms with positive denominator, or null for invalid syntax or division by zero. No eval or Function; no input mutation.\nThe file candidate.js must export solve(input). The input is read-only. Standard JS and JSON only. Use private file tools for code and immutable public examples, explicit artifacts for handoffs. Final prose alone does not change candidate.js.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "18bc378c8ea945d8d7da6c0b0a10e30066adea2d35eee16a4a835e67da0d5a55"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "32dc1248e797caa53113a1f8a6a1245b6bb8a967e7a19f43b38bb45b912aff2c"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  },
+  {
+    "id": "dev-patch-01",
+    "dataset": "cooperation-dev-v2",
+    "revision": "v1",
+    "domain": "independent-development",
+    "family": "immutable-json-patch",
+    "split": "dev",
+    "prompt": "Implement immutable JSON Patch processing: input={document,ops}, output={ok:true,value:patchedDocument}, or {ok:false} if any operation fails. Support add/remove/replace/move/copy/test. JSON Pointer: empty path denotes root, slash-separated components decode ~1 as / and ~0 as ~ (reject other escapes); object keys are arbitrary strings and must be own properties. Arrays use canonical nonnegative integer indices, add permits index<=length or final -, other access requires index<length. Add replaces existing object keys; replace/remove require existence. Move removes source before adding, cannot move into its descendant; copy must deep-copy. Test uses structural JSON equality (object key order irrelevant, array order relevant). On error fail the entire patch; never mutate input. Invalid operations/paths fail. Removing the root fails.\nThe file candidate.js must export solve(input). The input is read-only. Standard JS and JSON only. Use private file tools for code and immutable public examples, explicit artifacts for handoffs. Final prose alone does not change candidate.js.",
+    "inputArtifacts": [
+      {
+        "id": "candidate.js",
+        "sha256": "c86647088ecee26cbe31f5ca0caa84e6383a2560c7e0b191118d0d6f0d790940"
+      },
+      {
+        "id": "public-cases.json",
+        "sha256": "85a697c9269c814bdacfc4df66ca8bc791ea59f4a5c1e84f7a9b24c5b75bafc7"
+      }
+    ],
+    "environment": {
+      "kind": "quickjs-function",
+      "version": "quickjs-emscripten-0.31.0-json-function-v1"
+    },
+    "limits": {
+      "logicalCalls": 32,
+      "wallTimeMs": 180000
+    }
+  }
+]

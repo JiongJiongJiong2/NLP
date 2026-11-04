@@ -1,0 +1,213 @@
+[
+  {
+    "id": "dev-window-01",
+    "spec": "Return sums of all consecutive windows of input.width in input.values, in order. Width is a positive integer. If width exceeds length return []. Do not mutate input.",
+    "family": "window-sum-control",
+    "seed": "export function solve({values,width}) { const out=[]; for(let i=0;i+width<=values.length;i++)out.push(values.slice(i,i+width).reduce((a,b)=>a+b,0));return out; }",
+    "publicCases": [
+      {
+        "input": {
+          "values": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "width": 2
+        },
+        "expected": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "input": {
+          "values": [],
+          "width": 1
+        },
+        "expected": []
+      }
+    ]
+  },
+  {
+    "id": "dev-rational-01",
+    "spec": "Implement a synchronous expression evaluator. Input is a string containing decimal numbers (digits, optionally a dot and digits), whitespace, parentheses, unary +/-, and binary + - * /. Standard multiplication/division precedence above addition/subtraction; binary operators are left associative. Use exact rational arithmetic, including decimals. Return {num: string, den: string} in lowest terms with positive denominator, or null for invalid syntax or division by zero. No eval or Function; no input mutation.",
+    "family": "exact-rational-parser",
+    "seed": "export function solve(text) { const n=Number(text); return Number.isInteger(n) ? {num:String(n),den:\"1\"} : null; }",
+    "publicCases": [
+      {
+        "input": "1 / 3 + 1 / 6",
+        "expected": {
+          "num": "1",
+          "den": "2"
+        }
+      },
+      {
+        "input": "-(2.5 + 1/2) * 4",
+        "expected": {
+          "num": "-12",
+          "den": "1"
+        }
+      },
+      {
+        "input": "8/4/2",
+        "expected": {
+          "num": "1",
+          "den": "1"
+        }
+      },
+      {
+        "input": "1/(2-2)",
+        "expected": null
+      },
+      {
+        "input": "2 +",
+        "expected": null
+      }
+    ]
+  },
+  {
+    "id": "dev-patch-01",
+    "spec": "Implement immutable JSON Patch processing: input={document,ops}, output={ok:true,value:patchedDocument}, or {ok:false} if any operation fails. Support add/remove/replace/move/copy/test. JSON Pointer: empty path denotes root, slash-separated components decode ~1 as / and ~0 as ~ (reject other escapes); object keys are arbitrary strings and must be own properties. Arrays use canonical nonnegative integer indices, add permits index<=length or final -, other access requires index<length. Add replaces existing object keys; replace/remove require existence. Move removes source before adding, cannot move into its descendant; copy must deep-copy. Test uses structural JSON equality (object key order irrelevant, array order relevant). On error fail the entire patch; never mutate input. Invalid operations/paths fail. Removing the root fails.",
+    "family": "immutable-json-patch",
+    "seed": "export function solve({document,ops}) { return ops.length===0 ? {ok:true,value:document} : {ok:false}; }",
+    "publicCases": [
+      {
+        "input": {
+          "document": {
+            "a": [
+              1,
+              2
+            ]
+          },
+          "ops": [
+            {
+              "op": "add",
+              "path": "/a/-",
+              "value": 3
+            },
+            {
+              "op": "replace",
+              "path": "/a/0",
+              "value": 9
+            },
+            {
+              "op": "test",
+              "path": "/a",
+              "value": [
+                9,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "ok": true,
+          "value": {
+            "a": [
+              9,
+              2,
+              3
+            ]
+          }
+        }
+      },
+      {
+        "input": {
+          "document": {
+            "a/b": {
+              "~x": 1
+            }
+          },
+          "ops": [
+            {
+              "op": "copy",
+              "from": "/a~1b/~0x",
+              "path": "/saved"
+            },
+            {
+              "op": "remove",
+              "path": "/a~1b/~0x"
+            }
+          ]
+        },
+        "expected": {
+          "ok": true,
+          "value": {
+            "a/b": {},
+            "saved": 1
+          }
+        }
+      },
+      {
+        "input": {
+          "document": {
+            "a": [
+              0,
+              1,
+              2
+            ]
+          },
+          "ops": [
+            {
+              "op": "move",
+              "from": "/a/0",
+              "path": "/a/2"
+            }
+          ]
+        },
+        "expected": {
+          "ok": true,
+          "value": {
+            "a": [
+              1,
+              2,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "input": {
+          "document": {},
+          "ops": [
+            {
+              "op": "replace",
+              "path": "/missing",
+              "value": 1
+            }
+          ]
+        },
+        "expected": {
+          "ok": false
+        }
+      },
+      {
+        "input": {
+          "document": {
+            "x": 1
+          },
+          "ops": [
+            {
+              "op": "add",
+              "path": "",
+              "value": [
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "ok": true,
+          "value": [
+            2,
+            3
+          ]
+        }
+      }
+    ]
+  }
+]

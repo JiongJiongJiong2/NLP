@@ -12,7 +12,8 @@ export class BountySession {
   private readonly bids = new Map<string, Map<string, string>>();
   phase: 'owner' | 'bidding' | 'solving' | 'final' = 'owner';
   private sequence = 0;
-  constructor(readonly owner: string, agents: readonly string[], readonly files: WorkspaceStore, readonly emit: EmitEvent) {
+  constructor(readonly owner: string, agents: readonly string[], readonly files: WorkspaceStore, readonly emit: EmitEvent,
+    private readonly options: { autoIntegrate?: boolean } = {}) {
     this.ledger = new BountyLedger(agents);
   }
   tools(actor: string, taskId: string): AgentTool[] {
@@ -76,7 +77,7 @@ export class BountySession {
       reproduced: checked.execution.status === 'completed', withinOriginalSpec: true,
     });
     this.emit('member.bounty.verified', { bountyId: id, status: result.status, artifactRef: row.submission.evidenceRef, checks: checked.checks });
-    if (result.status === 'accepted') this.files.import(this.owner, row.submission.evidenceRef);
+    if (result.status === 'accepted' && this.options.autoIntegrate !== false) this.files.import(this.owner, row.submission.evidenceRef);
   }
   async close(): Promise<void> {
     for (const row of this.ledger.board()) {

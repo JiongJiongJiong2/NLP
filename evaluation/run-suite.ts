@@ -16,12 +16,17 @@ import { WorkspaceStore } from '../src/services/workspaces.js';
 import { executorVersion } from '../src/services/code-executor.js';
 import { codeTools, loadCodeProblem } from './adapters/code.js';
 import { scriptedCodeStream } from './fixtures/scripted-code.js';
+import { BountyV2 } from '../src/strategies/bounty/v2-strategy.js';
+import { PhaseRuntime, phaseLimits } from '../src/strategies/bounty/v2-phases.js';
+import { loadCooperationDev } from './adapters/cooperation-dev.js';
+import { cooperationDevIdentity } from './scorers/cooperation-dev-identity.js';
+import { scriptedV2 } from './fixtures/scripted-bounty-v2.js';
 import { toRuntimeTask, toSystemOutput } from './adapters/local.js';
 import { parseSystemOutput, parseTaskPackages, type SystemOutput, type TaskPackage } from './contracts.js';
 import { freezeJson, jsonBytes, sha256 } from './io.js';
 import { codeScorerIdentity, localScorerIdentity } from './scorer-identity.js';
 
-export type Method = 'single' | 'fixed' | 'bounty';
+export type Method = 'single' | 'fixed' | 'bounty' | 'bounty-v2';
 const repository = fileURLToPath(new URL('..', import.meta.url));
 
 function sourceIdentity(): Record<string, unknown> {
@@ -40,10 +45,11 @@ export async function runTaskPackage(options: {
   task: TaskPackage; config: RunConfig; method: Method; outputDir: string;
   runtime?: AgentRuntime; signal?: AbortSignal;
   fixture?: boolean;
+  fixtureScenario?: string;
 }): Promise<{ runId: string; directory: string; output: SystemOutput; report?: RunReport }> {
   const started = performance.now();
   const { task, method } = options;
-  if (!['single', 'fixed', 'bounty'].includes(method)) throw new Error('Implemented methods: single, fixed, bounty.');
+  if (!['single', 'fixed', 'bounty', 'bounty-v2'].includes(method)) throw new Error('Unknown method.');
   // Validate again for programmatic callers, including exclusion of gold fields.
   parseTaskPackages([task]);
   const config: RunConfig = structuredClone(options.config);
@@ -51,8 +57,9 @@ export async function runTaskPackage(options: {
   if (secrets.some((secret) => JSON.stringify(task).includes(secret))) throw new Error('Public task package contains a configured credential.');
   config.maxModelCalls = task.limits.logicalCalls;
   config.outputDir = options.outputDir;
-  const problem = task.environment.kind === 'quickjs-function' ? loadCodeProblem(task) : undefined;
-  if (method === 'bounty' && !problem) throw new Error('Bounty v1 currently supports code tasks.');
+  const independentDev = task.dataset === 'cooperation-dev-v2';
+  const problem = task.environment.kind === 'quickjs-function' ? independentDev ? loadCooperationDev(task) : loadCodeProblem(task) : undefined;
+  if (method.startsWith('bounty') && !problem) throw new Error('Bounty requires code tasks.');
   if (options.fixture && (!problem || config.runtime.provider !== 'mock' || options.runtime)) throw new Error('Scripted fixtures require a code task, mock provider, and the real PiRuntime.');
   // Single gets the same whole-root call cap; collaborators use bounded rounds.
   if (problem && method === 'single') config.runtime.maxTurns = config.maxModelCalls;
@@ -60,10 +67,18 @@ export async function runTaskPackage(options: {
   const trace = new TraceRecorder(runId, config.outputDir, config.runtime.apiKey ? [config.runtime.apiKey] : []);
   const files = problem ? new WorkspaceStore(join(trace.directory, 'workspaces'), config.agents.map((agent) => agent.id), problem.seed, problem.publicCases) : undefined;
   const owner = config.agents[0]!.id;
-  const bounty = method === 'bounty' ? new BountySession(owner, config.agents.map((agent) => agent.id), files!, trace.emit) : undefined;
+  const bounty = method.startsWith('bounty') ? new BountySession(owner, config.agents.map((agent) => agent.id), files!, trace.emit, { autoIntegrate: method !== 'bounty-v2' }) : undefined;
+  const phases = method === 'bounty-v2' ? new PhaseRuntime((phase, calls, wallMs) => options.runtime ?? new PiRuntime({ ...config.runtime, maxTurns: calls, timeoutMs: wallMs }, {
+    createTools: (agent, runtimeTask) => ['owner_work', 'solve'].includes(phase) ? [
+      ...codeTools(files!, agent.id, trace.emit, runtimeTask.id).filter((tool) => tool.name !== 'import_artifact'),
+      ...(phase === 'solve' ? bounty!.tools(agent.id, runtimeTask.id).filter((tool) => tool.name === 'submit_bounty') : []),
+    ] : [],
+    ...(options.fixture ? { createMockStream: (_agent, runtimeTask) => scriptedV2(problem!, runtimeTask, files!, options.fixtureScenario ?? 'help') } : {}),
+  })) : undefined;
+  const v2 = phases ? new BountyV2(bounty!, phases, { totalModelCalls: config.maxModelCalls, deadline: started + task.limits.wallTimeMs, maxTasks: config.maxTasks }) : undefined;
   const policy = { totalModelCalls: config.maxModelCalls, maxCallsPerStage: config.runtime.maxTurns };
-  const strategy = method === 'fixed' ? createFixedStrategy({ ...policy, ...(problem ? { ownerId: owner } : {}) })
-    : bounty ? createBountyStrategy(bounty, policy) : singleAgentStrategy;
+  const strategy = v2 ?? (method === 'fixed' ? createFixedStrategy({ ...policy, ...(problem ? { ownerId: owner } : {}) })
+    : bounty ? createBountyStrategy(bounty, policy) : singleAgentStrategy);
   const publicConfig = redact({ ...config, strategyOverride: strategy.id }, config.runtime.apiKey ? [config.runtime.apiKey] : []);
   trace.writeJson('config.json', publicConfig);
   trace.writeJson('tasks.json', [toRuntimeTask(task)]);
@@ -73,7 +88,8 @@ export async function runTaskPackage(options: {
     source: sourceIdentity(), nodeVersion: process.version,
     method, strategyId: strategy.id, dataset: task.dataset, revision: task.revision,
     family: task.family, split: task.split, taskSha256: sha256(jsonBytes(task)),
-    scorerVersion: problem ? codeScorerIdentity() : localScorerIdentity(),
+    scorerVersion: independentDev ? cooperationDevIdentity() : problem ? codeScorerIdentity() : localScorerIdentity(),
+    ...(v2 ? { cooperationPolicy: { version: 2, phaseLimits, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
     configSha256: sha256(jsonBytes(publicConfig)), limits: task.limits,
     tools: ['text_stats', 'read_shared', ...(problem ? ['read_file', 'write_file', 'run_public', 'export_artifact', 'list_artifacts', 'import_artifact'] : []),
       ...(bounty ? ['read_board', 'post_bounty', 'bid_bounty', 'submit_bounty'] : [])],
@@ -94,7 +110,7 @@ export async function runTaskPackage(options: {
   let report: RunReport | undefined;
   let usageComplete = true;
   let output: SystemOutput;
-  const implementation = options.runtime ?? new PiRuntime(config.runtime, {
+  const implementation = phases ?? options.runtime ?? new PiRuntime(config.runtime, {
     ...(files ? { createTools: (agent, runtimeTask) => [
       ...codeTools(files, agent.id, trace.emit, runtimeTask.id), ...(bounty?.tools(agent.id, runtimeTask.id) ?? []),
     ] } : {}),
@@ -131,6 +147,10 @@ export async function runTaskPackage(options: {
     freezeJson(join(trace.directory, 'final-artifact.json'), finalArtifact);
   }
   if (performance.now() - started > task.limits.wallTimeMs) output.executionStatus = 'timeout';
+  if (v2) {
+    freezeJson(join(trace.directory, 'cooperation.json'), v2.diagnostics);
+    freezeJson(join(trace.directory, 'phases.json'), phases!.records);
+  }
   output = parseSystemOutput(redact(output, secrets));
   freezeJson(join(trace.directory, 'output.json'), output);
   const elapsedMs = performance.now() - started;
@@ -148,6 +168,7 @@ export async function runTaskPackage(options: {
   const sealedFiles = ['manifest.json', 'task-package.json', 'output.json', 'usage.json', 'config.json', 'tasks.json', 'events.jsonl'];
   if (report) sealedFiles.push('report.json');
   if (finalArtifact) sealedFiles.push('final-artifact.json', 'published-artifacts.json', ...publishedFiles);
+  if (v2) sealedFiles.push('cooperation.json', 'phases.json');
   freezeJson(join(trace.directory, 'completion.json'), {
     schemaVersion: 1, runId,
     files: Object.fromEntries(sealedFiles.map((name) => [name, sha256(readFileSync(join(trace.directory, name)))])),
@@ -160,14 +181,15 @@ async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     method: { type: 'string', default: 'single' }, config: { type: 'string' },
     tasks: { type: 'string' }, track: { type: 'string', default: 'text' }, fixture: { type: 'boolean', default: false },
+    'fixture-scenario': { type: 'string', default: 'help' },
     out: { type: 'string', default: 'runs/local' },
   } });
-  if (!['single', 'fixed', 'bounty', 'all'].includes(values.method)) throw new Error('Implemented methods: single, fixed, bounty, all.');
-  if (!['text', 'code'].includes(values.track)) throw new Error('Tracks: text, code.');
-  const config = parseConfig(readJson(values.config ?? (values.track === 'code' ? 'configs/bounty/code-mock.json' : 'configs/bounty/mock.json')));
-  const tasks = parseTaskPackages(readJson(values.tasks ?? (values.track === 'code' ? 'evaluation/fixtures/code-v1/tasks.json' : 'evaluation/fixtures/local-v1/tasks.json')));
+  if (!['single', 'fixed', 'bounty', 'bounty-v2', 'all'].includes(values.method)) throw new Error('Unknown method.');
+  if (!['text', 'code', 'cooperation-dev'].includes(values.track)) throw new Error('Unknown track.');
+  const config = parseConfig(readJson(values.config ?? (values.track !== 'text' ? 'configs/bounty/code-mock.json' : 'configs/bounty/mock.json')));
+  const tasks = parseTaskPackages(readJson(values.tasks ?? (values.track === 'cooperation-dev' ? 'evaluation/fixtures/cooperation-dev-v2/tasks.json' : values.track === 'code' ? 'evaluation/fixtures/code-v1/tasks.json' : 'evaluation/fixtures/local-v1/tasks.json')));
   const methods: Method[] = values.method === 'all' ? ['single', 'fixed', 'bounty'] : [values.method as Method];
-  if (methods.includes('bounty') && tasks.some((task) => task.environment.kind !== 'quickjs-function')) throw new Error('Bounty requires code tasks.');
+  if (methods.some((method) => method.startsWith('bounty')) && tasks.some((task) => task.environment.kind !== 'quickjs-function')) throw new Error('Bounty requires code tasks.');
   const experimentId = `matrix-${randomUUID()}`;
   const base = methods.length > 1 ? resolve(values.out, experimentId) : resolve(values.out);
   const suites = methods.map((method) => ({ method, suiteId: `local-${method}-${randomUUID()}`, runs: [] as { runId: string; taskId: string; executionStatus: string }[] }));
@@ -185,7 +207,7 @@ async function main(): Promise<void> {
       const order = [...methods.slice(index % methods.length), ...methods.slice(0, index % methods.length)];
       for (const method of order) {
         const suite = suites.find((item) => item.method === method)!;
-        const result = await runTaskPackage({ task, config, method, outputDir: join(base, suite.suiteId), signal: controller.signal, fixture: values.fixture });
+        const result = await runTaskPackage({ task, config, method, outputDir: join(base, suite.suiteId), signal: controller.signal, fixture: values.fixture, fixtureScenario: values['fixture-scenario'] });
         suite.runs.push({ runId: result.runId, taskId: task.id, executionStatus: result.output.executionStatus });
         console.log(`[${values.fixture ? 'SCRIPTED FIXTURE' : config.runtime.provider === 'mock' ? 'MOCK plumbing' : 'EXPLORATORY'}] ${method}/${task.id}: ${result.output.executionStatus}; correctness=pending`);
       }

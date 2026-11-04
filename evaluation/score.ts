@@ -8,6 +8,8 @@ import { freezeJson, readFrozenJson, sha256 } from './io.js';
 import { localScorerVersion, scoreLocal } from './scorers/local.js';
 import { scoreCode, type FrozenCode } from './scorers/code.js';
 import { codeScorerIdentity } from './scorer-identity.js';
+import { cooperationDevIdentity } from './scorers/cooperation-dev-identity.js';
+import { scoreCooperationDev } from './scorers/cooperation-dev.js';
 
 const requiredFiles = ['manifest.json', 'task-package.json', 'output.json', 'usage.json', 'config.json', 'tasks.json', 'events.jsonl'];
 
@@ -17,7 +19,7 @@ function readSealedAttempt(directory: string) {
   };
   if (!completion || completion.schemaVersion !== 1 || completion.runId !== basename(directory) || !completion.files
     || requiredFiles.some((name) => typeof completion.files?.[name] !== 'string')
-    || Object.keys(completion.files).some((name) => ![...requiredFiles, 'report.json', 'final-artifact.json', 'published-artifacts.json'].includes(name)
+    || Object.keys(completion.files).some((name) => ![...requiredFiles, 'report.json', 'final-artifact.json', 'published-artifacts.json', 'phases.json', 'cooperation.json'].includes(name)
       && !/^workspaces\/published\/[a-f0-9]{64}\.js$/.test(name))) {
     throw new Error('Attempt has no valid completion seal.');
   }
@@ -26,7 +28,7 @@ function readSealedAttempt(directory: string) {
   }
   const manifest = readFrozenJson(join(directory, 'manifest.json')) as { scorerVersion?: string };
   const task = parseTaskPackages([readFrozenJson(join(directory, 'task-package.json'))])[0]!;
-  const expected = task.environment.kind === 'quickjs-function' ? codeScorerIdentity() : localScorerVersion;
+  const expected = task.dataset === 'cooperation-dev-v2' ? cooperationDevIdentity() : task.environment.kind === 'quickjs-function' ? codeScorerIdentity() : localScorerVersion;
   if (!manifest || manifest.scorerVersion !== expected) throw new Error('Scorer version differs from the pre-run manifest. Preserve the original scorer to grade this attempt.');
   if (task.environment.kind === 'quickjs-function' && !completion.files['final-artifact.json']) throw new Error('Missing sealed final code artifact.');
   const output = parseSystemOutput(readFrozenJson(join(directory, 'output.json')));
@@ -41,7 +43,8 @@ export function scoreFrozenAttempt(directory: string): Grade {
 
 export async function scoreFrozenCodeAttempt(directory: string): Promise<Grade> {
   const { task, output } = readSealedAttempt(directory);
-  return scoreCode(task, output, readFrozenJson(join(directory, 'final-artifact.json')) as FrozenCode);
+  const artifact = readFrozenJson(join(directory, 'final-artifact.json')) as FrozenCode;
+  return task.dataset === 'cooperation-dev-v2' ? scoreCooperationDev(task, output, artifact) : scoreCode(task, output, artifact);
 }
 
 export async function scoreSuite(suiteDir: string) {
@@ -88,7 +91,7 @@ async function main(): Promise<void> {
   if (matrix.experimentId !== basename(directory) || !Array.isArray(matrix.suites)) throw new Error('Invalid matrix.');
   const summaries = [];
   for (const suite of matrix.suites) {
-    if (!/^local-(single|fixed|bounty)-[a-f0-9-]+$/.test(suite.suiteId)) throw new Error('Invalid suite path.');
+    if (!/^local-(single|fixed|bounty|bounty-v2)-[a-f0-9-]+$/.test(suite.suiteId)) throw new Error('Invalid suite path.');
     summaries.push(await scoreSuite(join(directory, suite.suiteId)));
   }
   const path = join(directory, `comparison-${randomUUID()}.json`);
