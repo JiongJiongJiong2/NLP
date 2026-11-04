@@ -8,6 +8,7 @@ import { emptyUsage, parseConfig, readJson, type AgentRuntime } from '../src/ind
 import { PhaseRuntime } from '../src/strategies/bounty/v2-phases.js';
 import { OwnerDecisionSchema, BidDecisionSchema, parseDecision } from '../src/strategies/bounty/v2-protocol.js';
 import { parseTaskPackages } from '../evaluation/contracts.js';
+import { contentHash } from '../src/services/workspaces.js';
 import { runTaskPackage } from '../evaluation/run-suite.js';
 import { scoreFrozenCodeAttempt } from '../evaluation/score.js';
 
@@ -38,6 +39,8 @@ test('v2 real Pi fixture covers request, two voluntary bids, lease, submission, 
     for (const kind of ['member.bounty.posted', 'member.bounty.claimed', 'member.bounty.submitted', 'member.bounty.verified', 'member.bounty.v2.integrated']) assert.ok(run.events.some((event) => event.type === kind), kind);
     assert.equal(run.events.filter((event) => event.type === 'member.bounty.v2.bid_decision').length, 2);
     assert.equal(run.diagnostics.offers.length, 1);
+    for (const decision of run.diagnostics.decisions) assert.ok(run.diagnostics.decisionEvidence.some((e: { artifactHash: string }) => e.artifactHash === decision.publicHash));
+    for (const evidence of run.diagnostics.decisionEvidence) assert.equal(contentHash(evidence.code), evidence.artifactHash);
     assert.ok(run.report!.usage.modelCalls <= 32);
     assert.equal(run.report!.results[0]!.taskId, tasks()[index]!.id);
     assert.equal(run.diagnostics.phases.at(-1).phase, 'final');

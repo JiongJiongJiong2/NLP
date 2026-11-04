@@ -13,13 +13,14 @@ export class BountyV2 implements CollaborationStrategy {
   readonly decisions: Record<string, unknown>[] = [];
   readonly serviceTimings: { phase: string; elapsedMs: number }[] = [];
   readonly offers: Record<string, unknown>[] = [];
+  private readonly evidence = new Map<string, { artifactHash: string; code: string }>();
   stopReason = 'not_started';
   private calls = 0; private dispatches = 0; private ownerRounds = 0; private requests = 0; private operations = 0;
   private summary = ''; private roundRobin = 0;
   constructor(readonly session: BountySession, readonly phases: PhaseRuntime,
     readonly policy: { totalModelCalls: number; deadline: number; maxTasks: number }) {}
   get diagnostics() { return { stopReason: this.stopReason, decisions: this.decisions, phases: this.phases.records,
-    serviceTimings: this.serviceTimings, offers: this.offers, coordinationOperations: this.operations, requests: this.requests }; }
+    serviceTimings: this.serviceTimings, offers: this.offers, decisionEvidence: [...this.evidence.values()], coordinationOperations: this.operations, requests: this.requests }; }
 
   async run(context: StrategyContext): Promise<TaskResult[]> {
     if (context.tasks.length !== 1 || context.agents.length !== 3) throw new Error('Bounty v2 requires one root and three agents.');
@@ -49,6 +50,7 @@ export class BountyV2 implements CollaborationStrategy {
     const check = async () => {
       const started = performance.now();
       const result = await files.check(owner, context.signal);
+      this.evidence.set(result.artifactHash, { artifactHash: result.artifactHash, code: files.read(owner) });
       const timing = { phase: 'public_check', elapsedMs: performance.now() - started };
       this.serviceTimings.push(timing); event('public_checked', { ...timing, artifactHash: result.artifactHash, passed: result.passed, checks: result.checks });
       return result;

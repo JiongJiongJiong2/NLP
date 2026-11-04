@@ -149,8 +149,8 @@ export async function runTaskPackage(options: {
   }
   if (performance.now() - started > task.limits.wallTimeMs) output.executionStatus = 'timeout';
   if (v2) {
-    freezeJson(join(trace.directory, 'cooperation.json'), v2.diagnostics);
-    freezeJson(join(trace.directory, 'phases.json'), phases!.records);
+    freezeJson(join(trace.directory, 'cooperation.json'), redact(v2.diagnostics, secrets));
+    freezeJson(join(trace.directory, 'phases.json'), redact(phases!.records, secrets));
   }
   output = parseSystemOutput(redact(output, secrets));
   freezeJson(join(trace.directory, 'output.json'), output);
