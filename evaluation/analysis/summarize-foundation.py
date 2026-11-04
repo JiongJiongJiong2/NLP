@@ -10,6 +10,22 @@ def read(path):
     assert digest(path)==path.with_suffix(path.suffix+'.sha256').read_text().strip(),path
     return json.loads(path.read_text())
 
+def aggregate(rows):
+    available=bool(rows) and all(r['httpRequests']==r['reportedUsageAvailability'].get('available',0)
+                               and r['httpRequests']==sum(r['reportedUsageAvailability'].values()) for r in rows)
+    return dict(attempts=len(rows),terminalArtifacts=sum(r['artifactTerminal'] for r in rows),
+                independentPassed=sum(r['rootPassed'] is True for r in rows) if all(r['rootPassed'] is not None for r in rows) else None,
+                newCalls=sum(r['newCalls'] for r in rows),httpRequests=sum(r['httpRequests'] for r in rows),
+                seededCalls=sum((r['prior'] or {}).get('usage',{}).get('modelCalls',0) for r in rows),
+                wallMs=sum(r['elapsedMs'] for r in rows),seededElapsedMs=sum(r['recoveredElapsedMs'] for r in rows),
+                reportedNewTokens={k:sum(r['totalRootUsage'][k]-(r['prior'] or {}).get('usage',{}).get(k,0) for r in rows) if available else None
+                                   for k in ['inputTokens','outputTokens','totalTokens']},
+                publicChecks=sum(r['publicChecks'] for r in rows),publicPasses=sum(r['publicPasses'] for r in rows),
+                serviceSubmissions=sum(r['submissions'] for r in rows),bountySubmissions=sum(r['bountySubmitted'] for r in rows),
+                publicAcceptances=sum(r['accepted'] for r in rows),integrations=sum(r['integrations'] for r in rows),
+                invalidJSON=sum(r['invalidJSON'] for r in rows),toolExecutionErrors=sum(r['toolExecutionErrors'] for r in rows),
+                phaseTimeouts=sum(p['phaseTimedOut'] for r in rows for p in r['phases']))
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--plan',type=Path,required=True);args=parser.parse_args();base=args.plan
     plan=read(base/'plan.json');execution=read(base/'execution.json');grading=read(base/'grading.json') if (base/'grading.json').exists() else {'grades':[]}
@@ -23,6 +39,14 @@ if __name__=='__main__':
         def count(kind,**fields):return sum(e['type']==kind and all(e['data'].get(k)==v for k,v in fields.items()) for e in events)
         responses=[e['data'] for e in events if e['type']=='pi.response_integrity']
         parameters=[e['data'] for e in events if e['type']=='pi.tool_arguments']
+        response_failures=[];pending=[];response_index=0
+        for event in events:
+            if event['type']=='pi.tool_arguments':pending.append(event['data'])
+            if event['type']=='pi.response_integrity':
+                response_index+=1;response=event['data']
+                if not response['normalEnd'] or any(not p['integrityValid'] for p in pending):
+                    response_failures.append(dict(responseIndex=response_index,response=response,tools=pending))
+                pending=[]
         root=report['results'][0];grade=grades.get(attempt['runId'])
         rows.append(dict(**attempt,source=manifest['source'],profile=manifest['profile'],prior=manifest['prior'],taskSha256=manifest['taskSha256'],
                          manifestSha256=digest(directory/'manifest.json'),completionSha256=digest(directory/'completion.json'),
@@ -31,17 +55,30 @@ if __name__=='__main__':
                          rootReceipt=output.get('receipt'),rootPassed=grade['passed'] if grade else None,gradeReason=grade['reason'] if grade else None,
                          workGrades=grade['work'] if grade else [],
                          httpRequests=count('pi.http_request.started'),stopReasons=dict(Counter(r['stopReason'] for r in responses)),
+                         wireFinishReasons=dict(Counter(r.get('wireFinishReason') for r in responses)),
+                         responseFailures=response_failures,maxReportedResponseOutput=max((r['outputTokens'] for r in responses),default=None),
                          reportedUsageAvailability=dict(Counter(r['usageAvailability'] for r in responses)),
                          toolRequests=len(parameters),integrityBlocked=sum(not p['integrityValid'] for p in parameters),
                          invalidJSON=sum(p['jsonComplete'] is False for p in parameters),authorizationDenied=sum(not p['allowed'] for p in parameters),
-                         draftEdits=count('artifact.edited',state='draft'),publicChecks=count('artifact.public_checked'),publicPasses=count('artifact.public_checked',passed=True),
+                         toolExecutionErrors=count('pi.tool_execution_end',isError=True),
+                         integrationDecisions=[e['data'] for e in events if e['type']=='member.bounty.artifact.integration_decision'],
+                         editStates=dict(Counter(e['data']['state'] for e in events if e['type']=='artifact.edited')),
+                         draftEdits=count('artifact.edited',state='draft'),changedDraftEdits=count('artifact.edited',state='draft',changed=True),
+                         unchangedDraftEdits=count('artifact.edited',state='draft',changed=False),
+                         publicChecks=count('artifact.public_checked'),publicPasses=count('artifact.public_checked',passed=True),
                          submissions=count('artifact.submitted'),rejections=count('artifact.submission_rejected'),
                          bountySubmitted=count('member.bounty.submitted'),accepted=count('member.bounty.verified',status='accepted'),
                          integrations=count('member.bounty.artifact.integrated'),restores=count('artifact.restored')))
-    result=dict(version=2,source=plan['source'],analysisSha256=digest(Path(__file__)),kind=plan['kind'],plannedMaximum=12,
+    frozen_rows=[r for r in rows if r.get('frozen')]
+    result=dict(version=2,source=plan['source'],analysisSha256=digest(Path(__file__)),kind=plan['kind'],plannedMaximum=plan['maxAttempts'],
                 actualAttempts=execution['actualAttempts'],frozenAttempts=execution['frozenAttempts'],gate=execution['gate'],reason=execution['reason'],
                 externalBlock=execution['externalBlock'],unrun=execution['unrun'],attempts=rows,
                 newCalls=sum(a.get('newCalls',0) for a in rows),httpRequests=sum(a.get('httpRequests',0) for a in rows),
+                groups={name:aggregate(selected) for name,selected in {
+                    'single_2048':[r for r in frozen_rows if r['kind']=='single' and r['codeTokens']==2048],
+                    'single_8192':[r for r in frozen_rows if r['kind']=='single' and r['codeTokens']==8192],
+                    'snapshots':[r for r in frozen_rows if r['kind']=='snapshot'],
+                    'all':frozen_rows}.items()},
                 interpretation='Engineering calibration with new artifact criterion; snapshot attempts include prior consumption and are not autonomous-help trials. No mechanism efficacy claim.')
     path=base/'summary.json';path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');path.with_suffix('.json.sha256').write_text(digest(path)+'\n')
     print(json.dumps({k:result[k] for k in ['actualAttempts','frozenAttempts','gate','reason','externalBlock','newCalls','httpRequests']},ensure_ascii=False))
