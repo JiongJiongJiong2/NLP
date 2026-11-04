@@ -41,6 +41,6 @@ export function helpFeasibility(policy: TimingPolicy, resources: HelpResources) 
   if (resources.requests >= 2) reasons.push('request_limit');
   if (resources.remainingCalls < 11) reasons.push('call_reserve');
   if (resources.remainingMs < policy.helpMinRemainingMs) reasons.push('time_reserve');
-  if (resources.dispatches + 4 >= Math.min(12, resources.maxTasks)) reasons.push('dispatch_capacity');
+  if (resources.dispatches + 4 >= resources.maxTasks) reasons.push('dispatch_capacity');
   return { canScheduleHelp: reasons.length === 0, reasons, helpMinRemainingMs: policy.helpMinRemainingMs };
 }

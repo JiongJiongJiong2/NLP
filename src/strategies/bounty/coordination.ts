@@ -5,6 +5,7 @@ import type { EmitEvent } from '../../core/contracts.js';
 import { contentHash, WorkspaceStore } from '../../services/workspaces.js';
 import { executorVersion } from '../../services/code-executor.js';
 import { BountyLedger } from './ledger.js';
+import type { ArtifactService } from '../../services/artifacts.js';
 
 /** Tools enqueue only. claim/verify/settle are private scheduler operations. */
 export class BountySession {
@@ -56,10 +57,24 @@ export class BountySession {
     ];
   }
   bidders(id: string): string[] { return [...(this.bids.get(id)?.keys() ?? [])]; }
-  assign(id: string, actor: string): void {
+  assign(id: string, actor: string, leaseMs = 180000): void {
     const row = this.ledger.get(id);
-    this.ledger.claim(actor, id, row.version, 180000);
+    this.ledger.claim(actor, id, row.version, leaseMs);
     this.emit('member.bounty.claimed', { bountyId: id }, { agentId: actor });
+  }
+  grantArtifactDelivery(service: ArtifactService, id: string, actor: string, workUnitId: string) {
+    const target = this.ledger.get(id).target;
+    service.grant({ actor, workUnitId, scope: 'work', goalId: id, baseHash: target.artifactHash,
+      authorize: () => {
+        const row = this.ledger.get(id);
+        if (row.claimant !== actor || !['claimed','submitted','accepted'].includes(row.status)
+          || row.target.artifactHash !== target.artifactHash || row.status === 'claimed' && (!row.lease || row.lease.expiresAt <= Date.now())) throw new Error('Expired, stale or wrong contract capability');
+      },
+      onCommit: (ref, hash) => {
+        const row = this.ledger.get(id);
+        this.ledger.submit(actor, id, row.version, row.lease!.token, { evidenceRef: ref, evidenceHash: hash, reproduction: 'Service syntax and immutable public checks', target });
+        this.emit('member.bounty.submitted', { bountyId: id, ref, hash, service: 'artifact-v2' }, { agentId: actor, taskId: workUnitId });
+      } });
   }
   async verify(id: string, signal?: AbortSignal): Promise<void> {
     const row = this.ledger.get(id);

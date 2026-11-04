@@ -42,7 +42,7 @@ export class BountyV2 implements CollaborationStrategy {
         requests: this.requests, dispatches: this.dispatches, maxTasks: this.policy.maxTasks, aborted: Boolean(context.signal?.aborted) };
       return { ...resources, ownerWorkRounds: Math.min(this.ownerRounds, 3), ...helpFeasibility(this.timing, resources) };
     };
-    const canDispatch = () => !context.signal?.aborted && this.dispatches < Math.min(11, this.policy.maxTasks - 1)
+    const canDispatch = () => !context.signal?.aborted && this.dispatches < this.policy.maxTasks - 1
       && this.calls < this.policy.totalModelCalls - 2 && remainingMs() > phaseLimits.final.wallMs + 5;
     const event = (type: string, data: Record<string, unknown>, actor = owner) => context.emit(`member.bounty.v2.${type}`, data, { agentId: actor, taskId: root.id });
     const execute = async (phase: Phase, actor: string, instruction: string): Promise<TaskResult | undefined> => {

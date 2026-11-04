@@ -99,7 +99,7 @@ export async function runTaskPackage(options: {
     method, strategyId: strategy.id, dataset: task.dataset, revision: task.revision,
     family: task.family, split: task.split, taskSha256: sha256(jsonBytes(task)),
     scorerVersion: independentDev ? cooperationDevIdentity() : problem ? codeScorerIdentity() : localScorerIdentity(),
-    ...(v2 ? { cooperationPolicy: { version: 2, decisionSchema: 'explicit-help-assessment-v1', optionalPeerOffer: true, phaseLimits: timing.phases, timing, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
+    ...(v2 ? { cooperationPolicy: { version: 2, decisionSchema: 'explicit-help-assessment-v1', optionalPeerOffer: true, phaseLimits: timing.phases, timing, finalReserveCalls: 2, maxDispatches: config.maxTasks, maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
     ...(options.attemptMetadata ? { timeAblation: options.attemptMetadata } : {}),
     effectiveTimeouts: { episodeMs: task.limits.wallTimeMs, singleRuntimeMs: method === 'single' ? config.runtime.timeoutMs : null,
       phaseRuntime: v2 ? 'per-dispatch minimum of phase limit and remaining episode minus final reserve' : null },
