@@ -129,7 +129,7 @@ export class PiRuntime implements AgentRuntime {
       context.emit('pi.model_request.started', { logicalCall: request.index, maxOutputTokens: this.config.maxOutputTokens, transport: this.config.provider === 'mock' ? 'mock' : 'compatible-sse-v2' }, scope);
       try {
         const liveContext = this.options.resourceMessages && context.budget ? { ...messages,
-          systemPrompt: `${messages.systemPrompt ?? ''}\nActual shared root resources before this response: ${JSON.stringify(context.budget.snapshot())}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` } : messages;
+          systemPrompt: `${messages.systemPrompt ?? ''}\nActual shared root resources (this request already charged): ${JSON.stringify(context.budget.snapshot())}. Actual work-unit limits: ${JSON.stringify({ remainingModelCallsAfterThisRequest: maxCalls - usage.modelCalls, responseOutputTokens: this.config.maxOutputTokens, wallCapMs: this.config.timeoutMs })}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` } : messages;
         const response = await transport(selectedModel, liveContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
