@@ -4,6 +4,8 @@
 
 本轮五题正负验收、逐题耗时和协作证据见 [2026-11-04 验证记录](validation-2026-11-04.md)。
 
+HKGAI 已完成真实联调和五题对照：single 4/5、fixed 3/5、bounty 3/5，详见[真实运行报告](live-hkgai-2026-11-04.md)。本轮 bounty 未主动发单；自主求助收益仍待验证。
+
 ## 一次完整执行与独立评分
 
 使用 Node 22/24，`npm ci --ignore-scripts` 安装原锁定 Pi 与新增固定 QuickJS 依赖。
@@ -28,7 +30,7 @@ npm run evaluation:run -- --track code --method all --config configs/bounty/code
 npm run evaluation:score -- --matrix ACTUAL_FROZEN_MATRIX_DIRECTORY
 ```
 
-当前没有学校 key、endpoint 或 model ID；未调用真实模型。普通 UST 配置检查不是连通性验证。真实模型、usage 完整性、网关工具调用及正式重复实验计划仍待确认。
+本机 .env 已配置 HKGAI，可用 configs/bounty/hkgai.json 复现真实运行。基本流式工具调用与文件/执行/交接已验证，仍有响应超时和不完整用量；正式重复实验计划及后端模型版本仍待确认。普通 doctor 检查只验证配置；真实联调证据以链接报告为准。
 
 ## 三种方法与公平边界
 
