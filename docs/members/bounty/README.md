@@ -8,6 +8,8 @@ HKGAI 已完成真实联调和五题对照：single 4/5、fixed 3/5、bounty 3/5
 
 普通悬赏 v2 已加入显式合作取舍、有界循环、阶段超时与耗时、可拒绝的公开交付整合，详见 [v2 设计](v2-design.md) 和 [2026-11-04 v2 结果](v2-results-2026-11-04.md)。独立开发题的脚本夹具通过 3/3、故意错误交付通过 1/3；真实模型四种开发条件共八次尝试仍零发单，不能宣称真实求助—认领—交付—整合链路或自主求助收益已验证。以下旧五题、三方法说明仍对应 v1；v2 用 `--track cooperation-dev --method bounty-v2` 运行，不包含在 `--method all` 中。
 
+后续 [时间预算对照](time-ablation-results-2026-11-04.md) 已按同一冻结源码完成 30 次真实尝试：A/B/C 分别 3/6、3/6、4/6，single 的 S180/S600 为 4/6、1/6；三次正式求助及认领发生，提交/接受/整合仍为零。C 减少了阶段时间超时，尚未证明合作价值。[运行前计划](time-ablation-plan.md)、[工程验证](time-ablation-validation.md) 和 [交接](time-ablation-handoff.md) 保留完整条件、证据与下一步边界。
+
 ## 一次完整执行与独立评分
 
 使用 Node 22/24，`npm ci --ignore-scripts` 安装原锁定 Pi 与新增固定 QuickJS 依赖。
