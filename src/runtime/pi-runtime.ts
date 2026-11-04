@@ -8,6 +8,8 @@ import {
 import { createMockStream, failureStream } from './mock-stream.js';
 
 export interface PiRuntimeOptions {
+  /** Default true. Pure decision phases may supply no built-in tools. */
+  includeBuiltInTools?: boolean;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
   /** Offline integration fixtures only. Never overrides a live provider. */
@@ -47,7 +49,7 @@ export class PiRuntime implements AgentRuntime {
         maxTokensField: 'max_tokens',
       },
     };
-    const tools: AgentTool[] = [
+    const tools: AgentTool[] = this.options.includeBuiltInTools === false ? [] : [
       {
         name: 'text_stats', label: 'Text statistics',
         description: 'Count Unicode code points and whitespace-separated words. This is not language-specific tokenization.',

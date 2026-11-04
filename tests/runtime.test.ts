@@ -62,6 +62,19 @@ test('request telemetry retains an interrupted wait with no invented usage', asy
   });
 });
 
+test('pure decision phases can disable built-ins without changing the default tool set', async () => {
+  let sent: { tools?: unknown[] } | undefined;
+  await withServer((request, response) => {
+    let body = ''; request.on('data', (chunk) => { body += String(chunk); });
+    request.on('end', () => { sent = JSON.parse(body); sendText(response, 'decision-only'); });
+  }, async (baseUrl) => {
+    const result = await new PiRuntime({ ...config, provider: 'ust', baseUrl, apiKey: 'synthetic-decision-key' }, { includeBuiltInTools: false })
+      .execute(definition, task, { shared: {}, emit: noOp });
+    assert.equal(result.answer, 'decision-only');
+    assert.ok(!sent?.tools?.length);
+  });
+});
+
 test('mock uses the real Pi tool loop and records lifecycle without fabricated tokens', async () => {
   const events: { type: string; data: Record<string, unknown> }[] = [];
   const result = await new PiRuntime(config).execute(definition, task, {
