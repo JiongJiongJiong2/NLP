@@ -39,6 +39,10 @@ test('v2 real Pi fixture covers request, two voluntary bids, lease, submission, 
     for (const kind of ['member.bounty.posted', 'member.bounty.claimed', 'member.bounty.submitted', 'member.bounty.verified', 'member.bounty.v2.integrated']) assert.ok(run.events.some((event) => event.type === kind), kind);
     assert.equal(run.events.filter((event) => event.type === 'member.bounty.v2.bid_decision').length, 2);
     assert.equal(run.diagnostics.offers.length, 1);
+    const manifest = JSON.parse(readFileSync(join(run.directory, 'manifest.json'), 'utf8'));
+    assert.deepEqual(manifest.phaseTools.decision, []);
+    assert.ok(!manifest.tools.includes('import_artifact'));
+    assert.ok(manifest.schedulerOperations.includes('import_artifact'));
     for (const decision of run.diagnostics.decisions) assert.ok(run.diagnostics.decisionEvidence.some((e: { artifactHash: string }) => e.artifactHash === decision.publicHash));
     for (const evidence of run.diagnostics.decisionEvidence) assert.equal(contentHash(evidence.code), evidence.artifactHash);
     assert.ok(run.report!.usage.modelCalls <= 32);

@@ -80,6 +80,7 @@ export async function runTaskPackage(options: {
   const policy = { totalModelCalls: config.maxModelCalls, maxCallsPerStage: config.runtime.maxTurns };
   const strategy = v2 ?? (method === 'fixed' ? createFixedStrategy({ ...policy, ...(problem ? { ownerId: owner } : {}) })
     : bounty ? createBountyStrategy(bounty, policy) : singleAgentStrategy);
+  const codingTools = ['text_stats', 'read_shared', 'read_file', 'write_file', 'run_public', 'export_artifact', 'list_artifacts'];
   const publicConfig = redact({ ...config, strategyOverride: strategy.id }, config.runtime.apiKey ? [config.runtime.apiKey] : []);
   trace.writeJson('config.json', publicConfig);
   trace.writeJson('tasks.json', [toRuntimeTask(task)]);
@@ -92,8 +93,10 @@ export async function runTaskPackage(options: {
     scorerVersion: independentDev ? cooperationDevIdentity() : problem ? codeScorerIdentity() : localScorerIdentity(),
     ...(v2 ? { cooperationPolicy: { version: 2, decisionSchema: 'explicit-help-assessment-v1', optionalPeerOffer: true, phaseLimits, finalReserveCalls: 2, maxDispatches: Math.min(12, config.maxTasks), maxRequests: 2 }, fixtureScenario: options.fixture ? options.fixtureScenario ?? 'help' : null } : {}),
     configSha256: sha256(jsonBytes(publicConfig)), limits: task.limits,
-    tools: ['text_stats', 'read_shared', ...(problem ? ['read_file', 'write_file', 'run_public', 'export_artifact', 'list_artifacts', 'import_artifact'] : []),
+    tools: v2 ? [...codingTools, 'submit_bounty'] : ['text_stats', 'read_shared', ...(problem ? ['read_file', 'write_file', 'run_public', 'export_artifact', 'list_artifacts', 'import_artifact'] : []),
       ...(bounty ? ['read_board', 'post_bounty', 'bid_bounty', 'submit_bounty'] : [])],
+    ...(v2 ? { phaseTools: { offer: [], decision: [], bid: [], integrate: [], final: [], owner_work: codingTools, solve: [...codingTools, 'submit_bounty'] },
+      schedulerOperations: ['post_bounty', 'bid_bounty', 'assign', 'verify', 'import_artifact'] } : {}),
     stateReset: 'new runtime, private workspaces and runExperiment per task',
     isolation: problem ? { executor: executorVersion, guestHostBridges: [], scopedToolLimit: 64, guestMemoryMiB: 16, batchTimeoutMs: 2000 }
       : 'public-input API only; no arbitrary file/exec tools',
