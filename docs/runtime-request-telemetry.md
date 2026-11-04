@@ -1,0 +1,7 @@
+# Runtime request telemetry
+
+PiRuntime emits additional v1-envelope events: pi.model_request.started, first_update, completed and interrupted. Each carries the logical call index and elapsed milliseconds; completed/interrupted include firstUpdateMs when observed. No prompt, response content, credentials or headers are emitted by these events.
+
+first_update means the first update exposed by the Pi SDK, not the first network byte. These events locate waiting inside the runtime but cannot identify a gateway/backend/SDK cause or count SDK HTTP retries. Interrupted calls can lack final token usage; known usage is retained as before. Existing task/result, provider selection, logical budgets and offline demo behavior are unchanged.
+
+Tool lifecycle events additionally include toolCallId when provided by Pi, so per-phase observers can pair concurrent executions correctly. Tool durations are individual intervals and can overlap; their sum is not necessarily a partition of wall time.

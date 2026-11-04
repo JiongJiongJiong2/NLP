@@ -21,6 +21,7 @@ export class PiRuntime implements AgentRuntime {
     const started = Date.now();
     const usage = emptyUsage();
     const scope = { taskId: task.id, agentId: definition.id };
+    let request: { index: number; started: number; firstUpdateMs: number | null } | undefined;
     const cleanError = (value: unknown): string => {
       let text = value instanceof Error ? value.message : String(value);
       if (this.config.apiKey) text = text.split(this.config.apiKey).join('[REDACTED]');
@@ -91,6 +92,8 @@ export class PiRuntime implements AgentRuntime {
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
       usage.modelCalls += 1;
+      request = { index: usage.modelCalls, started: performance.now(), firstUpdateMs: null };
+      context.emit('pi.model_request.started', { logicalCall: request.index }, scope);
       try {
         return await transport(selectedModel, messages, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
@@ -105,10 +108,22 @@ export class PiRuntime implements AgentRuntime {
     });
     const unsubscribe = agent.subscribe((event) => {
       const data: Record<string, unknown> = {};
-      if (event.type === 'message_update') return;
+      if (event.type === 'message_update') {
+        if (request && request.firstUpdateMs === null) {
+          request.firstUpdateMs = performance.now() - request.started;
+          context.emit('pi.model_request.first_update', { logicalCall: request.index, elapsedMs: request.firstUpdateMs,
+            updateType: event.assistantMessageEvent.type }, scope);
+        }
+        return;
+      }
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
         if (event.type === 'message_end' && event.message.role === 'assistant') {
+          if (request) {
+            context.emit('pi.model_request.completed', { logicalCall: request.index, elapsedMs: performance.now() - request.started,
+              firstUpdateMs: request.firstUpdateMs, stopReason: event.message.stopReason }, scope);
+            request = undefined;
+          }
           usage.inputTokens += event.message.usage.input + event.message.usage.cacheRead + event.message.usage.cacheWrite;
           usage.outputTokens += event.message.usage.output;
           usage.totalTokens += event.message.usage.totalTokens;
@@ -118,6 +133,7 @@ export class PiRuntime implements AgentRuntime {
       }
       if (event.type === 'tool_execution_start') usage.toolCalls += 1;
       if ('toolName' in event) data.toolName = event.toolName;
+      if ('toolCallId' in event) data.toolCallId = event.toolCallId;
       if (event.type === 'tool_execution_end') data.isError = event.isError;
       context.emit(`pi.${event.type}`, data, scope);
     });
@@ -125,7 +141,15 @@ export class PiRuntime implements AgentRuntime {
     let stopReason: string | undefined;
     let stop!: () => void;
     const stopped = new Promise<void>((resolve) => { stop = resolve; });
-    const cancel = (reason: string) => { stopReason = reason; agent.abort(); stop(); };
+    const cancel = (reason: string) => {
+      stopReason = reason;
+      if (request) {
+        context.emit('pi.model_request.interrupted', { logicalCall: request.index, elapsedMs: performance.now() - request.started,
+          firstUpdateMs: request.firstUpdateMs, reason }, scope);
+        request = undefined;
+      }
+      agent.abort(); stop();
+    };
     const onAbort = () => cancel('Task cancelled');
     context.signal?.addEventListener('abort', onAbort, { once: true });
     const timeout = setTimeout(() => cancel(`Task timed out after ${this.config.timeoutMs} ms`), this.config.timeoutMs);

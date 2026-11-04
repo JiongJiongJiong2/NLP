@@ -34,6 +34,34 @@ test('a live provider cannot be replaced by the offline fixture option', async (
   });
 });
 
+test('request telemetry records SDK progress and elapsed time without response content', async () => {
+  await withServer((_request, response) => sendText(response, 'private-response-marker'), async (baseUrl) => {
+    const events: { type: string; data: Record<string, unknown> }[] = [];
+    const runtime = new PiRuntime({ ...config, provider: 'ust', baseUrl, apiKey: 'synthetic-telemetry-key' });
+    const result = await runtime.execute(definition, task, { shared: {}, emit: (type, data) => events.push({ type, data }) });
+    assert.equal(result.status, 'success');
+    const requests = events.filter((event) => event.type.startsWith('pi.model_request.'));
+    assert.equal(requests.filter((event) => event.type.endsWith('.started')).length, 1);
+    assert.equal(requests.filter((event) => event.type.endsWith('.completed')).length, 1);
+    assert.equal(requests.filter((event) => event.type.endsWith('.first_update')).length, 1);
+    assert.ok(!JSON.stringify(requests).includes('private-response-marker'));
+  });
+});
+
+test('request telemetry retains an interrupted wait with no invented usage', async () => {
+  await withServer(noOp, async (baseUrl) => {
+    const events: { type: string; data: Record<string, unknown> }[] = [];
+    const result = await new PiRuntime({ ...config, provider: 'ust', baseUrl, apiKey: 'synthetic-telemetry-key', timeoutMs: 30 })
+      .execute(definition, task, { shared: {}, emit: (type, data) => events.push({ type, data }) });
+    assert.equal(result.status, 'failed');
+    const interrupted = events.find((event) => event.type === 'pi.model_request.interrupted');
+    assert.ok(interrupted);
+    assert.ok(Number(interrupted.data.elapsedMs) > 0);
+    assert.equal(interrupted.data.firstUpdateMs, null);
+    assert.equal(result.usage.modelCalls, 1);
+  });
+});
+
 test('mock uses the real Pi tool loop and records lifecycle without fabricated tokens', async () => {
   const events: { type: string; data: Record<string, unknown> }[] = [];
   const result = await new PiRuntime(config).execute(definition, task, {
