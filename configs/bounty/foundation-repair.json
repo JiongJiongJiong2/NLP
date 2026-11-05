@@ -1,0 +1,46 @@
+{
+  "name": "foundation-repair-diagnostic-v3",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 32,
+    "maxOutputTokens": 8192,
+    "timeoutMs": 600000,
+    "temperature": 0,
+    "contextWindow": 32768,
+    "supportsUsageInStreaming": true
+  },
+  "strategy": "single",
+  "agents": [
+    {
+      "id": "A",
+      "systemPrompt": "Solve the original task. Use the file and public-check tools. Keep private notes private; publish explicit artifacts for handoffs. Correct prior claims when evidence requires it.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "B",
+      "systemPrompt": "Solve the original task. Use the file and public-check tools. Keep private notes private; publish explicit artifacts for handoffs. Correct prior claims when evidence requires it.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "C",
+      "systemPrompt": "Solve the original task. Use the file and public-check tools. Keep private notes private; publish explicit artifacts for handoffs. Correct prior claims when evidence requires it.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    }
+  ],
+  "maxTasks": 48,
+  "maxModelCalls": 32,
+  "outputDir": "runs",
+  "calibrationTarget": {
+    "model": "t2_hkgai-v3_fp8_1m_e7",
+    "baseUrl": "https://api1.hkgai.net/v1"
+  }
+}

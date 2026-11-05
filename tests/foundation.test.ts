@@ -122,7 +122,7 @@ test('single/fixed/bounty use the same service terminal and new independent arti
 
 test('a service terminal needs no final text; files alone and forged strategy successes are rejected',async t=>{
   const task=tasks()[0]!;const run=await runFoundation({config:config(),task,outputDir:temp(t),fixture:artifactFixture()});
-  assert.equal(run.report.usage.modelCalls,1);assert.equal(run.report.results[0]!.answer,'');assert.equal(run.report.results[0]!.completedBy,'artifact_service');
+  assert.equal(run.report.usage.modelCalls,3);assert.equal(run.report.results[0]!.answer,'');assert.equal(run.report.results[0]!.completedBy,'artifact_service');
   const cfg=config();const report=await runExperiment(cfg,[{id:'fake',prompt:'fake',outputKind:'artifact'}],{execute:async()=>{throw new Error('unused');}},()=>{},
     {strategy:{id:'fake',async run(){return[{taskId:'fake',agentId:'A',status:'success',answer:'',usage:emptyUsage(),elapsedMs:0}];}}});
   assert.equal(report.status,'failed');assert.match(report.results[0]!.error!,/unsupported success/);
@@ -182,8 +182,8 @@ test('a receipt committed before cancellation survives without another model cal
   const ledger=new ResourceLedger({calls:3,tools:4,dispatches:4,deadline:performance.now()+5000});
   const runtime=new PiRuntime(config().runtime,{includeBuiltInTools:false,createMockStream:artifactFixture(),createTools:()=>service.tools('A','root',ledger),artifactAuthority:service,getCompletion:()=>service.receiptFor('root')});
   const result=await runtime.execute(agent,{id:'root',rootTaskId:'root',outputKind:'artifact',prompt},{shared:{},emit:()=>{},signal:abort.signal,budget:ledger});
-  assert.equal(result.status,'success');assert.equal(result.completedBy,'artifact_service');assert.equal(result.execution!.status,'cancelled');assert.equal(result.usage.modelCalls,1);
-  assert.equal(ledger.snapshot().spentCalls,1);await files.close();
+  assert.equal(result.status,'success');assert.equal(result.completedBy,'artifact_service');assert.equal(result.execution!.status,'cancelled');assert.equal(result.usage.modelCalls,3);
+  assert.equal(ledger.snapshot().spentCalls,3);await files.close();
 });
 
 test('a committed receipt blocks later tools in the same response and any extra model request',async t=>{

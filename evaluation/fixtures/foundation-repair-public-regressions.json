@@ -1,0 +1,10 @@
+{
+  "version": "foundation-repair-public-v1",
+  "provenance": "Public JSON Patch specification; disclosed development probes, not unseen tests. Never auto-injected into model prompts.",
+  "cases": [
+    {"id":"copy-null","input":{"document":{"a":null},"ops":[{"op":"copy","from":"/a","path":"/b"}]},"expected":{"ok":true,"value":{"a":null,"b":null}}},
+    {"id":"move-value-to-root","input":{"document":{"x":1},"ops":[{"op":"move","from":"/x","path":""}]},"expected":{"ok":true,"value":1}},
+    {"id":"preserve-own-proto-key","input":{"document":{"__proto__":{"x":1}},"ops":[]},"expected":{"ok":true,"value":{"__proto__":{"x":1}}}},
+    {"id":"reject-noncanonical-index","input":{"document":["a","b"],"ops":[{"op":"replace","path":"/01","value":"z"}]},"expected":{"ok":false}}
+  ]
+}

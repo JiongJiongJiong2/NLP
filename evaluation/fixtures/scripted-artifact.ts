@@ -11,6 +11,7 @@ export function artifactFixture(scenario: 'normal'|'gate-fail'|'recovery' = 'nor
     const root=task.rootTaskId??task.id;
     const supplied=JSON.parse(task.prompt.split('Explicit current/recovery state: ')[1]??'{}');
     const code=developmentRepairs[root]??supplied.source;
+    const integration=JSON.parse(task.prompt.split('Integration input (artifact-integration-v1): ')[1]??'null');
     const isCode=task.outputKind==='artifact';
     let decision:any={plan:'Inspect the original specification'};
     if(!isCode&&task.prompt.includes('helpAssessment')) {
@@ -18,13 +19,15 @@ export function artifactFixture(scenario: 'normal'|'gate-fail'|'recovery' = 'nor
       decision=ownerDecisions<=4?{action:'continue',reason:'Try self work',helpAssessment:'No useful contribution yet'}:
         {action:'request_help',reason:'Need a peer after failed self work',description:'Repair original task',helpAssessment:'A fresh peer can implement'};
     }else if(!isCode&&task.prompt.includes('Voluntarily bid'))decision={action:'bid',reason:'Can implement',plan:'Write, check and submit'};
-    else if(!isCode&&task.prompt.includes('integrate or reject'))decision={action:'integrate',reason:'Reviewed the publicly checked source'};
+    else if(integration)decision={action:'integrate',candidateHash:integration.proposedCandidate.hash,reasonCategory:'accept_public_candidate',reason:'Reviewed the publicly checked source'};
     return (model) => {
       const stream=createAssistantMessageEventStream();let text=JSON.stringify(decision);let tool:{name:string;arguments:any}|undefined;
       if(isCode) {
         if(scenario==='gate-fail'&&model.maxTokens===8192&&root==='dev-patch-01')text='No submission';
         else if(scenario==='recovery'&&(agent.id==='A'||agent.id==='B'))text='Unable to deliver in this unit';
-        else if(supplied.source===code||step>0)tool={name:'check_submit',arguments:{expectedHash:contentHash(code)}};
+        else if(step===(supplied.source===code?0:1))tool={name:'run_checks',arguments:{expectedHash:contentHash(code),mode:'public'}};
+        else if(step===(supplied.source===code?1:2))tool={name:'run_checks',arguments:{expectedHash:contentHash(code),mode:'custom',cases:[{input:{}}]}};
+        else if(step>0)tool={name:'check_submit',arguments:{expectedHash:contentHash(code)}};
         else tool={name:'edit_file',arguments:{baseHash:supplied.draftHash,operationId:`edit-${task.id}`,mode:'replace',text:code}};
       }
       step++;

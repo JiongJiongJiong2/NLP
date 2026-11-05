@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parseConfig, readJson, redact, TraceRecorder, runExperiment, type RunConfig, type Usage } from '../src/index.js';
 import { WorkspaceStore, contentHash } from '../src/services/workspaces.js';
 import { checkSyntax } from '../src/services/code-executor.js';
-import { ArtifactService } from '../src/services/artifacts.js';
+import { ArtifactService, type CustomCaseUsage } from '../src/services/artifacts.js';
 import { ArtifactRuntime } from '../src/runtime/artifact-runtime.js';
 import { artifactProfile, createArtifactStrategy } from '../src/strategies/bounty/artifact-strategies.js';
 import { loadCooperationDev } from './adapters/cooperation-dev.js';
@@ -15,13 +15,13 @@ import { cooperationDevIdentity } from './scorers/cooperation-dev-identity.js';
 import type { PiRuntimeOptions } from '../src/runtime/pi-runtime.js';
 
 export interface RecoverySnapshot { version: number; sourceOrder: number; baseHash: string; source: string;
-  contract: { id: string; description: string }; task: TaskPackage; priorUsage: Usage; elapsedBeforeMs: number; dispatchesBefore: number; toolUnitsBefore: number }
+  contract: { id: string; description: string }; task: TaskPackage; priorUsage: Usage; elapsedBeforeMs: number; dispatchesBefore: number; toolUnitsBefore: number; customCaseUsage?:CustomCaseUsage }
 export function foundationScorerIdentity() {
   const files = ['../src/services/artifacts.ts','./foundation.ts','./foundation-score.ts'];
   return `artifact-content-v1:${sha256(cooperationDevIdentity()+files.map((p) => readFileSync(new URL(p, import.meta.url), 'utf8')).join(''))}`;
 }
 export async function runFoundation(options: { config: RunConfig; task: TaskPackage; outputDir: string; method?: 'single'|'fixed'|'bounty';
-  codeTokens?: number; snapshot?: RecoverySnapshot; metadata?: Record<string, unknown>; signal?: AbortSignal; fixture?: PiRuntimeOptions['createMockStream'] }) {
+  codeTokens?: number; snapshot?: RecoverySnapshot; metadata?: Record<string, unknown>; signal?: AbortSignal; fixture?: PiRuntimeOptions['createMockStream']; beforeModelCall?:()=>void }) {
   const started = performance.now(); const config = structuredClone(options.config); const task = parseTaskPackages([options.task])[0]!;
   const problem = loadCooperationDev(task); const recovery = options.snapshot;
   if (recovery && (contentHash(recovery.source) !== recovery.baseHash || recovery.task.id !== task.id)) throw new Error('Invalid public recovery snapshot');
@@ -36,8 +36,8 @@ export async function runFoundation(options: { config: RunConfig; task: TaskPack
   if (remainingMs <= 0) throw new Error('Recovered root deadline already exhausted');
   const deadline = started + remainingMs; const timer = setTimeout(cancel, Math.max(1, deadline - performance.now()));
   const files = new WorkspaceStore(join(directory, 'workspaces'), config.agents.map((a) => a.id), recovery?.source ?? problem.seed, problem.publicCases, profile.maxTools);
-  const service = new ArtifactService(task.id, files, config.agents.map((a) => a.id), trace.emit);
-  const runtime = new ArtifactRuntime(config.runtime, service, options.fixture ? { createMockStream: options.fixture } : {});
+  const service = new ArtifactService(task.id, files, config.agents.map((a) => a.id), trace.emit,profile.checks,recovery?.customCaseUsage);
+  const runtime = new ArtifactRuntime(config.runtime, service, { ...(options.fixture ? { createMockStream: options.fixture } : {}),beforeModelCall:options.beforeModelCall },profile.toolRecovery);
   const method = options.method ?? (recovery ? 'bounty' : 'single');
   const publicConfig = redact(config, secret);
   freezeJson(join(directory, 'manifest.json'), { version: 2, runId, kind: config.runtime.provider === 'mock' ? 'scripted-tool-fixture' : 'exploratory',
@@ -45,7 +45,7 @@ export async function runFoundation(options: { config: RunConfig; task: TaskPack
     initialHash: contentHash(recovery?.source ?? problem.seed), publicKey: service.publicKey, limits: task.limits,
     transport: 'compatible-sse-v2', completion: 'signed-publicly-checked-artifact-v2', scorerVersion: foundationScorerIdentity(),
     prior: recovery ? { sourceOrder: recovery.sourceOrder, usage: recovery.priorUsage, elapsedMs: recovery.elapsedBeforeMs,
-      dispatches: recovery.dispatchesBefore, toolUnits: recovery.toolUnitsBefore } : null,
+      dispatches: recovery.dispatchesBefore, toolUnits: recovery.toolUnitsBefore,customCases:recovery.customCaseUsage??null } : null,
     metadata: options.metadata ?? null, seed: 'unsupported', stateReset: 'new workspace, receipt authority and root account per attempt' });
   freezeJson(join(directory, 'task-package.json'), task);
   let report;

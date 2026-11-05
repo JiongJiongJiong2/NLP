@@ -21,7 +21,7 @@ async function main(){
   if(!Number.isSafeInteger(codeTokens)||codeTokens<1||!Number.isSafeInteger(wallMs)||wallMs<1)throw new Error('Invalid output/time limit');
   freezeJson(join(directory,'manual-plan.json'),{version:2,method:values.method,tasks:tasks.map(t=>t.id),codeTokens,wallMs,fixture:values.fixture});
   const attempts=[];for(const original of tasks){const task={...original,limits:{logicalCalls:32,wallTimeMs:wallMs}};
-    const run=await runFoundation({config,task,method:values.method as 'single'|'fixed'|'bounty',outputDir:directory,codeTokens,fixture:values.fixture?artifactFixture():undefined});
+    const run=await runFoundation({config,task,method:values.method as 'single'|'fixed'|'bounty',outputDir:directory,codeTokens,fixture:values.fixture?artifactFixture(values.method==='bounty'?'recovery':'normal'):undefined});
     attempts.push({directory:run.directory,runId:run.runId,frozen:true,artifactTerminal:run.artifactTerminal});console.log(JSON.stringify(attempts.at(-1)));
   }freezeJson(join(directory,'execution.json'),{version:2,attempts});
 }
