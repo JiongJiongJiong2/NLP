@@ -5,6 +5,7 @@ export * from './core/resources.js';
 export * from './services/artifacts.js';
 export * from './runtime/artifact-runtime.js';
 export * from './runtime/pi-runtime.js';
+export * from './runtime/tool-diagnostics.js';
 export * from './strategies/baselines.js';
 export * from './extensions/contracts.js';
 export * from './config.js';

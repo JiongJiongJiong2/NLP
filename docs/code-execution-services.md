@@ -19,3 +19,8 @@ PiRuntime 新增可选 `createMockStream(agent, task)`，只在 provider=mock �
 以上基础执行函数的隔离边界保留。新增 checkSyntax 使用 QuickJS compileOnly，不执行代码；WorkspaceStore.write 使用原子替换，旧 write_file 返回草稿/语法诊断。ArtifactService 增加哈希绑定的增量编辑、幂等操作、显式恢复、版本档案及检查/发布/提交凭据。新 ResourceLedger 是 artifact-v2 的权威总预算，替代 legacy 默认64次文件预算的计量职责；新 profile 的工具单位覆盖协调服务，无法与旧 Pi 工具数直接混称。
 
 新工具、签名、确定性完成、文本兼容和评分版本详见[产物执行底座 v2](artifact-foundation-v2.md)。新原始证据另存 runs，历史成绩不以新规则重算。
+
+
+## 产物修复v3的只读检查
+
+ArtifactService.run_checks现可只读检查已绑定版本，不签发完成凭据；public使用不可变样例，custom使用Agent自己的JSON输入及可选期望。共享case预留、来源标识、版本变化/取消/超时、显式shareEvidence规则见[产物契约](artifact-foundation-v2.md)。它复用同一QuickJS Worker，不增加宿主eval、shell、网络或文件桥。expected为null与未提供不同；Agent自拟期望比较成功不等于独立正确。新case计量不改变原工具请求单位含义，语法/公开检查/提交/整合/独立评分继续分开。

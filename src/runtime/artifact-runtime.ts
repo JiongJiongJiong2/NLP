@@ -1,13 +1,14 @@
 import type { AgentDefinition, AgentRuntime, RuntimeConfig, RuntimeContext, Task, TaskResult } from '../core/contracts.js';
 import type { ArtifactService } from '../services/artifacts.js';
 import { PiRuntime, type PiRuntimeOptions } from './pi-runtime.js';
+import type { ToolRecoveryConfig } from './tool-diagnostics.js';
 
 export interface ArtifactPhase { calls: number; wallMs: number; outputTokens: number; kind: 'code' | 'decision' }
 /** Generic bounded work-unit execution over the one root account. */
 export class ArtifactRuntime implements AgentRuntime {
   readonly planned = new Map<string, ArtifactPhase>();
   readonly records: Record<string, unknown>[] = [];
-  constructor(readonly config: RuntimeConfig, readonly service: ArtifactService, readonly options: Pick<PiRuntimeOptions, 'createMockStream'> = {}) {}
+  constructor(readonly config: RuntimeConfig, readonly service: ArtifactService, readonly options: Pick<PiRuntimeOptions, 'createMockStream' | 'beforeModelCall'> = {}, readonly recovery?: ToolRecoveryConfig) {}
   async execute(agent: AgentDefinition, task: Task, context: RuntimeContext): Promise<TaskResult> {
     const plan = this.planned.get(task.id); if (!plan || !context.budget) throw new Error('Unplanned artifact work unit or missing shared budget');
     const before = context.budget.snapshot(); const wallMs = Math.max(1, Math.min(plan.wallMs, before.remainingMs));
@@ -18,6 +19,8 @@ export class ArtifactRuntime implements AgentRuntime {
       ...this.options, includeBuiltInTools: false, resourceMessages: true,
       createTools: () => plan.kind === 'code' ? this.service.tools(agent.id, task.id, context.budget) : [],
       artifactAuthority: this.service, getCompletion: () => this.service.receiptFor(task.id),
+      toolRecovery: this.recovery, getArtifactVersion: () => this.service.state(agent.id).draftHash,
+      onToolDiagnostic: d => this.service.recordToolDiagnostic(agent.id, d),
     });
     let result: TaskResult | undefined;
     context.emit('artifact.phase_started', { ...plan, calls, wallMs, before }, { taskId: task.id, agentId: agent.id });

@@ -5,12 +5,23 @@ import { isDeepStrictEqual } from 'node:util';
 import { Type } from '@sinclair/typebox';
 import type { AgentTool } from '@mariozechner/pi-agent-core';
 import type { ArtifactAuthority, ArtifactReceipt, EmitEvent, ResourceAccount } from '../core/contracts.js';
-import { checkSyntax, type SyntaxDiagnostic } from './code-executor.js';
+import { checkSyntax, executeCode, type SyntaxDiagnostic } from './code-executor.js';
 import { WorkspaceStore, contentHash } from './workspaces.js';
+import type { ToolDiagnostic } from '../runtime/tool-diagnostics.js';
 
 type Grant = { actor: string; workUnitId: string; scope: 'root' | 'work'; goalId: string; baseHash: string;
   authorize?: () => void; onCommit?: (ref: string, hash: string) => void };
 type Version = { code: string; syntax: SyntaxDiagnostic };
+export const artifactCheckDefaults = { version:'artifact-checks-v1', maxCasesPerCall:8, maxCustomCases:64, maxInputBytes:1048576, executionMs:2000 };
+export type CheckPolicy = typeof artifactCheckDefaults;
+export type CustomCaseUsage = {requested:number;reserved:number;completed:number;rejectedCalls:number;rejectedCases:number;unknownExecutionBatches:number;elapsedMs:number};
+type Json = null | boolean | number | string | Json[] | { [key:string]:Json };
+export type RunChecksArgs = { expectedHash:string; mode:'public'; shareEvidence?:boolean } | { expectedHash:string;mode:'custom';cases:{input:Json;expected?:Json}[];shareEvidence?:boolean };
+const checkHash=Type.String({pattern:'^[a-f0-9]{64}$'});
+const json=()=>Type.Recursive(Self=>Type.Union([Type.Null(),Type.Boolean(),Type.Number(),Type.String(),Type.Array(Self),Type.Record(Type.String(),Self)]));
+const runChecksSchema=Type.Union([
+        Type.Object({expectedHash:checkHash,mode:Type.Literal('public'),shareEvidence:Type.Optional(Type.Boolean())},{additionalProperties:false}),
+        Type.Object({expectedHash:checkHash,mode:Type.Literal('custom'),cases:Type.Array(Type.Object({input:json(),expected:Type.Optional(json())},{additionalProperties:false})),shareEvidence:Type.Optional(Type.Boolean())},{additionalProperties:false})]);
 const unsigned = (receipt: ArtifactReceipt) => { const { signature: _, ...body } = receipt; return JSON.stringify(Object.fromEntries(Object.entries(body).sort(([a],[b]) => a.localeCompare(b)))); };
 export function verifyArtifactSignature(receipt: ArtifactReceipt, publicKey: string): boolean {
   try { return receipt.version === 2 && receipt.syntax === 'valid' && receipt.publicPassed === true
@@ -30,7 +41,21 @@ export class ArtifactService implements ArtifactAuthority {
   private readonly errors = new Map<string, string>();
   private readonly checks = new Map<string, { hash: string; passed: boolean; checks: boolean[] }>();
   private readonly queues = new Map<string, Promise<unknown>>();
-  constructor(readonly rootTaskId: string, readonly files: WorkspaceStore, readonly actors: readonly string[], readonly emit: EmitEvent) {
+  private readonly diagnostics = new Map<string, ToolDiagnostic[]>();
+  private readonly checkHistory = new Map<string, any[]>();
+  private readonly sharedChecks = new Map<string, any[]>();
+  private readonly caseUsage:CustomCaseUsage = {requested:0,reserved:0,completed:0,rejectedCalls:0,rejectedCases:0,unknownExecutionBatches:0,elapsedMs:0};
+  recordToolDiagnostic(actor: string, diagnostic: ToolDiagnostic) {
+    const recent = this.diagnostics.get(actor) ?? []; recent.push(structuredClone(diagnostic));
+    this.diagnostics.set(actor,recent.slice(-8));
+  }
+  constructor(readonly rootTaskId: string, readonly files: WorkspaceStore, readonly actors: readonly string[], readonly emit: EmitEvent, readonly checkPolicy:CheckPolicy=artifactCheckDefaults, initialCases?:CustomCaseUsage) {
+    if(![checkPolicy.maxCasesPerCall,checkPolicy.maxCustomCases,checkPolicy.maxInputBytes,checkPolicy.executionMs].every(n=>Number.isSafeInteger(n)&&n>0) || checkPolicy.maxCasesPerCall>64)throw new Error('Invalid check limits');
+    if(initialCases) for(const key of Object.keys(this.caseUsage) as (keyof CustomCaseUsage)[]) {
+      if(!Object.hasOwn(initialCases,key))throw new Error('Incomplete recovered custom case consumption');
+      this.caseUsage[key]=initialCases[key];
+    }
+    if(Object.entries(this.caseUsage).some(([k,v])=>!Number.isFinite(v)||v<0||k!=='elapsedMs'&&!Number.isSafeInteger(v))||this.caseUsage.reserved>checkPolicy.maxCustomCases||this.caseUsage.completed>this.caseUsage.reserved||this.caseUsage.reserved>this.caseUsage.requested)throw new Error('Invalid recovered custom case consumption');
     this.publicKey = this.keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
     mkdirSync(join(files.directory, 'versions'), { mode: 0o700 }); mkdirSync(join(files.directory, 'receipts'), { mode: 0o700 });
     actors.forEach((actor, index) => { this.versions.set(actor, new Map()); mkdirSync(join(files.directory, 'versions', String(index)), { mode: 0o700 }); });
@@ -62,7 +87,44 @@ export class ArtifactService implements ArtifactAuthority {
       recentVersions: [...(this.versions.get(actor)?.entries() ?? [])].slice(-6).map(([hash, version]) => ({ hash, syntax: version.syntax.status })),
       lastError: this.errors.get(actor) ?? null, completedSteps: [...this.byWork.values()].filter((r) => r.actor === actor).map((r) => ({ workUnitId: r.workUnitId, artifactHash: r.artifactHash })),
       pending: syntax.status === 'valid' ? 'Check and submit current version, or edit against its hash' : 'Repair draft syntax before check/submit',
-      allowedActions: ['edit_file', 'restore_version', 'check_submit', 'get_state'], resources: budget?.snapshot() ?? null };
+      recentToolDiagnostics: this.diagnostics.get(actor) ?? [],
+      recentChecks:(this.checkHistory.get(actor)??[]).map(c=>({id:c.id,artifactHash:c.artifactHash,mode:c.mode,status:c.status,passed:c.passed,
+        expectationSource:c.expectationSource,caseMatches:c.cases.map((r:any)=>r.matched),elapsedMs:c.elapsedMs,shared:c.shared,current:c.artifactHash===hash})),
+      customCases:{...this.caseUsage,remaining:Math.max(0,this.checkPolicy.maxCustomCases-this.caseUsage.reserved),limits:this.checkPolicy},
+      allowedActions: ['edit_file', 'restore_version', 'run_checks', 'check_submit', 'get_state'], resources: budget?.snapshot() ?? null };
+  }
+  async runChecks(actor:string,workUnitId:string,args:RunChecksArgs,signal?:AbortSignal,budget?:ResourceAccount) {
+    this.binding(actor,workUnitId);const started=performance.now();const requested=args.mode==='custom'?args.cases.length:0;
+    this.caseUsage.requested+=requested;let reserved=false;let timer:ReturnType<typeof setTimeout>|undefined;
+    try {
+      if(signal?.aborted)throw new Error('CHECK_CANCELLED');
+      const code=this.files.read(actor),hash=contentHash(code);
+      if(hash!==args.expectedHash)throw new Error('CHECK_STALE_HASH');
+      const timeoutMs=Math.floor(Math.min(this.checkPolicy.executionMs,budget?.snapshot().remainingMs??this.checkPolicy.executionMs));
+      if(timeoutMs<=0)throw new Error('CHECK_DEADLINE_EXHAUSTED');
+      if(args.mode==='custom' && (requested<1 || requested>this.checkPolicy.maxCasesPerCall || this.caseUsage.reserved+requested>this.checkPolicy.maxCustomCases))throw new Error('CUSTOM_CASE_LIMIT');
+      if(Buffer.byteLength(JSON.stringify(args.mode==='custom'?args.cases:this.files.publicCases))>this.checkPolicy.maxInputBytes)throw new Error('CHECK_INPUT_TOO_LARGE');
+      if(args.mode==='custom'){this.caseUsage.reserved+=requested;reserved=true;}
+      const controller=new AbortController();timer=setTimeout(()=>controller.abort(),timeoutMs);
+      const checkSignal=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
+      const syntax=await checkSyntax(code,checkSignal);
+      const cases=args.mode==='custom'?structuredClone(args.cases):structuredClone(this.files.publicCases);
+      const execution=syntax.status==='valid'?await executeCode(code,cases.map(c=>c.input),{signal:checkSignal,timeoutMs:Math.max(1,timeoutMs-(performance.now()-started))}):{status:syntax.status,cases:[],elapsedMs:0};
+      if(controller.signal.aborted&&!signal?.aborted)execution.status='timeout';
+      if(args.mode==='custom') {this.caseUsage.completed+=execution.cases.length;if(['timeout','cancelled'].includes(execution.status))this.caseUsage.unknownExecutionBatches++;}
+      const results=cases.map((c,i)=>{const actual=execution.cases[i],provided=Object.hasOwn(c,'expected');
+        return {input:c.input,expectationProvided:provided,...(provided?{expected:c.expected}:{}),actual:actual??null,
+          matched:provided?actual?.ok===true&&isDeepStrictEqual(actual.value,c.expected):null};});
+      const result={id:randomUUID(),artifactHash:hash,mode:args.mode,expectationSource:args.mode==='public'?'immutable_public_spec_examples':'agent_supplied_expectation',
+        syntax,status:execution.status,passed:results.every(r=>r.expectationProvided)?execution.status==='completed'&&results.every(r=>r.matched===true):null,
+        cases:results,current:contentHash(this.files.read(actor))===hash,elapsedMs:performance.now()-started,shared:args.shareEvidence===true};
+      const history=this.checkHistory.get(actor)??[];history.push(result);this.checkHistory.set(actor,history.slice(-6));
+      if(args.shareEvidence){const shared=this.sharedChecks.get(actor)??[];shared.push(result);this.sharedChecks.set(actor,shared.slice(-6));}
+      this.emit('artifact.checks_ran',{actor,workUnitId,...result,customCases:{...this.caseUsage}});return result;
+    } catch(error) {
+      if(args.mode==='custom'&&!reserved){this.caseUsage.rejectedCalls++;this.caseUsage.rejectedCases+=requested;}
+      this.emit('artifact.checks_rejected',{actor,workUnitId,artifactHash:args.expectedHash,mode:args.mode,code:error instanceof Error?error.message:String(error),requested,reserved,customCases:{...this.caseUsage}});throw error;
+    } finally {clearTimeout(timer);if(args.mode==='custom')this.caseUsage.elapsedMs+=performance.now()-started;}
   }
   async edit(actor: string, params: { baseHash: string; operationId: string; mode: 'replace' | 'append' | 'replace_exact'; text: string; oldText?: string }, signal?: AbortSignal) {
     return this.serial(actor, async () => {
@@ -126,6 +188,19 @@ export class ArtifactService implements ArtifactAuthority {
       && contentHash(this.files.read(receipt.actor)) === receipt.artifactHash; } catch { return false; }
   }
   receiptFor(workUnitId: string) { const receipt = this.byWork.get(workUnitId); return receipt && this.verify(receipt, { rootTaskId: this.rootTaskId }) ? receipt : undefined; }
+  verifiedDelivery(receipt: ArtifactReceipt, expected: { actor: string; goalId: string; baseHash: string }, signal?: AbortSignal) {
+    if (signal?.aborted) throw new Error('INTEGRATION_CANCELLED');
+    if (!this.verify(receipt,{rootTaskId:this.rootTaskId,scope:'work',actor:expected.actor})) throw new Error('DELIVERY_RECEIPT_INVALID');
+    if (receipt.goalId!==expected.goalId || receipt.baseHash!==expected.baseHash) throw new Error('DELIVERY_TARGET_MISMATCH');
+    const source = this.files.artifact(receipt.ref), checked = this.checks.get(receipt.actor);
+    const syntax = this.versions.get(receipt.actor)?.get(receipt.artifactHash)?.syntax;
+    if (contentHash(source)!==receipt.artifactHash || syntax?.status!=='valid' || !checked?.passed || checked.hash!==receipt.artifactHash
+      || contentHash(JSON.stringify({hash:checked.hash,checks:checked.checks}))!==receipt.publicCheckHash) throw new Error('DELIVERY_CHECK_MISMATCH');
+    return { actor:receipt.actor, goalId:receipt.goalId, baseHash:receipt.baseHash,
+      ref:receipt.ref, hash:receipt.artifactHash, source, receiptId:receipt.id, syntax,
+      publicCheck:{artifactHash:checked.hash,passed:true,expectationSource:'immutable_public_spec_examples' as const},
+      sharedChecks:(this.sharedChecks.get(receipt.actor)??[]).filter(c=>c.artifactHash===receipt.artifactHash).map(c=>structuredClone(c)) };
+  }
   noteFailure(actor: string, error: string) { this.errors.set(actor, error); this.emit('artifact.recovery_state', { actor, ...this.state(actor) }); }
   tools(actor: string, workUnitId: string, budget?: ResourceAccount): AgentTool[] {
     this.binding(actor, workUnitId);
@@ -136,7 +211,9 @@ export class ArtifactService implements ArtifactAuthority {
         catch (error) { const message = error instanceof Error ? error.message : String(error); this.errors.set(actor, message); this.emit('artifact.tool_error', { actor, workUnitId, tool: name, error: message }); throw error; }
       }); } });
     const hash = Type.String({ pattern: '^[a-f0-9]{64}$' });
+
     return [
+      tool('run_checks','Inspect expectedHash WITHOUT publishing, submitting or ending this work unit. public uses immutable examples; custom accepts 1-8 inputs, max64 cases across the root. Optional expected is your own assumption, not a correctness oracle; absent expected is observation only. shareEvidence explicitly exposes only this hash-bound check to the owner.',runChecksSchema,(p,s)=>this.runChecks(actor,workUnitId,p,s,budget)),
       tool('get_state', 'Read YOUR current code, public examples, recovery state and true remaining resources. Supplied initial source need not be re-read.', Type.Object({}, { additionalProperties: false }), () => ({ code: this.files.read(actor), publicExamples: this.files.publicCases })),
       tool('edit_file', 'Atomically edit candidate.js against baseHash. replace replaces all; append adds a bounded chunk; replace_exact replaces one unique oldText. Reuse operationId only to retry the identical edit. Invalid syntax is retained as a draft, never a submission.', Type.Object({ baseHash: hash, operationId: Type.String({ minLength: 1, maxLength: 120 }), mode: Type.Union(['replace','append','replace_exact'].map((v) => Type.Literal(v))), text: Type.String({ maxLength: 65536 }), oldText: Type.Optional(Type.String({ maxLength: 65536 })) }, { additionalProperties: false }), (params, signal) => this.edit(actor, params, signal)),
       tool('restore_version', 'Explicitly select a prior syntax-complete version, against current baseHash, with reason. This does not submit or assert correctness.', Type.Object({ hash, baseHash: hash, reason: Type.String({ minLength: 1, maxLength: 500 }) }, { additionalProperties: false }), (p, s) => this.restore(actor, p.hash, p.baseHash, p.reason, s)),

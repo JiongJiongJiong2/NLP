@@ -10,6 +10,7 @@ import { createMockStream, failureStream } from './mock-stream.js';
 import { integrityStream } from './integrity-stream.js';
 import { wireStream } from './wire-stream.js';
 import type { ArtifactAuthority, ArtifactReceipt } from '../core/contracts.js';
+import { ToolDiagnostics, argumentSummary, schemaDiagnostic, executionCode, type ToolDiagnostic, type ToolRecoveryConfig } from './tool-diagnostics.js';
 
 export interface PiRuntimeOptions {
   /** Default true. Pure decision phases may supply no built-in tools. */
@@ -21,6 +22,10 @@ export interface PiRuntimeOptions {
   artifactAuthority?: ArtifactAuthority;
   getCompletion?: () => ArtifactReceipt | undefined;
   resourceMessages?: boolean;
+  toolRecovery?: ToolRecoveryConfig;
+  getArtifactVersion?: () => string;
+  onToolDiagnostic?: (diagnostic: ToolDiagnostic) => void;
+  beforeModelCall?: () => void;
 }
 
 export class PiRuntime implements AgentRuntime {
@@ -33,6 +38,15 @@ export class PiRuntime implements AgentRuntime {
     let request: { index: number; started: number; firstUpdateMs: number | null; tokens: { input: number; output: number; total: number } } | undefined;
     const permissions = new Map<string, { allowed: boolean; name: string; args: unknown }>();
     const toolDenied = new Set<string>();
+    const diagnostics = new ToolDiagnostics(this.options.toolRecovery);
+    const facts = new Map<string, ToolDiagnostic>();
+    const record = (d: ToolDiagnostic) => {
+      if (diagnostics.has(d)) return d;
+      const recorded = diagnostics.record(d);
+      if (recorded !== d) return recorded;
+      context.emit('pi.tool_diagnostic', recorded as unknown as Record<string, unknown>, scope);
+      this.options.onToolDiagnostic?.(recorded); return recorded;
+    };
     const accountTokens = (reported: AssistantMessage['usage']) => {
       if (!request) return;
       const input = Math.max(request.tokens.input, reported.input + reported.cacheRead + reported.cacheWrite);
@@ -105,11 +119,23 @@ export class PiRuntime implements AgentRuntime {
         const execute = tool.execute.bind(tool);
         tools[index] = { ...tool, execute: async (id, params, signal, update) => {
           const proof = permissions.get(id);
-          if (signal?.aborted) throw new Error('Tool cancelled before side effect');
-          if (toolDenied.has(id)) throw new Error('Root tool budget exhausted');
-          if (completion()) throw new Error('Work unit already has a committed artifact');
-          if (!proof?.allowed || proof.name !== tool.name || !isDeepStrictEqual(proof.args, params)) throw new Error('Tool parameters lack a complete, normally ended response. Retry with smaller complete JSON.');
-          return execute(id, params, signal, update);
+          const fact = facts.get(id)!;
+          try {
+            if (signal?.aborted) throw new Error('Tool cancelled before side effect');
+            if (toolDenied.has(id)) throw new Error('Root tool budget exhausted');
+            if (completion()) throw new Error('Work unit already has a committed artifact');
+            if (!proof?.allowed || proof.name !== tool.name || !isDeepStrictEqual(proof.args, params)) throw new Error(fact?.message ?? 'Tool parameters lack a complete, normally ended response');
+            if (diagnostics.exhausted) throw new Error('tool_recovery_exhausted');
+            fact.executed = true;
+            const result = await execute(id, params, signal, update);
+            fact.stage = 'completed'; fact.code = 'OK'; fact.message = 'Tool completed';
+            fact.fileChanged = fact.version !== (this.options.getArtifactVersion?.() ?? null); record(fact);
+            return result;
+          } catch (error) {
+            if (fact) { if (fact.code === 'OK') { fact.code = executionCode(cleanError(error)); fact.stage = 'execution'; fact.message = cleanError(error); }
+              record(fact); }
+            throw new Error(fact ? JSON.stringify({ code: fact.code, missingFields: fact.missingFields, paths: fact.paths, message: fact.message }) : cleanError(error));
+          }
         } };
       }
     } catch (error) {
@@ -121,25 +147,40 @@ export class PiRuntime implements AgentRuntime {
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (completion()) { cancel('Service artifact committed'); return failureStream(selectedModel, 'Artifact committed; no further model request', true); }
+      if (diagnostics.exhausted) return failureStream(selectedModel, 'tool_recovery_exhausted');
+      if (toolDenied.size) return failureStream(selectedModel, 'Root tool budget exhausted');
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
-      try { context.budget?.consumeModelCall(); } catch (error) { return failureStream(selectedModel, cleanError(error)); }
+      try { this.options.beforeModelCall?.(); context.budget?.consumeModelCall(); } catch (error) { return failureStream(selectedModel, cleanError(error)); }
       usage.modelCalls += 1; permissions.clear(); toolDenied.clear();
       request = { index: usage.modelCalls, started: performance.now(), firstUpdateMs: null, tokens: { input: 0, output: 0, total: 0 } };
       context.emit('pi.model_request.started', { logicalCall: request.index, maxOutputTokens: this.config.maxOutputTokens, transport: this.config.provider === 'mock' ? 'mock' : 'compatible-sse-v2' }, scope);
       try {
-        const liveContext = this.options.resourceMessages && context.budget ? { ...messages,
-          systemPrompt: `${messages.systemPrompt ?? ''}\nActual shared root resources (this request already charged): ${JSON.stringify(context.budget.snapshot())}. Actual work-unit limits: ${JSON.stringify({ remainingModelCallsAfterThisRequest: maxCalls - usage.modelCalls, responseOutputTokens: this.config.maxOutputTokens, wallCapMs: this.config.timeoutMs })}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` } : messages;
+        const additions = [this.options.resourceMessages && context.budget ? `Actual shared root resources (this request already charged): ${JSON.stringify(context.budget.snapshot())}. Actual work-unit limits: ${JSON.stringify({ remainingModelCallsAfterThisRequest: maxCalls - usage.modelCalls, responseOutputTokens: this.config.maxOutputTokens, remainingWallMs: Math.max(0,this.config.timeoutMs-(Date.now()-started)) })}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` : '',
+          diagnostics.recent.length ? `Structured tool recovery: ${JSON.stringify(diagnostics.feedback())}` : ''].filter(Boolean);
+        const liveContext = additions.length ? { ...messages, systemPrompt: `${messages.systemPrompt ?? ''}\n${additions.join('\n')}` } : messages;
         const response = await transport(selectedModel, liveContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
         return integrityStream(response, { mock: this.config.provider === 'mock', model: selectedModel, signal: options?.signal,
           emit: (type, data) => context.emit(type, data, scope),
-          authorize: (id, allowed, name, args) => {
+          authorize: (id, allowed, name, args, evidence) => {
             // Pi lifecycle notifications can lag execution. Reserve requested tools
             // here, before its loop can enter ANY tool in the completed response.
             let denialReason: string | null = null;
-            try { context.budget?.consumeTool(); } catch (error) { allowed = false; toolDenied.add(id); denialReason = cleanError(error); }
+            const tool = tools.find(t => t.name === name);
+            const schema = allowed && tool ? schemaDiagnostic(tool,args) : null;
+            const fact: ToolDiagnostic = { taskId: task.id, workUnitId: task.id, actor: definition.id, logicalCall: usage.modelCalls,
+              toolCallId: id, toolName: name, stage: !allowed ? 'wire' : 'schema',
+              code: options?.signal?.aborted ? 'TOOL_CANCELLED' : !allowed ? 'WIRE_ARGUMENTS_INVALID' : !tool ? 'TOOL_UNKNOWN' : !schema?.valid ? 'TOOL_SCHEMA_INVALID' : 'OK',
+              arguments: { ...argumentSummary(args), bytes: evidence.rawBytes, sha256: evidence.rawSha256 },
+              paths: schema?.paths ?? [], missingFields: schema?.missingFields ?? [], version: this.options.getArtifactVersion?.() ?? null,
+              message: !allowed ? 'Raw arguments are incomplete or response did not end normally; use smaller complete JSON.' : !tool ? 'Tool is not registered' : !schema?.valid ? `Correct schema fields: ${schema?.missingFields.join(', ')}; read the current hash and use short complete edits.` : 'Authorized request',
+              jsonComplete: evidence.jsonComplete, schemaValid: schema?.valid ?? null, budgetAuthorized: true, executed: false, fileChanged: false, repeatCount: 0 };
+            try { context.budget?.consumeTool(); } catch (error) { allowed = false; toolDenied.add(id); denialReason = cleanError(error); fact.budgetAuthorized = false;
+              if (fact.code==='OK') {fact.code='TOOL_BUDGET_DENIED';fact.stage='budget';fact.message=denialReason;} }
+            allowed = allowed && fact.code==='OK'; facts.set(id,fact);
+            if (!allowed) record(fact);
             permissions.set(id, { allowed, name, args: structuredClone(args) });
             if (context.budget) context.emit('pi.tool_request.reserved', { toolCallId: id, toolName: name, allowed, denialReason, resources: context.budget.snapshot() }, scope);
             return allowed;
@@ -180,7 +221,14 @@ export class PiRuntime implements AgentRuntime {
       }
       if ('toolName' in event) data.toolName = event.toolName;
       if ('toolCallId' in event) data.toolCallId = event.toolCallId;
-      if (event.type === 'tool_execution_end') data.isError = event.isError;
+      if (event.type === 'tool_execution_end') { data.isError = event.isError;
+        const fact = facts.get(event.toolCallId); if (fact) {
+          if(event.isError && !fact.executed && fact.code==='OK') {
+            fact.stage='schema';fact.code='TOOL_SCHEMA_INVALID';fact.schemaValid=false;
+            fact.message=cleanError(event.result.content.filter((c:{type:string})=>c.type==='text').map((c:{text:string})=>c.text).join('\n').split('Received arguments:')[0]).slice(0,600);
+          }
+          record(fact); data.diagnosticCode = fact.code; }
+      }
       context.emit(`pi.${event.type}`, data, scope);
       if (event.type === 'tool_execution_end' && completion()) cancel('Service artifact committed');
     });
@@ -215,6 +263,7 @@ export class PiRuntime implements AgentRuntime {
       const receipt = completion();
       if (receipt) return { ...scope, status: 'success', answer: '', elapsedMs: Date.now() - started, usage,
         artifact: receipt, completedBy: 'artifact_service', execution: { status: context.signal?.aborted ? 'cancelled' : 'artifact_terminated', reason: stopReason } };
+      if (diagnostics.exhausted) return failed('tool_recovery_exhausted');
       if (stopReason) return failed(stopReason);
       const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
       if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
@@ -229,6 +278,10 @@ export class PiRuntime implements AgentRuntime {
       return failed(error);
     } finally {
       clearTimeout(timeout);
+      for(const fact of facts.values()) if(!diagnostics.has(fact)) {
+        fact.stage='execution';fact.code=completion()?'WORK_UNIT_ALREADY_COMPLETED':context.signal?.aborted?'TOOL_CANCELLED':'TOOL_NOT_EXECUTED';
+        fact.message='Request did not enter the tool implementation';record(fact);
+      }
       context.signal?.removeEventListener('abort', onAbort);
       unsubscribe();
       agent.abort();

@@ -68,3 +68,8 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 `src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
 
 可选的 `evaluation/` 入口已单独接入 local-text/v1 的五道 JSON 答案任务，以及 local-code/v1 的五道 JS 函数修复任务，运行与评分为两次命令；其 TaskPackage/SystemOutput/Grade 不改变公共 Task/TaskResult。该目录有独立 tsconfig，纳入 `npm run check`。成员 fixed/bounty 基线和使用方法见[本地评测说明](members/bounty/README.md)，默认 CLI 和其他成员策略保持原有接入方式。
+
+
+## 2026-11-05 公共修复增量
+
+PiRuntime工具预检、关联诊断、重复无效请求的有界恢复，以及ArtifactService.runChecks/verifiedDelivery/CustomCaseUsage属于通用能力；合同与整合选择仍在成员层。新可选PiRuntimeOptions及五工具/检查预算的接入见[当前产物契约](artifact-foundation-v2.md)。不删除旧API、TaskResult状态或ArtifactReceipt v2语义；旧IntegrationSchema不变，新产物整合单独版本化。工具请求单位、实际执行和文件变化分开记录，不能用新增成功事件追改旧toolCalls或旧成绩。全部源码/依赖固定后才能创建新的live计划，离线通过不授权付费调用。

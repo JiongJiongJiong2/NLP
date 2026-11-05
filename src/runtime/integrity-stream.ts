@@ -7,7 +7,7 @@ import { wireFacts } from './wire-stream.js';
 
 /** Preserve wire deltas before Pi's tolerant JSON parser discards partialArgs. */
 export function integrityStream(input: AssistantMessageEventStream, options: {
-  mock: boolean; model: Model<Api>; signal?: AbortSignal; emit: EmitEvent; authorize(id: string, allowed: boolean, name: string, args: unknown): boolean;
+  mock: boolean; model: Model<Api>; signal?: AbortSignal; emit: EmitEvent; authorize(id: string, allowed: boolean, name: string, args: unknown, evidence: { rawBytes: number | null; rawSha256: string | null; jsonComplete: boolean | null }): boolean;
 }): AssistantMessageEventStream {
   const output = createAssistantMessageEventStream();
   void (async () => {
@@ -28,7 +28,8 @@ export function integrityStream(input: AssistantMessageEventStream, options: {
               try { const parsed: unknown = JSON.parse(text); complete = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed); matches = isDeepStrictEqual(parsed, block.arguments); } catch { /* Never repair JSON for authorization. */ }
             }
             const integrityValid = normal && ids.filter((id) => id === block.id).length === 1 && (complete && matches || options.mock && text === undefined);
-            const allowed = options.authorize(block.id, integrityValid, block.name, block.arguments);
+            const allowed = options.authorize(block.id, integrityValid, block.name, block.arguments, {
+              rawBytes: text === undefined ? null : Buffer.byteLength(text), rawSha256: text === undefined ? null : createHash('sha256').update(text).digest('hex'), jsonComplete: text === undefined ? null : complete });
             options.emit('pi.tool_arguments', { toolCallId: block.id, toolName: block.name,
               rawAvailable: text !== undefined, rawBytes: text === undefined ? null : Buffer.byteLength(text),
               rawSha256: text === undefined ? null : createHash('sha256').update(text).digest('hex'),
