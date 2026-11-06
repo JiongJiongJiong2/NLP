@@ -4,7 +4,8 @@ import { createServer, type ServerResponse } from 'node:http';
 import { Type } from '@sinclair/typebox';
 import { PiRuntime } from '../src/runtime/pi-runtime.js';
 import type { RuntimeConfig } from '../src/core/contracts.js';
-import { capacityEvidence } from '../evaluation/hkgai-execution-calibration.js';
+import { capacityEvidence, defaultObservation } from '../evaluation/hkgai-execution-calibration.js';
+import { emptyUsage } from '../src/core/contracts.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,12 +63,15 @@ test('capacity parsing distinguishes server-declared context, output limit, and 
  assert.deepEqual(capacityEvidence("HTTP 400: This model's maximum context length is 1048576 tokens. You requested 2147483647"),{declaredContextTokens:1048576,declaredMaxOutputTokens:null});
  assert.deepEqual(capacityEvidence('HTTP 400 max_tokens must be in (0, 131072]'),{declaredContextTokens:null,declaredMaxOutputTokens:131072});
  assert.deepEqual(capacityEvidence('t2_hkgai-v3_fp8_1m_e7 max_tokens=8192'),{declaredContextTokens:null,declaredMaxOutputTokens:null});
+ const failed={taskId:'default',agentId:'A',status:'failed' as const,answer:'',error:'limit',elapsedMs:1,usage:{...emptyUsage(),outputTokens:16}};
+ assert.equal(defaultObservation(failed,[{wireFinishReason:'length'}]).completed,false);
+ assert.throws(()=>defaultObservation(failed,[]),/Unexplained default/);
 });
 test('actual calibration CLI runs mock capacity discovery, public decisions and signed tool submission without HTTP, and refuses replay',t=>{
  const out=mkdtempSync(join(tmpdir(),'hkgai-calibration-'));t.after(()=>rmSync(out,{recursive:true,force:true}));const plan=join(out,'fixture');
  const cli=(args:string[])=>execFileSync(process.execPath,['--import','tsx','evaluation/hkgai-execution-calibration.ts',...args],{encoding:'utf8',timeout:30000});
  cli(['--action','plan','--fixture','--out',out,'--id','fixture']);
- const dry=JSON.parse(cli(['--action','dry-run','--fixture','--plan',plan]));assert.equal(dry.providerRequests,0);assert.equal(dry.maxNewCalls,9);
+ const dry=JSON.parse(cli(['--action','dry-run','--fixture','--plan',plan]));assert.equal(dry.providerRequests,0);assert.equal(dry.maxNewCalls,8);
  const done=JSON.parse(cli(['--action','run','--fixture','--plan',plan]));assert.equal(done.passed,true,done.reason);assert.equal(done.httpAttempts,0);assert.equal(done.reservedCalls,8);
  const execution=JSON.parse(readFileSync(join(plan,'execution.json'),'utf8'));assert.deepEqual(execution.unrun,[]);assert.equal(execution.units.at(-1).passed,true);
  assert.ok(execution.units.at(-1).result.artifact.signature);assert.equal(execution.capabilities.declaredContextTokens,262144);

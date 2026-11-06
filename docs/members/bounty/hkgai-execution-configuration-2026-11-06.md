@@ -1,5 +1,9 @@
 # HKGAI 执行配置与通道校准
 
+当前续行条件：第一份 ec024… 校准计划已经在第 1 次请求停止并封存，网关返回 HTTP 500 / new_api_error / invalid_request / max_tokens is invalid，未披露容量。下述 9 次是两个计划合计上限；修正后的 v2 policy 最多再调用 8 次，微型工具阶段上限相应从 4 缩为 3。第一份失败不覆盖、不重放。当前新计划 ID 使用 `hkgai-execution-backend-validation-2026-11-06`，不要复用已执行的 `hkgai-execution-live-2026-11-06`。
+
+第一探针 2147483647 超出了 [New API 公开验证器](https://github.com/QuantumNous/new-api/blob/c9943d37ad93477dd937fc4901cc3c4e0fd8aaab/relay/helper/valid_request.go)中的通用整数范围。该来源解释了匹配的错误，但不能证明当前网关版本。新的单次容量探针改为 1048576，属于普通整数范围；这仍是待验证请求值，不是宣称 1m 部署名等于真实容量。v2 在真实请求前校验第一份计划的 execution SHA256 和 1 次真实请求，防止重新获得总额度。其余派生规则、180 秒决策和 300 秒工具时限不变。
+
 用户要求先核实部署能力、修复传输和计量，再开展小规模真实校准；不调用 subagent。原 G1 的两次 length 失败、原 ed7fb… 计划和其封存/评分保留。后续准备的 4096 计划未执行，现暂停，不把 1024、4096、8192 或模型名中的 1m 当作固有能力证据。
 
 当前 `/v1/models` 确认模型为 `t2_hkgai-v3_fp8_1m_e7`，但没有 context/output 字段；`/openapi.json`、`/get_model_info`、`/version` 返回 404。四次只读元数据查询不是生成请求。记录见 [metadata-discovery.json](../../../runs/hkgai-execution-configuration-2026-11-06/metadata-discovery.json)。
