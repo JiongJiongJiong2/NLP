@@ -77,3 +77,11 @@ test('actual calibration CLI runs mock capacity discovery, public decisions and 
  assert.ok(execution.units.at(-1).result.artifact.signature);assert.equal(execution.capabilities.declaredContextTokens,262144);
  assert.throws(()=>cli(['--action','run','--fixture','--plan',plan]),/execution-started|EEXIST/);
 });
+test('independent tool CLI freezes three calls and submits complete parameters without replaying decision failures',t=>{
+ const out=mkdtempSync(join(tmpdir(),'hkgai-tools-'));t.after(()=>rmSync(out,{recursive:true,force:true}));const plan=join(out,'fixture');
+ const cli=(args:string[])=>execFileSync(process.execPath,['--import','tsx','evaluation/hkgai-tool-calibration.ts',...args],{encoding:'utf8',timeout:30000});
+ cli(['--action','plan','--fixture','--out',out,'--id','fixture']);assert.equal(JSON.parse(cli(['--action','dry-run','--fixture','--plan',plan])).maxNewCalls,3);
+ const result=JSON.parse(cli(['--action','run','--fixture','--plan',plan]));assert.equal(result.passed,true);assert.equal(result.reservedCalls,3);assert.equal(result.httpAttempts,0);
+ const row=JSON.parse(readFileSync(join(plan,'execution.json'),'utf8'));assert.ok(row.unit.result.artifact.signature);assert.equal(row.unit.result.artifact.scope,'root');
+ assert.throws(()=>cli(['--action','run','--fixture','--plan',plan]),/execution-started|EEXIST/);
+});

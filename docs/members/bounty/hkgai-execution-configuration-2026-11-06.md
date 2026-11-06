@@ -1,5 +1,15 @@
 # HKGAI 执行配置与通道校准
 
+后端阶段实际结果：服务明确声明 context=1048576；短 JSON 请求接受输出额度 1044480，未发送 max_tokens 的默认请求也正常返回。两者都产生了推理，不能把 Pi 的 off 当服务端关闭。A2 完整 JSON 的服务 usage 为 completion=6268、reasoning=6027。A3 在 180 秒持续输出 reasoning 后取消，没有 content；记录 reasoning=300686 UTF-16 单位/UTF-8 字节，最终 usage unavailable，不能据此换算 token 或费用。该失败保留，不再次尝试 A3。后端计划 dcc241… 的新增请求为 5，加第一份的 1，共已用 6。
+
+为完成独立工具观察，新增 `evaluation:hkgai-tools` 入口只使用剩余最多 3 次，绑定两份已结束 execution 和容量证据的精确哈希；合计仍不超过 9 次。不重跑容量、默认参数或决策单元，不运行 G1/G2。完整离线检查更新为 **129/129**，含真实 CLI → Pi → service → signed root receipt 的 mock 接入；证据在 `runs/hkgai-execution-configuration-2026-11-06/offline-tool-validation`。
+
+```sh
+npm run evaluation:hkgai-tools -- --action plan --id hkgai-tool-parameters-2026-11-06
+npm run evaluation:hkgai-tools -- --action dry-run --plan runs/hkgai-execution-configuration-2026-11-06/hkgai-tool-parameters-2026-11-06
+npm run evaluation:hkgai-tools -- --action run --plan runs/hkgai-execution-configuration-2026-11-06/hkgai-tool-parameters-2026-11-06 --live-opt-in NEW_TOOL_PLAN_SHA256
+```
+
 当前续行条件：第一份 ec024… 校准计划已经在第 1 次请求停止并封存，网关返回 HTTP 500 / new_api_error / invalid_request / max_tokens is invalid，未披露容量。下述 9 次是两个计划合计上限；修正后的 v2 policy 最多再调用 8 次，微型工具阶段上限相应从 4 缩为 3。第一份失败不覆盖、不重放。当前新计划 ID 使用 `hkgai-execution-backend-validation-2026-11-06`，不要复用已执行的 `hkgai-execution-live-2026-11-06`。
 
 第一探针 2147483647 超出了 [New API 公开验证器](https://github.com/QuantumNous/new-api/blob/c9943d37ad93477dd937fc4901cc3c4e0fd8aaab/relay/helper/valid_request.go)中的通用整数范围。该来源解释了匹配的错误，但不能证明当前网关版本。新的单次容量探针改为 1048576，属于普通整数范围；这仍是待验证请求值，不是宣称 1m 部署名等于真实容量。v2 在真实请求前校验第一份计划的 execution SHA256 和 1 次真实请求，防止重新获得总额度。其余派生规则、180 秒决策和 300 秒工具时限不变。

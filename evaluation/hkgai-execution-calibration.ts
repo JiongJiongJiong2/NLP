@@ -81,7 +81,7 @@ async function rawUnit(config:RunConfig,parent:string,id:string,before:()=>void,
  const result=await runtime.execute(config.agents[0]!,{id,prompt:'Return ONLY the JSON object {"ok":true}. Keep the response short; a generous ceiling is permission, not a requested length.'},{shared:{},emit:trace.emit,signal,maxModelCalls:1});
  freezeJson(join(trace.directory,'output.json'),{id,result});seal(trace.directory);return {id,directory:trace.directory,frozen:true,result};
 }
-async function toolUnit(config:RunConfig,parent:string,before:()=>void,fixture:boolean,signal?:AbortSignal){
+export async function toolUnit(config:RunConfig,parent:string,before:()=>void,fixture:boolean,signal?:AbortSignal){
  const trace=new TraceRecorder(`tool-parameters-${randomUUID()}`,parent,config.runtime.apiKey?[config.runtime.apiKey]:[]);
  const initial='export function solve(x){return null}',fixed='export function solve(x){return x}';
  const files=new WorkspaceStore(join(trace.directory,'workspaces'),['A'],initial,[{input:{value:'公开🙂'},expected:{value:'公开🙂'}}]);
