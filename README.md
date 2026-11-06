@@ -72,3 +72,11 @@ GitHub 私有仓库：[JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2
 关于固定任务场景、组员系统的快速评分、公平对照及 AgentBoard 的适用范围，见 [公共评测设计建议](docs/evaluation-design.md)。该文档是设计建议；当前 mock 演示和工程测试不提供成员项目能力排名。
 
 按照旧版简洁底座的需求，Pi 两个包固定为 `0.57.1` 并提交 lockfile。npm 会提示旧包命名空间已弃用，这是已知的版本选择，不应各自升级成不同底座。来源和本次范围见 [材料与边界](docs/sources-and-scope.md)。
+
+## 成员扩展：共享任务板
+
+Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行：派发 Agent 发布任务，各 worker 自评适配度，获选者通过工具认领并提交交接消息。默认离线脚本仅验证工具和通讯流程；沿用公共运行器预算，当前仍为串行执行。设计、真实接口入口和边界见 [共享任务板说明](docs/blackboard.md)。
+
+## AgentBoard 局部环境接入
+
+共享任务板与单 Agent 可通过 Python 适配器进入官方 BabyAI 环境。离线冒烟只验证接口，真实能力测评需要模型凭据。安装、命令、指标边界见 [AgentBoard 接入说明](docs/agentboard.md)。

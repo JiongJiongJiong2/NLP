@@ -62,3 +62,7 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 日志与运行报告可能含任务文本、答案及错误信息；只记录排查或复现实验所需的信息。公共脱敏会处理已知密钥，但不代表任意工具输出都已经安全脱敏，扩展应主动避免输出凭据。
 
 `src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
+
+## 成员离线响应流注入
+
+`PiRuntimeOptions.createMockStream(agent, task)` 是可选的离线测试入口，仅在 `provider=mock` 时生效，用于让新增工具经过真实 Pi 循环。未提供时使用原有 mock，UST 仍使用原生传输；该入口不改变预算或计量。成员共享任务板的实际调用场景与验证见 [blackboard.md](blackboard.md)。
