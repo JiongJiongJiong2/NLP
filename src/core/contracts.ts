@@ -106,6 +106,10 @@ export interface RuntimeConfig {
   temperature: number;
   contextWindow: number;
   supportsUsageInStreaming?: boolean;
+  /** Explicit request ceiling, or intentionally omit max_tokens to observe the service default. */
+  outputTokenPolicy?: 'explicit' | 'provider-default';
+  /** Optional conservative UTF-8 input estimate plus this margin for per-request context fitting. */
+  contextReserveTokens?: number;
 }
 
 export interface RunConfig {

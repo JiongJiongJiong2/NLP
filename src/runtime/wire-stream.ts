@@ -1,27 +1,48 @@
 import { convertMessages, createAssistantMessageEventStream, type AssistantMessage, type Model } from '@mariozechner/pi-ai';
 import type { StreamFn } from '@mariozechner/pi-agent-core';
+import { createHash } from 'node:crypto';
+import type { RuntimeConfig } from '../core/contracts.js';
 
-export const wireFacts = new WeakMap<object, { finishReason: string | null; doneMarker: boolean; usageAvailable: boolean }>();
+export type ChannelMetrics = { utf16Units:number; utf8Bytes:number; fragments:number };
+export type WireFacts = { finishReason:string|null; doneMarker:boolean; usageAvailable:boolean;
+  channels:Record<string,ChannelMetrics>; usageDetails:Record<string,unknown>|null; selectedReasoningFields:string[] };
+export const wireFacts = new WeakMap<object, WireFacts>();
 
 /** Metered Pi transport adapter for text + native tools on the configured compatible endpoint.
  * One HTTP attempt per logical call. Uses the pinned Pi message converter; no SDK repair.
  */
-export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => void, emit: (type: string, data: Record<string, unknown>) => void = () => {}): StreamFn {
+export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => void, emit: (type: string, data: Record<string, unknown>) => void = () => {},
+  policy:Pick<RuntimeConfig,'outputTokenPolicy'|'contextReserveTokens'> = {}): StreamFn {
   return (selected, context, options) => {
     const model = selected as Model<'openai-completions'>;
     const stream = createAssistantMessageEventStream();
     const message: AssistantMessage = { role: 'assistant', api: model.api, provider: model.provider, model: model.id, content: [],
       timestamp: Date.now(), stopReason: 'stop', usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
-    const facts = { finishReason: null as string | null, doneMarker: false, usageAvailable: false };
+    const facts:WireFacts = { finishReason: null, doneMarker: false, usageAvailable: false,
+      channels:Object.fromEntries(['content','reasoning_content','reasoning','reasoning_text','tool_arguments'].map(k=>[k,{utf16Units:0,utf8Bytes:0,fragments:0}])),
+      usageDetails:null,selectedReasoningFields:[] };
+    const hashes=new Map(Object.keys(facts.channels).map(k=>[k,createHash('sha256')]));
+    const observe=(channel:string,value:string)=>{const m=facts.channels[channel]!;m.utf16Units+=value.length;m.utf8Bytes+=Buffer.byteLength(value);m.fragments++;hashes.get(channel)!.update(value);};
     wireFacts.set(message, facts);
     void (async () => {
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
       try {
-        const payload = { model: model.id, stream: true, max_tokens: options?.maxTokens ?? model.maxTokens,
-          temperature: options?.temperature, messages: convertMessages(model, context, model.compat as Parameters<typeof convertMessages>[2]),
+        const messages=convertMessages(model, context, model.compat as Parameters<typeof convertMessages>[2]);
+        const tools=context.tools?.map((tool)=>({type:'function',function:{name:tool.name,description:tool.description,parameters:tool.parameters}}));
+        const requested=options?.maxTokens??model.maxTokens;
+        const inputUpperBound=Buffer.byteLength(JSON.stringify({messages,tools}));
+        const headroom=policy.contextReserveTokens===undefined?null:model.contextWindow-inputUpperBound-policy.contextReserveTokens;
+        if(headroom!==null&&headroom<1)throw new Error('CONTEXT_BUDGET_INSUFFICIENT_BEFORE_HTTP');
+        const effective=policy.outputTokenPolicy==='provider-default'?null:headroom===null?requested:Math.min(requested,headroom);
+        const payload = { model: model.id, stream: true, ...(effective===null?{}:{max_tokens:effective}),
+          temperature: options?.temperature, messages,
           ...(model.compat?.supportsUsageInStreaming ? { stream_options: { include_usage: true } } : {}),
-          ...(context.tools?.length ? { tools: context.tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } })) } : {}) };
+          ...(tools?.length ? { tools } : {}) };
+        emit('pi.request_parameters',{outputTokenPolicy:policy.outputTokenPolicy??'explicit',configuredOutputCeiling:requested,
+          sentMaxTokens:effective,configuredContextBudget:model.contextWindow,inputEstimate:inputUpperBound,inputEstimateMethod:'UTF-8 serialized messages/tools byte bound; not model tokenization',
+          contextReserveTokens:policy.contextReserveTokens??null,estimatedOutputHeadroom:headroom,temperature:options?.temperature??null,
+          omittedParameters:['reasoning_effort','chat_template_kwargs','thinking','top_p'],note:'No provider thinking-disable parameter is sent; Pi thinkingLevel does not establish server thinking mode.'});
         emit('pi.http_request.started', { attempt: 1, transport: 'compatible-sse-v2' });
         const response = await fetch(`${model.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options?.apiKey ?? ''}` },
@@ -31,6 +52,7 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         if (!response.body) throw new Error('Response has no streaming body');
         stream.push({ type: 'start', partial: message });
         reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let textIndex = -1;
+        const thinkingIndices=new Map<string,number>();
         const calls = new Map<number, { index: number; raw: string }>();
         const accept = (data: string) => {
           if (data.trim() === '[DONE]') { facts.doneMarker = true; return; }
@@ -43,14 +65,29 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
               message.usage = { ...message.usage, input, output, totalTokens: chunk.usage.total_tokens ?? input + output };
               observeUsage(message.usage);
             }
+            // Preserve numeric provider usage details, without inventing per-channel token counts.
+            const numbers=(value:unknown):unknown=>typeof value==='number'&&Number.isFinite(value)?value:value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,numbers(v)]).filter(([,v])=>v!==undefined)):undefined;
+            facts.usageDetails=numbers(chunk.usage) as Record<string,unknown>;
           }
           const choice = chunk.choices?.[0]; if (!choice) return;
           if (choice.finish_reason != null) facts.finishReason = String(choice.finish_reason);
           const delta = choice.delta ?? {};
           if (typeof delta.content === 'string' && delta.content) {
+            observe('content',delta.content);
             if (textIndex === -1) { textIndex = message.content.length; message.content.push({ type: 'text', text: '' }); stream.push({ type: 'text_start', contentIndex: textIndex, partial: message }); }
             const block = message.content[textIndex]!; if (block.type === 'text') block.text += delta.content;
             stream.push({ type: 'text_delta', contentIndex: textIndex, delta: delta.content, partial: message });
+          }
+          // Match the pinned Pi provider's precedence while keeping reasoning distinct from answer text.
+          const fields=['reasoning_content','reasoning','reasoning_text'];
+          for(const field of fields)if(typeof delta[field]==='string'&&delta[field])observe(field,delta[field]);
+          const field=fields.find(k=>typeof delta[k]==='string'&&delta[k]);
+          if(field){
+            if(!facts.selectedReasoningFields.includes(field))facts.selectedReasoningFields.push(field);
+            let index=thinkingIndices.get(field);
+            if(index===undefined){index=message.content.length;thinkingIndices.set(field,index);message.content.push({type:'thinking',thinking:'',thinkingSignature:field});stream.push({type:'thinking_start',contentIndex:index,partial:message});}
+            const block=message.content[index]!;if(block.type==='thinking')block.thinking+=delta[field];
+            stream.push({type:'thinking_delta',contentIndex:index,delta:delta[field],partial:message});
           }
           for (const call of delta.tool_calls ?? []) {
             if (!Number.isSafeInteger(call.index) || call.index < 0 || call.index > 32) throw new Error('Invalid streamed tool index');
@@ -65,6 +102,7 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
             if (call.function?.name) block.name = call.function.name;
             const fragment = call.function?.arguments ?? ''; if (typeof fragment !== 'string') throw new Error('Non-string tool argument fragment');
             item.raw += fragment;
+            if(fragment)observe('tool_arguments',fragment);
             if (item.raw.length > 262144) throw new Error('Tool arguments exceed transport limit');
             stream.push({ type: 'toolcall_delta', contentIndex: item.index, delta: fragment, partial: message });
           }
@@ -81,6 +119,10 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         }
         if (options?.signal?.aborted) throw new Error('Request aborted');
         if (facts.finishReason === null) throw new Error('Missing explicit response finish reason');
+        for(const [index,block] of message.content.entries()){
+          if(block.type==='text')stream.push({type:'text_end',contentIndex:index,content:block.text,partial:message});
+          if(block.type==='thinking')stream.push({type:'thinking_end',contentIndex:index,content:block.thinking,partial:message});
+        }
         for (const item of calls.values()) {
           const block = message.content[item.index]!; if (block.type !== 'toolCall') continue;
           try { block.arguments = JSON.parse(item.raw); } catch { block.arguments = {}; }
@@ -93,7 +135,13 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         message.stopReason = options?.signal?.aborted ? 'aborted' : 'error';
         message.errorMessage = error instanceof Error ? error.message : String(error);
         stream.push({ type: 'error', reason: message.stopReason, error: message });
-      } finally { await reader?.cancel().catch(() => {}); stream.end(); }
+      } finally {
+        emit('pi.wire_response',{channels:facts.channels,channelSha256:Object.fromEntries([...hashes].map(([k,h])=>[k,h.digest('hex')])),
+          selectedReasoningFields:facts.selectedReasoningFields,wireFinishReason:facts.finishReason,doneMarker:facts.doneMarker,
+          stopReason:message.stopReason,usageAvailability:facts.usageAvailable?'available':'unavailable',providerUsage:facts.usageDetails,
+          tokenAttribution:typeof (facts.usageDetails?.completion_tokens_details as any)?.reasoning_tokens==='number'?'provider-reported reasoning_tokens; other channel counts unavailable':'per-channel token counts unavailable; character/byte lengths are not tokens'});
+        await reader?.cancel().catch(() => {}); stream.end();
+      }
     })();
     return stream;
   };

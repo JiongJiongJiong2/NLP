@@ -241,7 +241,8 @@ test('G1 revised output cap is frozen in a new plan and reaches every A decision
 });
 
 test('G1 output cap rejects invalid limits before creating an execution and preserves the legacy default',t=>{
- for(const n of [0,-1,1.5,8193,NaN,Infinity])assert.throws(()=>repairDecisionProfile(n,32768),/Decision output tokens/);
+ for(const n of [0,-1,1.5,32769,NaN,Infinity])assert.throws(()=>repairDecisionProfile(n,32768),/Decision output tokens/);
+ assert.equal(repairDecisionProfile(65536,1048576).decisionTokens,65536);
  assert.throws(()=>repairDecisionProfile(4096,2048),/Decision output tokens/);
  const cfg=config(),dir=prepareRepairPlan(cfg,temp(t),{fixture:true,...syntheticRepairInputs()});
  const legacy=validateRepairPlan(dir,cfg);assert.equal(legacy.version,3);assert.equal(legacy.profile.decisionTokens,1024);

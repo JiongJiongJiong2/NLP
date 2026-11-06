@@ -24,7 +24,8 @@
     "start": "tsx src/cli.ts",
     "replay": "tsx src/cli.ts replay",
     "evaluation:foundation-repair": "tsx evaluation/foundation-repair-calibration.ts",
-    "evaluation:foundation-repair-audit": "tsx evaluation/audit-foundation-repair.ts"
+    "evaluation:foundation-repair-audit": "tsx evaluation/audit-foundation-repair.ts",
+    "evaluation:hkgai-execution": "tsx evaluation/hkgai-execution-calibration.ts"
   },
   "dependencies": {
     "@mariozechner/pi-agent-core": "0.57.1",

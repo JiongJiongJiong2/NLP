@@ -39,6 +39,7 @@ export function integrityStream(input: AssistantMessageEventStream, options: {
           options.emit('pi.response_integrity', { stopReason: message.stopReason, normalEnd: normal,
             outputTokens: message.usage.output, totalTokens: message.usage.totalTokens,
             wireFinishReason: wireFacts.get(message)?.finishReason ?? null, doneMarker: wireFacts.get(message)?.doneMarker ?? null,
+            channels:wireFacts.get(message)?.channels??null,providerUsage:wireFacts.get(message)?.usageDetails??null,
             usageAvailability: options.mock ? 'synthetic' : wireFacts.get(message)?.usageAvailable ? 'available' : 'unavailable' });
         }
         output.push(event);

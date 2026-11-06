@@ -143,7 +143,7 @@ export class PiRuntime implements AgentRuntime {
     }
     const transport = this.config.provider === 'mock'
       ? this.options.createMockStream?.(definition, task) ?? createMockStream(task)
-      : wireStream(accountTokens, (type, data) => context.emit(type, data, scope));
+      : undefined;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (completion()) { cancel('Service artifact committed'); return failureStream(selectedModel, 'Artifact committed; no further model request', true); }
@@ -159,7 +159,9 @@ export class PiRuntime implements AgentRuntime {
         const additions = [this.options.resourceMessages && context.budget ? `Actual shared root resources (this request already charged): ${JSON.stringify(context.budget.snapshot())}. Actual work-unit limits: ${JSON.stringify({ remainingModelCallsAfterThisRequest: maxCalls - usage.modelCalls, responseOutputTokens: this.config.maxOutputTokens, remainingWallMs: Math.max(0,this.config.timeoutMs-(Date.now()-started)) })}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` : '',
           diagnostics.recent.length ? `Structured tool recovery: ${JSON.stringify(diagnostics.feedback())}` : ''].filter(Boolean);
         const liveContext = additions.length ? { ...messages, systemPrompt: `${messages.systemPrompt ?? ''}\n${additions.join('\n')}` } : messages;
-        const response = await transport(selectedModel, liveContext, {
+        const logicalCall=usage.modelCalls;
+        const selectedTransport=transport??wireStream(accountTokens,(type,data)=>context.emit(type,{logicalCall,...data},scope),this.config);
+        const response = await selectedTransport(selectedModel, liveContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
         return integrityStream(response, { mock: this.config.provider === 'mock', model: selectedModel, signal: options?.signal,

@@ -30,7 +30,7 @@ export const repairMatrix=[
 ];
 /** A changed output cap is a NEW frozen plan, never an override during execution. */
 export function repairDecisionProfile(tokens:number,contextWindow:number) {
- if(!Number.isSafeInteger(tokens)||tokens<1||tokens>Math.min(8192,contextWindow))throw new Error('Decision output tokens must be an integer in 1..min(8192, contextWindow)');
+ if(!Number.isSafeInteger(tokens)||tokens<1||tokens>contextWindow)throw new Error('Decision output tokens must be a positive integer within the configured context budget; this is not a model capacity declaration');
  return {...artifactProfile,decisionTokens:tokens};
 }
 function repairEntries(tokens:number) {return repairMatrix.map(entry=>entry.kind==='integration'?{...entry,outputTokens:tokens}:{...entry});}
@@ -92,7 +92,7 @@ async function sealUnit(directory:string) {
  const names:string[]=[];function visit(base=''){for(const entry of readdirSync(join(directory,base),{withFileTypes:true})){const name=join(base,entry.name);if(entry.isDirectory())visit(name);else names.push(name);}}visit();
  freezeJson(join(directory,'completion.json'),{version:3,files:Object.fromEntries(names.map(n=>[n,sha256(readFileSync(join(directory,n)))]))});
 }
-async function runReview(entry:any,material:Material,config:RunConfig,parent:string,beforeModelCall:()=>void,fixture:boolean,scenario:string,signal?:AbortSignal) {
+export async function runReview(entry:any,material:Material,config:RunConfig,parent:string,beforeModelCall:()=>void,fixture:boolean,scenario:string,signal?:AbortSignal) {
  const trace=new TraceRecorder(`${entry.id}-${randomUUID()}`,parent,config.runtime.apiKey?[config.runtime.apiKey]:[]);const directory=trace.directory;
  const {files,service,receipt}=await revalidate(material,directory,entry.id);let output:any;
  try {

@@ -72,4 +72,8 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 ## 2026-11-05 公共修复增量
 
+2026-11-06 增补：RuntimeConfig 新增可选 outputTokenPolicy（explicit / provider-default）与 contextReserveTokens。旧配置省略时保留原显式 max_tokens 行为；provider-default 仅用于明确记录的默认行为诊断，会省略请求中的 max_tokens，不能声称本地 maxOutputTokens 仍限制服务。启用 contextReserveTokens 后，以序列化 messages/tools 的 UTF-8 字节估计加余量计算本次上下文空间，发请求前缩减输出额度或拒绝。该估计不是服务 tokenizer；配置中的 contextWindow 和 maxOutputTokens 是运行预算，不能当作模型固有容量。部署能力必须另附服务元数据、官方规格或明确的服务校验响应。
+
+compatible-sse-v2 现将 reasoning_content（及兼容别名）保留为 Pi thinking 块，与 content 文本、tool_calls 分开；工具续轮按固定 Pi converter 携带，不进入最终 TaskResult.answer，也不把推理文本默认写入日志。新增 pi.request_parameters / pi.wire_response 及 response_integrity 的可选通道摘要，外层 schemaVersion 仍为 1。分别记录 UTF-16 长度、UTF-8 字节、摘要、服务原始数字用量字段及结束原因；字符不是 token，缺少 reasoning_tokens 等分项时记 unavailable。Pi thinkingLevel=off 并不表示服务端 thinking 已关闭，当前适配器没有发送此类控制参数。原始参数完整性、授权、预算与取消检查仍在副作用前执行。
+
 PiRuntime工具预检、关联诊断、重复无效请求的有界恢复，以及ArtifactService.runChecks/verifiedDelivery/CustomCaseUsage属于通用能力；合同与整合选择仍在成员层。新可选PiRuntimeOptions及五工具/检查预算的接入见[当前产物契约](artifact-foundation-v2.md)。不删除旧API、TaskResult状态或ArtifactReceipt v2语义；旧IntegrationSchema不变，新产物整合单独版本化。工具请求单位、实际执行和文件变化分开记录，不能用新增成功事件追改旧toolCalls或旧成绩。全部源码/依赖固定后才能创建新的live计划，离线通过不授权付费调用。

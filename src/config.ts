@@ -41,6 +41,7 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
   const temperature = runtime.temperature ?? 0;
   if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error('temperature must be between 0 and 2');
   if (runtime.supportsUsageInStreaming !== undefined && typeof runtime.supportsUsageInStreaming !== 'boolean') throw new Error('supportsUsageInStreaming must be a boolean');
+  if(runtime.outputTokenPolicy!==undefined&&!['explicit','provider-default'].includes(String(runtime.outputTokenPolicy)))throw new Error('Invalid outputTokenPolicy');
   const contextWindow = integer(runtime.contextWindow, 32768, 'contextWindow');
   const maxOutputTokens = integer(runtime.maxOutputTokens, 1024, 'maxOutputTokens');
   if (maxOutputTokens > contextWindow) throw new Error('maxOutputTokens must not exceed contextWindow');
@@ -59,6 +60,8 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
       timeoutMs: integer(runtime.timeoutMs, 30000, 'timeoutMs'),
       temperature,
       supportsUsageInStreaming: runtime.supportsUsageInStreaming ?? false,
+      ...(runtime.outputTokenPolicy===undefined?{}:{outputTokenPolicy:runtime.outputTokenPolicy as 'explicit'|'provider-default'}),
+      ...(runtime.contextReserveTokens===undefined?{}:{contextReserveTokens:integer(runtime.contextReserveTokens,1,'contextReserveTokens')}),
     },
   };
   if (runtime.provider === 'ust') {

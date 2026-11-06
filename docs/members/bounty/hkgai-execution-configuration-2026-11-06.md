@@ -1,0 +1,39 @@
+# HKGAI 执行配置与通道校准
+
+用户要求先核实部署能力、修复传输和计量，再开展小规模真实校准；不调用 subagent。原 G1 的两次 length 失败、原 ed7fb… 计划和其封存/评分保留。后续准备的 4096 计划未执行，现暂停，不把 1024、4096、8192 或模型名中的 1m 当作固有能力证据。
+
+当前 `/v1/models` 确认模型为 `t2_hkgai-v3_fp8_1m_e7`，但没有 context/output 字段；`/openapi.json`、`/get_model_info`、`/version` 返回 404。四次只读元数据查询不是生成请求。记录见 [metadata-discovery.json](../../../runs/hkgai-execution-configuration-2026-11-06/metadata-discovery.json)。
+
+[官方模型指南](https://hkgai-studio.prod.hkchat.app/en/docs/modelhub)说明部署目录及模型详情可能变化，不能把另一个网关或模型名的规格移植到当前部署。[官方目录索引](https://hkgai-studio.prod.hkchat.app/llms.txt)将模型详情和模型集成标为需登录；本机浏览器也确认需要登录。用户没有部署规格，明确要求通过测试核实。
+
+## 实际修复与离线验收
+
+发现旧 wireStream 没有处理 reasoning_content。现在按固定 Pi 的 reasoning_content / reasoning / reasoning_text 顺序保留为独立 thinking 块，避免合并进决策 JSON。内部模型历史可在工具续轮携带该块；默认日志只保存长度与摘要。content、推理字段和原始工具参数分别计数，服务 usage 中的数字分项另存。旧失败中推理通道的具体长度没有记录，不能追补或断言两次 1024 全部消耗在推理。
+
+增加显式额度/服务默认两种请求方式，以及按本次消息和工具大小估算上下文余量的可选策略。移除新计划创建器中人为设置的 8192 校验顶，不改变原冻结计划。上下文和输出配置都是调用方预算，服务上限的声明与实测接受范围分别记录。原工具参数校验保持 fail-closed，残缺 JSON 不执行。
+
+完整离线 check **128/128 通过**，demo 与成员示例通过。真实 loopback SSE 测试验证推理/内容/工具交错、工具续轮、usage、默认省略 max_tokens、高额度传递和上下文不足时请求前拒绝。实际校准 CLI 的完整 mock 流程为 8 次合成调用、0 HTTP，微型工具任务获得真实本地服务凭据；这不是模型成绩。日志位于 [offline-validation-final](../../../runs/hkgai-execution-configuration-2026-11-06/offline-validation-final)。初次离线测试失败日志也保留：测试将可恢复代码阶段误按单次请求断言，改为明确的单次测试配置后完整通过。
+
+## 小规模真实校准
+
+新入口 `evaluation:hkgai-execution`，最多 **9 次新增逻辑调用及 HTTP 尝试**，无 SDK/整题重试，全部经过公共 PiRuntime：
+
+1. 一次超额参数验证探测，短 JSON 任务，max_tokens=2147483647 只作为校验探针，60 秒。期待服务在推理前明确拒绝并说明容量，不能把探针值当模型能力。
+2. 一次足够大的输出参数校验/短回答，120 秒。依服务声明的 context/max output 选择额度；若只披露 context，则在其内预留空间进行一次接受性验证。接受值只称操作额度，不能证明固有输出最大值。
+3. 一次不发送 max_tokens 的默认行为检查，120 秒；其他未发送参数列入遥测，不伪称关闭了 thinking。
+4. 两次公开历史候选 bound 决策，各一次调用、180 秒；验证完整 JSON、schema、候选哈希和类型化一致性。不是旧 G1 的续跑，不运行 B。
+5. 一次微型公开 identity-function 工具任务，最多四次调用、合计 300 秒；使用相同五工具，检查完整编辑参数、public run_checks 和正式 check_submit。无隐藏评分。
+
+高额度不要求生成满额。真实输出、服务 usage 和 finish_reason 决定观察结果，HTTP 尝试与实际 token 分开报告。若服务未披露可用 context、认证/传输失败、校验响应无法解释、决策/工具不完整，则停止并保留未运行项，不追加小幅加额度试跑。每次模型请求先独占落盘预留；execution-started 禁止重放，崩溃不删除标记、不退款。
+
+新机器 plan 需在干净提交上生成，明确绑定代码、配置、公开候选、确定的派生规则和 9 次上限。用户当前明确要求的这次有界校准可执行；不沿用旧 G1 的 49 次额度，也不授权 G2。
+
+```sh
+# Node 22/24；plan/dry-run 不读取 .env、不发模型请求
+npm run evaluation:hkgai-execution -- --action plan --id hkgai-execution-live-2026-11-06
+npm run evaluation:hkgai-execution -- --action dry-run --plan runs/hkgai-execution-configuration-2026-11-06/hkgai-execution-live-2026-11-06
+# 真实 run 使用新 plan.json.sha256 的完整值；独占执行，无恢复重放
+npm run evaluation:hkgai-execution -- --action run --plan runs/hkgai-execution-configuration-2026-11-06/hkgai-execution-live-2026-11-06 --live-opt-in NEW_PLAN_SHA256
+```
+
+校准结束后，结果以目录中的 execution.json、derived-capabilities.json、逐单元封存和通道遥测为准。single/fixed/bounty 的后续比较需采用同一经核实配置、工具与预算并另行冻结；当前不发起比较。
