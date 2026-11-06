@@ -21,14 +21,16 @@ export function foundationScorerIdentity() {
   return `artifact-content-v1:${sha256(cooperationDevIdentity()+files.map((p) => readFileSync(new URL(p, import.meta.url), 'utf8')).join(''))}`;
 }
 export async function runFoundation(options: { config: RunConfig; task: TaskPackage; outputDir: string; method?: 'single'|'fixed'|'bounty';
-  codeTokens?: number; snapshot?: RecoverySnapshot; metadata?: Record<string, unknown>; signal?: AbortSignal; fixture?: PiRuntimeOptions['createMockStream']; beforeModelCall?:()=>void }) {
+  codeTokens?: number; decisionTokens?: number; snapshot?: RecoverySnapshot; metadata?: Record<string, unknown>; signal?: AbortSignal; fixture?: PiRuntimeOptions['createMockStream']; beforeModelCall?:()=>void }) {
   const started = performance.now(); const config = structuredClone(options.config); const task = parseTaskPackages([options.task])[0]!;
   const problem = loadCooperationDev(task); const recovery = options.snapshot;
   if (recovery && (contentHash(recovery.source) !== recovery.baseHash || recovery.task.id !== task.id)) throw new Error('Invalid public recovery snapshot');
   if (options.fixture && config.runtime.provider !== 'mock') throw new Error('Live provider cannot use a fixture');
   config.maxModelCalls = task.limits.logicalCalls; config.maxTasks = artifactProfile.maxDispatches;
-  const profile = { ...artifactProfile, codeTokens: options.codeTokens ?? artifactProfile.codeTokens };
-  if (profile.codeTokens > config.runtime.contextWindow) throw new Error('Code output limit exceeds configured context window');
+  const profile = { ...artifactProfile, codeTokens: options.codeTokens ?? artifactProfile.codeTokens,
+    decisionTokens: options.decisionTokens ?? artifactProfile.decisionTokens };
+  if (![profile.codeTokens, profile.decisionTokens].every(n => Number.isSafeInteger(n) && n > 0 && n <= config.runtime.contextWindow))
+    throw new Error('Invalid code/decision output limit for configured context window');
   const runId = `foundation-${task.id}-${randomUUID()}`, secret = config.runtime.apiKey ? [config.runtime.apiKey] : [];
   const trace = new TraceRecorder(runId, options.outputDir, secret); const directory = trace.directory;
   const controller = new AbortController(); const cancel = () => controller.abort(); options.signal?.addEventListener('abort', cancel, { once: true }); if (options.signal?.aborted) cancel();

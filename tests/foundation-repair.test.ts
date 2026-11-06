@@ -129,7 +129,7 @@ test('T12 all three real evaluation entry paths expose identical new checks, rec
 });
 
 import { createAssistantMessageEventStream } from '@mariozechner/pi-ai';
-import { prepareRepairPlan, validateRepairPlan, executeRepairPlan, dryRunRepairPlan } from '../evaluation/foundation-repair-calibration.js';
+import { prepareRepairPlan, validateRepairPlan, executeRepairPlan, dryRunRepairPlan, repairDecisionProfile } from '../evaluation/foundation-repair-calibration.js';
 import { freezeJson, sha256 } from '../evaluation/io.js';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { developmentRepairs } from '../evaluation/fixtures/scripted-bounty-v2.js';
@@ -214,4 +214,36 @@ test('G1 service failures use transport/runtime evidence, not words inside a mod
  assert.equal(classifyRepairFailure([],review,{results:[]}).auth,false);
  assert.equal(classifyRepairFailure([{type:'pi.http_response',data:{status:429}}],review,{results:[]}).service,true);
  assert.equal(classifyRepairFailure([{type:'pi.http_response',data:{status:401}}],review,{results:[]}).auth,true);
+});
+
+test('G1 revised output cap is frozen in a new plan and reaches every A decision and B integration through Pi',async t=>{
+ const cfg=config(),dir=prepareRepairPlan(cfg,temp(t),{fixture:true,...syntheticRepairInputs(),decisionTokens:4096});
+ const plan=readFrozenJson(join(dir,'plan.json')) as any;
+ assert.equal(plan.version,4);assert.equal(plan.decisionOutputTokens,4096);assert.equal(plan.profile.decisionTokens,4096);
+ assert.deepEqual(plan.entries.slice(0,4).map((e:any)=>e.outputTokens),[4096,4096,4096,4096]);
+ assert.deepEqual(plan.entries.slice(4).map((e:any)=>e.outputTokens),[8192,8192]);assert.equal(plan.maxNewCalls,49);
+ const dry=await dryRunRepairPlan(dir,cfg);assert.equal(dry.providerRequests,0);assert.ok(dry.previews.every(p=>p.outputTokens===4096));
+ const result:any=await executeRepairPlan(dir,cfg,{fixture:true});assert.equal(result.actualUnits,6);assert.equal(result.reason,null);
+ for(const row of result.attempts){
+  const events=readFileSync(join(row.directory,'events.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l));
+  const requests=events.filter(e=>e.type==='pi.model_request.started');
+  if(row.id.startsWith('A'))assert.deepEqual(requests.map(e=>e.data.maxOutputTokens),[4096]);
+  else {
+   const out=readFrozenJson(join(row.directory,'output.json')) as any;
+   assert.ok(out.phases.filter((p:any)=>p.kind==='code').every((p:any)=>p.outputTokens===8192));
+   if(row.id==='B2')assert.deepEqual(out.phases.filter((p:any)=>p.kind==='decision').map((p:any)=>p.outputTokens),[4096]);
+  }
+ }
+ await assert.rejects(executeRepairPlan(dir,cfg,{fixture:true}),/ALREADY_COMPLETED/);
+ // A seal alone does not make internally inconsistent, edited limits a valid plan.
+ const changed={...plan,decisionOutputTokens:2048};const bytes=JSON.stringify(changed)+'\n';writeFileSync(join(dir,'plan.json'),bytes);writeFileSync(join(dir,'plan.json.sha256'),sha256(bytes)+'\n');
+ assert.throws(()=>validateRepairPlan(dir,cfg),/SOURCE_CONFIG_MISMATCH/);
+});
+
+test('G1 output cap rejects invalid limits before creating an execution and preserves the legacy default',t=>{
+ for(const n of [0,-1,1.5,8193,NaN,Infinity])assert.throws(()=>repairDecisionProfile(n,32768),/Decision output tokens/);
+ assert.throws(()=>repairDecisionProfile(4096,2048),/Decision output tokens/);
+ const cfg=config(),dir=prepareRepairPlan(cfg,temp(t),{fixture:true,...syntheticRepairInputs()});
+ const legacy=validateRepairPlan(dir,cfg);assert.equal(legacy.version,3);assert.equal(legacy.profile.decisionTokens,1024);
+ assert.equal(existsSync(join(dir,'execution-started.json')),false);
 });

@@ -28,14 +28,21 @@ export const repairMatrix=[
  {order:5,id:'B1',kind:'single',taskId:'dev-patch-01',calls:32,wallMs:600000,outputTokens:8192},
  {order:6,id:'B2',kind:'snapshot',sourceOrder:23,calls:13,wallMs:600000,helperCalls:12,helperMs:180000,decisionCalls:1,decisionMs:30000,outputTokens:8192},
 ];
+/** A changed output cap is a NEW frozen plan, never an override during execution. */
+export function repairDecisionProfile(tokens:number,contextWindow:number) {
+ if(!Number.isSafeInteger(tokens)||tokens<1||tokens>Math.min(8192,contextWindow))throw new Error('Decision output tokens must be an integer in 1..min(8192, contextWindow)');
+ return {...artifactProfile,decisionTokens:tokens};
+}
+function repairEntries(tokens:number) {return repairMatrix.map(entry=>entry.kind==='integration'?{...entry,outputTokens:tokens}:{...entry});}
 export function publicRepairConfig(config:RunConfig) { const value=structuredClone(config);delete value.runtime.apiKey;return value; }
 export function repairConfig(path:string,credentials=false):RunConfig {
  const raw=readJson(path) as any;
  return parseConfig(raw,raw.runtime.provider==='mock'?{}:{UST_MODEL:credentials?process.env.UST_MODEL:raw.calibrationTarget?.model,
   UST_BASE_URL:credentials?process.env.UST_BASE_URL:raw.calibrationTarget?.baseUrl,UST_API_KEY:credentials?process.env.UST_API_KEY:'offline-plan-placeholder'});
 }
-export function prepareRepairPlan(config:RunConfig,out:string,options:{fixture?:boolean;history?:string;snapshot?:RecoverySnapshot;materials?:Material[];id?:string}={}) {
+export function prepareRepairPlan(config:RunConfig,out:string,options:{fixture?:boolean;history?:string;snapshot?:RecoverySnapshot;materials?:Material[];id?:string;decisionTokens?:number}={}) {
  const fixture=options.fixture===true,source=sourceIdentity();
+ const profile=repairDecisionProfile(options.decisionTokens??artifactProfile.decisionTokens,config.runtime.contextWindow);
  if(config.runtime.temperature!==0 || (fixture?config.runtime.provider!=='mock':config.runtime.provider!=='ust') || !fixture&&source.dirty)throw new Error('Repair plan requires frozen clean source and matching provider');
  if(!fixture&&(options.snapshot||options.materials))throw new Error('Live material must come from sealed historical records');
  const base=options.history??historicalFoundationDirectory;
@@ -50,8 +57,8 @@ export function prepareRepairPlan(config:RunConfig,out:string,options:{fixture?:
  const inputs:Record<string,string>={};
  for(const material of materials)inputs[`candidate-${material.order}.json`]=freezeJson(join(directory,`candidate-${material.order}.json`),material);
  inputs['snapshot-23.json']=freezeJson(join(directory,'snapshot-23.json'),snapshot);
- freezeJson(join(directory,'plan.json'),{version:3,id,source,kind:fixture?'scripted-tool-fixture':'awaiting-explicit-live-authorization',createdAt:new Date().toISOString(),
-  config:publicRepairConfig(config),profile:artifactProfile,task,inputs,entries:repairMatrix,maxUnits:6,maxNewCalls:49,
+ freezeJson(join(directory,'plan.json'),{version:options.decisionTokens===undefined?3:4,...(options.decisionTokens===undefined?{}:{decisionOutputTokens:profile.decisionTokens}),id,source,kind:fixture?'scripted-tool-fixture':'awaiting-explicit-live-authorization',createdAt:new Date().toISOString(),
+  config:publicRepairConfig(config),profile,task,inputs,entries:repairEntries(profile.decisionTokens),maxUnits:6,maxNewCalls:49,
   dataHashes:Object.fromEntries(['evaluation/fixtures/cooperation-dev-v2/tasks.json','evaluation/fixtures/cooperation-dev-v2/problems.json','evaluation/fixtures/foundation-repair-public-regressions.json'].map(p=>[p,sha256(readFileSync(p))])),
   scoring:foundationScorerIdentity(),regressionVisibility:'Four public development probes are OFFLINE ONLY; not injected into these model inputs',
   rootLimits:{calls:32,wallMs:600000},wholeAttemptRetries:0,httpAttemptsPerLogicalCall:1,
@@ -62,8 +69,10 @@ export function prepareRepairPlan(config:RunConfig,out:string,options:{fixture?:
 }
 export function validateRepairPlan(directory:string,config:RunConfig) {
  const plan=readFrozenJson(join(directory,'plan.json')) as any;
+ const decisionTokens=plan.version===4?plan.decisionOutputTokens:artifactProfile.decisionTokens;
+ const profile=repairDecisionProfile(decisionTokens,config.runtime.contextWindow);
  if(!['scripted-tool-fixture','awaiting-explicit-live-authorization'].includes(plan.kind)||plan.kind!=='scripted-tool-fixture'&&plan.source.dirty
- ||plan.version!==3||plan.maxUnits!==6||plan.maxNewCalls!==49||!isDeepStrictEqual(plan.entries,repairMatrix)||!isDeepStrictEqual(plan.profile,artifactProfile)
+ ||![3,4].includes(plan.version)||plan.maxUnits!==6||plan.maxNewCalls!==49||!isDeepStrictEqual(plan.entries,repairEntries(decisionTokens))||!isDeepStrictEqual(plan.profile,profile)
  || !isDeepStrictEqual(plan.source,sourceIdentity())||!isDeepStrictEqual(plan.config,publicRepairConfig(config))||plan.scoring!==foundationScorerIdentity())throw new Error('REPAIR_SOURCE_CONFIG_MISMATCH');
  for(const [name,expected] of Object.entries(plan.inputs)){if(name.includes('..')||name.startsWith('/')||sha256(readFileSync(join(directory,name)))!==expected)throw new Error('REPAIR_INPUT_SEAL_MISMATCH');readFrozenJson(join(directory,name));}
  for(const [name,expected] of Object.entries(plan.dataHashes))if(sha256(readFileSync(name))!==expected)throw new Error('REPAIR_DATA_MISMATCH');
@@ -90,12 +99,12 @@ async function runReview(entry:any,material:Material,config:RunConfig,parent:str
   const deadline=performance.now()+entry.wallMs;const resources={spentCalls:0,spentTools:0,spentDispatches:0,remainingCalls:1,remainingTools:256,remainingDispatches:48,remainingMs:entry.wallMs};
   const input=buildIntegrationInput(service,'A',receipt,material.task.prompt,resources,{actor:'B',goalId:receipt.goalId,baseHash:material.ownerHash},signal);
   const prompt=integrationPrompt(input,entry.layout);freezeJson(join(directory,'integration-input.json'),input);freezeJson(join(directory,'prompt.json'),{prompt});
-  freezeJson(join(directory,'manifest.json'),{version:3,source:sourceIdentity(),entry,config:publicRepairConfig(config),profile:artifactProfile,publicKey:service.publicKey,receipt});
+  freezeJson(join(directory,'manifest.json'),{version:3,source:sourceIdentity(),entry,config:publicRepairConfig(config),profile:repairDecisionProfile(entry.outputTokens,config.runtime.contextWindow),publicKey:service.publicKey,receipt});
   const createMockStream=fixture?()=>((model:any)=>{const stream=createAssistantMessageEventStream();const message:any={role:'assistant',api:model.api,provider:model.provider,model:model.id,timestamp:Date.now(),
    content:[{type:'text',text:JSON.stringify({action:'reject',candidateHash:scenario==='wrong-hash'&&entry.layout==='bound'?material.ownerHash:material.hash,
     reasonCategory:scenario==='syntax-contradiction'&&entry.layout==='bound'?'candidate_syntax':'semantics',reason:'Synthetic semantic rejection; public examples are not a complete proof'})}],stopReason:'stop',
    usage:{input:0,output:0,cacheRead:0,cacheWrite:0,totalTokens:0,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}}};stream.push({type:'done',reason:'stop',message});stream.end();return stream;}):undefined;
-  const runtime=new ArtifactRuntime(config.runtime,service,{createMockStream,beforeModelCall},artifactProfile.toolRecovery);runtime.planned.set(entry.id,{kind:'decision',calls:1,wallMs:30000,outputTokens:1024});
+  const runtime=new ArtifactRuntime(config.runtime,service,{createMockStream,beforeModelCall},artifactProfile.toolRecovery);runtime.planned.set(entry.id,{kind:'decision',calls:1,wallMs:entry.wallMs,outputTokens:entry.outputTokens});
   const runConfig={...config,maxTasks:48,maxModelCalls:1};const report=await runExperiment(runConfig,[{id:entry.id,prompt}],runtime,trace.emit,{signal,resources:{deadline,maxTools:256},runId:trace.runId});
   trace.writeJson('report.json',report);let decision=null,protocolError=null;
   try {decision=parseArtifactIntegration(report.results[0]!.answer,input);}catch(e){protocolError=(e as Error).message;}
@@ -120,7 +129,7 @@ export async function dryRunRepairPlan(directory:string,config:RunConfig){
  const plan=validateRepairPlan(directory,config);const previews=[];
  for(const entry of plan.entries.filter((e:any)=>e.kind==='integration')) {
   const material=readFrozenJson(join(directory,`candidate-${entry.sourceOrder}.json`)) as Material;
-  previews.push({id:entry.id,candidateHash:material.hash,ownerHash:material.ownerHash,layout:entry.layout,modelCalls:0});
+  previews.push({id:entry.id,candidateHash:material.hash,ownerHash:material.ownerHash,layout:entry.layout,outputTokens:entry.outputTokens,wallMs:entry.wallMs,modelCalls:0});
  }
  return {version:3,providerRequests:0,modelCalls:0,maxUnits:plan.maxUnits,maxNewCalls:plan.maxNewCalls,previews,authorization:'not granted by dry-run'};
 }
@@ -152,7 +161,7 @@ export async function executeRepairPlan(directory:string,config:RunConfig,option
    else {
     const snapshot=entry.kind==='snapshot'?readFrozenJson(join(directory,'snapshot-23.json')) as RecoverySnapshot:undefined;
     const task=structuredClone(plan.task);task.limits={logicalCalls:32,wallTimeMs:600000};
-    const run=await runFoundation({config,task,method:entry.kind==='single'?'single':'bounty',snapshot,outputDir:directory,codeTokens:8192,metadata:{repairPlanId:plan.id,...entry},signal:options.signal,fixture:fixture?artifactFixture():undefined,beforeModelCall:reserve});
+    const run=await runFoundation({config,task,method:entry.kind==='single'?'single':'bounty',snapshot,outputDir:directory,codeTokens:8192,decisionTokens:plan.profile.decisionTokens,metadata:{repairPlanId:plan.id,...entry},signal:options.signal,fixture:fixture?artifactFixture():undefined,beforeModelCall:reserve});
     row={...entry,directory:run.directory,frozen:true,runId:run.runId,newCalls:run.report.usage.modelCalls-(snapshot?.priorUsage.modelCalls??0),artifactTerminal:run.artifactTerminal,syntax:run.syntax,usage:run.report.usage};
    }
    verifyFrozenAttempt(row.directory);const failure=failureReason(row.directory);row.serviceFailure=failure.service;row.authenticationFailure=failure.auth;
@@ -174,12 +183,13 @@ export async function gradeRepairPlan(directory:string){
  freezeJson(join(directory,'grading.json'),{version:3,scope:'Frozen B artifacts only; A is version-bound review, not solving',grades});return grades;
 }
 async function main(){
- const {values}=parseArgs({options:{action:{type:'string'},config:{type:'string'},plan:{type:'string'},out:{type:'string',default:'runs/foundation-repair-plans'},id:{type:'string'},fixture:{type:'boolean',default:false},'live-opt-in':{type:'string'},'a-review':{type:'string'},scenario:{type:'string',default:'normal'}}});
+ const {values}=parseArgs({options:{action:{type:'string'},config:{type:'string'},plan:{type:'string'},out:{type:'string',default:'runs/foundation-repair-plans'},id:{type:'string'},fixture:{type:'boolean',default:false},'live-opt-in':{type:'string'},'a-review':{type:'string'},'decision-tokens':{type:'string'},scenario:{type:'string',default:'normal'}}});
+ if(values['decision-tokens']!==undefined&&values.action!=='plan')throw new Error('Decision output limit can only be set when creating a NEW plan');
  const path=values.config??(values.fixture?'configs/bounty/code-mock.json':'configs/bounty/foundation-repair.json');
  const live=(values.action==='run'||values.action==='resume')&&!values.fixture;
  if(live&&!values['live-opt-in'])throw new Error('EXPLICIT_PLAN_BOUND_LIVE_OPT_IN_REQUIRED');
  if(live&&existsSync('.env'))loadEnvFile('.env');const config=repairConfig(path,live);
- if(values.action==='plan'){console.log(`Frozen repair plan: ${prepareRepairPlan(config,values.out!,{fixture:values.fixture,id:values.id})}`);return;}
+ if(values.action==='plan'){console.log(`Frozen repair plan: ${prepareRepairPlan(config,values.out!,{fixture:values.fixture,id:values.id,decisionTokens:values['decision-tokens']===undefined?undefined:Number(values['decision-tokens'])})}`);return;}
  if(!values.plan)throw new Error('Specify --plan');const directory=resolve(values.plan);
  if(values.action==='dry-run'){console.log(JSON.stringify(await dryRunRepairPlan(directory,config)));return;}
  if(values.action==='score'){console.log(JSON.stringify(await gradeRepairPlan(directory)));return;}
