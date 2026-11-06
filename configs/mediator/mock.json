@@ -1,0 +1,14 @@
+{
+  "name": "mediation-committee-v0-smoke",
+  "runtime": { "provider": "mock", "maxTurns": 4, "maxOutputTokens": 1024, "timeoutMs": 10000, "temperature": 0, "contextWindow": 32768 },
+  "strategy": "round-robin",
+  "agents": [
+    { "id": "performance", "systemPrompt": "Represent performance and scalability interests in a committee. Discuss directly with peers, explain tradeoffs and consider concessions. Respect all task hard constraints; do not invent benchmark results.", "capabilities": ["text", "analysis"] },
+    { "id": "security", "systemPrompt": "Represent security and privacy interests in a committee. Discuss peer proposals and negotiate safeguards. Respect all task hard constraints; distinguish risks from verified facts.", "capabilities": ["text", "analysis"] },
+    { "id": "cost", "systemPrompt": "Represent implementation and operating cost interests in a committee. Discuss peer proposals and negotiate scope. Respect all task hard constraints; do not invent cost measurements.", "capabilities": ["text", "analysis"] },
+    { "id": "mediator", "systemPrompt": "Observe the public committee discussion. Intervene selectively through clarification, summarization, reframing, compromise or consensus building. Facilitate agreement; participants must accept for themselves. Preserve unresolved objections and all hard constraints.", "capabilities": ["text", "analysis"] }
+  ],
+  "maxTasks": 12,
+  "maxModelCalls": 48,
+  "outputDir": "runs"
+}

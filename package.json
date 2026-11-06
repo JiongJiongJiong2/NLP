@@ -12,6 +12,7 @@
     "check": "npm run typecheck && npm test && npm run build",
     "demo": "tsx src/cli.ts run --config configs/mock.json --tasks examples/tasks.json",
     "example:member": "tsx examples/member-strategy.ts",
+    "example:mediator": "tsx examples/mediator.ts",
     "start": "tsx src/cli.ts",
     "replay": "tsx src/cli.ts replay"
   },
