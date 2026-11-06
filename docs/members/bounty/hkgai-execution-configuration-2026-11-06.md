@@ -1,5 +1,7 @@
 # HKGAI 执行配置与通道校准
 
+**本轮已关闭：9 次真实请求全部结束，不再运行本文的历史命令。** 工具交付通过，决策完成 1/2，A3 超时保留，G1/G2 未放行。最终事实见[九次汇总](hkgai-nine-call-summary-2026-11-06.md)，下一步仅审查[最小修正建议](a3-decision-minimal-validation-plan-2026-11-06.md)。本次被接受的百万级额度不是正式实验默认值。
+
 后端阶段实际结果：服务明确声明 context=1048576；短 JSON 请求接受输出额度 1044480，未发送 max_tokens 的默认请求也正常返回。两者都产生了推理，不能把 Pi 的 off 当服务端关闭。A2 完整 JSON 的服务 usage 为 completion=6268、reasoning=6027。A3 在 180 秒持续输出 reasoning 后取消，没有 content；记录 reasoning=300686 UTF-16 单位/UTF-8 字节，最终 usage unavailable，不能据此换算 token 或费用。该失败保留，不再次尝试 A3。后端计划 dcc241… 的新增请求为 5，加第一份的 1，共已用 6。
 
 为完成独立工具观察，新增 `evaluation:hkgai-tools` 入口只使用剩余最多 3 次，绑定两份已结束 execution 和容量证据的精确哈希；合计仍不超过 9 次。不重跑容量、默认参数或决策单元，不运行 G1/G2。完整离线检查更新为 **129/129**，含真实 CLI → Pi → service → signed root receipt 的 mock 接入；证据在 `runs/hkgai-execution-configuration-2026-11-06/offline-tool-validation`。
