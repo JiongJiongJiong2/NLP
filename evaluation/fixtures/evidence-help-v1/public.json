@@ -1,0 +1,267 @@
+[
+  {
+    "id": "ehelp-copy-01",
+    "family": "own-field-copy",
+    "prompt": "Implement solve(x) for {document,from,to}. document is a JSON object; from/to are nonempty ASCII letter-only keys. Return {ok:false} when from is not an OWN key. Otherwise return {ok:true,document:<deep copy with to set to source value>}, preserving other fields. R-null: an existing key with null is present and must be copied as null; no mutation of the input.",
+    "rules": [
+      {
+        "id": "R-null",
+        "text": "Presence is own-key existence; a present null value is copied successfully."
+      }
+    ],
+    "seed": "export function solve(x) {\n  const d = JSON.parse(JSON.stringify(x.document));\n  const value = d[x.from];\n  /* source existence guard */\n  d[x.to] = value;\n  return {ok: true, document: d};\n}\n",
+    "checkpointSource": "export function solve(x) {\n  const d = JSON.parse(JSON.stringify(x.document));\n  const value = d[x.from];\n  if (value === null || !Object.prototype.hasOwnProperty.call(d, x.from)) return {ok: false};\n  d[x.to] = value;\n  return {ok: true, document: d};\n}\n",
+    "publicCases": [
+      {
+        "input": {
+          "document": {
+            "a": 7
+          },
+          "from": "a",
+          "to": "b"
+        },
+        "expected": {
+          "ok": true,
+          "document": {
+            "a": 7,
+            "b": 7
+          }
+        }
+      },
+      {
+        "input": {
+          "document": {},
+          "from": "a",
+          "to": "b"
+        },
+        "expected": {
+          "ok": false
+        }
+      }
+    ],
+    "question": {
+      "question": "I implemented the copy path and missing-key guard. Does a source value of null incorrectly count as missing on this version?",
+      "ruleId": "R-null",
+      "progress": "Positive-value copy and missing-key examples have been checked.",
+      "tried": [
+        "Public positive and absent-key cases"
+      ]
+    },
+    "prehistory": {
+      "kind": "author_provided_partial_draft",
+      "description": "Prepared public diagnostic checkpoint, not a measured real-model prefix. No prior paid generation.",
+      "measuredPrefix": false
+    }
+  },
+  {
+    "id": "ehelp-range-01",
+    "family": "closed-interval",
+    "prompt": "Implement solve({value,lower,upper}) for finite numbers with lower <= upper. Return whether value is in the CLOSED interval [lower,upper]. R-closed: both endpoints are included.",
+    "rules": [
+      {
+        "id": "R-closed",
+        "text": "value equal to either endpoint is inside."
+      }
+    ],
+    "seed": "export function solve(x) { return x.value >= x.lower && x.value < x.upper; }\n",
+    "publicCases": [
+      {
+        "input": {
+          "value": 3,
+          "lower": 1,
+          "upper": 5
+        },
+        "expected": true
+      },
+      {
+        "input": {
+          "value": 8,
+          "lower": 1,
+          "upper": 5
+        },
+        "expected": false
+      }
+    ],
+    "question": {
+      "question": "The interior and outside cases work. Is equality at the upper endpoint handled as a closed interval?",
+      "ruleId": "R-closed",
+      "progress": "Interior and outside cases checked.",
+      "tried": [
+        "Public cases"
+      ]
+    },
+    "checkpointSource": "export function solve(x) { return x.value >= x.lower && x.value < x.upper; }\n",
+    "prehistory": {
+      "kind": "author_provided_partial_draft",
+      "description": "Prepared public diagnostic checkpoint, not a measured real-model prefix. No prior paid generation.",
+      "measuredPrefix": false
+    }
+  },
+  {
+    "id": "ehelp-dedupe-01",
+    "family": "stable-casefold-deduplication",
+    "prompt": "Implement solve(array) for arrays of ASCII strings. Deduplicate case-insensitively using lowercase as the key. R-first: retain the FIRST original spelling and its original order; do not sort.",
+    "rules": [
+      {
+        "id": "R-first",
+        "text": "The first original value for a case-insensitive key is retained in original order."
+      }
+    ],
+    "seed": "export function solve(xs) { const m = new Map(); for (const s of xs) m.set(s.toLowerCase(), s); return Array.from(m.values()); }\n",
+    "publicCases": [
+      {
+        "input": [
+          "a",
+          "b"
+        ],
+        "expected": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "input": [],
+        "expected": []
+      }
+    ],
+    "question": {
+      "question": "Distinct inputs work. When equal lowercase keys have different original spelling, is the first one retained?",
+      "ruleId": "R-first",
+      "progress": "Distinct values and empty array checked.",
+      "tried": [
+        "Public cases"
+      ]
+    },
+    "checkpointSource": "export function solve(xs) { const m = new Map(); for (const s of xs) m.set(s.toLowerCase(), s); return Array.from(m.values()); }\n",
+    "prehistory": {
+      "kind": "author_provided_partial_draft",
+      "description": "Prepared public diagnostic checkpoint, not a measured real-model prefix. No prior paid generation.",
+      "measuredPrefix": false
+    }
+  },
+  {
+    "id": "ehelp-parse-01",
+    "family": "first-delimiter-parsing",
+    "prompt": "Implement solve(text) for arbitrary ASCII text. Split at the FIRST colon into {key,value}, preserving all characters after that colon, including more colons and empty strings. If no colon exists return null. R-tail: the entire suffix after the first colon is the value.",
+    "rules": [
+      {
+        "id": "R-tail",
+        "text": "Only the first colon is a delimiter; later colons are part of value."
+      }
+    ],
+    "seed": "export function solve(s) { if (!s.includes(':')) return null; const p = s.split(':'); return {key: p[0], value: p[1]}; }\n",
+    "publicCases": [
+      {
+        "input": "a:b",
+        "expected": {
+          "key": "a",
+          "value": "b"
+        }
+      },
+      {
+        "input": "abc",
+        "expected": null
+      }
+    ],
+    "question": {
+      "question": "One-colon parsing works. Does this version retain the whole suffix when it contains a second colon?",
+      "ruleId": "R-tail",
+      "progress": "One separator and no separator checked.",
+      "tried": [
+        "Public cases"
+      ]
+    },
+    "checkpointSource": "export function solve(s) { if (!s.includes(':')) return null; const p = s.split(':'); return {key: p[0], value: p[1]}; }\n",
+    "prehistory": {
+      "kind": "author_provided_partial_draft",
+      "description": "Prepared public diagnostic checkpoint, not a measured real-model prefix. No prior paid generation.",
+      "measuredPrefix": false
+    }
+  },
+  {
+    "id": "ehelp-prefix-01",
+    "family": "single-prefix-removal",
+    "prompt": "Implement solve({text,prefix}) for ASCII strings. Remove exactly ONE occurrence of prefix if text starts with it. R-once: leave any second occurrence unchanged, and an empty prefix leaves text unchanged.",
+    "rules": [
+      {
+        "id": "R-once",
+        "text": "Remove at most one leading prefix; empty prefix is a no-op."
+      }
+    ],
+    "seed": "export function solve(x) { return x.prefix && x.text.startsWith(x.prefix) ? x.text.slice(x.prefix.length) : x.text; }\n",
+    "publicCases": [
+      {
+        "input": {
+          "text": "preX",
+          "prefix": "pre"
+        },
+        "expected": "X"
+      },
+      {
+        "input": {
+          "text": "X",
+          "prefix": "pre"
+        },
+        "expected": "X"
+      }
+    ],
+    "question": {
+      "question": "Basic prefix removal works. Could this version remove repeated prefixes more than once or mishandle empty prefix?",
+      "ruleId": "R-once",
+      "progress": "One prefix and absent prefix checked.",
+      "tried": [
+        "Public cases"
+      ]
+    },
+    "checkpointSource": "export function solve(x) { return x.prefix && x.text.startsWith(x.prefix) ? x.text.slice(x.prefix.length) : x.text; }\n",
+    "prehistory": {
+      "kind": "author_provided_partial_draft",
+      "description": "Prepared public diagnostic checkpoint, not a measured real-model prefix. No prior paid generation.",
+      "measuredPrefix": false
+    }
+  },
+  {
+    "id": "ehelp-clamp-01",
+    "family": "floor-and-clamp",
+    "prompt": "Implement solve({value,lower,upper}) for finite value and integer lower <= upper. R-floor: floor value toward negative infinity FIRST, then clamp the result into [lower,upper].",
+    "rules": [
+      {
+        "id": "R-floor",
+        "text": "Use floor toward negative infinity before applying integer bounds."
+      }
+    ],
+    "seed": "export function solve(x) { return Math.max(x.lower, Math.min(x.upper, Math.floor(x.value))); }\n",
+    "publicCases": [
+      {
+        "input": {
+          "value": 3.4,
+          "lower": 0,
+          "upper": 5
+        },
+        "expected": 3
+      },
+      {
+        "input": {
+          "value": 8,
+          "lower": 0,
+          "upper": 5
+        },
+        "expected": 5
+      }
+    ],
+    "question": {
+      "question": "Positive inputs work. Is a negative fraction floored in the correct direction before clamping?",
+      "ruleId": "R-floor",
+      "progress": "Positive fraction and above-bound cases checked.",
+      "tried": [
+        "Public cases"
+      ]
+    },
+    "checkpointSource": "export function solve(x) { return Math.max(x.lower, Math.min(x.upper, Math.floor(x.value))); }\n",
+    "prehistory": {
+      "kind": "author_provided_partial_draft",
+      "description": "Prepared public diagnostic checkpoint, not a measured real-model prefix. No prior paid generation.",
+      "measuredPrefix": false
+    }
+  }
+]

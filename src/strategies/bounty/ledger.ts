@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TargetRef, BountySpec, BountyRow, Submission, Receipt } from './contracts.js';
 
-const terminal = new Set(['accepted', 'rejected', 'inconclusive', 'cancelled']);
+const terminal = new Set(['accepted', 'rejected', 'inconclusive', 'cancelled', 'delivered']);
 const hashPattern = /^[a-f0-9]{64}$/;
 
 function requireValue(condition: unknown, message: string): asserts condition {
@@ -62,7 +62,7 @@ export class BountyLedger {
     this.#agent(actor);
     requireValue(spec && typeof spec.id === 'string' && spec.id.length > 0, 'bounty id required');
     requireValue(!this.#rows.has(spec.id), 'duplicate bounty id');
-    requireValue(['SOLVE', 'CHALLENGE'].includes(spec.kind), 'invalid bounty kind');
+    requireValue(['SOLVE', 'CHALLENGE','VERIFY'].includes(spec.kind), 'invalid bounty kind');
     requireValue(typeof spec.description === 'string' && spec.description.trim(), 'description required');
     requireValue(typeof spec.acceptanceSpec === 'string' && spec.acceptanceSpec.trim(), 'acceptance required');
     validateTarget(spec.target);
@@ -133,6 +133,7 @@ export class BountyLedger {
       return this.#copy(previous.result);
     }
     const row = this.#row(id);
+    requireValue(row.kind!=='VERIFY','Verification observations have no automatic correctness verdict or reward');
     this.#version(row, expectedVersion);
     requireValue(row.status === 'submitted' && row.submission, 'nothing submitted');
     requireValue(['valid', 'invalid', 'indeterminate'].includes(receipt.verdict), 'invalid verdict');
@@ -156,6 +157,14 @@ export class BountyLedger {
     const result = this.#copy(row);
     this.#receipts.set(receipt.id, { signature, result });
     return this.#copy(result);
+  }
+  /** Controller has checked delivery provenance, not semantic correctness. Never rewards a claim. */
+  completeVerification(id:string,expectedVersion:number,evidenceHash:string){
+    const row=this.#row(id);
+    if(row.kind==='VERIFY'&&row.status==='delivered'&&row.submission?.evidenceHash===evidenceHash)return this.#copy(row);
+    this.#version(row,expectedVersion);
+    requireValue(row.kind==='VERIFY'&&row.status==='submitted'&&row.submission?.evidenceHash===evidenceHash,'Invalid verification delivery');
+    row.status='delivered';row.version++;return this.#copy(row);
   }
 
   /** Trusted controller cancels a stale target, verifier timeout or root abort. */

@@ -1,6 +1,6 @@
 export type TargetRef = { id: string; revision: number; artifactHash: string };
-export type BountyKind = 'SOLVE' | 'CHALLENGE';
-export type BountyStatus = 'open' | 'claimed' | 'submitted' | 'accepted' | 'rejected' | 'inconclusive' | 'cancelled';
+export type BountyKind = 'SOLVE' | 'CHALLENGE' | 'VERIFY';
+export type BountyStatus = 'open' | 'claimed' | 'submitted' | 'accepted' | 'rejected' | 'inconclusive' | 'cancelled' | 'delivered';
 export interface BountySpec {
   id: string; kind: BountyKind; description: string; acceptanceSpec: string; target: TargetRef; reward?: number;
 }

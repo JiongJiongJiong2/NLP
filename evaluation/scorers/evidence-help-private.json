@@ -1,0 +1,143 @@
+{
+  "ehelp-copy-01": {
+    "initialDefect": true,
+    "inputs": [
+      {
+        "document": {
+          "a": null
+        },
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "document": {
+          "a": false,
+          "c": 3
+        },
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "document": {},
+        "from": "a",
+        "to": "b"
+      },
+      {
+        "document": {
+          "a": {
+            "n": 2
+          }
+        },
+        "from": "a",
+        "to": "a"
+      }
+    ]
+  },
+  "ehelp-range-01": {
+    "initialDefect": true,
+    "inputs": [
+      {
+        "value": 5,
+        "lower": 1,
+        "upper": 5
+      },
+      {
+        "value": 1,
+        "lower": 1,
+        "upper": 5
+      },
+      {
+        "value": -2,
+        "lower": -2,
+        "upper": -2
+      },
+      {
+        "value": -3,
+        "lower": -2,
+        "upper": 4
+      }
+    ]
+  },
+  "ehelp-dedupe-01": {
+    "initialDefect": true,
+    "inputs": [
+      [
+        "A",
+        "a",
+        "B"
+      ],
+      [
+        "b",
+        "B",
+        "a",
+        "A"
+      ],
+      [
+        "x",
+        "x"
+      ],
+      [],
+      [
+        "",
+        ""
+      ]
+    ]
+  },
+  "ehelp-parse-01": {
+    "initialDefect": true,
+    "inputs": [
+      "a:b:c",
+      ":",
+      ":x:y",
+      "a:",
+      "abc",
+      "a::b"
+    ]
+  },
+  "ehelp-prefix-01": {
+    "initialDefect": false,
+    "inputs": [
+      {
+        "text": "prepreX",
+        "prefix": "pre"
+      },
+      {
+        "text": "abc",
+        "prefix": ""
+      },
+      {
+        "text": "",
+        "prefix": ""
+      },
+      {
+        "text": "X",
+        "prefix": "pre"
+      }
+    ]
+  },
+  "ehelp-clamp-01": {
+    "initialDefect": false,
+    "inputs": [
+      {
+        "value": -0.2,
+        "lower": -5,
+        "upper": 5
+      },
+      {
+        "value": -2.9,
+        "lower": -2,
+        "upper": 5
+      },
+      {
+        "value": 8.8,
+        "lower": 0,
+        "upper": 5
+      },
+      {
+        "value": 2.1,
+        "lower": 2,
+        "upper": 2
+      }
+    ]
+  }
+}

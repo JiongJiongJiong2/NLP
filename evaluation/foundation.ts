@@ -13,6 +13,8 @@ import { freezeJson, sha256, jsonBytes } from './io.js';
 import { sourceIdentity } from './run-suite.js';
 import { cooperationDevIdentity } from './scorers/cooperation-dev-identity.js';
 import type { PiRuntimeOptions } from '../src/runtime/pi-runtime.js';
+// Separate versioned member path. Legacy single/fixed/bounty and RecoverySnapshot keep their semantics.
+export { runEvidenceHelp } from './evidence-help-run.js';
 
 export interface RecoverySnapshot { version: number; sourceOrder: number; baseHash: string; source: string;
   contract: { id: string; description: string }; task: TaskPackage; priorUsage: Usage; elapsedBeforeMs: number; dispatchesBefore: number; toolUnitsBefore: number; customCaseUsage?:CustomCaseUsage }

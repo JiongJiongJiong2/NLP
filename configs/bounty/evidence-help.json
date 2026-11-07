@@ -1,0 +1,48 @@
+{
+  "name": "evidence-help-v1",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 24,
+    "maxOutputTokens": 16384,
+    "timeoutMs": 180000,
+    "temperature": 0,
+    "contextWindow": 1048576,
+    "supportsUsageInStreaming": true,
+    "contextReserveTokens": 1024,
+    "outputTokenPolicy": "explicit"
+  },
+  "strategy": "single",
+  "agents": [
+    {
+      "id": "A",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "B",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "C",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    }
+  ],
+  "maxTasks": 16,
+  "maxModelCalls": 24,
+  "outputDir": "runs",
+  "calibrationTarget": {
+    "model": "t2_hkgai-v3_fp8_1m_e7",
+    "baseUrl": "https://api1.hkgai.net/v1"
+  }
+}
