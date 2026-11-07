@@ -24,6 +24,14 @@ export interface ArtifactReceipt {
 export interface ArtifactAuthority {
   verify(receipt: ArtifactReceipt, expected: { rootTaskId: string; scope?: 'root' | 'work'; actor?: string }): boolean;
 }
+/** A bounded non-root work unit ended; this can never complete an artifact root. */
+export interface WorkUnitReceipt {
+  version: 1; id: string; rootTaskId: string; workUnitId: string; actor: string;
+  kind: string; payloadHash: string; issuedAt: string; signature: string;
+}
+export interface WorkUnitAuthority {
+  verifyWorkUnit(receipt: WorkUnitReceipt, expected: { rootTaskId: string; workUnitId: string; actor: string }): boolean;
+}
 export interface ResourceSnapshot {
   spentCalls: number; spentTools: number; spentDispatches: number;
   remainingCalls: number; remainingTools: number; remainingDispatches: number; remainingMs: number;
@@ -50,8 +58,9 @@ export interface TaskResult {
   error?: string;
   elapsedMs: number;
   usage: Usage;
-  completedBy?: 'model_text' | 'artifact_service';
+  completedBy?: 'model_text' | 'artifact_service' | 'work_unit_service';
   artifact?: ArtifactReceipt;
+  workUnit?: WorkUnitReceipt;
   execution?: { status: 'completed' | 'failed' | 'cancelled' | 'artifact_terminated'; reason?: string };
 }
 

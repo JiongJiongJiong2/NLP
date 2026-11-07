@@ -1,5 +1,7 @@
 # 开发契约
 
+2026-11-08 可选增量：WorkUnitReceipt / WorkUnitAuthority、RunOptions.workUnits 与 TaskResult.workUnit / completedBy=work_unit_service 支持可信服务结束非根工作单元。凭据绑定 root/workUnit/actor 和 answer 的 SHA256，不能完成 artifact 根。PiRuntime 可配置 workUnitAuthority / getWorkUnitCompletion，有效交回后禁止后续工具与模型请求。旧文本、ArtifactReceipt v2 与默认工具行为不变。ArtifactRuntime 可选 work/inspection 阶段、工具工厂及阶段 systemPrompt，不改变旧 code/decision 调用。ArtifactService.sharedCheckRecord 仅按身份、单元、版本及显式分享范围取回真实检查；成员层负责合同和语义判断。接线、预算与复现见[单规则核验](members/bounty/evidence-help-usage-2026-11-08.md)。
+
 本契约约定成员项目与公共平台之间的边界，适用于当前 `0.1.0` 平台。共同类型定义在 `src/core/contracts.ts`，统一导出在 `src/index.ts`。当前使用仓库内源码，尚未发布 npm SDK；位于 `examples/` 的 TypeScript 文件从 `../src/index.js` 导入公共入口，由 `tsx` 解析到源码。修改这些语义时应同时更新调用方、相关测试和本文；具体个人研究机制由成员自己决定。
 
 ## 公共层与成员代码

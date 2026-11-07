@@ -9,7 +9,8 @@ import {
 import { createMockStream, failureStream } from './mock-stream.js';
 import { integrityStream } from './integrity-stream.js';
 import { wireStream } from './wire-stream.js';
-import type { ArtifactAuthority, ArtifactReceipt } from '../core/contracts.js';
+import type { ArtifactAuthority, ArtifactReceipt, WorkUnitAuthority, WorkUnitReceipt } from '../core/contracts.js';
+import { createHash } from 'node:crypto';
 import { ToolDiagnostics, argumentSummary, schemaDiagnostic, executionCode, type ToolDiagnostic, type ToolRecoveryConfig } from './tool-diagnostics.js';
 
 export interface PiRuntimeOptions {
@@ -21,6 +22,8 @@ export interface PiRuntimeOptions {
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
   artifactAuthority?: ArtifactAuthority;
   getCompletion?: () => ArtifactReceipt | undefined;
+  workUnitAuthority?: WorkUnitAuthority;
+  getWorkUnitCompletion?: () => { receipt: WorkUnitReceipt; answer: string } | undefined;
   resourceMessages?: boolean;
   toolRecovery?: ToolRecoveryConfig;
   getArtifactVersion?: () => string;
@@ -123,7 +126,7 @@ export class PiRuntime implements AgentRuntime {
           try {
             if (signal?.aborted) throw new Error('Tool cancelled before side effect');
             if (toolDenied.has(id)) throw new Error('Root tool budget exhausted');
-            if (completion()) throw new Error('Work unit already has a committed artifact');
+            if (completion()||unitCompletion()) throw new Error('Work unit already completed');
             if (!proof?.allowed || proof.name !== tool.name || !isDeepStrictEqual(proof.args, params)) throw new Error(fact?.message ?? 'Tool parameters lack a complete, normally ended response');
             if (diagnostics.exhausted) throw new Error('tool_recovery_exhausted');
             fact.executed = true;
@@ -147,6 +150,7 @@ export class PiRuntime implements AgentRuntime {
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (completion()) { cancel('Service artifact committed'); return failureStream(selectedModel, 'Artifact committed; no further model request', true); }
+      if (unitCompletion()) { cancel('Service work unit completed'); return failureStream(selectedModel,'Work unit completed; no further model request',true); }
       if (diagnostics.exhausted) return failureStream(selectedModel, 'tool_recovery_exhausted');
       if (toolDenied.size) return failureStream(selectedModel, 'Root tool budget exhausted');
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
@@ -233,11 +237,18 @@ export class PiRuntime implements AgentRuntime {
       }
       context.emit(`pi.${event.type}`, data, scope);
       if (event.type === 'tool_execution_end' && completion()) cancel('Service artifact committed');
+      else if(event.type==='tool_execution_end'&&unitCompletion())cancel('Service work unit completed');
     });
 
     const completion = () => {
       const receipt = this.options.getCompletion?.();
       return receipt && receipt.workUnitId === task.id && this.options.artifactAuthority?.verify(receipt, { rootTaskId: task.rootTaskId ?? task.id, actor: definition.id }) ? receipt : undefined;
+    };
+    const unitCompletion=()=>{
+      if(task.outputKind==='artifact')return undefined;
+      const value=this.options.getWorkUnitCompletion?.();
+      return value&&value.receipt.payloadHash===createHash('sha256').update(value.answer).digest('hex')
+        &&this.options.workUnitAuthority?.verifyWorkUnit(value.receipt,{rootTaskId:task.rootTaskId??task.id,workUnitId:task.id,actor:definition.id})?value:undefined;
     };
 
     let stopReason: string | undefined;
@@ -265,6 +276,8 @@ export class PiRuntime implements AgentRuntime {
       const receipt = completion();
       if (receipt) return { ...scope, status: 'success', answer: '', elapsedMs: Date.now() - started, usage,
         artifact: receipt, completedBy: 'artifact_service', execution: { status: context.signal?.aborted ? 'cancelled' : 'artifact_terminated', reason: stopReason } };
+      const unit=unitCompletion();
+      if(unit)return{...scope,status:'success',answer:unit.answer,elapsedMs:Date.now()-started,usage,completedBy:'work_unit_service',workUnit:unit.receipt};
       if (diagnostics.exhausted) return failed('tool_recovery_exhausted');
       if (stopReason) return failed(stopReason);
       const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
@@ -281,7 +294,7 @@ export class PiRuntime implements AgentRuntime {
     } finally {
       clearTimeout(timeout);
       for(const fact of facts.values()) if(!diagnostics.has(fact)) {
-        fact.stage='execution';fact.code=completion()?'WORK_UNIT_ALREADY_COMPLETED':context.signal?.aborted?'TOOL_CANCELLED':'TOOL_NOT_EXECUTED';
+        fact.stage='execution';fact.code=completion()||unitCompletion()?'WORK_UNIT_ALREADY_COMPLETED':context.signal?.aborted?'TOOL_CANCELLED':'TOOL_NOT_EXECUTED';
         fact.message='Request did not enter the tool implementation';record(fact);
       }
       context.signal?.removeEventListener('abort', onAbort);

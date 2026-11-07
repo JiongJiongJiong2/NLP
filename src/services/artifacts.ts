@@ -44,6 +44,7 @@ export class ArtifactService implements ArtifactAuthority {
   private readonly diagnostics = new Map<string, ToolDiagnostic[]>();
   private readonly checkHistory = new Map<string, any[]>();
   private readonly sharedChecks = new Map<string, any[]>();
+  private readonly checkRecords = new Map<string,{actor:string;workUnitId:string;result:any}>();
   private readonly caseUsage:CustomCaseUsage = {requested:0,reserved:0,completed:0,rejectedCalls:0,rejectedCases:0,unknownExecutionBatches:0,elapsedMs:0};
   recordToolDiagnostic(actor: string, diagnostic: ToolDiagnostic) {
     const recent = this.diagnostics.get(actor) ?? []; recent.push(structuredClone(diagnostic));
@@ -119,12 +120,21 @@ export class ArtifactService implements ArtifactAuthority {
         syntax,status:execution.status,passed:results.every(r=>r.expectationProvided)?execution.status==='completed'&&results.every(r=>r.matched===true):null,
         cases:results,current:contentHash(this.files.read(actor))===hash,elapsedMs:performance.now()-started,shared:args.shareEvidence===true};
       const history=this.checkHistory.get(actor)??[];history.push(result);this.checkHistory.set(actor,history.slice(-6));
+      this.checkRecords.set(result.id,{actor,workUnitId,result:structuredClone(result)});
       if(args.shareEvidence){const shared=this.sharedChecks.get(actor)??[];shared.push(result);this.sharedChecks.set(actor,shared.slice(-6));}
       this.emit('artifact.checks_ran',{actor,workUnitId,...result,customCases:{...this.caseUsage}});return result;
     } catch(error) {
       if(args.mode==='custom'&&!reserved){this.caseUsage.rejectedCalls++;this.caseUsage.rejectedCases+=requested;}
       this.emit('artifact.checks_rejected',{actor,workUnitId,artifactHash:args.expectedHash,mode:args.mode,code:error instanceof Error?error.message:String(error),requested,reserved,customCases:{...this.caseUsage}});throw error;
     } finally {clearTimeout(timer);if(args.mode==='custom')this.caseUsage.elapsedMs+=performance.now()-started;}
+  }
+  /** Read explicitly shared execution facts by exact actor, unit, version and ID. No model-provided actual values. */
+  sharedCheckRecord(id:string,expected:{actor:string;workUnitId:string;artifactHash:string},signal?:AbortSignal){
+    if(signal?.aborted)throw new Error('CHECK_EVIDENCE_CANCELLED');
+    const record=this.checkRecords.get(id);
+    if(!record||!record.result.shared||record.actor!==expected.actor||record.workUnitId!==expected.workUnitId||record.result.artifactHash!==expected.artifactHash)throw new Error('CHECK_EVIDENCE_SCOPE_DENIED');
+    this.binding(expected.actor,expected.workUnitId);
+    return structuredClone({...record.result,actor:record.actor,workUnitId:record.workUnitId,current:contentHash(this.files.read(expected.actor))===record.result.artifactHash});
   }
   async edit(actor: string, params: { baseHash: string; operationId: string; mode: 'replace' | 'append' | 'replace_exact'; text: string; oldText?: string }, signal?: AbortSignal) {
     return this.serial(actor, async () => {

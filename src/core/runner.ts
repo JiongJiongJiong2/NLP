@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
   emptyUsage,
@@ -15,7 +15,7 @@ import {
 import { AgentRegistry } from './registry.js';
 import { orderTasks, roundRobinStrategy, singleAgentStrategy } from '../strategies/baselines.js';
 import { ResourceLedger } from './resources.js';
-import type { ArtifactAuthority, ArtifactReceipt } from './contracts.js';
+import type { ArtifactAuthority, ArtifactReceipt, WorkUnitAuthority } from './contracts.js';
 
 function freezeDeep<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
@@ -49,6 +49,7 @@ export interface RunOptions {
   /** Supply the trace writer's ID so report and JSONL events share one identity. */
   runId?: string;
   artifacts?: ArtifactAuthority;
+  workUnits?: WorkUnitAuthority;
   resources?: { deadline: number; maxTools: number; initialUsage?: Usage; initialDispatches?: number; initialTools?: number };
 }
 
@@ -121,6 +122,9 @@ export async function runExperiment(
           shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls, budget: ledger,
         });
         validateResult(result);
+        if(result.workUnit&&(!options.workUnits?.verifyWorkUnit(result.workUnit,{rootTaskId:task.rootTaskId??task.id,workUnitId:task.id,actor:agent.id})
+          ||result.completedBy!=='work_unit_service'||result.workUnit.payloadHash!==createHash('sha256').update(result.answer).digest('hex')))throw new Error('Work-unit success lacks a valid scoped service receipt');
+        if(result.completedBy==='work_unit_service'&&!result.workUnit)throw new Error('Missing work-unit receipt');
         if (task.outputKind === 'artifact' && result.status === 'success' && (!result.artifact || result.artifact.workUnitId !== task.id
           || !options.artifacts?.verify(result.artifact, { rootTaskId: task.rootTaskId ?? task.id, actor: agent.id }))) throw new Error('Artifact runtime success lacks a valid service receipt');
         if (ledger && result.usage.modelCalls !== ledger.usage.modelCalls - beforeCalls!) throw new Error('Runtime bypassed the shared model resource account');
