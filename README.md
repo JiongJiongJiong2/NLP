@@ -57,7 +57,7 @@ npm start -- run --config configs/ust.example.json --tasks examples/ust-smoke.js
 
 自定义策略的完整接入示例在 `examples/member-strategy.ts`，可以运行 `npm run example:member`。它通过 SDK 的 `strategy` 选项传入实现；JSON 配置里的 `strategy` 仍只接受内置基线名称。示例同样使用离线模型并保存配置、任务、日志和报告。
 
-成员项目“多方调解委员会”的原型可运行 `npm run example:mediator`，流程为性能、安全、成本三方公共讨论、Mediator 选择性介入、各方重新表态及最终记录。默认使用脚本式离线协议 fixture，不能作为真实协商或质量评测；设计、预算和 UST 接入见 [调解委员会说明](docs/mediation-committee.md)。
+成员项目“多方调解委员会”可运行 `npm run example:mediator`。v1.1 改进首轮独立陈述、阶段感知的选择性介入和最终报告的共识状态核对。默认 mock 仍是脚本式协议 fixture，不代表真实协商效果。详情见 [v1.1 迭代说明](docs/mediation-committee-v1.1.md)，v0 设计保留于 [原型说明](docs/mediation-committee.md)。
 
 成员实现 `CollaborationStrategy`，通过 `runExperiment(..., { strategy })` 接入，使用 `context.execute()` 调用公共运行层。具体扩展方式见 [架构说明](docs/architecture.md) 和 [团队协作约定](docs/collaboration.md)。可用下面的命令切换基线，保持其余配置一致：
 
