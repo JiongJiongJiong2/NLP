@@ -1,5 +1,5 @@
 {
-  "name": "mediation-committee-v0-smoke",
+  "name": "mediation-committee-v1.1-smoke",
   "runtime": { "provider": "mock", "maxTurns": 4, "maxOutputTokens": 1024, "timeoutMs": 10000, "temperature": 0, "contextWindow": 32768 },
   "strategy": "round-robin",
   "agents": [
