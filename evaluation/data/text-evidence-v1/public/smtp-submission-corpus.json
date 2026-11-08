@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "smtp-submission",
+  "documents": [
+    {
+      "id": "smtp-case",
+      "sourceId": "ietf-rfc5321",
+      "title": "IETF RFC 5321: excerpt smtp-case (original lines 860-882)",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "ccaf8a00a91c2adff09e05ea195fe6dbc95ff7c20d025ea0f9997a0880e36a0b",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   definitions of commands and replies appear in Section 4.\n\n   Verbs and argument values (e.g., \"TO:\" or \"to:\" in the RCPT command\n   and extension name keywords) are not case sensitive, with the sole\n   exception in this specification of a mailbox local-part (SMTP\n   Extensions may explicitly specify case-sensitive elements).  That is,\n   a command verb, an argument value other than a mailbox local-part,\n   and free form text MAY be encoded in upper case, lower case, or any\n   mixture of upper and lower case with no impact on its meaning.  The\n   local-part of a mailbox MUST BE treated as case sensitive.\n   Therefore, SMTP implementations MUST take care to preserve the case\n   of mailbox local-parts.  In particular, for some hosts, the user\n   \"smith\" is different from the user \"Smith\".  However, exploiting the\n   case sensitivity of mailbox local-parts impedes interoperability and\n   is discouraged.  Mailbox domains follow normal DNS rules and are\n   hence not case sensitive.\n\n   A few SMTP servers, in violation of this specification (and RFC 821)\n   require that command verbs be encoded by clients in upper case.\n   Implementations MAY wish to employ this encoding to accommodate those\n   servers.\n\n   The argument clause consists of a variable-length character string\n",
+          "textSha256": "ccaf8a00a91c2adff09e05ea195fe6dbc95ff7c20d025ea0f9997a0880e36a0b"
+        }
+      ]
+    },
+    {
+      "id": "smtp-limits",
+      "sourceId": "ietf-rfc5321",
+      "title": "IETF RFC 5321: excerpt smtp-limits (original lines 3480-3518)",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "28e2236a0562ae1d5a0ae885098b0732a2e6a8a126e6b5f75b043465d36b1646",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   than a single octet each.  This section therefore specifies lengths\n   in octets where absolute lengths, rather than character counts, are\n   intended.\n\n4.5.3.1.1.  Local-part\n\n   The maximum total length of a user name or other local-part is 64\n   octets.\n\n4.5.3.1.2.  Domain\n\n   The maximum total length of a domain name or number is 255 octets.\n\n4.5.3.1.3.  Path\n\n   The maximum total length of a reverse-path or forward-path is 256\n   octets (including the punctuation and element separators).\n\n4.5.3.1.4.  Command Line\n\n   The maximum total length of a command line including the command word\n   and the <CRLF> is 512 octets.  SMTP extensions may be used to\n   increase this limit.\n\n4.5.3.1.5.  Reply Line\n\n   The maximum total length of a reply line including the reply code and\n   the <CRLF> is 512 octets.  More information may be conveyed through\n   multiple-line replies.\n\n4.5.3.1.6.  Text Line\n\n   The maximum total length of a text line including the <CRLF> is 1000\n   octets (not counting the leading dot duplicated for transparency).\n   This number may be increased by the use of SMTP Service Extensions.\n\n4.5.3.1.7.  Message Content\n\n   The maximum total length of a message content (including any message\n",
+          "textSha256": "28e2236a0562ae1d5a0ae885098b0732a2e6a8a126e6b5f75b043465d36b1646"
+        }
+      ]
+    },
+    {
+      "id": "smtp-envelope",
+      "sourceId": "ietf-rfc5321",
+      "title": "IETF RFC 5321: excerpt smtp-envelope (original lines 1323-1355)",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "e229d16cd5670d10a6dadc686b552246e901cd219ee0f5092d4d55cf4302315b",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "      S: 550 Access Denied to You.\n\n   The character string arguments of the VRFY and EXPN commands cannot\n   be further restricted due to the variety of implementations of the\n   user name and mailbox list concepts.  On some systems, it may be\n   appropriate for the argument of the EXPN command to be a file name\n   for a file containing a mailing list, but again there are a variety\n   of file naming conventions in the Internet.  Similarly, historical\n   variations in what is returned by these commands are such that the\n   response SHOULD be interpreted very carefully, if at all, and SHOULD\n   generally only be used for diagnostic purposes.\n\n3.5.2.  VRFY Normal Response\n\n   When normal (2yz or 551) responses are returned from a VRFY or EXPN\n   request, the reply MUST include the <Mailbox> name using a\n   \"<local-part@domain>\" construction, where \"domain\" is a fully-\n   qualified domain name.  In circumstances exceptional enough to\n   justify violating the intent of this specification, free-form text\n   MAY be returned.  In order to facilitate parsing by both computers\n\n\n\nKlensin                     Standards Track                    [Page 24]\n\f\nRFC 5321                          SMTP                      October 2008\n\n\n   and people, addresses SHOULD appear in pointed brackets.  When\n   addresses, rather than free-form debugging information, are returned,\n   EXPN and VRFY MUST return only valid domain addresses that are usable\n   in SMTP RCPT commands.  Consequently, if an address implies delivery\n   to a program or other system, the mailbox name used to reach that\n",
+          "textSha256": "e229d16cd5670d10a6dadc686b552246e901cd219ee0f5092d4d55cf4302315b"
+        }
+      ]
+    },
+    {
+      "id": "submission-port",
+      "sourceId": "ietf-rfc6409",
+      "title": "IETF RFC 6409: excerpt submission-port (original lines 306-327)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6409.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "ffdf61b0eef1ae61215460609c3eebd05ab0c137d51b0066c2d908eb2448d984",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "3.  Message Submission\n\n3.1.  Submission Identification\n\n   Port 587 is reserved for email message submission as specified in\n   this document.  Messages received on this port are defined to be\n   submissions.  The protocol used is ESMTP [SMTP-MTA], with additional\n   restrictions or allowances as specified here.\n\n   Although most email clients and servers can be configured to use port\n   587 instead of 25, there are cases where this is not possible or\n   convenient.  A site MAY choose to use port 25 for message submission\n   by designating some hosts to be MSAs and others to be MTAs.\n\n3.2.  Message Rejection and Bouncing\n\n   MTAs and MSAs MAY implement message rejection rules that rely, in\n   part, on whether the message is a submission or a relay.\n\n   For example, some sites might configure their MTAs to reject all RCPT\n   commands for messages that do not reference local users, and they\n   might configure their MSA to reject all message submissions that do\n",
+          "textSha256": "ffdf61b0eef1ae61215460609c3eebd05ab0c137d51b0066c2d908eb2448d984"
+        }
+      ]
+    },
+    {
+      "id": "submission-domains",
+      "sourceId": "ietf-rfc6409",
+      "title": "IETF RFC 6409: excerpt submission-domains (original lines 414-438)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6409.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "25a80ab3a82edcc28282b5bc0f905bcfb9d1246118afe265efb2a65ae9798208",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "4.1.  General Submission Rejection Code\n\n   Unless covered by a more precise response code, response code 554 is\n   to be used to reject a MAIL, RCPT, or DATA command that contains\n   something improper.\n\n4.2.  Ensure All Domains Are Fully Qualified\n\n   The MSA MUST ensure that all domains in the SMTP envelope are fully\n   qualified.\n\n   If the MSA examines or alters the message text in any way, except to\n   add trace header fields [SMTP-MTA], it MUST ensure that all domains\n   in address header fields are fully qualified.\n\n   Reply code 554 is to be used to reject a MAIL, RCPT, or DATA command\n   that contains improper domain references.\n\n   A frequent local convention is to accept single-level domains (e.g.,\n   'sales') and then to expand the reference by adding the remaining\n   portion of the domain name (e.g., to 'sales.example.net').  Local\n   conventions that permit single-level domains SHOULD reject, rather\n   than expand, incomplete multi-level domains (e.g., 'squeaky.sales'),\n   since such expansion is particularly risky.\n\n",
+          "textSha256": "25a80ab3a82edcc28282b5bc0f905bcfb9d1246118afe265efb2a65ae9798208"
+        }
+      ]
+    },
+    {
+      "id": "submission-auth",
+      "sourceId": "ietf-rfc6409",
+      "title": "IETF RFC 6409: excerpt submission-auth (original lines 438-465)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6409.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "61c2199bf8f02874275670a8837ae2e5d0e84476c60ec0ddb2f53035b170f753",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n4.3.  Require Authentication\n\n   The MSA MUST, by default, issue an error response to the MAIL command\n   if the session has not been authenticated using [SMTP-AUTH], unless\n   it has already independently established authentication or\n   authorization (such as being within a protected subnetwork).\n\n   Section 3.3 discusses authentication mechanisms.\n\n\n\nGellens & Klensin            Standards Track                    [Page 8]\n\f\nRFC 6409               Message Submission for Mail         November 2011\n\n\n   Reply code 530 [SMTP-AUTH] is used for this purpose.\n\n5.  Recommended Actions\n\n   The MSA SHOULD do all of the following.\n\n5.1.  Enforce Address Syntax\n\n   An MSA SHOULD reject messages with illegal syntax in a sender or\n   recipient SMTP envelope address.\n\n",
+          "textSha256": "61c2199bf8f02874275670a8837ae2e5d0e84476c60ec0ddb2f53035b170f753"
+        }
+      ]
+    }
+  ]
+}

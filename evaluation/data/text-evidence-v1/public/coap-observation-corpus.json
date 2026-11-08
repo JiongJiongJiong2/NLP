@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "coap-observation",
+  "documents": [
+    {
+      "id": "coap-reliability",
+      "sourceId": "ietf-rfc7252",
+      "title": "IETF RFC 7252: excerpt coap-reliability (original lines 577-611)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7252.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "0458e3d085ddc5afcbcbba385719e85acb11a4eb6f089053860ac21f65349f8e",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   is compact; its 16-bit size enables up to about 250 messages per\n   second from one endpoint to another with default protocol\n   parameters.)\n\n   Reliability is provided by marking a message as Confirmable (CON).  A\n   Confirmable message is retransmitted using a default timeout and\n   exponential back-off between retransmissions, until the recipient\n   sends an Acknowledgement message (ACK) with the same Message ID (in\n   this example, 0x7d34) from the corresponding endpoint; see Figure 2.\n   When a recipient is not at all able to process a Confirmable message\n   (i.e., not even able to provide a suitable error response), it\n   replies with a Reset message (RST) instead of an Acknowledgement\n   (ACK).\n\n                        Client              Server\n                           |                  |\n                           |   CON [0x7d34]   |\n                           +----------------->|\n                           |                  |\n                           |   ACK [0x7d34]   |\n                           |<-----------------+\n                           |                  |\n\n                  Figure 2: Reliable Message Transmission\n\n   A message that does not require reliable transmission (for example,\n   each single measurement out of a stream of sensor data) can be sent\n   as a Non-confirmable message (NON).  These are not acknowledged, but\n   still have a Message ID for duplicate detection (in this example,\n   0x01a0); see Figure 3.  When a recipient is not able to process a\n   Non-confirmable message, it may reply with a Reset message (RST).\n\n\n\n\n",
+          "textSha256": "0458e3d085ddc5afcbcbba385719e85acb11a4eb6f089053860ac21f65349f8e"
+        }
+      ]
+    },
+    {
+      "id": "coap-empty",
+      "sourceId": "ietf-rfc7252",
+      "title": "IETF RFC 7252: excerpt coap-empty (original lines 433-446)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7252.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "04bbdbf5253e4a287057059b9bbd624647a137138b820161fd10667468123dae",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "      When a Confirmable message carrying a request is acknowledged with\n      an Empty message (e.g., because the server doesn't have the answer\n      right away), a Separate Response is sent in a separate message\n      exchange (Section 5.2.2).\n\n   Empty Message\n      A message with a Code of 0.00; neither a request nor a response.\n      An Empty message only contains the 4-byte header.\n\n\n\n\n\n\n",
+          "textSha256": "04bbdbf5253e4a287057059b9bbd624647a137138b820161fd10667468123dae"
+        }
+      ]
+    },
+    {
+      "id": "coap-defaults",
+      "sourceId": "ietf-rfc7252",
+      "title": "IETF RFC 7252: excerpt coap-defaults (original lines 1482-1498)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7252.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "6c3d8c8518b639a61dac9608b143adfd77ca976bb307adf085d6bc37fb179bde",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n                   +-------------------+---------------+\n                   | name              | default value |\n                   +-------------------+---------------+\n                   | ACK_TIMEOUT       | 2 seconds     |\n                   | ACK_RANDOM_FACTOR | 1.5           |\n                   | MAX_RETRANSMIT    | 4             |\n                   | NSTART            | 1             |\n                   | DEFAULT_LEISURE   | 5 seconds     |\n                   | PROBING_RATE      | 1 byte/second |\n                   +-------------------+---------------+\n\n                     Table 2: CoAP Protocol Parameters\n\n4.8.1.  Changing the Parameters\n\n   The values for ACK_TIMEOUT, ACK_RANDOM_FACTOR, MAX_RETRANSMIT,\n",
+          "textSha256": "6c3d8c8518b639a61dac9608b143adfd77ca976bb307adf085d6bc37fb179bde"
+        }
+      ]
+    },
+    {
+      "id": "coap-sequence",
+      "sourceId": "ietf-rfc7641",
+      "title": "IETF RFC 7641: excerpt coap-sequence (original lines 630-665)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7641.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "29fe362513de759435e72309513e635efc7d3644184970c5a3508a7c24146716",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "3.4.  Reordering\n\n   Messages with notifications can arrive in a different order than they\n   were sent.  Since the goal is to keep the observed state as closely\n   in sync with the actual state as possible, a client MUST consider the\n   notification that was sent most recently as the freshest, regardless\n   of the order of arrival.\n\n   To provide an order among notifications for the client, the server\n   sets the value of the Observe Option in each notification to the 24\n   least significant bits of a strictly increasing sequence number.  An\n   incoming notification was sent more recently than the freshest\n   notification so far when one of the following conditions is met:\n\n                      (V1 < V2 and V2 - V1 < 2^23) or\n                      (V1 > V2 and V1 - V2 > 2^23) or\n                      (T2 > T1 + 128 seconds)\n\n   where V1 is the value of the Observe Option in the freshest\n   notification so far, V2 is the value of the Observe Option in the\n   incoming notification, T1 is a client-local timestamp for the\n   freshest notification so far, and T2 is a client-local timestamp for\n   the incoming notification.\n\n   Design Note:  The first two conditions verify that V1 is less than V2\n      in 24-bit serial number arithmetic [RFC1982].  The third condition\n      ensures that if the server is generating serial numbers based on a\n      local clock, the time elapsed between the two incoming messages is\n      not so large that the difference between V1 and V2 has become\n      larger than the largest integer that it is meaningful to add to a\n      24-bit serial number; in other words, after 128 seconds have\n      elapsed without any notification, a client does not need to check\n      the sequence numbers to assume that an incoming notification was\n      sent more recently than the freshest notification it has received\n      so far.\n\n",
+          "textSha256": "29fe362513de759435e72309513e635efc7d3644184970c5a3508a7c24146716"
+        }
+      ]
+    },
+    {
+      "id": "coap-freshness",
+      "sourceId": "ietf-rfc7641",
+      "title": "IETF RFC 7641: excerpt coap-freshness (original lines 584-608)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7641.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "b302e542ae9e94b29e60b1193332bce905c78fff2fedfc4c19de839de0ff8315",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   However, a client cannot rely on observing every single state that a\n   resource might go through.  For example, if the network is congested\n   or the state changes more frequently than the network can handle, the\n   server can skip notifications for any number of intermediate states.\n\n   The server uses the Max-Age Option to indicate an age up to which it\n   is acceptable that the observed state and the actual state are\n   inconsistent.  If the age of the latest notification becomes greater\n   than its indicated Max-Age, then the client MUST NOT assume that the\n   enclosed representation reflects the actual resource state.\n\n   To make sure it has a current representation and/or to re-register\n   its interest in a resource, a client MAY issue a new GET request with\n   the same token as the original at any time.  All options MUST be\n   identical to those in the original request except for the set of ETag\n   Options.  It is RECOMMENDED that the client does not issue the\n   request while it still has a fresh notification/response for the\n   resource in its cache.  Additionally, the client SHOULD at least wait\n   for a random amount of time between 5 and 15 seconds after Max-Age\n   expired to reduce collisions with other clients.\n\n3.3.2.  Validation\n\n   When a client has one or more notifications stored in its cache for a\n   resource, it can use the ETag Option in the GET request to give the\n",
+          "textSha256": "b302e542ae9e94b29e60b1193332bce905c78fff2fedfc4c19de839de0ff8315"
+        }
+      ]
+    },
+    {
+      "id": "coap-deregister",
+      "sourceId": "ietf-rfc7641",
+      "title": "IETF RFC 7641: excerpt coap-deregister (original lines 707-726)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7641.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "0aea3e1257cfae2fe96b545948443829bcaf73f26e6ed9fb9259029dd259cc83",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   by the server.\n\n   Implementation Note:  Due to potential message loss, the Reset\n      message may not reach the server.  The client may therefore have\n      to reject multiple notifications, each with one Reset message,\n      until the server finally removes the associated entry from the\n      list of observers and stops sending notifications.\n\n   In some circumstances, it may be desirable to cancel an observation\n   and release the resources allocated by the server to it more eagerly.\n   In this case, a client MAY explicitly deregister by issuing a GET\n   request that has the Token field set to the token of the observation\n   to be cancelled and includes an Observe Option with the value set to\n   1 (deregister).  All other options MUST be identical to those in the\n   registration request except for the set of ETag Options.  When the\n   server receives such a request, it will remove any matching entry\n   from the list of observers and process the GET request as usual.\n\n\n\n",
+          "textSha256": "0aea3e1257cfae2fe96b545948443829bcaf73f26e6ed9fb9259029dd259cc83"
+        }
+      ]
+    }
+  ]
+}

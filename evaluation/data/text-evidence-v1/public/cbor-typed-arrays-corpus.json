@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "cbor-typed-arrays",
+  "documents": [
+    {
+      "id": "cbor-integers",
+      "sourceId": "ietf-rfc8949",
+      "title": "IETF RFC 8949: excerpt cbor-integers (original lines 506-537)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8949.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "45830c2aaf5e8c6b80de87fc2e0c02d8c51337127308bb751748d9a9f5367a08",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Major type 0:\n      An unsigned integer in the range 0..2^(64)-1 inclusive.  The value\n      of the encoded item is the argument itself.  For example, the\n      integer 10 is denoted as the one byte 0b000_01010 (major type 0,\n      additional information 10).  The integer 500 would be 0b000_11001\n      (major type 0, additional information 25) followed by the two\n      bytes 0x01f4, which is 500 in decimal.\n\n   Major type 1:\n      A negative integer in the range -2^(64)..-1 inclusive.  The value\n      of the item is -1 minus the argument.  For example, the integer\n      -500 would be 0b001_11001 (major type 1, additional information\n      25) followed by the two bytes 0x01f3, which is 499 in decimal.\n\n   Major type 2:\n      A byte string.  The number of bytes in the string is equal to the\n      argument.  For example, a byte string whose length is 5 would have\n      an initial byte of 0b010_00101 (major type 2, additional\n      information 5 for the length), followed by 5 bytes of binary\n      content.  A byte string whose length is 500 would have 3 initial\n      bytes of 0b010_11001 (major type 2, additional information 25 to\n      indicate a two-byte length) followed by the two bytes 0x01f4 for a\n      length of 500, followed by 500 bytes of binary content.\n\n   Major type 3:\n      A text string (Section 2) encoded as UTF-8 [RFC3629].  The number\n      of bytes in the string is equal to the argument.  A string\n      containing an invalid UTF-8 sequence is well-formed but invalid\n      (Section 1.2).  This type is provided for systems that need to\n      interpret or display human-readable text, and allows the\n      differentiation between unstructured bytes and text that has a\n      specified repertoire (that of Unicode) and encoding (UTF-8).  In\n",
+          "textSha256": "45830c2aaf5e8c6b80de87fc2e0c02d8c51337127308bb751748d9a9f5367a08"
+        }
+      ]
+    },
+    {
+      "id": "cbor-text",
+      "sourceId": "ietf-rfc8949",
+      "title": "IETF RFC 8949: excerpt cbor-text (original lines 530-548)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8949.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "36028b196287212d1b1d27fe124b93a4b78adbf16e33b028b4437965345883d5",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Major type 3:\n      A text string (Section 2) encoded as UTF-8 [RFC3629].  The number\n      of bytes in the string is equal to the argument.  A string\n      containing an invalid UTF-8 sequence is well-formed but invalid\n      (Section 1.2).  This type is provided for systems that need to\n      interpret or display human-readable text, and allows the\n      differentiation between unstructured bytes and text that has a\n      specified repertoire (that of Unicode) and encoding (UTF-8).  In\n      contrast to formats such as JSON, the Unicode characters in this\n      type are never escaped.  Thus, a newline character (U+000A) is\n      always represented in a string as the byte 0x0a, and never as the\n      bytes 0x5c6e (the characters \"\\\" and \"n\") nor as 0x5c7530303061\n      (the characters \"\\\", \"u\", \"0\", \"0\", \"0\", and \"a\").\n\n   Major type 4:\n      An array of data items.  In other formats, arrays are also called\n      lists, sequences, or tuples (a \"CBOR sequence\" is something\n      slightly different, though [RFC8742]).  The argument is the number\n      of data items in the array.  Items in an array do not need to all\n",
+          "textSha256": "36028b196287212d1b1d27fe124b93a4b78adbf16e33b028b4437965345883d5"
+        }
+      ]
+    },
+    {
+      "id": "cbor-types",
+      "sourceId": "ietf-rfc8949",
+      "title": "IETF RFC 8949: excerpt cbor-types (original lines 273-290)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8949.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "035077564d6cec65ee511246892b09fc9bc0f6a11f20365af31703db71a33816",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Well-formed:  A data item that follows the syntactic structure of\n      CBOR.  A well-formed data item uses the initial bytes and the byte\n      strings and/or data items that are implied by their values as\n      defined in CBOR and does not include following extraneous data.\n      CBOR decoders by definition only return contents from well-formed\n      data items.\n\n   Valid:  A data item that is well-formed and also follows the semantic\n      restrictions that apply to CBOR data items (Section 5.3).\n\n   Expected:  Besides its normal English meaning, the term \"expected\" is\n      used to describe requirements beyond CBOR validity that an\n      application has on its input data.  Well-formed (processable at\n      all), valid (checked by a validity-checking generic decoder), and\n      expected (checked by the application) form a hierarchy of layers\n      of acceptability.\n\n   Stream decoder:  A process that decodes a data stream and makes each\n",
+          "textSha256": "035077564d6cec65ee511246892b09fc9bc0f6a11f20365af31703db71a33816"
+        }
+      ]
+    },
+    {
+      "id": "cbor-array-tags",
+      "sourceId": "ietf-rfc8746",
+      "title": "IETF RFC 8746: excerpt cbor-array-tags (original lines 172-207)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8746.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "faf58b8854c5dc09fc167a2a13f8719b6c2bdffc9342a43121dcbd17b967d040",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n   Since one objective of these tags is to be able to directly ship the\n   ArrayBuffers underlying the Typed Arrays without re-encoding them,\n   and these may be either in big-endian (network byte order) or in\n   little-endian form, we need to define tags for both variants.\n\n   In total, this leads to 24 variants.  In the tag, we need to express\n   the choice between integer and floating point, the signedness (for\n   integers), the endianness, and one of the four length values.\n\n   In order to simplify implementation, a range of tags is being\n   allocated that allows retrieving all this information from the bits\n   of the tag: tag values from 64 to 87.\n\n   The value is split up into 5 bit fields: 0b010, f, s, e, and ll as\n   detailed in Table 2.\n\n     +-------+-------------------------------------------------------+\n     | Field | Use                                                   |\n     +=======+=======================================================+\n     | 0b010 | the constant bits 0, 1, 0                             |\n     +-------+-------------------------------------------------------+\n     | f     | 0 for integer, 1 for float                            |\n     +-------+-------------------------------------------------------+\n     | s     | 0 for float or unsigned integer, 1 for signed integer |\n     +-------+-------------------------------------------------------+\n     | e     | 0 for big endian, 1 for little endian                 |\n     +-------+-------------------------------------------------------+\n     | ll    | A number for the length (Table 1).                    |\n     +-------+-------------------------------------------------------+\n\n              Table 2: Bit Fields in the Low 8 Bits of the Tag\n\n   The number of bytes in each array element can then be calculated by\n   \"2**(f + ll)\" (or \"1 << (f + ll)\" in a typical programming language).\n   (Notice that 0f and ll are the two least significant bits,\n",
+          "textSha256": "faf58b8854c5dc09fc167a2a13f8719b6c2bdffc9342a43121dcbd17b967d040"
+        }
+      ]
+    },
+    {
+      "id": "cbor-array-length",
+      "sourceId": "ietf-rfc8746",
+      "title": "IETF RFC 8746: excerpt cbor-array-length (original lines 205-234)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8746.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "68c41b91310810c20d2a7dea7063968ce07070913a89737f2c144d82f0a2cf99",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   The number of bytes in each array element can then be calculated by\n   \"2**(f + ll)\" (or \"1 << (f + ll)\" in a typical programming language).\n   (Notice that 0f and ll are the two least significant bits,\n   respectively, of each 4-bit nibble in the byte.)\n\n   In the CBOR representation, the total number of elements in the array\n   is not expressed explicitly but is implied from the length of the\n   byte string and the length of each representation.  It can be\n   computed from the length, in bytes, of the byte string comprising the\n   representation of the array by inverting the previous formula:\n   \"bytelength >> (f + ll)\".\n\n   For the uint8/sint8 values, the endianness is redundant.  Only the\n   tag for the big-endian variant is used and assigned as such.  The tag\n   that would signify the little-endian variant of sint8 MUST NOT be\n   used; its tag number is marked as reserved.  As a special case, the\n   tag that would signify the little-endian variant of uint8 is instead\n   assigned to signify that the numbers in the array are using clamped\n   conversion from integers, as described in more detail in\n   Section 7.1.11 (http://www.ecma-international.org/ecma-262/6.0/#sec-\n   touint8clamp) of the ES10 JavaScript specification (\"ToUint8Clamp\")\n   [ECMA-ES10]; the assumption here is that a program-internal\n   representation of this array after decoding would be marked this way\n   for further processing providing \"roundtripping\" of JavaScript-typed\n   arrays through CBOR.\n\n   IEEE 754 binary floating numbers are always signed.  Therefore, for\n   the float variants (\"f\" == 1), there is no need to distinguish\n   between signed and unsigned variants; the \"s\" bit is always zero.\n   The tag numbers where \"s\" would be one (which would have tag values\n",
+          "textSha256": "68c41b91310810c20d2a7dea7063968ce07070913a89737f2c144d82f0a2cf99"
+        }
+      ]
+    },
+    {
+      "id": "cbor-array-floats",
+      "sourceId": "ietf-rfc8746",
+      "title": "IETF RFC 8746: excerpt cbor-array-floats (original lines 235-244)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8746.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "27bd61a052c136575b0414a2e326d21a7e796d783fb43d2beb5af45a3f55b0cd",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   88 to 95) remain free to use by other specifications.\n\n3.  Additional Array Tags\n\n   This specification defines three additional array tags.  The Multi-\n   dimensional Array tags can be combined with classical CBOR arrays as\n   well as with Typed Arrays in order to build multi-dimensional arrays\n   with constant numbers of elements in the sub-arrays.  The Homogeneous\n   Array tag can be used as a signal by an application to identify a\n   classical CBOR array as a homogeneous array, even when a Typed Array\n",
+          "textSha256": "27bd61a052c136575b0414a2e326d21a7e796d783fb43d2beb5af45a3f55b0cd"
+        }
+      ]
+    }
+  ]
+}

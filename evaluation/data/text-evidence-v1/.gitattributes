@@ -1,0 +1,2 @@
+# Official archival bytes, including upstream whitespace and line endings.
+raw/*.txt -text -whitespace

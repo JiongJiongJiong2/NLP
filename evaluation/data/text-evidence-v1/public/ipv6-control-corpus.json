@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "ipv6-control",
+  "documents": [
+    {
+      "id": "ipv6-fragment",
+      "sourceId": "ietf-rfc8200",
+      "title": "IETF RFC 8200: excerpt ipv6-fragment (original lines 812-833)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "a7d9b3cd066395c68f813cb3e37cd007f1aeee1d4661a4d2a77fc44a9abfc799",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   can be found in [RFC5871].\n\n4.5.  Fragment Header\n\n   The Fragment header is used by an IPv6 source to send a packet larger\n   than would fit in the path MTU to its destination.  (Note: unlike\n   IPv4, fragmentation in IPv6 is performed only by source nodes, not by\n   routers along a packet's delivery path -- see Section 5.)  The\n   Fragment header is identified by a Next Header value of 44 in the\n   immediately preceding header and has the following format:\n\n   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+\n   |  Next Header  |   Reserved    |      Fragment Offset    |Res|M|\n   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+\n   |                         Identification                        |\n   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+\n\n      Next Header         8-bit selector.  Identifies the initial header\n                          type of the Fragmentable Part of the original\n                          packet (defined below).  Uses the same values\n                          as the IPv4 Protocol field [IANA-PN].\n\n",
+          "textSha256": "a7d9b3cd066395c68f813cb3e37cd007f1aeee1d4661a4d2a77fc44a9abfc799"
+        }
+      ]
+    },
+    {
+      "id": "ipv6-header",
+      "sourceId": "ietf-rfc8200",
+      "title": "IETF RFC 8200: excerpt ipv6-header (original lines 336-363)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "1a9a3c475a992185a555832a7ad97d23257ca4e11339a9d7bc0cb84d3c761e1e",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n\nDeering & Hinden             Standards Track                    [Page 6]\n\f\nRFC 8200                   IPv6 Specification                  July 2017\n\n\n      Next Header         8-bit selector.  Identifies the type of header\n                          immediately following the IPv6 header.  Uses\n                          the same values as the IPv4 Protocol field\n                          [IANA-PN].\n\n      Hop Limit           8-bit unsigned integer.  Decremented by 1 by\n                          each node that forwards the packet.  When\n                          forwarding, the packet is discarded if Hop\n                          Limit was zero when received or is decremented\n                          to zero.  A node that is the destination of a\n                          packet should not discard a packet with Hop\n                          Limit equal to zero; it should process the\n                          packet normally.\n\n      Source Address      128-bit address of the originator of the\n                          packet.  See [RFC4291].\n\n      Destination Address 128-bit address of the intended recipient of\n                          the packet (possibly not the ultimate\n                          recipient, if a Routing header is present).\n                          See [RFC4291] and Section 4.4.\n",
+          "textSha256": "1a9a3c475a992185a555832a7ad97d23257ca4e11339a9d7bc0cb84d3c761e1e"
+        }
+      ]
+    },
+    {
+      "id": "ipv6-mtu",
+      "sourceId": "ietf-rfc8200",
+      "title": "IETF RFC 8200: excerpt ipv6-mtu (original lines 1375-1417)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "506f6a8b7d43cd1d3f432b11a3b8b0de4e49b7f88a55cf5e816518e74ee2bdac",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n5.  Packet Size Issues\n\n   IPv6 requires that every link in the Internet have an MTU of 1280\n   octets or greater.  This is known as the IPv6 minimum link MTU.  On\n   any link that cannot convey a 1280-octet packet in one piece, link-\n   specific fragmentation and reassembly must be provided at a layer\n   below IPv6.\n\n   Links that have a configurable MTU (for example, PPP links [RFC1661])\n   must be configured to have an MTU of at least 1280 octets; it is\n   recommended that they be configured with an MTU of 1500 octets or\n   greater, to accommodate possible encapsulations (i.e., tunneling)\n   without incurring IPv6-layer fragmentation.\n\n   From each link to which a node is directly attached, the node must be\n   able to accept packets as large as that link's MTU.\n\n   It is strongly recommended that IPv6 nodes implement Path MTU\n   Discovery [RFC8201], in order to discover and take advantage of path\n   MTUs greater than 1280 octets.  However, a minimal IPv6\n   implementation (e.g., in a boot ROM) may simply restrict itself to\n   sending packets no larger than 1280 octets, and omit implementation\n   of Path MTU Discovery.\n\n\n\nDeering & Hinden             Standards Track                   [Page 25]\n\f\nRFC 8200                   IPv6 Specification                  July 2017\n\n\n   In order to send a packet larger than a path's MTU, a node may use\n   the IPv6 Fragment header to fragment the packet at the source and\n   have it reassembled at the destination(s).  However, the use of such\n   fragmentation is discouraged in any application that is able to\n   adjust its packets to fit the measured path MTU (i.e., down to 1280\n   octets).\n\n   A node must be able to accept a fragmented packet that, after\n   reassembly, is as large as 1500 octets.  A node is permitted to\n   accept fragmented packets that reassemble to more than 1500 octets.\n   An upper-layer protocol or application that depends on IPv6\n",
+          "textSha256": "506f6a8b7d43cd1d3f432b11a3b8b0de4e49b7f88a55cf5e816518e74ee2bdac"
+        }
+      ]
+    },
+    {
+      "id": "icmp-errors",
+      "sourceId": "ietf-rfc4443",
+      "title": "IETF RFC 4443: excerpt icmp-errors (original lines 315-355)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4443.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "79c1d4545c34d580f278c10ae0ef595fad43af9e3ec8fc21fef22b6314580d6c",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "       unavailability of the state necessary to decrypt the packet.\n\n   (e) An ICMPv6 error message MUST NOT be originated as a result of\n       receiving the following:\n\n       (e.1) An ICMPv6 error message.\n\n       (e.2) An ICMPv6 redirect message [IPv6-DISC].\n\n       (e.3) A packet destined to an IPv6 multicast address.  (There are\n             two exceptions to this rule: (1) the Packet Too Big Message\n             (Section 3.2) to allow Path MTU discovery to work for IPv6\n             multicast, and (2) the Parameter Problem Message, Code 2\n             (Section 3.4) reporting an unrecognized IPv6 option (see\n             Section 4.2 of [IPv6]) that has the Option Type highest-\n             order two bits set to 10).\n\n       (e.4) A packet sent as a link-layer multicast (the exceptions\n             from e.3 apply to this case, too).\n\n\n\n\nConta, et al.               Standards Track                     [Page 6]\n\f\nRFC 4443                 ICMPv6 (ICMP for IPv6)               March 2006\n\n\n       (e.5) A packet sent as a link-layer broadcast (the exceptions\n             from e.3 apply to this case, too).\n\n       (e.6) A packet whose source address does not uniquely identify a\n             single node -- e.g., the IPv6 Unspecified Address, an IPv6\n             multicast address, or an address known by the ICMP message\n             originator to be an IPv6 anycast address.\n\n   (f) Finally, in order to limit the bandwidth and forwarding costs\n       incurred by originating ICMPv6 error messages, an IPv6 node MUST\n       limit the rate of ICMPv6 error messages it originates.  This\n       situation may occur when a source sending a stream of erroneous\n       packets fails to heed the resulting ICMPv6 error messages.\n",
+          "textSha256": "79c1d4545c34d580f278c10ae0ef595fad43af9e3ec8fc21fef22b6314580d6c"
+        }
+      ]
+    },
+    {
+      "id": "icmp-too-big",
+      "sourceId": "ietf-rfc4443",
+      "title": "IETF RFC 4443: excerpt icmp-too-big (original lines 538-570)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4443.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "45bc20a7d48022288a973bf0c5310f38e4da37f65c4bc362b1fc14f8af708f55",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n   Type           2\n\n   Code           Set to 0 (zero) by the originator and ignored by the\n                  receiver.\n\n   MTU            The Maximum Transmission Unit of the next-hop link.\n\n   Description\n\n   A Packet Too Big MUST be sent by a router in response to a packet\n   that it cannot forward because the packet is larger than the MTU of\n   the outgoing link.  The information in this message is used as part\n   of the Path MTU Discovery process [PMTU].\n\n   Originating a Packet Too Big Message makes an exception to one of the\n   rules as to when to originate an ICMPv6 error message.  Unlike other\n   messages, it is sent in response to a packet received with an IPv6\n   multicast destination address, or with a link-layer multicast or\n   link-layer broadcast address.\n\n\n\n\nConta, et al.               Standards Track                    [Page 10]\n\f\nRFC 4443                 ICMPv6 (ICMP for IPv6)               March 2006\n\n\n   Upper Layer Notification\n\n   An incoming Packet Too Big message MUST be passed to the upper-layer\n   process if the relevant process can be identified (see Section 2.4,\n",
+          "textSha256": "45bc20a7d48022288a973bf0c5310f38e4da37f65c4bc362b1fc14f8af708f55"
+        }
+      ]
+    },
+    {
+      "id": "icmp-time",
+      "sourceId": "ietf-rfc4443",
+      "title": "IETF RFC 4443: excerpt icmp-time (original lines 590-615)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4443.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "0b0f6f770a3f4ad37a709f5c91ba444a05b4521c3c1bee6412cc0ffa7938c24c",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "                  packet.\n\n   ICMPv6 Fields:\n\n   Type           3\n\n   Code           0 - Hop limit exceeded in transit\n                  1 - Fragment reassembly time exceeded\n\n   Unused         This field is unused for all code values.\n                  It must be initialized to zero by the originator\n                  and ignored by the receiver.\n\n   Description\n\n   If a router receives a packet with a Hop Limit of zero, or if a\n   router decrements a packet's Hop Limit to zero, it MUST discard the\n   packet and originate an ICMPv6 Time Exceeded message with Code 0 to\n   the source of the packet.  This indicates either a routing loop or\n   too small an initial Hop Limit value.\n\n   An ICMPv6 Time Exceeded message with Code 1 is used to report\n   fragment reassembly timeout, as specified in [IPv6, Section 4.5].\n\n\n\n",
+          "textSha256": "0b0f6f770a3f4ad37a709f5c91ba444a05b4521c3c1bee6412cc0ffa7938c24c"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "dns-alias-resolution-02",
+  "family": "dns-alias-resolution",
+  "split": "dev",
+  "prompt": "Review the following composite claims for a technical implementation dossier. Retrieve and combine the supplied public excerpts; cite the necessary facts for every supported or refuted target. Do not infer truth solely from protocol familiarity.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "A CNAME-type query is not restarted at the canonical name, and DNS comparison can ignore ASCII letter case while preserving original case when possible."
+    },
+    {
+      "id": "t2",
+      "question": "DNS compression pointers can replace a repeated suffix; a generator may avoid pointers but a receiver must understand them."
+    }
+  ],
+  "corpusId": "dns-alias-resolution",
+  "corpusSha256": "a5d5759eea0506bbb8531c517b708a5cc0aa3554bdabdf23646980113c1003d5",
+  "asOf": "2026-11-08",
+  "decisionRules": "Judge each composite target in this selected excerpt corpus only. supported means all conjuncts are entailed; refuted means at least one conjunct is contradicted; otherwise insufficient. Specific profiles govern their own scope. Do not apply outside RFCs or later errata. A missing specified mechanism is insufficient, not proof of its nonexistence. Original RFC versions are historical snapshots, not current deployment advice. Duplicate sourceId or identical text is one source. No overall conclusion is requested.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

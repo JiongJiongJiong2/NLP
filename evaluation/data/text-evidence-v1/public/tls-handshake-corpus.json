@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "tls-handshake",
+  "documents": [
+    {
+      "id": "tls-early-data",
+      "sourceId": "ietf-rfc8446",
+      "title": "IETF RFC 8446: excerpt tls-early-data (original lines 1012-1043)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "340ebf6edf6972ba633ef1039fa6e554ee3eeb052e2ee53ee28ba6902daafbd9",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "RFC 8446                           TLS                       August 2018\n\n\n   IMPORTANT NOTE: The security properties for 0-RTT data are weaker\n   than those for other kinds of TLS data.  Specifically:\n\n   1.  This data is not forward secret, as it is encrypted solely under\n       keys derived using the offered PSK.\n\n   2.  There are no guarantees of non-replay between connections.\n       Protection against replay for ordinary TLS 1.3 1-RTT data is\n       provided via the server's Random value, but 0-RTT data does not\n       depend on the ServerHello and therefore has weaker guarantees.\n       This is especially relevant if the data is authenticated either\n       with TLS client authentication or inside the application\n       protocol.  The same warnings apply to any use of the\n       early_exporter_master_secret.\n\n   0-RTT data cannot be duplicated within a connection (i.e., the server\n   will not process the same data twice for the same connection), and an\n   attacker will not be able to make 0-RTT data appear to be 1-RTT data\n   (because it is protected with different keys).  Appendix E.5 contains\n   a description of potential attacks, and Section 8 describes\n   mechanisms which the server can use to limit the impact of replay.\n\n3.  Presentation Language\n\n   This document deals with the formatting of data in an external\n   representation.  The following very basic and somewhat casually\n   defined presentation syntax will be used.\n\n3.1.  Basic Block Size\n",
+          "textSha256": "340ebf6edf6972ba633ef1039fa6e554ee3eeb052e2ee53ee28ba6902daafbd9"
+        }
+      ]
+    },
+    {
+      "id": "tls-compression",
+      "sourceId": "ietf-rfc8446",
+      "title": "IETF RFC 8446: excerpt tls-compression (original lines 1628-1643)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "73a07ee0a00ab023dbbccc7be7155395bd152cbfaa673d8162a6ad1131b66772",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "RFC 8446                           TLS                       August 2018\n\n\n   legacy_compression_methods:  Versions of TLS before 1.3 supported\n      compression with the list of supported compression methods being\n      sent in this field.  For every TLS 1.3 ClientHello, this vector\n      MUST contain exactly one byte, set to zero, which corresponds to\n      the \"null\" compression method in prior versions of TLS.  If a\n      TLS 1.3 ClientHello is received with any other value in this\n      field, the server MUST abort the handshake with an\n      \"illegal_parameter\" alert.  Note that TLS 1.3 servers might\n      receive TLS 1.2 or prior ClientHellos which contain other\n      compression methods and (if negotiating such a prior version) MUST\n      follow the procedures for the appropriate prior version of TLS.\n\n   extensions:  Clients request extended functionality from servers by\n",
+          "textSha256": "73a07ee0a00ab023dbbccc7be7155395bd152cbfaa673d8162a6ad1131b66772"
+        }
+      ]
+    },
+    {
+      "id": "tls-app-data",
+      "sourceId": "ietf-rfc8446",
+      "title": "IETF RFC 8446: excerpt tls-app-data (original lines 704-720)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "1637fdf50e1b6cabaff303e53fc78c77376c324d7127564f1dcfa80513fe97d5",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Upon receiving the server's messages, the client responds with its\n   Authentication messages, namely Certificate and CertificateVerify (if\n   requested), and Finished.\n\n   At this point, the handshake is complete, and the client and server\n   derive the keying material required by the record layer to exchange\n   application-layer data protected through authenticated encryption.\n   Application Data MUST NOT be sent prior to sending the Finished\n   message, except as specified in Section 2.3.  Note that while the\n   server may send Application Data prior to receiving the client's\n   Authentication messages, any data sent at that point is, of course,\n   being sent to an unauthenticated peer.\n\n\n\n\n\n",
+          "textSha256": "1637fdf50e1b6cabaff303e53fc78c77376c324d7127564f1dcfa80513fe97d5"
+        }
+      ]
+    },
+    {
+      "id": "tls-versions",
+      "sourceId": "ietf-rfc9325",
+      "title": "IETF RFC 9325: excerpt tls-versions (original lines 263-305)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9325.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "3c0cff68795e92bf02447e642c86ae88182d277ed5d8779bc8cc7c67ae1e3b09",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "      In addition, with the emergence of the Padding Oracle On\n      Downgraded Legacy Encryption (POODLE) attack [POODLE], SSLv3 is\n      now widely recognized as fundamentally insecure.  See [RFC7568]\n      for further details.\n\n   *  Implementations MUST NOT negotiate TLS version 1.0 [RFC2246].\n\n      Rationale: TLS 1.0 (published in 1999) does not support many\n      modern, strong cipher suites.  In addition, TLS 1.0 lacks a per-\n      record Initialization Vector (IV) for cipher suites based on\n      cipher block chaining (CBC) and does not warn against common\n      padding errors.  This and other recommendations in this section\n      are in line with [RFC8996].\n\n   *  Implementations MUST NOT negotiate TLS version 1.1 [RFC4346].\n\n      Rationale: TLS 1.1 (published in 2006) is a security improvement\n      over TLS 1.0 but still does not support certain stronger cipher\n      suites that were introduced with the standardization of TLS 1.2 in\n      2008, including the cipher suites recommended for TLS 1.2 by this\n      document (see Section 4.2 below).\n\n   *  Implementations MUST support TLS 1.2 [RFC5246].\n\n      Rationale: TLS 1.2 is implemented and deployed more widely than\n      TLS 1.3 at this time, and when the recommendations in this\n      document are followed to mitigate known attacks, the use of TLS\n      1.2 is as safe as the use of TLS 1.3.  In most application\n      protocols that reuse TLS and DTLS, there is no immediate need to\n      migrate solely to TLS 1.3.  Indeed, because many application\n      clients are dependent on TLS libraries or operating systems that\n      do not yet support TLS 1.3, proactively deprecating TLS 1.2 would\n      introduce significant interoperability issues, thus harming\n      security more than helping it.  Nevertheless, it is expected that\n      a future version of this BCP will deprecate the use of TLS 1.2\n      when it is appropriate to do so.\n\n   *  Implementations SHOULD support TLS 1.3 [RFC8446] and, if\n      implemented, MUST prefer to negotiate TLS 1.3 over earlier\n      versions of TLS.\n\n      Rationale: TLS 1.3 is a major overhaul to the protocol and\n      resolves many of the security issues with TLS 1.2.  To the extent\n",
+          "textSha256": "3c0cff68795e92bf02447e642c86ae88182d277ed5d8779bc8cc7c67ae1e3b09"
+        }
+      ]
+    },
+    {
+      "id": "tls-ssl",
+      "sourceId": "ietf-rfc9325",
+      "title": "IETF RFC 9325: excerpt tls-ssl (original lines 249-261)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9325.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "2f627737f3c17b47cdc80f4a4df0e2badae68b8c77389524369c15542c7c2c5c",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   TLS and to start using modern, more secure versions; therefore, the\n   following are the recommendations concerning TLS/SSL protocol\n   versions:\n\n   *  Implementations MUST NOT negotiate SSL version 2.\n\n      Rationale: Today, SSLv2 is considered insecure [RFC6176].\n\n   *  Implementations MUST NOT negotiate SSL version 3.\n\n      Rationale: SSLv3 [RFC6101] was an improvement over SSLv2 and\n      plugged some significant security holes but did not support strong\n      cipher suites.  SSLv3 does not support TLS extensions, some of\n",
+          "textSha256": "2f627737f3c17b47cdc80f4a4df0e2badae68b8c77389524369c15542c7c2c5c"
+        }
+      ]
+    },
+    {
+      "id": "tls-guidance",
+      "sourceId": "ietf-rfc9325",
+      "title": "IETF RFC 9325: excerpt tls-guidance (original lines 183-211)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9325.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "f7e1a9f39e26f84271a0290c07e0a92714250ef951415e7dfe133617fcccd7db",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   currently post-quantum cryptography is a work in progress and it is\n   too early to make recommendations; once the relevant specifications\n   are standardized in the IETF or elsewhere, this document should be\n   updated to reflect best practices at that time.\n\n   As noted, the TLS 1.3 specification resolves many of the\n   vulnerabilities listed in this document.  A system that deploys TLS\n   1.3 should have fewer vulnerabilities than TLS 1.2 or below.\n   Therefore, this document replaces [RFC7525], with an explicit goal to\n   encourage migration of most uses of TLS 1.2 to TLS 1.3.\n\n   These are minimum recommendations for the use of TLS in the vast\n   majority of implementation and deployment scenarios, with the\n   exception of unauthenticated TLS (see Section 5).  Other\n   specifications that reference this document can have stricter\n   requirements related to one or more aspects of the protocol, based on\n   their particular circumstances (e.g., for use with a specific\n   application protocol); when that is the case, implementers are\n   advised to adhere to those stricter requirements.  Furthermore, this\n   document provides a floor, not a ceiling: where feasible,\n   administrators of services are encouraged to go beyond the minimum\n   support available in implementations to provide the strongest\n   security possible.  For example, based on knowledge about the\n   deployed base for an existing application protocol and a cost-benefit\n   analysis regarding security strength vs. interoperability, a given\n   service provider might decide to disable TLS 1.2 entirely and offer\n   only TLS 1.3.\n\n   Community knowledge about the strength of various algorithms and\n",
+          "textSha256": "f7e1a9f39e26f84271a0290c07e0a92714250ef951415e7dfe133617fcccd7db"
+        }
+      ]
+    }
+  ]
+}

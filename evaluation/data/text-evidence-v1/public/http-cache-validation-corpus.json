@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "http-cache-validation",
+  "documents": [
+    {
+      "id": "http-head",
+      "sourceId": "ietf-rfc9110",
+      "title": "IETF RFC 9110: excerpt http-head (original lines 3985-4017)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "de1dd5aa93432c088ef1ea29a87fe3dff6f4f2b7bbf8b4e1aca08f2b0913393d",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "9.3.2.  HEAD\n\n   The HEAD method is identical to GET except that the server MUST NOT\n   send content in the response.  HEAD is used to obtain metadata about\n   the selected representation without transferring its representation\n   data, often for the sake of testing hypertext links or finding recent\n   modifications.\n\n   The server SHOULD send the same header fields in response to a HEAD\n   request as it would have sent if the request method had been GET.\n   However, a server MAY omit header fields for which a value is\n   determined only while generating the content.  For example, some\n   servers buffer a dynamic response to GET until a minimum amount of\n   data is generated so that they can more efficiently delimit small\n   responses or make late decisions with regard to content selection.\n   Such a response to GET might contain Content-Length and Vary fields,\n   for example, that are not generated within a HEAD response.  These\n   minor inconsistencies are considered preferable to generating and\n   discarding the content for a HEAD request, since HEAD is usually\n   requested for the sake of efficiency.\n\n   Although request message framing is independent of the method used,\n   content received in a HEAD request has no generally defined\n   semantics, cannot alter the meaning or target of the request, and\n   might lead some implementations to reject the request and close the\n   connection because of its potential as a request smuggling attack\n   (Section 11.2 of [HTTP/1.1]).  A client SHOULD NOT generate content\n   in a HEAD request unless it is made directly to an origin server that\n   has previously indicated, in or out of band, that such a request has\n   a purpose and will be adequately supported.  An origin server SHOULD\n   NOT rely on private agreements to receive content, since participants\n   in HTTP communication are often unaware of intermediaries along the\n   request chain.\n",
+          "textSha256": "de1dd5aa93432c088ef1ea29a87fe3dff6f4f2b7bbf8b4e1aca08f2b0913393d"
+        }
+      ]
+    },
+    {
+      "id": "http-if-none-match",
+      "sourceId": "ietf-rfc9110",
+      "title": "IETF RFC 9110: excerpt http-if-none-match (original lines 5872-5945)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "eb70ff049825ae431683e547db91eafc49246a34ddefd76ec6b2d91b965640aa",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "13.1.2.  If-None-Match\n\n   The \"If-None-Match\" header field makes the request method conditional\n   on a recipient cache or origin server either not having any current\n   representation of the target resource, when the field value is \"*\",\n   or having a selected representation with an entity tag that does not\n   match any of those listed in the field value.\n\n   A recipient MUST use the weak comparison function when comparing\n   entity tags for If-None-Match (Section 8.8.3.2), since weak entity\n   tags can be used for cache validation even if there have been changes\n   to the representation data.\n\n     If-None-Match = \"*\" / #entity-tag\n\n   Examples:\n\n   If-None-Match: \"xyzzy\"\n   If-None-Match: W/\"xyzzy\"\n   If-None-Match: \"xyzzy\", \"r2d2xxxx\", \"c3piozzzz\"\n   If-None-Match: W/\"xyzzy\", W/\"r2d2xxxx\", W/\"c3piozzzz\"\n   If-None-Match: *\n\n   If-None-Match is primarily used in conditional GET requests to enable\n   efficient updates of cached information with a minimum amount of\n   transaction overhead.  When a client desires to update one or more\n   stored responses that have entity tags, the client SHOULD generate an\n   If-None-Match header field containing a list of those entity tags\n   when making a GET request; this allows recipient servers to send a\n   304 (Not Modified) response to indicate when one of those stored\n   responses matches the selected representation.\n\n   If-None-Match can also be used with a value of \"*\" to prevent an\n   unsafe request method (e.g., PUT) from inadvertently modifying an\n   existing representation of the target resource when the client\n   believes that the resource does not have a current representation\n   (Section 9.2.1).  This is a variation on the \"lost update\" problem\n   that might arise if more than one client attempts to create an\n   initial representation for the target resource.\n\n   When an origin server receives a request that selects a\n   representation and that request includes an If-None-Match header\n   field, the origin server MUST evaluate the If-None-Match condition\n   per Section 13.2 prior to performing the method.\n\n   To evaluate a received If-None-Match header field:\n\n   1.  If the field value is \"*\", the condition is false if the origin\n       server has a current representation for the target resource.\n\n   2.  If the field value is a list of entity tags, the condition is\n       false if one of the listed tags matches the entity tag of the\n       selected representation.\n\n   3.  Otherwise, the condition is true.\n\n   An origin server that evaluates an If-None-Match condition MUST NOT\n   perform the requested method if the condition evaluates to false;\n   instead, the origin server MUST respond with either a) the 304 (Not\n   Modified) status code if the request method is GET or HEAD or b) the\n   412 (Precondition Failed) status code for all other request methods.\n\n   Requirements on cache handling of a received If-None-Match header\n   field are defined in Section 4.3.2 of [CACHING].\n\n   Note that an If-None-Match header field with a list value containing\n   \"*\" and other values (including other instances of \"*\") is\n   syntactically invalid (therefore not allowed to be generated) and\n   furthermore is unlikely to be interoperable.\n\n13.1.3.  If-Modified-Since\n\n   The \"If-Modified-Since\" header field makes a GET or HEAD request\n   method conditional on the selected representation's modification date\n",
+          "textSha256": "eb70ff049825ae431683e547db91eafc49246a34ddefd76ec6b2d91b965640aa"
+        }
+      ]
+    },
+    {
+      "id": "http-304",
+      "sourceId": "ietf-rfc9110",
+      "title": "IETF RFC 9110: excerpt http-304 (original lines 7444-7480)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "b8ad43a9ab036d826b9cb57c7fa19f8e6a589c82d1865a886bf9628479bf9418",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "15.4.5.  304 Not Modified\n\n   The 304 (Not Modified) status code indicates that a conditional GET\n   or HEAD request has been received and would have resulted in a 200\n   (OK) response if it were not for the fact that the condition\n   evaluated to false.  In other words, there is no need for the server\n   to transfer a representation of the target resource because the\n   request indicates that the client, which made the request\n   conditional, already has a valid representation; the server is\n   therefore redirecting the client to make use of that stored\n   representation as if it were the content of a 200 (OK) response.\n\n   The server generating a 304 response MUST generate any of the\n   following header fields that would have been sent in a 200 (OK)\n   response to the same request:\n\n   *  Content-Location, Date, ETag, and Vary\n\n   *  Cache-Control and Expires (see [CACHING])\n\n   Since the goal of a 304 response is to minimize information transfer\n   when the recipient already has one or more cached representations, a\n   sender SHOULD NOT generate representation metadata other than the\n   above listed fields unless said metadata exists for the purpose of\n   guiding cache updates (e.g., Last-Modified might be useful if the\n   response does not have an ETag field).\n\n   Requirements on a cache that receives a 304 response are defined in\n   Section 4.3.4 of [CACHING].  If the conditional request originated\n   with an outbound client, such as a user agent with its own cache\n   sending a conditional GET to a shared proxy, then the proxy SHOULD\n   forward the 304 response to that client.\n\n   A 304 response is terminated by the end of the header section; it\n   cannot contain content or trailers.\n\n15.4.6.  305 Use Proxy\n",
+          "textSha256": "b8ad43a9ab036d826b9cb57c7fa19f8e6a589c82d1865a886bf9628479bf9418"
+        }
+      ]
+    },
+    {
+      "id": "cache-auth",
+      "sourceId": "ietf-rfc9111",
+      "title": "IETF RFC 9111: excerpt cache-auth (original lines 454-466)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9111.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "a82f7c8f3e20f9872c62c0f5f5deda4d2970239f4501fb428448689cc33719f0",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n   A shared cache MUST NOT use a cached response to a request with an\n   Authorization header field (Section 11.6.2 of [HTTP]) to satisfy any\n   subsequent request unless the response contains a Cache-Control field\n   with a response directive (Section 5.2.2) that allows it to be stored\n   by a shared cache, and the cache conforms to the requirements of that\n   directive for that response.\n\n   In this specification, the following response directives have such an\n   effect: must-revalidate (Section 5.2.2.2), public (Section 5.2.2.9),\n   and s-maxage (Section 5.2.2.10).\n\n4.  Constructing Responses from Caches\n",
+          "textSha256": "a82f7c8f3e20f9872c62c0f5f5deda4d2970239f4501fb428448689cc33719f0"
+        }
+      ]
+    },
+    {
+      "id": "cache-no-store",
+      "sourceId": "ietf-rfc9111",
+      "title": "IETF RFC 9111: excerpt cache-no-store (original lines 1295-1315)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9111.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "cc9ddbed2860b21b6780f93b5e1d8f7874b56a313d6bd38a7665b73dcddd3a45",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "5.2.2.5.  no-store\n\n   The no-store response directive indicates that a cache MUST NOT store\n   any part of either the immediate request or the response and MUST NOT\n   use the response to satisfy any other request.\n\n   This directive applies to both private and shared caches.  \"MUST NOT\n   store\" in this context means that the cache MUST NOT intentionally\n   store the information in non-volatile storage and MUST make a best-\n   effort attempt to remove the information from volatile storage as\n   promptly as possible after forwarding it.\n\n   This directive is not a reliable or sufficient mechanism for ensuring\n   privacy.  In particular, malicious or compromised caches might not\n   recognize or obey this directive, and communications networks might\n   be vulnerable to eavesdropping.\n\n   Note that the must-understand cache directive overrides no-store in\n   certain circumstances; see Section 5.2.2.3.\n\n5.2.2.6.  no-transform\n",
+          "textSha256": "cc9ddbed2860b21b6780f93b5e1d8f7874b56a313d6bd38a7665b73dcddd3a45"
+        }
+      ]
+    },
+    {
+      "id": "cache-private",
+      "sourceId": "ietf-rfc9111",
+      "title": "IETF RFC 9111: excerpt cache-private (original lines 1321-1345)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9111.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "f786b2c3b20d8c36c9683678a389e1a41316b50a4a650486a32c132565097ff7",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "5.2.2.7.  private\n\n   Argument syntax:\n\n      #field-name\n\n   The unqualified private response directive indicates that a shared\n   cache MUST NOT store the response (i.e., the response is intended for\n   a single user).  It also indicates that a private cache MAY store the\n   response, subject to the constraints defined in Section 3, even if\n   the response would not otherwise be heuristically cacheable by a\n   private cache.\n\n   If a qualified private response directive is present, with an\n   argument that lists one or more field names, then only the listed\n   header fields are limited to a single user: a shared cache MUST NOT\n   store the listed header fields if they are present in the original\n   response but MAY store the remainder of the response message without\n   those header fields, subject the constraints defined in Section 3.\n\n   The field names given are not limited to the set of header fields\n   defined by this specification.  Field names are case-insensitive.\n\n   This directive uses the quoted-string form of the argument syntax.  A\n   sender SHOULD NOT generate the token form (even if quoting appears\n",
+          "textSha256": "f786b2c3b20d8c36c9683678a389e1a41316b50a4a650486a32c132565097ff7"
+        }
+      ]
+    }
+  ]
+}

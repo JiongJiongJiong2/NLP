@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "png-zlib-container",
+  "documents": [
+    {
+      "id": "png-chunks",
+      "sourceId": "ietf-rfc2083",
+      "title": "IETF RFC 2083: excerpt png-chunks (original lines 579-639)",
+      "url": "https://www.rfc-editor.org/rfc/rfc2083.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "c688da32c44df2cc960593820c0f03f79feb41bfad6ab631d77a5db100f5b20b",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n      This signature indicates that the remainder of the file contains a\n      single PNG image, consisting of a series of chunks beginning with\n      an IHDR chunk and ending with an IEND chunk.\n\n      See Rationale: PNG file signature (Section 12.11).\n\n   3.2. Chunk layout\n\n      Each chunk consists of four parts:\n\n      Length\n         A 4-byte unsigned integer giving the number of bytes in the\n         chunk's data field. The length counts only the data field, not\n         itself, the chunk type code, or the CRC.  Zero is a valid\n         length.  Although encoders and decoders should treat the length\n         as unsigned, its value must not exceed (2^31)-1 bytes.\n\n      Chunk Type\n         A 4-byte chunk type code.  For convenience in description and\n         in examining PNG files, type codes are restricted to consist of\n         uppercase and lowercase ASCII letters (A-Z and a-z, or 65-90\n         and 97-122 decimal).  However, encoders and decoders must treat\n         the codes as fixed binary values, not character strings.  For\n         example, it would not be correct to represent the type code\n         IDAT by the EBCDIC equivalents of those letters.  Additional\n         naming conventions for chunk types are discussed in the next\n         section.\n\n      Chunk Data\n         The data bytes appropriate to the chunk type, if any.  This\n         field can be of zero length.\n\n\n\n\n\n\n\nBoutell, et. al.             Informational                     [Page 11]\n\f\nRFC 2083            PNG: Portable Network Graphics            March 1997\n\n\n      CRC\n         A 4-byte CRC (Cyclic Redundancy Check) calculated on the\n         preceding bytes in the chunk, including the chunk type code and\n         chunk data fields, but not including the length field. The CRC\n         is always present, even for chunks containing no data.  See CRC\n         algorithm (Section 3.4).\n\n      The chunk data length can be any number of bytes up to the\n      maximum; therefore, implementors cannot assume that chunks are\n      aligned on any boundaries larger than bytes.\n\n      Chunks can appear in any order, subject to the restrictions placed\n      on each chunk type.  (One notable restriction is that IHDR must\n      appear first and IEND must appear last; thus the IEND chunk serves\n      as an end-of-file marker.)  Multiple chunks of the same type can\n      appear, but only if specifically permitted for that type.\n\n",
+          "textSha256": "c688da32c44df2cc960593820c0f03f79feb41bfad6ab631d77a5db100f5b20b"
+        }
+      ]
+    },
+    {
+      "id": "png-critical",
+      "sourceId": "ietf-rfc2083",
+      "title": "IETF RFC 2083: excerpt png-critical (original lines 679-702)",
+      "url": "https://www.rfc-editor.org/rfc/rfc2083.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "edf70be1b8a3c42c1cb9162186dbb9be7c3ab6e8f8481e9ed3431f136ab4fecc",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "      The semantics of the property bits are:\n\n      Ancillary bit: bit 5 of first byte\n         0 (uppercase) = critical, 1 (lowercase) = ancillary.\n\n         Chunks that are not strictly necessary in order to meaningfully\n         display the contents of the file are known as \"ancillary\"\n         chunks.  A decoder encountering an unknown chunk in which the\n         ancillary bit is 1 can safely ignore the chunk and proceed to\n         display the image. The time chunk (tIME) is an example of an\n         ancillary chunk.\n\n         Chunks that are necessary for successful display of the file's\n         contents are called \"critical\" chunks. A decoder encountering\n         an unknown chunk in which the ancillary bit is 0 must indicate\n         to the user that the image contains information it cannot\n         safely interpret.  The image header chunk (IHDR) is an example\n         of a critical chunk.\n\n      Private bit: bit 5 of second byte\n         0 (uppercase) = public, 1 (lowercase) = private.\n\n         A public chunk is one that is part of the PNG specification or\n         is registered in the list of PNG special-purpose public chunk\n",
+          "textSha256": "edf70be1b8a3c42c1cb9162186dbb9be7c3ab6e8f8481e9ed3431f136ab4fecc"
+        }
+      ]
+    },
+    {
+      "id": "png-compression",
+      "sourceId": "ietf-rfc2083",
+      "title": "IETF RFC 2083: excerpt png-compression (original lines 1617-1641)",
+      "url": "https://www.rfc-editor.org/rfc/rfc2083.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "a4f4e45995c9d5fd233aad2918541271509f7d91cd37b8762206b5ca18f4c352",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   PNG compression method 0 (the only compression method presently\n   defined for PNG) specifies deflate/inflate compression with a 32K\n   sliding window.  Deflate compression is an LZ77 derivative used in\n   zip, gzip, pkzip and related programs.  Extensive research has been\n   done supporting its patent-free status.  Portable C implementations\n   are freely available.\n\n\n\nBoutell, et. al.             Informational                     [Page 29]\n\f\nRFC 2083            PNG: Portable Network Graphics            March 1997\n\n\n   Deflate-compressed datastreams within PNG are stored in the \"zlib\"\n   format, which has the structure:\n\n      Compression method/flags code: 1 byte\n      Additional flags/check bits:   1 byte\n      Compressed data blocks:        n bytes\n      Check value:                   4 bytes\n\n   Further details on this format are given in the zlib specification\n   [RFC-1950].\n\n",
+          "textSha256": "a4f4e45995c9d5fd233aad2918541271509f7d91cd37b8762206b5ca18f4c352"
+        }
+      ]
+    },
+    {
+      "id": "zlib-method",
+      "sourceId": "ietf-rfc1950",
+      "title": "IETF RFC 1950: excerpt zlib-method (original lines 245-262)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "7528164241aa4ad2849dd0a1164d96cdb68c9bdc8ec0f7ec892c0c75a43fd0ca",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "      CMF (Compression Method and flags)\n         This byte is divided into a 4-bit compression method and a 4-\n         bit information field depending on the compression method.\n\n            bits 0 to 3  CM     Compression method\n            bits 4 to 7  CINFO  Compression info\n\n      CM (Compression method)\n         This identifies the compression method used in the file. CM = 8\n         denotes the \"deflate\" compression method with a window size up\n         to 32K.  This is the method used by gzip and PNG (see\n         references [1] and [2] in Chapter 3, below, for the reference\n         documents).  CM = 15 is reserved.  It might be used in a future\n         version of this specification to indicate the presence of an\n         extra field before the compressed data.\n\n      CINFO (Compression info)\n         For CM = 8, CINFO is the base-2 logarithm of the LZ77 window\n",
+          "textSha256": "7528164241aa4ad2849dd0a1164d96cdb68c9bdc8ec0f7ec892c0c75a43fd0ca"
+        }
+      ]
+    },
+    {
+      "id": "zlib-check",
+      "sourceId": "ietf-rfc1950",
+      "title": "IETF RFC 1950: excerpt zlib-check (original lines 318-335)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "00f1ede198bc022f49e5506005b5f79cbc2346d1da24e66866721f13e90ac72f",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "      ADLER32 (Adler-32 checksum)\n         This contains a checksum value of the uncompressed data\n         (excluding any dictionary data) computed according to Adler-32\n         algorithm. This algorithm is a 32-bit extension and improvement\n         of the Fletcher algorithm, used in the ITU-T X.224 / ISO 8073\n         standard. See references [4] and [5] in Chapter 3, below)\n\n         Adler-32 is composed of two sums accumulated per byte: s1 is\n         the sum of all bytes, s2 is the sum of all s1 values. Both sums\n         are done modulo 65521. s1 is initialized to 1, s2 to zero.  The\n         Adler-32 checksum is stored as s2*65536 + s1 in most-\n         significant-byte first (network) order.\n\n\n\n\n\n\n",
+          "textSha256": "00f1ede198bc022f49e5506005b5f79cbc2346d1da24e66866721f13e90ac72f"
+        }
+      ]
+    },
+    {
+      "id": "zlib-compliance",
+      "sourceId": "ietf-rfc1950",
+      "title": "IETF RFC 1950: excerpt zlib-compliance (original lines 343-365)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1950.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "99d8387fa3b3fd4c606927111909dbb7406b0dbb176e6c41ca295c327a3f5e28",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   2.3. Compliance\n\n      A compliant compressor must produce streams with correct CMF, FLG\n      and ADLER32, but need not support preset dictionaries.  When the\n      zlib data format is used as part of another standard data format,\n      the compressor may use only preset dictionaries that are specified\n      by this other data format.  If this other format does not use the\n      preset dictionary feature, the compressor must not set the FDICT\n      flag.\n\n      A compliant decompressor must check CMF, FLG, and ADLER32, and\n      provide an error indication if any of these have incorrect values.\n      A compliant decompressor must give an error indication if CM is\n      not one of the values defined in this specification (only the\n      value 8 is permitted in this version), since another value could\n      indicate the presence of new features that would cause subsequent\n      data to be interpreted incorrectly.  A compliant decompressor must\n      give an error indication if FDICT is set and DICTID is not the\n      identifier of a known preset dictionary.  A decompressor may\n      ignore FLEVEL and still be compliant.  When the zlib data format\n      is being used as a part of another standard format, a compliant\n      decompressor must support all the preset dictionaries specified by\n      the other format. When the other format does not use the preset\n",
+          "textSha256": "99d8387fa3b3fd4c606927111909dbb7406b0dbb176e6c41ca295c327a3f5e28"
+        }
+      ]
+    }
+  ]
+}

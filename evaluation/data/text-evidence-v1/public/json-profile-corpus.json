@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "json-profile",
+  "documents": [
+    {
+      "id": "json-grammar",
+      "sourceId": "ietf-rfc8259",
+      "title": "IETF RFC 8259: excerpt json-grammar (original lines 248-265)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "539a0f15672cbd6d427238a01b1e05a62c989a3338fd61bc81b7cd6dfcfed893",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   A JSON text is a sequence of tokens.  The set of tokens includes six\n   structural characters, strings, numbers, and three literal names.\n\n   A JSON text is a serialized value.  Note that certain previous\n   specifications of JSON constrained a JSON text to be an object or an\n   array.  Implementations that generate only objects or arrays where a\n   JSON text is called for will be interoperable in the sense that all\n   implementations will accept these as conforming JSON texts.\n\n      JSON-text = ws value ws\n\n   These are the six structural characters:\n\n      begin-array     = ws %x5B ws  ; [ left square bracket\n\n      begin-object    = ws %x7B ws  ; { left curly bracket\n\n      end-array       = ws %x5D ws  ; ] right square bracket\n",
+          "textSha256": "539a0f15672cbd6d427238a01b1e05a62c989a3338fd61bc81b7cd6dfcfed893"
+        }
+      ]
+    },
+    {
+      "id": "json-encoding",
+      "sourceId": "ietf-rfc8259",
+      "title": "IETF RFC 8259: excerpt json-encoding (original lines 480-502)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "e547511da99014ceef27ea5ef3408a5da735fda3403e0c849735b5b3d8331e41",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n8.  String and Character Issues\n\n8.1.  Character Encoding\n\n   JSON text exchanged between systems that are not part of a closed\n   ecosystem MUST be encoded using UTF-8 [RFC3629].\n\n   Previous specifications of JSON have not required the use of UTF-8\n   when transmitting JSON text.  However, the vast majority of JSON-\n   based software implementations have chosen to use the UTF-8 encoding,\n   to the extent that it is the only encoding that achieves\n   interoperability.\n\n   Implementations MUST NOT add a byte order mark (U+FEFF) to the\n   beginning of a networked-transmitted JSON text.  In the interests of\n   interoperability, implementations that parse JSON texts MAY ignore\n   the presence of a byte order mark rather than treating it as an\n   error.\n\n\n\n\n",
+          "textSha256": "e547511da99014ceef27ea5ef3408a5da735fda3403e0c849735b5b3d8331e41"
+        }
+      ]
+    },
+    {
+      "id": "ijson-chars-numbers",
+      "sourceId": "ietf-rfc7493",
+      "title": "IETF RFC 7493: excerpt ijson-chars-numbers (original lines 120-155)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7493.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "81583ff3365f119fa03e572a4d908b5cdb8578ed69394d903e839fa67007d305",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n   An I-JSON message is a JSON text, as defined by RFC 7159.\n\n2.1.  Encoding and Characters\n\n   I-JSON messages MUST be encoded using UTF-8 [RFC3629].\n\n   Object member names, and string values in arrays and object members,\n   MUST NOT include code points that identify Surrogates or\n   Noncharacters as defined by [UNICODE].\n\n   This applies both to characters encoded directly in UTF-8 and to\n   those which are escaped; thus, \"\\uDEAD\" is invalid because it is an\n   unpaired surrogate, while \"\\uD800\\uDEAD\" would be legal.\n\n2.2.  Numbers\n\n   Software that implements IEEE 754-2008 binary64 (double precision)\n   numbers [IEEE754] is generally available and widely used.\n   Implementations that generate I-JSON messages cannot assume that\n   receiving implementations can process numeric values with greater\n   magnitude or precision than provided by those numbers.  I-JSON\n   messages SHOULD NOT include numbers that express greater magnitude or\n   precision than an IEEE 754 double precision number provides, for\n   example, 1E400 or 3.141592653589793238462643383279.\n\n   An I-JSON sender cannot expect a receiver to treat an integer whose\n   absolute value is greater than 9007199254740991 (i.e., that is\n   outside the range [-(2**53)+1, (2**53)-1]) as an exact value.\n\n   For applications that require the exact interchange of numbers with\n   greater magnitude or precision, it is RECOMMENDED to encode them in\n   JSON string values.  This requires that the receiving program\n   understand the intended semantic of the value.  An example would be\n   64-bit integers, even though modern hardware can deal with them,\n   because of the limited scope of JavaScript numbers.\n",
+          "textSha256": "81583ff3365f119fa03e572a4d908b5cdb8578ed69394d903e839fa67007d305"
+        }
+      ]
+    },
+    {
+      "id": "ijson-members",
+      "sourceId": "ietf-rfc7493",
+      "title": "IETF RFC 7493: excerpt ijson-members (original lines 157-185)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7493.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "2579767cdadfa1aad873722013839e95e826bc63cedd8b80aeeefadd1076cc4a",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "2.3.  Object Constraints\n\n   Objects in I-JSON messages MUST NOT have members with duplicate\n   names.  In this context, \"duplicate\" means that the names, after\n   processing any escaped characters, are identical sequences of Unicode\n   characters.\n\n\n\n\n\n\n\nBray                         Standards Track                    [Page 3]\n\f\nRFC 7493                The I-JSON Message Format             March 2015\n\n\n   The order of object members in an I-JSON message does not change the\n   meaning of an I-JSON message.  A receiving implementation MAY treat\n   two I-JSON messages as equivalent if they differ only in the order of\n   the object members.\n\n3.  Software Behavior\n\n   A major advantage of using I-JSON is that receivers can avoid\n   ambiguous semantics in the JSON messages they receive.  This allows\n   receivers to reject or otherwise disregard messages that do not\n   conform to the requirements in this document for I-JSON messages.\n",
+          "textSha256": "2579767cdadfa1aad873722013839e95e826bc63cedd8b80aeeefadd1076cc4a"
+        }
+      ]
+    },
+    {
+      "id": "legacy-json-grammar",
+      "sourceId": "ietf-rfc4627",
+      "title": "IETF RFC 4627: excerpt legacy-json-grammar (original lines 70-95)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4627.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "afea37cea9c8ddc7f0740f3498a3f0d3b24e00d02f4ece92428406d2b2c5cb95",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   described in [RFC4234].\n\n2.  JSON Grammar\n\n   A JSON text is a sequence of tokens.  The set of tokens includes six\n   structural characters, strings, numbers, and three literal names.\n\n   A JSON text is a serialized object or array.\n\n      JSON-text = object / array\n\n   These are the six structural characters:\n\n      begin-array     = ws %x5B ws  ; [ left square bracket\n\n      begin-object    = ws %x7B ws  ; { left curly bracket\n\n      end-array       = ws %x5D ws  ; ] right square bracket\n\n      end-object      = ws %x7D ws  ; } right curly bracket\n\n      name-separator  = ws %x3A ws  ; : colon\n\n      value-separator = ws %x2C ws  ; , comma\n\n   Insignificant whitespace is allowed before or after any of the six\n",
+          "textSha256": "afea37cea9c8ddc7f0740f3498a3f0d3b24e00d02f4ece92428406d2b2c5cb95"
+        }
+      ]
+    },
+    {
+      "id": "legacy-json-encoding",
+      "sourceId": "ietf-rfc4627",
+      "title": "IETF RFC 4627: excerpt legacy-json-encoding (original lines 250-267)",
+      "url": "https://www.rfc-editor.org/rfc/rfc4627.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "2b31ac11cfa48a3b87be38e5a3ecde3e90f243729f531a667f1be9c5ab6fc540",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n3.  Encoding\n\n   JSON text SHALL be encoded in Unicode.  The default encoding is\n   UTF-8.\n\n   Since the first two characters of a JSON text will always be ASCII\n   characters [RFC0020], it is possible to determine whether an octet\n   stream is UTF-8, UTF-16 (BE or LE), or UTF-32 (BE or LE) by looking\n   at the pattern of nulls in the first four octets.\n\n           00 00 00 xx  UTF-32BE\n           00 xx 00 xx  UTF-16BE\n           xx 00 00 00  UTF-32LE\n           xx 00 xx 00  UTF-16LE\n           xx xx xx xx  UTF-8\n\n4.  Parsers\n",
+          "textSha256": "2b31ac11cfa48a3b87be38e5a3ecde3e90f243729f531a667f1be9c5ab6fc540"
+        }
+      ]
+    }
+  ]
+}

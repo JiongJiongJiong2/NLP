@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "file-uri-resolution",
+  "documents": [
+    {
+      "id": "uri-reference-example",
+      "sourceId": "ietf-rfc3986",
+      "title": "IETF RFC 3986: excerpt uri-reference-example (original lines 1950-2009)",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "63482286b8e8fafc62b7a39f521a5426a1e8f832088cb81e02628a9d8f7a1e3e",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Within a representation with a well defined base URI of\n\n      http://a/b/c/d;p?q\n\n   a relative reference is transformed to its target URI as follows.\n\n\n\n\n\n\n\nBerners-Lee, et al.         Standards Track                    [Page 35]\n\f\nRFC 3986                   URI Generic Syntax               January 2005\n\n\n5.4.1.  Normal Examples\n\n      \"g:h\"           =  \"g:h\"\n      \"g\"             =  \"http://a/b/c/g\"\n      \"./g\"           =  \"http://a/b/c/g\"\n      \"g/\"            =  \"http://a/b/c/g/\"\n      \"/g\"            =  \"http://a/g\"\n      \"//g\"           =  \"http://g\"\n      \"?y\"            =  \"http://a/b/c/d;p?y\"\n      \"g?y\"           =  \"http://a/b/c/g?y\"\n      \"#s\"            =  \"http://a/b/c/d;p?q#s\"\n      \"g#s\"           =  \"http://a/b/c/g#s\"\n      \"g?y#s\"         =  \"http://a/b/c/g?y#s\"\n      \";x\"            =  \"http://a/b/c/;x\"\n      \"g;x\"           =  \"http://a/b/c/g;x\"\n      \"g;x?y#s\"       =  \"http://a/b/c/g;x?y#s\"\n      \"\"              =  \"http://a/b/c/d;p?q\"\n      \".\"             =  \"http://a/b/c/\"\n      \"./\"            =  \"http://a/b/c/\"\n      \"..\"            =  \"http://a/b/\"\n      \"../\"           =  \"http://a/b/\"\n      \"../g\"          =  \"http://a/b/g\"\n      \"../..\"         =  \"http://a/\"\n      \"../../\"        =  \"http://a/\"\n      \"../../g\"       =  \"http://a/g\"\n\n5.4.2.  Abnormal Examples\n\n   Although the following abnormal examples are unlikely to occur in\n   normal practice, all URI parsers should be capable of resolving them\n   consistently.  Each example uses the same base as that above.\n\n   Parsers must be careful in handling cases where there are more \"..\"\n   segments in a relative-path reference than there are hierarchical\n   levels in the base URI's path.  Note that the \"..\" syntax cannot be\n   used to change the authority component of a URI.\n\n      \"../../../g\"    =  \"http://a/g\"\n      \"../../../../g\" =  \"http://a/g\"\n\n\n\n\n",
+          "textSha256": "63482286b8e8fafc62b7a39f521a5426a1e8f832088cb81e02628a9d8f7a1e3e"
+        }
+      ]
+    },
+    {
+      "id": "uri-percent",
+      "sourceId": "ietf-rfc3986",
+      "title": "IETF RFC 3986: excerpt uri-percent (original lines 718-743)",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "fcad19157846cde5317c16d32c0302e7fc875796dcbff4d0aaead58eecaa9fca",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "2.3.  Unreserved Characters\n\n   Characters that are allowed in a URI but do not have a reserved\n   purpose are called unreserved.  These include uppercase and lowercase\n   letters, decimal digits, hyphen, period, underscore, and tilde.\n\n      unreserved  = ALPHA / DIGIT / \"-\" / \".\" / \"_\" / \"~\"\n\n\n\n\n\nBerners-Lee, et al.         Standards Track                    [Page 13]\n\f\nRFC 3986                   URI Generic Syntax               January 2005\n\n\n   URIs that differ in the replacement of an unreserved character with\n   its corresponding percent-encoded US-ASCII octet are equivalent: they\n   identify the same resource.  However, URI comparison implementations\n   do not always perform normalization prior to comparison (see Section\n   6).  For consistency, percent-encoded octets in the ranges of ALPHA\n   (%41-%5A and %61-%7A), DIGIT (%30-%39), hyphen (%2D), period (%2E),\n   underscore (%5F), or tilde (%7E) should not be created by URI\n   producers and, when found in a URI, should be decoded to their\n   corresponding unreserved characters by URI normalizers.\n",
+          "textSha256": "fcad19157846cde5317c16d32c0302e7fc875796dcbff4d0aaead58eecaa9fca"
+        }
+      ]
+    },
+    {
+      "id": "uri-case",
+      "sourceId": "ietf-rfc3986",
+      "title": "IETF RFC 3986: excerpt uri-case (original lines 2214-2234)",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "11b4451f708ac7257ae000bdaad7c5ba8020a9389cfddf5f7d5f667f1c7ade28",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "6.2.2.1.  Case Normalization\n\n   For all URIs, the hexadecimal digits within a percent-encoding\n   triplet (e.g., \"%3a\" versus \"%3A\") are case-insensitive and therefore\n   should be normalized to use uppercase letters for the digits A-F.\n\n   When a URI uses components of the generic syntax, the component\n   syntax equivalence rules always apply; namely, that the scheme and\n   host are case-insensitive and therefore should be normalized to\n   lowercase.  For example, the URI <HTTP://www.EXAMPLE.com/> is\n   equivalent to <http://www.example.com/>.  The other generic syntax\n   components are assumed to be case-sensitive unless specifically\n   defined otherwise by the scheme (see Section 6.2.3).\n\n6.2.2.2.  Percent-Encoding Normalization\n\n   The percent-encoding mechanism (Section 2.1) is a frequent source of\n   variance among otherwise identical URIs.  In addition to the case\n   normalization issue noted above, some URI producers percent-encode\n   octets that do not require percent-encoding, resulting in URIs that\n   are equivalent to their non-encoded counterparts.  These URIs should\n",
+          "textSha256": "11b4451f708ac7257ae000bdaad7c5ba8020a9389cfddf5f7d5f667f1c7ade28"
+        }
+      ]
+    },
+    {
+      "id": "file-local",
+      "sourceId": "ietf-rfc8089",
+      "title": "IETF RFC 8089: excerpt file-local (original lines 136-149)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8089.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "e8b66992804fd985c5d09ac445c737d299563bd0012efbec1008efa389b21367",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Throughout this document, the term \"local file\" is used to describe\n   files that can be accessed through the local file system API using\n   only the information included in the file path, not relying on other\n   information (such as network addresses).  It is important to note\n   that a local file may not be physically located on the local machine,\n   for example, if a networked file system is transparently mounted into\n   the local file system.\n\n   The term \"local file URI\" is used to describe file URIs that have no\n   \"authority\" component or where the authority is the special string\n   \"localhost\" or a fully qualified domain name that resolves to the\n   machine from which the URI is being interpreted (Section 2).\n\n2.  Syntax\n",
+          "textSha256": "e8b66992804fd985c5d09ac445c737d299563bd0012efbec1008efa389b21367"
+        }
+      ]
+    },
+    {
+      "id": "file-authority",
+      "sourceId": "ietf-rfc8089",
+      "title": "IETF RFC 8089: excerpt file-authority (original lines 190-207)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8089.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "beec02862bf5e1d3f062e80607ba3182c7b931123574488eddb2f620b822acd5",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   the file is accessible.  This allows a client on another system to\n   know that it cannot access the file system, or perhaps that it needs\n   to use some other local mechanism to access the file.\n\n   As a special case, the \"file-auth\" rule can match the string\n   \"localhost\" that is interpreted as \"the machine from which the URI is\n   being interpreted,\" exactly as if no authority were present.  Some\n   current usages of the scheme incorrectly interpret all values in the\n   authority of a file URI, including \"localhost\", as non-local.  Yet\n   others interpret any value as local, even if the \"host\" does not\n   resolve to the local machine.  To maximize compatibility with\n   previous specifications, users MAY choose to include an \"auth-path\"\n   with no \"file-auth\" when creating a URI.\n\n   The path component represents the absolute path to the file in the\n   file system.  See Appendix D for some discussion of system-specific\n   concerns including absolute file paths and file system roots.\n\n",
+          "textSha256": "beec02862bf5e1d3f062e80607ba3182c7b931123574488eddb2f620b822acd5"
+        }
+      ]
+    },
+    {
+      "id": "file-dereference",
+      "sourceId": "ietf-rfc8089",
+      "title": "IETF RFC 8089: excerpt file-dereference (original lines 231-244)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8089.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "50e37ad545fd968825a20133e5d57a7d954632a3015e96dc11eda399bcb7ee80",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "3.  Operations Involving <file> URIs\n\n   See the POSIX file and directory operations [POSIX] for examples of\n   standardized operations that can be performed on files.\n\n   A file URI can be dependably dereferenced or translated to a local\n   file path only if it is local.  A file URI is considered \"local\" if\n   it has no \"file-auth\", or the \"file-auth\" is the special string\n   \"localhost\", or a fully qualified domain name that resolves to the\n   machine from which the URI is being interpreted (Section 2).\n\n   This specification neither defines nor forbids any set of operations\n   that might be performed on a file identified by a non-local file URI.\n\n",
+          "textSha256": "50e37ad545fd968825a20133e5d57a7d954632a3015e96dc11eda399bcb7ee80"
+        }
+      ]
+    }
+  ]
+}

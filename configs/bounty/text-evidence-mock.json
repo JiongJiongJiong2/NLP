@@ -1,0 +1,44 @@
+{
+  "name": "text-evidence-mock-v1",
+  "runtime": {
+    "provider": "mock",
+    "maxTurns": 20,
+    "maxOutputTokens": 16384,
+    "timeoutMs": 180000,
+    "temperature": 0,
+    "contextWindow": 1048576,
+    "supportsUsageInStreaming": true,
+    "contextReserveTokens": 1024,
+    "outputTokenPolicy": "explicit"
+  },
+  "strategy": "single",
+  "agents": [
+    {
+      "id": "A",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "B",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    },
+    {
+      "id": "C",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis"
+      ]
+    }
+  ],
+  "maxTasks": 10,
+  "maxModelCalls": 20,
+  "outputDir": "runs"
+}

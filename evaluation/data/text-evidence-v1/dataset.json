@@ -1,0 +1,280 @@
+{
+  "version": "text-evidence-dataset-v1",
+  "review": "developer-verified",
+  "reviewMethod": "Two-pass deterministic source extraction and independent offline label/evidence consistency review by the implementation agent; no human reviewer claimed. No model pre-runs.",
+  "dev": [
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/json-profile-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/json-profile-corpus.json",
+      "taskId": "json-profile-01",
+      "family": "json-profile",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc4627",
+        "ietf-rfc7493",
+        "ietf-rfc8259"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/json-profile-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/json-profile-corpus.json",
+      "taskId": "json-profile-02",
+      "family": "json-profile",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc4627",
+        "ietf-rfc7493",
+        "ietf-rfc8259"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/smtp-submission-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/smtp-submission-corpus.json",
+      "taskId": "smtp-submission-01",
+      "family": "smtp-submission",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc5321",
+        "ietf-rfc6409"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/smtp-submission-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/smtp-submission-corpus.json",
+      "taskId": "smtp-submission-02",
+      "family": "smtp-submission",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc5321",
+        "ietf-rfc6409"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/dns-alias-resolution-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/dns-alias-resolution-corpus.json",
+      "taskId": "dns-alias-resolution-01",
+      "family": "dns-alias-resolution",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc1034",
+        "ietf-rfc1035"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/dns-alias-resolution-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/dns-alias-resolution-corpus.json",
+      "taskId": "dns-alias-resolution-02",
+      "family": "dns-alias-resolution",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc1034",
+        "ietf-rfc1035"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/ipv6-control-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/ipv6-control-corpus.json",
+      "taskId": "ipv6-control-01",
+      "family": "ipv6-control",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc4443",
+        "ietf-rfc8200"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/ipv6-control-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/ipv6-control-corpus.json",
+      "taskId": "ipv6-control-02",
+      "family": "ipv6-control",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc4443",
+        "ietf-rfc8200"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/file-uri-resolution-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/file-uri-resolution-corpus.json",
+      "taskId": "file-uri-resolution-01",
+      "family": "file-uri-resolution",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc3986",
+        "ietf-rfc8089"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/file-uri-resolution-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/file-uri-resolution-corpus.json",
+      "taskId": "file-uri-resolution-02",
+      "family": "file-uri-resolution",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc3986",
+        "ietf-rfc8089"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/http-cache-validation-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/http-cache-validation-corpus.json",
+      "taskId": "http-cache-validation-01",
+      "family": "http-cache-validation",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc9110",
+        "ietf-rfc9111"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/http-cache-validation-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/http-cache-validation-corpus.json",
+      "taskId": "http-cache-validation-02",
+      "family": "http-cache-validation",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc9110",
+        "ietf-rfc9111"
+      ]
+    }
+  ],
+  "heldout": [
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/tls-handshake-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/tls-handshake-corpus.json",
+      "taskId": "tls-handshake-01",
+      "family": "tls-handshake",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc8446",
+        "ietf-rfc9325"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/tls-handshake-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/tls-handshake-corpus.json",
+      "taskId": "tls-handshake-02",
+      "family": "tls-handshake",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc8446",
+        "ietf-rfc9325"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/websocket-extension-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/websocket-extension-corpus.json",
+      "taskId": "websocket-extension-01",
+      "family": "websocket-extension",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc6455",
+        "ietf-rfc7692"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/websocket-extension-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/websocket-extension-corpus.json",
+      "taskId": "websocket-extension-02",
+      "family": "websocket-extension",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc6455",
+        "ietf-rfc7692"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/cbor-typed-arrays-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/cbor-typed-arrays-corpus.json",
+      "taskId": "cbor-typed-arrays-01",
+      "family": "cbor-typed-arrays",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc8746",
+        "ietf-rfc8949"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/cbor-typed-arrays-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/cbor-typed-arrays-corpus.json",
+      "taskId": "cbor-typed-arrays-02",
+      "family": "cbor-typed-arrays",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc8746",
+        "ietf-rfc8949"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/uuid-urn-layout-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/uuid-urn-layout-corpus.json",
+      "taskId": "uuid-urn-layout-01",
+      "family": "uuid-urn-layout",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc8141",
+        "ietf-rfc9562"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/uuid-urn-layout-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/uuid-urn-layout-corpus.json",
+      "taskId": "uuid-urn-layout-02",
+      "family": "uuid-urn-layout",
+      "structure": "branch",
+      "sourceIds": [
+        "ietf-rfc8141",
+        "ietf-rfc9562"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/coap-observation-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/coap-observation-corpus.json",
+      "taskId": "coap-observation-01",
+      "family": "coap-observation",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc7252",
+        "ietf-rfc7641"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/coap-observation-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/coap-observation-corpus.json",
+      "taskId": "coap-observation-02",
+      "family": "coap-observation",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc7252",
+        "ietf-rfc7641"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/png-zlib-container-01-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/png-zlib-container-corpus.json",
+      "taskId": "png-zlib-container-01",
+      "family": "png-zlib-container",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc1950",
+        "ietf-rfc2083"
+      ]
+    },
+    {
+      "taskPath": "evaluation/data/text-evidence-v1/public/png-zlib-container-02-task.json",
+      "corpusPath": "evaluation/data/text-evidence-v1/public/png-zlib-container-corpus.json",
+      "taskId": "png-zlib-container-02",
+      "family": "png-zlib-container",
+      "structure": "sequential",
+      "sourceIds": [
+        "ietf-rfc1950",
+        "ietf-rfc2083"
+      ]
+    }
+  ],
+  "devGoldPath": "evaluation/data/text-evidence-v1/private/dev-gold.json",
+  "heldoutGoldPath": "evaluation/data/text-evidence-v1/private/heldout-gold.json",
+  "selection": "12 fixed tasks per split, six topic/structure families each, two per family; four branch families and two sequential families. All preselected tasks retained.",
+  "sizeAdjustment": "Six short excerpt documents per family corpus (not full RFCs) and 2-3 targets per task; two within-family tasks share source documents. This controls snapshot scope while requiring cited combinations. No cross-split primary RFC overlap. Generic technical concepts may overlap.",
+  "splitDisclosure": "Same implementation agent prepared both splits in one data step; heldout is family/source-disjoint, not independently blinded human evaluation. No further strategy tuning may use heldout expectations."
+}

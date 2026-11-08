@@ -1,0 +1,148 @@
+{
+  "version": "text-evidence-gold-v1",
+  "review": "synthetic engineering annotations; not human/model performance evidence",
+  "tasks": {
+    "fixture-complement": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    },
+    "fixture-no-evidence": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ]
+      }
+    },
+    "fixture-wrong-interpretation": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    },
+    "fixture-conflict-duplicate": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    },
+    "fixture-no-delivery": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    },
+    "fixture-decline": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    },
+    "fixture-malformed": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    },
+    "fixture-invalid-root": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d1/p1"
+          ]
+        ]
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "d2/p1"
+          ]
+        ]
+      }
+    }
+  }
+}

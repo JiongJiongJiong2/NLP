@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "cbor-typed-arrays-01",
+  "family": "cbor-typed-arrays",
+  "split": "test",
+  "prompt": "Review the following composite claims for a technical implementation dossier. Retrieve and combine the supplied public excerpts; cite the necessary facts for every supported or refuted target. Do not infer truth solely from protocol familiarity.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "CBOR major type 1 encodes negative integers as minus one minus the argument; typed array tags distinguish endian variants."
+    },
+    {
+      "id": "t2",
+      "question": "A CBOR item being well-formed alone guarantees all application expectations are satisfied."
+    }
+  ],
+  "corpusId": "cbor-typed-arrays",
+  "corpusSha256": "732e6d1e15f3b001a3ecc6b41d0bdd8136fb60fc8853687e3f4a8fb265059e58",
+  "asOf": "2026-11-08",
+  "decisionRules": "Judge each composite target in this selected excerpt corpus only. supported means all conjuncts are entailed; refuted means at least one conjunct is contradicted; otherwise insufficient. Specific profiles govern their own scope. Do not apply outside RFCs or later errata. A missing specified mechanism is insufficient, not proof of its nonexistence. Original RFC versions are historical snapshots, not current deployment advice. Duplicate sourceId or identical text is one source. No overall conclusion is requested.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

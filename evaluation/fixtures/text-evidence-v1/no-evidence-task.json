@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "fixture-no-evidence",
+  "family": "engineering-no-evidence",
+  "split": "dev",
+  "prompt": "Assess two sensors for a calibration experiment, against the supplied frozen specifications.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Does Aster have calibration error at most 0.5 percent?"
+    },
+    {
+      "id": "t2",
+      "question": "Is Boreal qualified for vacuum operation?"
+    }
+  ],
+  "corpusId": "fixture-no-evidence",
+  "corpusSha256": "9d3014cbbedcc34c2ae58450f17ec2e0bdba6388102b374c41da2830570a367a",
+  "asOf": "2026-11-08",
+  "decisionRules": "Use official specifications before announcements or reprints. Reprints with the same sourceId are one source. Missing information is insufficient; colour implies nothing about accuracy. No overall conclusion is requested.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

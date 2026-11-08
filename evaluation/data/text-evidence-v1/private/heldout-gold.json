@@ -1,0 +1,279 @@
+{
+  "version": "text-evidence-gold-v1",
+  "review": "developer-verified by implementation agent against full RFC snapshots; no independent human review or benchmark validation",
+  "tasks": {
+    "tls-handshake-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "tls-early-data/p1",
+            "tls-versions/p1"
+          ]
+        ],
+        "necessaryFacts": "TLS 1.3 early data is not forward secret and is not guaranteed non-replay across connections; the guidance prohibits TLS 1.0 negotiation.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "tls-compression/p1"
+          ]
+        ],
+        "necessaryFacts": "The supplied TLS 1.3 handshake excerpt permits non-null legacy compression methods.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "tls-handshake-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "tls-versions/p1",
+            "tls-ssl/p1"
+          ]
+        ],
+        "necessaryFacts": "Guidance requires TLS 1.2 support while discouraging SSL 3.0 negotiation.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "The snapshots establish a mandatory numeric anti-replay database retention period for every TLS deployment.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "websocket-extension-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "ws-masking/p1"
+          ]
+        ],
+        "necessaryFacts": "WebSocket clients mask their frames even over TLS, while servers must not mask frames sent to clients.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "ws-extension/p1"
+          ]
+        ],
+        "necessaryFacts": "A server may accept a compression extension along with another extension that imposes conflicting RSV1 use.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "websocket-extension-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "ws-context/p1",
+            "ws-masking/p1"
+          ]
+        ],
+        "necessaryFacts": "A server_no_context_takeover negotiation restricts reuse of server compression history; masking remains a client obligation.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "The excerpts mandate a single application-wide compression ratio for every WebSocket message.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "cbor-typed-arrays-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "cbor-integers/p1",
+            "cbor-array-tags/p1"
+          ]
+        ],
+        "necessaryFacts": "CBOR major type 1 encodes negative integers as minus one minus the argument; typed array tags distinguish endian variants.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "cbor-types/p1"
+          ]
+        ],
+        "necessaryFacts": "A CBOR item being well-formed alone guarantees all application expectations are satisfied.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "cbor-typed-arrays-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "cbor-text/p1",
+            "cbor-array-length/p1"
+          ]
+        ],
+        "necessaryFacts": "CBOR text strings use UTF-8; the typed-array element count can be inferred from byte-string length and element size.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "cbor-array-length/p1"
+          ]
+        ],
+        "necessaryFacts": "The little-endian sint8 typed-array tag is freely usable despite its redundant endianness.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "uuid-urn-layout-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "uuid-size/p1",
+            "uuid-time/p1"
+          ]
+        ],
+        "necessaryFacts": "UUIDs occupy 128 bits; UUIDv7 stores Unix-epoch milliseconds in its most significant 48 bits.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "urn-components/p1",
+            "urn-assigned/p1"
+          ]
+        ],
+        "necessaryFacts": "URN namestring grammar can contain optional r-, q-, and fragment components beyond its assigned-name.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "uuid-urn-layout-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "uuid-random/p1",
+            "urn-components/p1"
+          ]
+        ],
+        "necessaryFacts": "UUIDv4 uses random or pseudorandom bits after accounting for version and variant fields, while an assigned URN name consists of the urn scheme, NID and NSS.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "uuid-time/p1"
+          ]
+        ],
+        "necessaryFacts": "UUIDv7 encodes time as whole seconds rather than milliseconds.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "coap-observation-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "coap-reliability/p1",
+            "coap-sequence/p1"
+          ]
+        ],
+        "necessaryFacts": "A Confirmable CoAP message is retransmitted with exponential backoff; observation sequence values help clients reject older reordered notifications.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "coap-empty/p1"
+          ]
+        ],
+        "necessaryFacts": "An empty acknowledgment alone establishes application-level success of the original request.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "coap-observation-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "coap-defaults/p1",
+            "coap-freshness/p1"
+          ]
+        ],
+        "necessaryFacts": "CoAP default ACK_TIMEOUT is two seconds, and a client must not assume an observed representation remains fresh after Max-Age.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "coap-sequence/p1"
+          ]
+        ],
+        "necessaryFacts": "Observation ordering can always use ordinary unbounded integer comparison without considering wraparound or elapsed time.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "png-zlib-container-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "png-chunks/p1",
+            "png-compression/p1",
+            "zlib-method/p1"
+          ]
+        ],
+        "necessaryFacts": "PNG starts with IHDR and ends with IEND; its method 0 compressed data uses the deflate method described by the zlib stream format.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "png-chunks/p1"
+          ]
+        ],
+        "necessaryFacts": "PNG chunk CRC includes the length field as well as type and data.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "png-zlib-container-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "png-critical/p1",
+            "zlib-compliance/p1"
+          ]
+        ],
+        "necessaryFacts": "An unknown critical PNG chunk requires signaling that safe interpretation is not possible, while zlib decoders must validate the stream checksum.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "zlib-check/p1"
+          ]
+        ],
+        "necessaryFacts": "ADLER32 bytes appearing after the compressed payload form part of the zlib stream integrity check.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    }
+  }
+}

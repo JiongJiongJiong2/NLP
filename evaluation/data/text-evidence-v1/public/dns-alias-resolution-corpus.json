@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "dns-alias-resolution",
+  "documents": [
+    {
+      "id": "dns-alias",
+      "sourceId": "ietf-rfc1034",
+      "title": "IETF RFC 1034: excerpt dns-alias (original lines 785-830)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "3d59d0904d700f4adf5783a4fdc08eab12a1410880d1d1392dae41f46e672403",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "and PVM@ISI.EDU all go to the same mailbox (although the mechanism\nbehind this is somewhat complicated).\n\nMost of these systems have a notion that one of the equivalent set of\nnames is the canonical or primary name and all others are aliases.\n\nThe domain system provides such a feature using the canonical name\n(CNAME) RR.  A CNAME RR identifies its owner name as an alias, and\nspecifies the corresponding canonical name in the RDATA section of the\nRR.  If a CNAME RR is present at a node, no other data should be\npresent; this ensures that the data for a canonical name and its aliases\ncannot be different.  This rule also insures that a cached CNAME can be\nused without checking with an authoritative server for other RR types.\n\nCNAME RRs cause special action in DNS software.  When a name server\nfails to find a desired RR in the resource set associated with the\ndomain name, it checks to see if the resource set consists of a CNAME\nrecord with a matching class.  If so, the name server includes the CNAME\nrecord in the response and restarts the query at the domain name\nspecified in the data field of the CNAME record.  The one exception to\nthis rule is that queries which match the CNAME type are not restarted.\n\nFor example, suppose a name server was processing a query with for USC-\nISIC.ARPA, asking for type A information, and had the following resource\nrecords:\n\n    USC-ISIC.ARPA   IN      CNAME   C.ISI.EDU\n\n    C.ISI.EDU       IN      A       10.0.0.52\n\nBoth of these RRs would be returned in the response to the type A query,\nwhile a type CNAME or * query should return just the CNAME.\n\nDomain names in RRs which point at another name should always point at\nthe primary name and not the alias.  This avoids extra indirections in\naccessing information.  For example, the address to name RR for the\nabove host should be:\n\n    52.0.0.10.IN-ADDR.ARPA  IN      PTR     C.ISI.EDU\n\nrather than pointing at USC-ISIC.ARPA.  Of course, by the robustness\nprinciple, domain software should not fail when presented with CNAME\nchains or loops; CNAME chains should be followed and CNAME loops\nsignalled as an error.\n\n3.7. Queries\n",
+          "textSha256": "3d59d0904d700f4adf5783a4fdc08eab12a1410880d1d1392dae41f46e672403"
+        }
+      ]
+    },
+    {
+      "id": "dns-recursion",
+      "sourceId": "ietf-rfc1034",
+      "title": "IETF RFC 1034: excerpt dns-recursion (original lines 1180-1224)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "21797d2ba957b348b5cfbcb279841e596ff847f5b57474d763ce719cb035e0b5",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "Both the query and its response are carried in a standard message format\nwhich is described in [RFC-1035].  The query contains a QTYPE, QCLASS,\nand QNAME, which describe the types and classes of desired information\nand the name of interest.\n\nThe way that the name server answers the query depends upon whether it\nis operating in recursive mode or not:\n\n   - The simplest mode for the server is non-recursive, since it\n     can answer queries using only local information: the response\n     contains an error, the answer, or a referral to some other\n     server \"closer\" to the answer.  All name servers must\n     implement non-recursive queries.\n\n   - The simplest mode for the client is recursive, since in this\n     mode the name server acts in the role of a resolver and\n     returns either an error or the answer, but never referrals.\n     This service is optional in a name server, and the name server\n     may also choose to restrict the clients which can use\n     recursive mode.\n\nRecursive service is helpful in several situations:\n\n   - a relatively simple requester that lacks the ability to use\n     anything other than a direct answer to the question.\n\n   - a request that needs to cross protocol or other boundaries and\n     can be sent to a server which can act as intermediary.\n\n   - a network where we want to concentrate the cache rather than\n     having a separate cache for each client.\n\nNon-recursive service is appropriate if the requester is capable of\npursuing referrals and interested in information which will aid future\nrequests.\n\nThe use of recursive mode is limited to cases where both the client and\nthe name server agree to its use.  The agreement is negotiated through\nthe use of two bits in query and response messages:\n\n   - The recursion available, or RA bit, is set or cleared by a\n     name server in all responses.  The bit is true if the name\n     server is willing to provide recursive service for the client,\n     regardless of whether the client requested recursive service.\n     That is, RA signals availability rather than use.\n",
+          "textSha256": "21797d2ba957b348b5cfbcb279841e596ff847f5b57474d763ce719cb035e0b5"
+        }
+      ]
+    },
+    {
+      "id": "dns-cache",
+      "sourceId": "ietf-rfc1034",
+      "title": "IETF RFC 1034: excerpt dns-cache (original lines 1810-1840)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "74c4d8fbaaa82864e0d196881e1ed2ad443cd1e38d1ef65e89c78208de5faa47",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "                best guess about which name servers hold the desired\n                information; it is updated when arriving information\n                changes the guess.  This structure includes the\n                equivalent of a zone name, the known name servers for\n                the zone, the known addresses for the name servers, and\n                history information which can be used to suggest which\n                server is likely to be the best one to try next.  The\n                zone name equivalent is a match count of the number of\n                labels from the root down which SNAME has in common with\n                the zone being queried; this is used as a measure of how\n                \"close\" the resolver is to SNAME.\n\nSBELT           a \"safety belt\" structure of the same form as SLIST,\n                which is initialized from a configuration file, and\n                lists servers which should be used when the resolver\n                doesn't have any local information to guide name server\n                selection.  The match count will be -1 to indicate that\n                no labels are known to match.\n\nCACHE           A structure which stores the results from previous\n                responses.  Since resolvers are responsible for\n                discarding old RRs whose TTL has expired, most\n                implementations convert the interval specified in\n                arriving RRs to some sort of absolute time when the RR\n                is stored in the cache.  Instead of counting the TTLs\n                down individually, the resolver just ignores or discards\n                old RRs when it runs across them in the course of a\n                search, or discards them during periodic sweeps to\n                reclaim the memory consumed by old RRs.\n\n\n",
+          "textSha256": "74c4d8fbaaa82864e0d196881e1ed2ad443cd1e38d1ef65e89c78208de5faa47"
+        }
+      ]
+    },
+    {
+      "id": "dns-limits",
+      "sourceId": "ietf-rfc1035",
+      "title": "IETF RFC 1035: excerpt dns-limits (original lines 518-555)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "6ef643c28fe3d6fd4f60c9b4d888b24187c7d0deed6eb87e9a863dbeadc85ab1",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\nVarious objects and parameters in the DNS have size limits.  They are\nlisted below.  Some could be easily changed, others are more\nfundamental.\n\nlabels          63 octets or less\n\nnames           255 octets or less\n\nTTL             positive values of a signed 32 bit number.\n\nUDP messages    512 octets or less\n\n3. DOMAIN NAME SPACE AND RR DEFINITIONS\n\n3.1. Name space definitions\n\nDomain names in messages are expressed in terms of a sequence of labels.\nEach label is represented as a one octet length field followed by that\nnumber of octets.  Since every domain name ends with the null label of\nthe root, a domain name is terminated by a length byte of zero.  The\nhigh order two bits of every length octet must be zero, and the\nremaining six bits of the length field limit the label to 63 octets or\nless.\n\nTo simplify implementations, the total length of a domain name (i.e.,\nlabel octets and label length octets) is restricted to 255 octets or\nless.\n\nAlthough labels can contain any 8 bit values in octets that make up a\nlabel, it is strongly recommended that labels follow the preferred\nsyntax described elsewhere in this memo, which is compatible with\nexisting host naming conventions.  Name servers and resolvers must\ncompare labels in a case-insensitive manner (i.e., A=a), assuming ASCII\nwith zero parity.  Non-alphabetic codes must match exactly.\n\n\n\n",
+          "textSha256": "6ef643c28fe3d6fd4f60c9b4d888b24187c7d0deed6eb87e9a863dbeadc85ab1"
+        }
+      ]
+    },
+    {
+      "id": "dns-case",
+      "sourceId": "ietf-rfc1035",
+      "title": "IETF RFC 1035: excerpt dns-case (original lines 478-513)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "7890a6ce3228c9c89689102557dd6fae769e97284c06243cc9310620d5e2674d",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "2.3.3. Character Case\n\nFor all parts of the DNS that are part of the official protocol, all\ncomparisons between character strings (e.g., labels, domain names, etc.)\nare done in a case-insensitive manner.  At present, this rule is in\nforce throughout the domain system without exception.  However, future\nadditions beyond current usage may need to use the full binary octet\ncapabilities in names, so attempts to store domain names in 7-bit ASCII\nor use of special bytes to terminate labels, etc., should be avoided.\n\nWhen data enters the domain system, its original case should be\npreserved whenever possible.  In certain circumstances this cannot be\ndone.  For example, if two RRs are stored in a database, one at x.y and\none at X.Y, they are actually stored at the same place in the database,\nand hence only one casing would be preserved.  The basic rule is that\ncase can be discarded only when data is used to define structure in a\ndatabase, and two names are identical when compared in a case\ninsensitive manner.\n\n\n\n\nMockapetris                                                     [Page 9]\n\f\nRFC 1035        Domain Implementation and Specification    November 1987\n\n\nLoss of case sensitive data must be minimized.  Thus while data for x.y\nand X.Y may both be stored under a single location x.y or X.Y, data for\na.x and B.X would never be stored under A.x, A.X, b.x, or b.X.  In\ngeneral, this preserves the case of the first label of a domain name,\nbut forces standardization of interior node labels.\n\nSystems administrators who enter data into the domain database should\ntake care to represent the data they supply to the domain system in a\ncase-consistent manner if their system is case-sensitive.  The data\n",
+          "textSha256": "7890a6ce3228c9c89689102557dd6fae769e97284c06243cc9310620d5e2674d"
+        }
+      ]
+    },
+    {
+      "id": "dns-compression",
+      "sourceId": "ietf-rfc1035",
+      "title": "IETF RFC 1035: excerpt dns-compression (original lines 1634-1688)",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "32ad651e4814ea5fe1e5d20d7b1c17aa5d623a40856aaf2901534981a4d93591",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "4.1.4. Message compression\n\nIn order to reduce the size of messages, the domain system utilizes a\ncompression scheme which eliminates the repetition of domain names in a\nmessage.  In this scheme, an entire domain name or a list of labels at\nthe end of a domain name is replaced with a pointer to a prior occurance\nof the same name.\n\nThe pointer takes the form of a two octet sequence:\n\n    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+\n    | 1  1|                OFFSET                   |\n    +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+\n\nThe first two bits are ones.  This allows a pointer to be distinguished\nfrom a label, since the label must begin with two zero bits because\nlabels are restricted to 63 octets or less.  (The 10 and 01 combinations\nare reserved for future use.)  The OFFSET field specifies an offset from\nthe start of the message (i.e., the first octet of the ID field in the\ndomain header).  A zero offset specifies the first byte of the ID field,\netc.\n\nThe compression scheme allows a domain name in a message to be\nrepresented as either:\n\n   - a sequence of labels ending in a zero octet\n\n   - a pointer\n\n   - a sequence of labels ending with a pointer\n\nPointers can only be used for occurances of a domain name where the\nformat is not class specific.  If this were not the case, a name server\nor resolver would be required to know the format of all RRs it handled.\nAs yet, there are no such cases, but they may occur in future RDATA\nformats.\n\nIf a domain name is contained in a part of the message subject to a\nlength field (such as the RDATA section of an RR), and compression is\n\n\n\nMockapetris                                                    [Page 30]\n\f\nRFC 1035        Domain Implementation and Specification    November 1987\n\n\nused, the length of the compressed name is used in the length\ncalculation, rather than the length of the expanded name.\n\nPrograms are free to avoid using pointers in messages they generate,\nalthough this will reduce datagram capacity, and may cause truncation.\nHowever all programs are required to understand arriving messages that\ncontain pointers.\n\n",
+          "textSha256": "32ad651e4814ea5fe1e5d20d7b1c17aa5d623a40856aaf2901534981a4d93591"
+        }
+      ]
+    }
+  ]
+}

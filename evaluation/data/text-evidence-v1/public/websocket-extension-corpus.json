@@ -1,0 +1,114 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "websocket-extension",
+  "documents": [
+    {
+      "id": "ws-masking",
+      "sourceId": "ietf-rfc6455",
+      "title": "IETF RFC 6455: excerpt ws-masking (original lines 1485-1507)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6455.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "46158b419aca32159b07d411489578f625d5c8d771118c798f8c5f2f74613b82",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "5.  Data Framing\n\n5.1.  Overview\n\n   In the WebSocket Protocol, data is transmitted using a sequence of\n   frames.  To avoid confusing network intermediaries (such as\n   intercepting proxies) and for security reasons that are further\n   discussed in Section 10.3, a client MUST mask all frames that it\n   sends to the server (see Section 5.3 for further details).  (Note\n   that masking is done whether or not the WebSocket Protocol is running\n   over TLS.)  The server MUST close the connection upon receiving a\n   frame that is not masked.  In this case, a server MAY send a Close\n   frame with a status code of 1002 (protocol error) as defined in\n   Section 7.4.1.  A server MUST NOT mask any frames that it sends to\n   the client.  A client MUST close a connection if it detects a masked\n   frame.  In this case, it MAY use the status code 1002 (protocol\n   error) as defined in Section 7.4.1.  (These rules might be relaxed in\n   a future specification.)\n\n   The base framing protocol defines a frame type with an opcode, a\n   payload length, and designated locations for \"Extension data\" and\n   \"Application data\", which together define the \"Payload data\".\n   Certain bits and opcodes are reserved for future expansion of the\n",
+          "textSha256": "46158b419aca32159b07d411489578f625d5c8d771118c798f8c5f2f74613b82"
+        }
+      ]
+    },
+    {
+      "id": "ws-control",
+      "sourceId": "ietf-rfc6455",
+      "title": "IETF RFC 6455: excerpt ws-control (original lines 1898-1925)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6455.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "3b28dd00b1696188f311fb185c2b0cb7565082bc865c65b61f5e162ad9f182f1",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   o  Message fragments MUST be delivered to the recipient in the order\n      sent by the sender.\n\n\n\n\n\n\nFette & Melnikov             Standards Track                   [Page 34]\n\f\nRFC 6455                 The WebSocket Protocol            December 2011\n\n\n   o  The fragments of one message MUST NOT be interleaved between the\n      fragments of another message unless an extension has been\n      negotiated that can interpret the interleaving.\n\n   o  An endpoint MUST be capable of handling control frames in the\n      middle of a fragmented message.\n\n   o  A sender MAY create fragments of any size for non-control\n      messages.\n\n   o  Clients and servers MUST support receiving both fragmented and\n      unfragmented messages.\n\n   o  As control frames cannot be fragmented, an intermediary MUST NOT\n      attempt to change the fragmentation of a control frame.\n",
+          "textSha256": "3b28dd00b1696188f311fb185c2b0cb7565082bc865c65b61f5e162ad9f182f1"
+        }
+      ]
+    },
+    {
+      "id": "ws-keys",
+      "sourceId": "ietf-rfc6455",
+      "title": "IETF RFC 6455: excerpt ws-keys (original lines 1736-1761)",
+      "url": "https://www.rfc-editor.org/rfc/rfc6455.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "37c64eb21d5bbd14f731dbcf6a08713f928c047ae9c57d49a167c10ef68accf2",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\n\nFette & Melnikov             Standards Track                   [Page 31]\n\f\nRFC 6455                 The WebSocket Protocol            December 2011\n\n\n    frame-masked            = %x0\n                            ; frame is not masked, no frame-masking-key\n                            / %x1\n                            ; frame is masked, frame-masking-key present\n                            ; 1 bit in length\n\n    frame-payload-length    = ( %x00-7D )\n                            / ( %x7E frame-payload-length-16 )\n                            / ( %x7F frame-payload-length-63 )\n                            ; 7, 7+16, or 7+64 bits in length,\n                            ; respectively\n\n    frame-payload-length-16 = %x0000-FFFF ; 16 bits in length\n\n    frame-payload-length-63 = %x0000000000000000-7FFFFFFFFFFFFFFF\n                            ; 64 bits in length\n\n    frame-masking-key       = 4( %x00-FF )\n                              ; present only if frame-masked is 1\n",
+          "textSha256": "37c64eb21d5bbd14f731dbcf6a08713f928c047ae9c57d49a167c10ef68accf2"
+        }
+      ]
+    },
+    {
+      "id": "ws-context",
+      "sourceId": "ietf-rfc7692",
+      "title": "IETF RFC 7692: excerpt ws-context (original lines 761-785)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7692.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "b56cffec587efeced72cb2a408d8bec9a4d2d63d00b166d7d978c3635b9f3031",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "7.1.1.1.  The \"server_no_context_takeover\" Extension Parameter\n\n   A client MAY include the \"server_no_context_takeover\" extension\n   parameter in an extension negotiation offer.  This extension\n   parameter has no value.  By including this extension parameter in an\n   extension negotiation offer, a client prevents the peer server from\n   using context takeover.  If the peer server doesn't use context\n   takeover, the client doesn't need to reserve memory to retain the\n   LZ77 sliding window between messages.\n\n   Absence of this extension parameter in an extension negotiation offer\n   indicates that the client can decompress a message that the server\n   built using context takeover.\n\n   A server accepts an extension negotiation offer that includes the\n   \"server_no_context_takeover\" extension parameter by including the\n   \"server_no_context_takeover\" extension parameter in the corresponding\n   extension negotiation response to send back to the client.  The\n   \"server_no_context_takeover\" extension parameter in an extension\n   negotiation response has no value.\n\n\n\n\n\n",
+          "textSha256": "b56cffec587efeced72cb2a408d8bec9a4d2d63d00b166d7d978c3635b9f3031"
+        }
+      ]
+    },
+    {
+      "id": "ws-window",
+      "sourceId": "ietf-rfc7692",
+      "title": "IETF RFC 7692: excerpt ws-window (original lines 849-876)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7692.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "a7bf4d493d1aa687e597475e143db71b68c5356c85c6bb1e427d3aa703d7da11",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "7.1.2.1.  The \"server_max_window_bits\" Extension Parameter\n\n   A client MAY include the \"server_max_window_bits\" extension parameter\n   in an extension negotiation offer.  This parameter has a decimal\n   integer value without leading zeroes between 8 to 15, inclusive,\n   indicating the base-2 logarithm of the LZ77 sliding window size, and\n   MUST conform to the ABNF below.\n\n       server-max-window-bits = 1*DIGIT\n\n   By including this parameter in an extension negotiation offer, a\n   client limits the LZ77 sliding window size that the server will use\n   to compress messages.  If the peer server uses a small LZ77 sliding\n   window to compress messages, the client can reduce the memory needed\n   for the LZ77 sliding window.\n\n   A server declines an extension negotiation offer with this parameter\n   if the server doesn't support it.\n\n   Absence of this parameter in an extension negotiation offer indicates\n   that the client can receive messages compressed using an LZ77 sliding\n   window of up to 32,768 bytes.\n\n   A server accepts an extension negotiation offer with this parameter\n   by including the \"server_max_window_bits\" extension parameter in the\n   extension negotiation response to send back to the client with the\n   same or smaller value as the offer.  The \"server_max_window_bits\"\n   extension parameter in an extension negotiation response has a\n",
+          "textSha256": "a7bf4d493d1aa687e597475e143db71b68c5356c85c6bb1e427d3aa703d7da11"
+        }
+      ]
+    },
+    {
+      "id": "ws-extension",
+      "sourceId": "ietf-rfc7692",
+      "title": "IETF RFC 7692: excerpt ws-extension (original lines 395-415)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7692.txt",
+      "publisher": "IETF / RFC Editor; authors and legal notices preserved in the accompanying full raw RFC",
+      "publishedAt": null,
+      "retrievedAt": "2026-11-08",
+      "licenseOrUseBasis": "Unmodified attributed RFC excerpt, IETF Trust TLP section 3.c.iii; full original with authorship and all notices retained in raw/. Older RFC notices apply as stated in each original.",
+      "textSha256": "c657733402db153aed7d9ed42bde5ccc52cd8bc06781c6af2a0eddd788b59b49",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "\f\nRFC 7692          Compression Extensions for WebSocket     December 2015\n\n\n   A server MUST NOT accept a PMCE extension negotiation offer together\n   with another extension if the PMCE will conflict with the extension\n   on their use of the RSV1 bit.  A client that received a response\n   accepting a PMCE extension negotiation offer together with such an\n   extension MUST _Fail the WebSocket Connection_.\n\n   A server MUST NOT accept a PMCE extension negotiation offer together\n   with another extension if the PMCE will be applied to the output of\n   the extension and any of the following conditions applies to the\n   extension:\n\n   o  The extension requires the boundary of frames to be preserved\n      between the output from the extension at the sender and the input\n      to the extension at the receiver.\n\n   o  The extension uses the \"Extension data\" field or any of the\n      reserved bits on the WebSocket header as a per-frame attribute.\n",
+          "textSha256": "c657733402db153aed7d9ed42bde5ccc52cd8bc06781c6af2a0eddd788b59b49"
+        }
+      ]
+    }
+  ]
+}

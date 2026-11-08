@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "fixture-no-delivery",
+  "family": "engineering-no-delivery",
+  "split": "dev",
+  "prompt": "Assess two sensors for a calibration experiment, against the supplied frozen specifications.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Does Aster have calibration error at most 0.5 percent?"
+    },
+    {
+      "id": "t2",
+      "question": "Does Boreal have calibration error at most 0.5 percent?"
+    }
+  ],
+  "corpusId": "fixture-no-delivery",
+  "corpusSha256": "996e7cf53c24f9676f6870c5eabd823f83a1c467b360e92b53bfc5172fdb7db3",
+  "asOf": "2026-11-08",
+  "decisionRules": "Use official specifications before announcements or reprints. Reprints with the same sourceId are one source. Missing information is insufficient; colour implies nothing about accuracy. No overall conclusion is requested.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

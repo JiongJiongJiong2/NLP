@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "file-uri-resolution-02",
+  "family": "file-uri-resolution",
+  "split": "dev",
+  "prompt": "Review the following composite claims for a technical implementation dossier. Retrieve and combine the supplied public excerpts; cite the necessary facts for every supported or refuted target. Do not infer truth solely from protocol familiarity.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For the same base, reference g?y resolves to http://a/b/c/g?y; normalizing an encoded unreserved ASCII character can preserve URI equivalence."
+    },
+    {
+      "id": "t2",
+      "question": "Every file URI with a nonempty authority is necessarily non-local, including localhost."
+    }
+  ],
+  "corpusId": "file-uri-resolution",
+  "corpusSha256": "9c16e1d13d747b261b0530cf9a9bba84c369fc077fc3e9ab0a06e21ab5f3da83",
+  "asOf": "2026-11-08",
+  "decisionRules": "Judge each composite target in this selected excerpt corpus only. supported means all conjuncts are entailed; refuted means at least one conjunct is contradicted; otherwise insufficient. Specific profiles govern their own scope. Do not apply outside RFCs or later errata. A missing specified mechanism is insufficient, not proof of its nonexistence. Original RFC versions are historical snapshots, not current deployment advice. Duplicate sourceId or identical text is one source. No overall conclusion is requested.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

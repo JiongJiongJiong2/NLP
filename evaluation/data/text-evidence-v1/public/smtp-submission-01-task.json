@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "smtp-submission-01",
+  "family": "smtp-submission",
+  "split": "dev",
+  "prompt": "Review the following composite claims for a technical implementation dossier. Retrieve and combine the supplied public excerpts; cite the necessary facts for every supported or refuted target. Do not infer truth solely from protocol familiarity.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Without extensions, SMTP limits a local part to 64 octets and a complete command line including CRLF to 512 octets."
+    },
+    {
+      "id": "t2",
+      "question": "For message submission, port 587 is reserved; an SMTP implementation must preserve the case of mailbox local parts."
+    }
+  ],
+  "corpusId": "smtp-submission",
+  "corpusSha256": "99cea9f8cf0e334e147c549981de05dc2f4800a4ff53c230ee67b7060f2a7a61",
+  "asOf": "2026-11-08",
+  "decisionRules": "Judge each composite target in this selected excerpt corpus only. supported means all conjuncts are entailed; refuted means at least one conjunct is contradicted; otherwise insufficient. Specific profiles govern their own scope. Do not apply outside RFCs or later errata. A missing specified mechanism is insufficient, not proof of its nonexistence. Original RFC versions are historical snapshots, not current deployment advice. Duplicate sourceId or identical text is one source. No overall conclusion is requested.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

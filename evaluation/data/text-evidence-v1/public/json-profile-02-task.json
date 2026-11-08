@@ -1,0 +1,29 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "json-profile-02",
+  "family": "json-profile",
+  "split": "dev",
+  "prompt": "Review the following composite claims for a technical implementation dossier. Retrieve and combine the supplied public excerpts; cite the necessary facts for every supported or refuted target. Do not infer truth solely from protocol familiarity.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For current JSON inter-system exchange, UTF-16 remains an equally conforming wire encoding merely because the older RFC permits it."
+    },
+    {
+      "id": "t2",
+      "question": "I-JSON forbids duplicate member names and cannot guarantee exact numeric interchange for all unsigned 64-bit integers."
+    },
+    {
+      "id": "t3",
+      "question": "The frozen excerpts establish the required SHA-256 signing canonicalization algorithm for I-JSON."
+    }
+  ],
+  "corpusId": "json-profile",
+  "corpusSha256": "f6de03f8f40bfa13d239a62bbf4b0b97891c29c84a8ffb430aea015c5cda3023",
+  "asOf": "2026-11-08",
+  "decisionRules": "Judge each composite target in this selected excerpt corpus only. supported means all conjuncts are entailed; refuted means at least one conjunct is contradicted; otherwise insufficient. Specific profiles govern their own scope. Do not apply outside RFCs or later errata. A missing specified mechanism is insufficient, not proof of its nonexistence. Original RFC versions are historical snapshots, not current deployment advice. Duplicate sourceId or identical text is one source. No overall conclusion is requested. For JSON wire/grammar conflicts use RFC8259 over RFC4627; RFC7493 governs I-JSON constraints.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

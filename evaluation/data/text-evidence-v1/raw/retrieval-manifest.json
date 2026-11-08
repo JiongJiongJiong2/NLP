@@ -1,0 +1,202 @@
+[
+  {
+    "rfc": 8259,
+    "url": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8259.txt",
+    "bytes": 28360,
+    "sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7",
+    "retrievedAt": "2026-11-08T06:29:34.180638+00:00"
+  },
+  {
+    "rfc": 7493,
+    "url": "https://www.rfc-editor.org/rfc/rfc7493.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc7493.txt",
+    "bytes": 12849,
+    "sha256": "a44ccf1451a7bf4f4bbb78b39e10ed0e9a27ff2ee5b639c6458042b5a7197062",
+    "retrievedAt": "2026-11-08T06:29:34.953055+00:00"
+  },
+  {
+    "rfc": 4627,
+    "url": "https://www.rfc-editor.org/rfc/rfc4627.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc4627.txt",
+    "bytes": 16319,
+    "sha256": "a31e840012e96413836c40f31d0506d355f3d9c4853e80d77240b59fff96518d",
+    "retrievedAt": "2026-11-08T06:29:34.785445+00:00"
+  },
+  {
+    "rfc": 5321,
+    "url": "https://www.rfc-editor.org/rfc/rfc5321.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc5321.txt",
+    "bytes": 225929,
+    "sha256": "7d560eddff1b213c17d4e1e5f95005728b2f05bc2b3947f0fcc91717c6707634",
+    "retrievedAt": "2026-11-08T06:29:35.647838+00:00"
+  },
+  {
+    "rfc": 6409,
+    "url": "https://www.rfc-editor.org/rfc/rfc6409.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc6409.txt",
+    "bytes": 40153,
+    "sha256": "66ed4284fbd7bdc47aa1896f2898204111a09f83061cf02ebeb056961fb9cadf",
+    "retrievedAt": "2026-11-08T06:29:35.588594+00:00"
+  },
+  {
+    "rfc": 1034,
+    "url": "https://www.rfc-editor.org/rfc/rfc1034.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc1034.txt",
+    "bytes": 126103,
+    "sha256": "d6b10a71441df879cc2817d23f2dad120c8a5f87e74eba1e4ed4b743a76a891a",
+    "retrievedAt": "2026-11-08T06:29:36.792655+00:00"
+  },
+  {
+    "rfc": 1035,
+    "url": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc1035.txt",
+    "bytes": 122549,
+    "sha256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+    "retrievedAt": "2026-11-08T06:29:37.020076+00:00"
+  },
+  {
+    "rfc": 8200,
+    "url": "https://www.rfc-editor.org/rfc/rfc8200.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8200.txt",
+    "bytes": 93162,
+    "sha256": "371ae3f133d562db5d6385e6def4ca9914c4f831be228ea7779fd28799c2f490",
+    "retrievedAt": "2026-11-08T06:29:37.409862+00:00"
+  },
+  {
+    "rfc": 4443,
+    "url": "https://www.rfc-editor.org/rfc/rfc4443.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc4443.txt",
+    "bytes": 48969,
+    "sha256": "f20d1de8878e1142000bfeaa3ad1b0540fab7653a395cf7b07e81d2da2f650bf",
+    "retrievedAt": "2026-11-08T06:29:41.226684+00:00"
+  },
+  {
+    "rfc": 3986,
+    "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc3986.txt",
+    "bytes": 141811,
+    "sha256": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683",
+    "retrievedAt": "2026-11-08T06:29:38.998747+00:00"
+  },
+  {
+    "rfc": 8089,
+    "url": "https://www.rfc-editor.org/rfc/rfc8089.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8089.txt",
+    "bytes": 36893,
+    "sha256": "b5b3b7892f56ed371b5c53c625a4cde78cabf15276e4d7d9a22da184faf2fe26",
+    "retrievedAt": "2026-11-08T06:29:38.680151+00:00"
+  },
+  {
+    "rfc": 9110,
+    "url": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc9110.txt",
+    "bytes": 502941,
+    "sha256": "21c1cdce6ab0e5509b04d84a28000836c7a087cf786efe6f04877ebfff47232a",
+    "retrievedAt": "2026-11-08T06:29:41.558467+00:00"
+  },
+  {
+    "rfc": 9111,
+    "url": "https://www.rfc-editor.org/rfc/rfc9111.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc9111.txt",
+    "bytes": 84477,
+    "sha256": "aeb52adb3279d5f23dae34f68af11bd5cef0a0aff7ffcd014c9ca93c5302cf3e",
+    "retrievedAt": "2026-11-08T06:29:39.833117+00:00"
+  },
+  {
+    "rfc": 8446,
+    "url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8446.txt",
+    "bytes": 337736,
+    "sha256": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd",
+    "retrievedAt": "2026-11-08T06:29:42.973025+00:00"
+  },
+  {
+    "rfc": 9325,
+    "url": "https://www.rfc-editor.org/rfc/rfc9325.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc9325.txt",
+    "bytes": 96608,
+    "sha256": "e3475381d056bde1eed65252954cce68250168454387f6799b38660806f215bc",
+    "retrievedAt": "2026-11-08T06:29:43.095762+00:00"
+  },
+  {
+    "rfc": 6455,
+    "url": "https://www.rfc-editor.org/rfc/rfc6455.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc6455.txt",
+    "bytes": 162067,
+    "sha256": "765775326aee0ecca9b04bde3fd1f52932d498e33e34e428bd61b8a24da0fa3b",
+    "retrievedAt": "2026-11-08T06:29:42.707243+00:00"
+  },
+  {
+    "rfc": 7692,
+    "url": "https://www.rfc-editor.org/rfc/rfc7692.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc7692.txt",
+    "bytes": 62411,
+    "sha256": "e906dd278c9398eb2505f2f6b6cb149329025a4dbd16fe09e509bf79c9aa5b77",
+    "retrievedAt": "2026-11-08T06:29:44.245716+00:00"
+  },
+  {
+    "rfc": 8949,
+    "url": "https://www.rfc-editor.org/rfc/rfc8949.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8949.txt",
+    "bytes": 185226,
+    "sha256": "f1164a5b31a39350ad46abe29b83575eb933ca6c45366989c118b6b1058a214a",
+    "retrievedAt": "2026-11-08T06:29:44.052469+00:00"
+  },
+  {
+    "rfc": 8746,
+    "url": "https://www.rfc-editor.org/rfc/rfc8746.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8746.txt",
+    "bytes": 29491,
+    "sha256": "26d0f7d0ee9d2e7dedc382cff6ad1dfe74d25f28fb66b20157a3bbd78baf4fe8",
+    "retrievedAt": "2026-11-08T06:29:43.844526+00:00"
+  },
+  {
+    "rfc": 9562,
+    "url": "https://www.rfc-editor.org/rfc/rfc9562.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc9562.txt",
+    "bytes": 114638,
+    "sha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "retrievedAt": "2026-11-08T06:29:45.080672+00:00"
+  },
+  {
+    "rfc": 8141,
+    "url": "https://www.rfc-editor.org/rfc/rfc8141.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc8141.txt",
+    "bytes": 92807,
+    "sha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "retrievedAt": "2026-11-08T06:29:45.434531+00:00"
+  },
+  {
+    "rfc": 7252,
+    "url": "https://www.rfc-editor.org/rfc/rfc7252.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc7252.txt",
+    "bytes": 258789,
+    "sha256": "abfe8cce3370b5b32487421b35725eb6eaf962ea454cad008b5a5cd052e27c5f",
+    "retrievedAt": "2026-11-08T06:29:45.506122+00:00"
+  },
+  {
+    "rfc": 7641,
+    "url": "https://www.rfc-editor.org/rfc/rfc7641.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc7641.txt",
+    "bytes": 65842,
+    "sha256": "5f1a4fce0f4754ab0de0f10eed23c4a7ce48fdd657bc4a88712c5b860a1d701f",
+    "retrievedAt": "2026-11-08T06:29:47.218817+00:00"
+  },
+  {
+    "rfc": 2083,
+    "url": "https://www.rfc-editor.org/rfc/rfc2083.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc2083.txt",
+    "bytes": 242827,
+    "sha256": "a4f7e06d047da3452432d52295374b4d95991b840fb144391f397094a50077de",
+    "retrievedAt": "2026-11-08T06:29:47.181213+00:00"
+  },
+  {
+    "rfc": 1950,
+    "url": "https://www.rfc-editor.org/rfc/rfc1950.txt",
+    "path": "evaluation/data/text-evidence-v1/raw/rfc1950.txt",
+    "bytes": 20502,
+    "sha256": "8f0475a5c984657bf26277f73df9456c9b97f175084f0c1748f1eb1f0b9b10b9",
+    "retrievedAt": "2026-11-08T06:29:46.815808+00:00"
+  }
+]

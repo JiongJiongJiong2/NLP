@@ -1,0 +1,303 @@
+{
+  "version": "text-evidence-gold-v1",
+  "review": "developer-verified by implementation agent against full RFC snapshots; no independent human review or benchmark validation",
+  "tasks": {
+    "json-profile-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "json-grammar/p1",
+            "json-encoding/p1"
+          ]
+        ],
+        "necessaryFacts": "Under the controlling JSON revision, a standalone number is a JSON text and inter-system network JSON must use UTF-8 without a sender-added BOM.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "ijson-chars-numbers/p1"
+          ]
+        ],
+        "necessaryFacts": "For I-JSON, encoding a string in UTF-8 is sufficient to permit an unpaired surrogate escape.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "json-profile-02": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "json-encoding/p1"
+          ]
+        ],
+        "necessaryFacts": "For current JSON inter-system exchange, UTF-16 remains an equally conforming wire encoding merely because the older RFC permits it.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "ijson-members/p1",
+            "ijson-chars-numbers/p1"
+          ]
+        ],
+        "necessaryFacts": "I-JSON forbids duplicate member names and cannot guarantee exact numeric interchange for all unsigned 64-bit integers.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t3": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "The frozen excerpts establish the required SHA-256 signing canonicalization algorithm for I-JSON.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "smtp-submission-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "smtp-limits/p1"
+          ]
+        ],
+        "necessaryFacts": "Without extensions, SMTP limits a local part to 64 octets and a complete command line including CRLF to 512 octets.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "submission-port/p1",
+            "smtp-case/p1"
+          ]
+        ],
+        "necessaryFacts": "For message submission, port 587 is reserved; an SMTP implementation must preserve the case of mailbox local parts.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "smtp-submission-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "submission-port/p1",
+            "submission-domains/p1"
+          ]
+        ],
+        "necessaryFacts": "A site may choose port 25 for submission, but the MSA must ensure SMTP envelope domains are fully qualified.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "The excerpts specify the mandatory DKIM signing hash algorithm for the submission service.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t3": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "smtp-case/p1"
+          ]
+        ],
+        "necessaryFacts": "SMTP permits universally lowercasing mailbox local parts as well as domains without preserving their case.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "dns-alias-resolution-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "dns-limits/p1",
+            "dns-alias/p1"
+          ]
+        ],
+        "necessaryFacts": "An uncompressed DNS name is bounded by 255 octets and each label by 63 octets; a CNAME identifies its owner as an alias for the canonical name in its data.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "dns-recursion/p1"
+          ]
+        ],
+        "necessaryFacts": "Every DNS name server is required to provide recursive service to every client.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "dns-alias-resolution-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "dns-alias/p1",
+            "dns-case/p1"
+          ]
+        ],
+        "necessaryFacts": "A CNAME-type query is not restarted at the canonical name, and DNS comparison can ignore ASCII letter case while preserving original case when possible.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "dns-compression/p1"
+          ]
+        ],
+        "necessaryFacts": "DNS compression pointers can replace a repeated suffix; a generator may avoid pointers but a receiver must understand them.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "ipv6-control-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "ipv6-fragment/p1"
+          ]
+        ],
+        "necessaryFacts": "An IPv6 router fragments an oversized transit packet itself instead of requiring source fragmentation.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "ipv6-mtu/p1",
+            "icmp-too-big/p1"
+          ]
+        ],
+        "necessaryFacts": "IPv6 uses a minimum link MTU of 1280 octets, and a router must send Packet Too Big when forwarding fails because the outgoing-link MTU is too small.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "ipv6-control-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "ipv6-header/p1",
+            "icmp-time/p1",
+            "icmp-errors/p1"
+          ]
+        ],
+        "necessaryFacts": "When forwarding reduces Hop Limit to zero, discard the packet and send Time Exceeded Code 0, subject to the stated ICMP error restrictions.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "icmp-errors/p1",
+            "icmp-too-big/p1"
+          ]
+        ],
+        "necessaryFacts": "Because multicast destinations normally suppress ICMP errors, an oversized multicast packet can never trigger Packet Too Big.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "file-uri-resolution-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "uri-reference-example/p1",
+            "uri-case/p1"
+          ]
+        ],
+        "necessaryFacts": "Using base http://a/b/c/d;p?q, reference ../g resolves to http://a/b/g; the resulting scheme and host compare case-insensitively.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "file-dereference/p1"
+          ]
+        ],
+        "necessaryFacts": "A file URI with localhost authority is local, and only a local file URI can be dependably translated to a local path under these excerpts.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "file-uri-resolution-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "uri-reference-example/p1",
+            "uri-percent/p1"
+          ]
+        ],
+        "necessaryFacts": "For the same base, reference g?y resolves to http://a/b/c/g?y; normalizing an encoded unreserved ASCII character can preserve URI equivalence.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "file-local/p1"
+          ],
+          [
+            "file-authority/p1"
+          ]
+        ],
+        "necessaryFacts": "Every file URI with a nonempty authority is necessarily non-local, including localhost.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "http-cache-validation-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "http-if-none-match/p1",
+            "http-304/p1"
+          ]
+        ],
+        "necessaryFacts": "A matching If-None-Match on GET uses weak entity-tag comparison and results in 304; that 304 cannot contain content.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "cache-auth/p1"
+          ]
+        ],
+        "necessaryFacts": "A shared cache can reuse an Authorization response merely because its status is 200, with no permitting cache directive.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    },
+    "http-cache-validation-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "cache-private/p1",
+            "http-head/p1"
+          ]
+        ],
+        "necessaryFacts": "An unqualified private response cannot be stored by a shared cache, although a private cache may store it; HEAD responses do not include content.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "cache-auth/p1"
+          ]
+        ],
+        "necessaryFacts": "An Authorization response may be eligible for shared-cache reuse with a conforming public or s-maxage response directive.",
+        "annotationBasis": "Contiguous original RFC excerpts, developer-verified; absence is scoped ONLY to these selected excerpts."
+      }
+    }
+  }
+}
