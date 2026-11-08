@@ -15,7 +15,8 @@ test('committee shares direct discussion, mediates, then requires every particip
   let root: TaskResult | undefined;
   const runtime: AgentRuntime = { async execute(agent, input, context) {
     calls.push(agent.id);
-    if (calls.length === 2) assert.match(input.prompt, /MOCK performance position/);
+    if (calls.length === 2) assert.doesNotMatch(input.prompt, /MOCK performance position/); // Independent opening is transcript-blinded.
+    if (calls.length === 6) assert.match(input.prompt, /MOCK performance position/); // Discussion visible from round two.
     const result = await committeeMockRuntime.execute(agent, input, context);
     if (input.id === task.id) {
       root = result;
@@ -111,4 +112,89 @@ test('protocol validates votes, strategy names and bounded distinct role definit
   assert.throws(() => createCommitteeStrategy({ ...options, participantIds: ['security', 'security'] }));
   assert.throws(() => createCommitteeStrategy({ ...options, maxRounds: 0 }));
   assert.throws(() => createCommitteeStrategy({ ...options, participantIds: ['mediator', 'cost'] }));
+});
+
+test('last observation opportunity encourages a candidate without forcing it', async () => {
+  let observations = 0;
+  const runtime: AgentRuntime = { async execute(agent, input, context) {
+    const result = await committeeMockRuntime.execute(agent, input, context);
+    if (agent.id === 'mediator' && input.id !== task.id) {
+      observations++;
+      if (observations === 1) {
+        return { ...result, answer: JSON.stringify({
+          intervene: true, strategy: 'clarification', message: 'Clarify a specific tradeoff.', proposal: null,
+        }) };
+      }
+      assert.match(input.prompt, /FINAL opportunity to intervene/);
+    }
+    return result;
+  } };
+  const report = await runExperiment(config(), [task], runtime, () => {}, { strategy: strategy() });
+  assert.equal(report.status, 'success');
+  assert.equal(observations, 2);
+  assert.equal(report.usage.modelCalls, 12);
+});
+
+test('no candidate records no-consensus and preserves the option not to propose', async () => {
+  const events: { type: string; data: Record<string, unknown> }[] = [];
+  const runtime: AgentRuntime = { async execute(agent, input, context) {
+    const result = await committeeMockRuntime.execute(agent, input, context);
+    if (agent.id === 'mediator' && input.id !== task.id) {
+      return { ...result, answer: JSON.stringify({
+        intervene: true, strategy: 'clarification', message: 'Constraints remain unresolved.', proposal: null,
+      }) };
+    }
+    return result;
+  } };
+  const report = await runExperiment(config(), [task], runtime, (type, data) => events.push({ type, data }), { strategy: strategy() });
+  assert.equal(report.status, 'success'); // A completed discussion need not reach consensus.
+  assert.equal(events.find((e) => e.type === 'member.mediator.outcome')?.data.outcome, 'no-consensus');
+  assert.equal(events.filter((e) => e.type === 'member.mediator.no-candidate').length, 1);
+  assert.match(report.results[0]?.answer ?? '', /^Protocol outcome: no-consensus/);
+});
+
+test('object-valued mediator proposal fails without hiding model usage', async () => {
+  const runtime: AgentRuntime = { async execute(agent, input, context) {
+    const result = await committeeMockRuntime.execute(agent, input, context);
+    return agent.id === 'mediator' && input.id !== task.id
+      ? { ...result, answer: JSON.stringify({
+          intervene: true, strategy: 'clarification', message: 'Split proposal.',
+          proposal: { performance: 'measure throughput', cost: 'simplify deployment' },
+        }) }
+      : result;
+  } };
+  const report = await runExperiment(config(), [task], runtime, () => {}, { strategy: strategy() });
+  assert.equal(report.status, 'failed');
+  assert.match(report.results[0]?.error ?? '', /Invalid mediator observation/);
+  assert.equal(report.usage.modelCalls, 4);
+});
+
+test('a contradictory model-written committee record is marked failed without rewriting its answer', async () => {
+  const runtime: AgentRuntime = { async execute(agent, input, context) {
+    const result = await committeeMockRuntime.execute(agent, input, context);
+    if (agent.id === 'security') {
+      return { ...result, answer: JSON.stringify({
+        proposal: 'Needs audit controls.', accepts: null, objections: ['Unresolved course isolation.'],
+      }) };
+    }
+    if (input.id === task.id) {
+      return { ...result, answer: 'Protocol outcome: no-consensus\nThe committee reached a general consensus.' };
+    }
+    return result;
+  } };
+  const report = await runExperiment(config(), [task], runtime, () => {}, { strategy: strategy() });
+  assert.equal(report.status, 'failed');
+  assert.match(report.results[0]?.error ?? '', /contradicted the protocol outcome/);
+  assert.equal(report.results[0]?.answer.includes('The committee reached a general consensus.'), true);
+  assert.equal(report.usage.modelCalls, 12);
+});
+
+test('final committee record requires an explicit matching protocol outcome', async () => {
+  const runtime: AgentRuntime = { async execute(agent, input, context) {
+    const result = await committeeMockRuntime.execute(agent, input, context);
+    return input.id === task.id ? { ...result, answer: 'The committee discussed several options.' } : result;
+  } };
+  const report = await runExperiment(config(), [task], runtime, () => {}, { strategy: strategy() });
+  assert.equal(report.status, 'failed');
+  assert.match(report.results[0]?.error ?? '', /omitted or contradicted/);
 });
