@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-sip-evidence-02",
+  "family": "sip-evidence",
+  "split": "test",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For a deployment named Cedar, its administrator configured T1 to exactly 800 milliseconds."
+    },
+    {
+      "id": "t2",
+      "question": "The corrected INVITE client transaction generates ACKs to all 2xx responses by itself."
+    }
+  ],
+  "corpusId": "sip-evidence-v2",
+  "corpusSha256": "0459d4ae42b4c2f4843031de21d3d18fa394db702087f65b649b2649544686b0",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

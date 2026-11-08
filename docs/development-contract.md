@@ -79,3 +79,9 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 compatible-sse-v2 现将 reasoning_content（及兼容别名）保留为 Pi thinking 块，与 content 文本、tool_calls 分开；工具续轮按固定 Pi converter 携带，不进入最终 TaskResult.answer，也不把推理文本默认写入日志。新增 pi.request_parameters / pi.wire_response 及 response_integrity 的可选通道摘要，外层 schemaVersion 仍为 1。分别记录 UTF-16 长度、UTF-8 字节、摘要、服务原始数字用量字段及结束原因；字符不是 token，缺少 reasoning_tokens 等分项时记 unavailable。Pi thinkingLevel=off 并不表示服务端 thinking 已关闭，当前适配器没有发送此类控制参数。原始参数完整性、授权、预算与取消检查仍在副作用前执行。
 
 PiRuntime工具预检、关联诊断、重复无效请求的有界恢复，以及ArtifactService.runChecks/verifiedDelivery/CustomCaseUsage属于通用能力；合同与整合选择仍在成员层。新可选PiRuntimeOptions及五工具/检查预算的接入见[当前产物契约](artifact-foundation-v2.md)。不删除旧API、TaskResult状态或ArtifactReceipt v2语义；旧IntegrationSchema不变，新产物整合单独版本化。工具请求单位、实际执行和文件变化分开记录，不能用新增成功事件追改旧toolCalls或旧成绩。全部源码/依赖固定后才能创建新的live计划，离线通过不授权付费调用。
+
+## 2026-11-09 可选请求审计钩子
+
+`PiRuntimeOptions.onWireRequest({logicalCall, body})` 是默认关闭的同步观察钩子，接收 compatible-sse-v2 实际采用的 JSON body 字符串，不接收 URL 或认证头，不能修改发送内容。callback 在 HTTP 预留/启动前执行；钩子抛错会在联网前失败，已记的逻辑调用仍不退款。普通 CLI、v1 成员入口和默认遥测不会因此保存原始 body。固定 Pi 版本、converter、传输和每逻辑调用至多一次 HTTP 均不改变。
+
+Need Evidence v2 显式启用该钩子，以成员命名空间 `member.bounty.text_evidence_v2.wire_projection` 保存逐请求 body 与 SHA-256；外层事件版本仍为 1。body 可以含实际送回模型的私有上下文及服务推理续轮文本，限本地受控实验审计，不能将此 opt-in 日志自动共享给其他 Agent 或对外发布。它与一般遥测默认不落推理原文的政策分别适用。API key 只在请求头中，已知密钥仍由既有 TraceRecorder 脱敏。

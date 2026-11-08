@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-webdav-evidence-01",
+  "family": "webdav-evidence",
+  "split": "test",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For the supplied extended MKCOL specification, an XML request body with DAV:mkcol as its root is forbidden merely because the base method left body semantics undefined."
+    },
+    {
+      "id": "t2",
+      "question": "Base MKCOL must fail when its Request-URI already maps to a resource or when required ancestor collections do not exist."
+    }
+  ],
+  "corpusId": "webdav-evidence-v2",
+  "corpusSha256": "d550a306db3d7f4cc0772893e5989d32d49a785a03a851256b8d2d7c475795a8",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

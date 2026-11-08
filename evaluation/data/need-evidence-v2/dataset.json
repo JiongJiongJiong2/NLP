@@ -1,0 +1,231 @@
+{
+  "version": "need-evidence-dataset-v2",
+  "review": "developer-verified; semantic final-answer review still required after batch sealing",
+  "D": [
+    {
+      "taskId": "ne2-oauth-evidence-01",
+      "family": "oauth-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-oauth-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/oauth-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc6749",
+        "ietf-rfc6750"
+      ]
+    },
+    {
+      "taskId": "ne2-oauth-evidence-02",
+      "family": "oauth-evidence",
+      "type": "bridge",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-oauth-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/oauth-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc6749",
+        "ietf-rfc6750"
+      ]
+    },
+    {
+      "taskId": "ne2-ssh-evidence-01",
+      "family": "ssh-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ssh-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ssh-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc4251",
+        "ietf-rfc4252"
+      ]
+    },
+    {
+      "taskId": "ne2-ssh-evidence-02",
+      "family": "ssh-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ssh-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ssh-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc4251",
+        "ietf-rfc4252"
+      ]
+    },
+    {
+      "taskId": "ne2-imap-evidence-01",
+      "family": "imap-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-imap-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/imap-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc3501",
+        "ietf-rfc9051"
+      ]
+    },
+    {
+      "taskId": "ne2-imap-evidence-02",
+      "family": "imap-evidence",
+      "type": "bridge",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-imap-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/imap-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc3501",
+        "ietf-rfc9051"
+      ]
+    },
+    {
+      "taskId": "ne2-ntp-evidence-01",
+      "family": "ntp-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ntp-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ntp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5905",
+        "ietf-rfc8633"
+      ]
+    },
+    {
+      "taskId": "ne2-ntp-evidence-02",
+      "family": "ntp-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ntp-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ntp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5905",
+        "ietf-rfc8633"
+      ]
+    }
+  ],
+  "E": [
+    {
+      "taskId": "ne2-ftp-evidence-01",
+      "family": "ftp-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ftp-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ftp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc959",
+        "ietf-rfc2428"
+      ]
+    },
+    {
+      "taskId": "ne2-ftp-evidence-02",
+      "family": "ftp-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ftp-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ftp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc959",
+        "ietf-rfc2428"
+      ]
+    },
+    {
+      "taskId": "ne2-sip-evidence-01",
+      "family": "sip-evidence",
+      "type": "bridge",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-sip-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/sip-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc3261",
+        "ietf-rfc6026"
+      ]
+    },
+    {
+      "taskId": "ne2-sip-evidence-02",
+      "family": "sip-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-sip-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/sip-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc3261",
+        "ietf-rfc6026"
+      ]
+    },
+    {
+      "taskId": "ne2-dhcp-evidence-01",
+      "family": "dhcp-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-dhcp-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/dhcp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc2131",
+        "ietf-rfc2132"
+      ]
+    },
+    {
+      "taskId": "ne2-dhcp-evidence-02",
+      "family": "dhcp-evidence",
+      "type": "bridge",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-dhcp-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/dhcp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc2131",
+        "ietf-rfc2132"
+      ]
+    },
+    {
+      "taskId": "ne2-webdav-evidence-01",
+      "family": "webdav-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-webdav-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/webdav-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc4918",
+        "ietf-rfc5689"
+      ]
+    },
+    {
+      "taskId": "ne2-webdav-evidence-02",
+      "family": "webdav-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-webdav-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/webdav-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc4918",
+        "ietf-rfc5689"
+      ]
+    },
+    {
+      "taskId": "ne2-mime-evidence-01",
+      "family": "mime-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-mime-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/mime-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc2045",
+        "ietf-rfc2046"
+      ]
+    },
+    {
+      "taskId": "ne2-mime-evidence-02",
+      "family": "mime-evidence",
+      "type": "bridge",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-mime-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/mime-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc2045",
+        "ietf-rfc2046"
+      ]
+    },
+    {
+      "taskId": "ne2-calendar-evidence-01",
+      "family": "calendar-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-calendar-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/calendar-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5545",
+        "ietf-rfc7986"
+      ]
+    },
+    {
+      "taskId": "ne2-calendar-evidence-02",
+      "family": "calendar-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-calendar-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/calendar-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5545",
+        "ietf-rfc7986"
+      ]
+    }
+  ],
+  "history": [],
+  "construction": "Preselected 10 source lineages, 2 tasks each, 2 public targets per task; no single-agent error-based selection or paid model pre-runs.",
+  "scope": "Local RFC excerpt evidence tasks; shared genre and author-created templates. Not official course closed set or a public benchmark."
+}

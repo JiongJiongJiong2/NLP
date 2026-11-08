@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-ssh-evidence-01",
+  "family": "ssh-evidence",
+  "split": "dev",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Every SSH authentication implementation must support publickey, and therefore every user must possess and use a public key."
+    },
+    {
+      "id": "t2",
+      "question": "The password authentication method is optional in the listed method-name requirements."
+    }
+  ],
+  "corpusId": "ssh-evidence-v2",
+  "corpusSha256": "9d8d62dc77a49ff8919fcbaf712a56dc32bff875b83212b48c6c37c7e3635a9d",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

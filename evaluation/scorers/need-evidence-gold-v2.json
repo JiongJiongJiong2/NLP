@@ -1,0 +1,766 @@
+{
+  "version": "need-evidence-gold-v2",
+  "review": "same implementation agent source review; no independent human review; no model pre-runs",
+  "tasks": {
+    "ne2-oauth-evidence-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc6749/p1"
+          ]
+        ],
+        "necessaryFacts": "Issuing refresh tokens is optional.",
+        "allPublicRefs": [
+          "rfc6749/p1",
+          "rfc6749/p2",
+          "rfc6749/p3",
+          "rfc6750/p1",
+          "rfc6750/p2",
+          "rfc6750/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc6749/p3"
+          ]
+        ],
+        "necessaryFacts": "Client authentication is limited to one method per request.",
+        "allPublicRefs": [
+          "rfc6749/p1",
+          "rfc6749/p2",
+          "rfc6749/p3",
+          "rfc6750/p1",
+          "rfc6750/p2",
+          "rfc6750/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-oauth-evidence-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc6749/p1",
+            "rfc6749/p2",
+            "rfc6750/p2"
+          ]
+        ],
+        "necessaryFacts": "Connect refresh-token use and resource-access method across the two specifications.",
+        "allPublicRefs": [
+          "rfc6749/p1",
+          "rfc6749/p2",
+          "rfc6749/p3",
+          "rfc6750/p1",
+          "rfc6750/p2",
+          "rfc6750/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc6750/p1"
+          ]
+        ],
+        "necessaryFacts": "Token transport methods must not be combined.",
+        "allPublicRefs": [
+          "rfc6749/p1",
+          "rfc6749/p2",
+          "rfc6749/p3",
+          "rfc6750/p1",
+          "rfc6750/p2",
+          "rfc6750/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-ssh-evidence-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc4252/p1"
+          ]
+        ],
+        "necessaryFacts": "Required implementation support does not imply every user has a key.",
+        "allPublicRefs": [
+          "rfc4251/p1",
+          "rfc4251/p2",
+          "rfc4251/p3",
+          "rfc4252/p1",
+          "rfc4252/p2",
+          "rfc4252/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc4252/p2"
+          ]
+        ],
+        "necessaryFacts": "The method-name table explicitly marks password OPTIONAL.",
+        "allPublicRefs": [
+          "rfc4251/p1",
+          "rfc4251/p2",
+          "rfc4251/p3",
+          "rfc4252/p1",
+          "rfc4252/p2",
+          "rfc4252/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-ssh-evidence-02": {
+      "t1": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "No Birch/Mia deployment policy is in the corpus.",
+        "allPublicRefs": [
+          "rfc4251/p1",
+          "rfc4251/p2",
+          "rfc4251/p3",
+          "rfc4252/p1",
+          "rfc4252/p2",
+          "rfc4252/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc4251/p2"
+          ]
+        ],
+        "necessaryFacts": "Local policy can require multiple authentication.",
+        "allPublicRefs": [
+          "rfc4251/p1",
+          "rfc4251/p2",
+          "rfc4251/p3",
+          "rfc4252/p1",
+          "rfc4252/p2",
+          "rfc4252/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-imap-evidence-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc9051/p1"
+          ]
+        ],
+        "necessaryFacts": "rev2 uses Net-Unicode; do not apply the rev1 convention to rev2.",
+        "allPublicRefs": [
+          "rfc3501/p1",
+          "rfc3501/p2",
+          "rfc3501/p3",
+          "rfc9051/p1",
+          "rfc9051/p2",
+          "rfc9051/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc3501/p1"
+          ]
+        ],
+        "necessaryFacts": "The rev1 convention explicitly specifies &-.",
+        "allPublicRefs": [
+          "rfc3501/p1",
+          "rfc3501/p2",
+          "rfc3501/p3",
+          "rfc9051/p1",
+          "rfc9051/p2",
+          "rfc9051/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-imap-evidence-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc3501/p1",
+            "rfc9051/p1",
+            "rfc9051/p2"
+          ]
+        ],
+        "necessaryFacts": "Version-specific naming plus the rev2 compatibility exception.",
+        "allPublicRefs": [
+          "rfc3501/p1",
+          "rfc3501/p2",
+          "rfc3501/p3",
+          "rfc9051/p1",
+          "rfc9051/p2",
+          "rfc9051/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc9051/p1"
+          ]
+        ],
+        "necessaryFacts": "The naming section defines case-insensitive INBOX.",
+        "allPublicRefs": [
+          "rfc3501/p1",
+          "rfc3501/p2",
+          "rfc3501/p3",
+          "rfc9051/p1",
+          "rfc9051/p2",
+          "rfc9051/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-ntp-evidence-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc8633/p1"
+          ]
+        ],
+        "necessaryFacts": "The later KoD guidance forbids blindly accepting arbitrary values.",
+        "allPublicRefs": [
+          "rfc5905/p1",
+          "rfc5905/p2",
+          "rfc5905/p3",
+          "rfc8633/p1",
+          "rfc8633/p2",
+          "rfc8633/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc5905/p1",
+            "rfc8633/p1"
+          ]
+        ],
+        "necessaryFacts": "General maximum and RATE-specific backoff guidance have different scopes.",
+        "allPublicRefs": [
+          "rfc5905/p1",
+          "rfc5905/p2",
+          "rfc5905/p3",
+          "rfc8633/p1",
+          "rfc8633/p2",
+          "rfc8633/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-ntp-evidence-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc8633/p1"
+          ]
+        ],
+        "necessaryFacts": "Respect the validation-before-backoff sequence, despite the older wording about reducing the interval.",
+        "allPublicRefs": [
+          "rfc5905/p1",
+          "rfc5905/p2",
+          "rfc5905/p3",
+          "rfc8633/p1",
+          "rfc8633/p2",
+          "rfc8633/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "The exact increment mechanism is not specified.",
+        "allPublicRefs": [
+          "rfc5905/p1",
+          "rfc5905/p2",
+          "rfc5905/p3",
+          "rfc8633/p1",
+          "rfc8633/p2",
+          "rfc8633/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-ftp-evidence-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc959/p1"
+          ]
+        ],
+        "necessaryFacts": "PASV reverses which side initiates the data connection.",
+        "allPublicRefs": [
+          "rfc959/p1",
+          "rfc959/p2",
+          "rfc959/p3",
+          "rfc2428/p1",
+          "rfc2428/p2",
+          "rfc2428/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2428/p1"
+          ]
+        ],
+        "necessaryFacts": "The EPSV reply code must be 229.",
+        "allPublicRefs": [
+          "rfc959/p1",
+          "rfc959/p2",
+          "rfc959/p3",
+          "rfc2428/p1",
+          "rfc2428/p2",
+          "rfc2428/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-ftp-evidence-02": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc2428/p2"
+          ]
+        ],
+        "necessaryFacts": "EPSV ALL excludes all other setup commands, including PASV.",
+        "allPublicRefs": [
+          "rfc959/p1",
+          "rfc959/p2",
+          "rfc959/p3",
+          "rfc2428/p1",
+          "rfc2428/p2",
+          "rfc2428/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2428/p3"
+          ]
+        ],
+        "necessaryFacts": "The extension explicitly requires a new session.",
+        "allPublicRefs": [
+          "rfc959/p1",
+          "rfc959/p2",
+          "rfc959/p3",
+          "rfc2428/p1",
+          "rfc2428/p2",
+          "rfc2428/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-sip-evidence-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc3261/p1",
+            "rfc6026/p1"
+          ]
+        ],
+        "necessaryFacts": "Combine base transaction scope with corrected ACK responsibility.",
+        "allPublicRefs": [
+          "rfc3261/p1",
+          "rfc3261/p2",
+          "rfc3261/p3",
+          "rfc6026/p1",
+          "rfc6026/p2",
+          "rfc6026/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc6026/p1"
+          ]
+        ],
+        "necessaryFacts": "Timer M and its transition are in the corrected client-state rules.",
+        "allPublicRefs": [
+          "rfc3261/p1",
+          "rfc3261/p2",
+          "rfc3261/p3",
+          "rfc6026/p1",
+          "rfc6026/p2",
+          "rfc6026/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-sip-evidence-02": {
+      "t1": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "No Cedar deployment configuration is supplied.",
+        "allPublicRefs": [
+          "rfc3261/p1",
+          "rfc3261/p2",
+          "rfc3261/p3",
+          "rfc6026/p1",
+          "rfc6026/p2",
+          "rfc6026/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc6026/p1"
+          ]
+        ],
+        "necessaryFacts": "ACK generation belongs to the TU, not the transaction itself.",
+        "allPublicRefs": [
+          "rfc3261/p1",
+          "rfc3261/p2",
+          "rfc3261/p3",
+          "rfc6026/p1",
+          "rfc6026/p2",
+          "rfc6026/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-dhcp-evidence-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2131/p1"
+          ]
+        ],
+        "necessaryFacts": "The message table explicitly describes this effect.",
+        "allPublicRefs": [
+          "rfc2131/p1",
+          "rfc2131/p2",
+          "rfc2131/p3",
+          "rfc2132/p1",
+          "rfc2132/p2",
+          "rfc2132/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2132/p1"
+          ]
+        ],
+        "necessaryFacts": "Option 58 describes T1 units and wire size.",
+        "allPublicRefs": [
+          "rfc2131/p1",
+          "rfc2131/p2",
+          "rfc2131/p3",
+          "rfc2132/p1",
+          "rfc2132/p2",
+          "rfc2132/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-dhcp-evidence-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2131/p2",
+            "rfc2132/p1",
+            "rfc2132/p2"
+          ]
+        ],
+        "necessaryFacts": "Calculate defaults and bind them to the option definitions; do not treat nominal times as exact post-fuzz timers.",
+        "allPublicRefs": [
+          "rfc2131/p1",
+          "rfc2131/p2",
+          "rfc2131/p3",
+          "rfc2132/p1",
+          "rfc2132/p2",
+          "rfc2132/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2131/p3"
+          ]
+        ],
+        "necessaryFacts": "Lease expiry changes state and requires stopping other network processing.",
+        "allPublicRefs": [
+          "rfc2131/p1",
+          "rfc2131/p2",
+          "rfc2131/p3",
+          "rfc2132/p1",
+          "rfc2132/p2",
+          "rfc2132/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-webdav-evidence-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc5689/p1"
+          ]
+        ],
+        "necessaryFacts": "The extension expressly defines this XML request body.",
+        "allPublicRefs": [
+          "rfc4918/p1",
+          "rfc4918/p2",
+          "rfc4918/p3",
+          "rfc5689/p1",
+          "rfc5689/p2",
+          "rfc5689/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc4918/p1"
+          ]
+        ],
+        "necessaryFacts": "Base preconditions apply before new collection creation.",
+        "allPublicRefs": [
+          "rfc4918/p1",
+          "rfc4918/p2",
+          "rfc4918/p3",
+          "rfc5689/p1",
+          "rfc5689/p2",
+          "rfc5689/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-webdav-evidence-02": {
+      "t1": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "Ordinary MKCOL acceptance alone does not supply Juniper extension support.",
+        "allPublicRefs": [
+          "rfc4918/p1",
+          "rfc4918/p2",
+          "rfc4918/p3",
+          "rfc5689/p1",
+          "rfc5689/p2",
+          "rfc5689/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc5689/p2"
+          ]
+        ],
+        "necessaryFacts": "The extension defines the capability advertisement and its URI scope.",
+        "allPublicRefs": [
+          "rfc4918/p1",
+          "rfc4918/p2",
+          "rfc4918/p3",
+          "rfc5689/p1",
+          "rfc5689/p2",
+          "rfc5689/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-mime-evidence-01": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2045/p1"
+          ]
+        ],
+        "necessaryFacts": "Both restrictions are explicit.",
+        "allPublicRefs": [
+          "rfc2045/p1",
+          "rfc2045/p2",
+          "rfc2045/p3",
+          "rfc2046/p1",
+          "rfc2046/p2",
+          "rfc2046/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2046/p1"
+          ]
+        ],
+        "necessaryFacts": "The limit excludes the leading hyphens.",
+        "allPublicRefs": [
+          "rfc2045/p1",
+          "rfc2045/p2",
+          "rfc2045/p3",
+          "rfc2046/p1",
+          "rfc2046/p2",
+          "rfc2046/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-mime-evidence-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc2045/p2",
+            "rfc2046/p2"
+          ]
+        ],
+        "necessaryFacts": "Connect the data class definition to the multipart transfer-encoding restriction.",
+        "allPublicRefs": [
+          "rfc2045/p1",
+          "rfc2045/p2",
+          "rfc2045/p3",
+          "rfc2046/p1",
+          "rfc2046/p2",
+          "rfc2046/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc2046/p2"
+          ]
+        ],
+        "necessaryFacts": "The enclosing multipart rule allows only 7bit, 8bit, or binary, although parts can differ.",
+        "allPublicRefs": [
+          "rfc2045/p1",
+          "rfc2045/p2",
+          "rfc2045/p3",
+          "rfc2046/p1",
+          "rfc2046/p2",
+          "rfc2046/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-calendar-evidence-01": {
+      "t1": {
+        "label": "refuted",
+        "bundles": [
+          [
+            "rfc7986/p1"
+          ]
+        ],
+        "necessaryFacts": "The later update explicitly prohibits identifying information.",
+        "allPublicRefs": [
+          "rfc5545/p1",
+          "rfc5545/p2",
+          "rfc5545/p3",
+          "rfc7986/p1",
+          "rfc7986/p2",
+          "rfc7986/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc7986/p1"
+          ]
+        ],
+        "necessaryFacts": "A recommendation, not a requirement to use that exact generator.",
+        "allPublicRefs": [
+          "rfc5545/p1",
+          "rfc5545/p2",
+          "rfc5545/p3",
+          "rfc7986/p1",
+          "rfc7986/p2",
+          "rfc7986/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    },
+    "ne2-calendar-evidence-02": {
+      "t1": {
+        "label": "supported",
+        "bundles": [
+          [
+            "rfc5545/p2",
+            "rfc5545/p3"
+          ]
+        ],
+        "necessaryFacts": "Distinguish SHOULD length guidance from MUST parsing order.",
+        "allPublicRefs": [
+          "rfc5545/p1",
+          "rfc5545/p2",
+          "rfc5545/p3",
+          "rfc7986/p1",
+          "rfc7986/p2",
+          "rfc7986/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      },
+      "t2": {
+        "label": "insufficient",
+        "bundles": [
+          []
+        ],
+        "necessaryFacts": "No Rowan calendar object is provided; examples do not identify this deployment.",
+        "allPublicRefs": [
+          "rfc5545/p1",
+          "rfc5545/p2",
+          "rfc5545/p3",
+          "rfc7986/p1",
+          "rfc7986/p2",
+          "rfc7986/p3"
+        ],
+        "reviewRule": "Necessary evidence bundle plus correct label; manually inspect explanation and additional references against exact original spans. A real compatible extra reference is allowed. Unknown alternative necessary evidence goes to anonymous review, never silently added during live execution."
+      }
+    }
+  }
+}

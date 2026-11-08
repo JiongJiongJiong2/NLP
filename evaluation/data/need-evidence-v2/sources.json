@@ -1,0 +1,298 @@
+{
+  "version": "need-evidence-sources-v2",
+  "status": "Source snapshots verified; task/score freeze is recorded in the separate data freeze manifest.",
+  "groups": {
+    "D": {
+      "oauth-evidence": [
+        6749,
+        6750
+      ],
+      "ssh-evidence": [
+        4251,
+        4252
+      ],
+      "imap-evidence": [
+        3501,
+        9051
+      ],
+      "ntp-evidence": [
+        5905,
+        8633
+      ]
+    },
+    "E": {
+      "ftp-evidence": [
+        959,
+        2428
+      ],
+      "sip-evidence": [
+        3261,
+        6026
+      ],
+      "dhcp-evidence": [
+        2131,
+        2132
+      ],
+      "webdav-evidence": [
+        4918,
+        5689
+      ],
+      "mime-evidence": [
+        2045,
+        2046
+      ],
+      "calendar-evidence": [
+        5545,
+        7986
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "ietf-rfc6749",
+      "family": "oauth-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc6749.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc6749.txt",
+      "sha256": "f204fc8661d6c92d2ec6e0b54808f961a9ad26e792f57f312d9528335519bd71",
+      "bytes": 163498,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "October 2012"
+    },
+    {
+      "id": "ietf-rfc6750",
+      "family": "oauth-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc6750.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc6750.txt",
+      "sha256": "9dc385cf4ecdd85024e5a95e447ede9230e11700bf35251906b25b37557d604b",
+      "bytes": 38949,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "October 2012"
+    },
+    {
+      "id": "ietf-rfc4251",
+      "family": "ssh-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc4251.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc4251.txt",
+      "sha256": "23a5052796d29edc2f0ff4f5be557df244544d129cfc26ed51971a6485eff4ef",
+      "bytes": 71750,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "January 2006"
+    },
+    {
+      "id": "ietf-rfc4252",
+      "family": "ssh-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc4252.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc4252.txt",
+      "sha256": "a36b882cf77b107335d49921b5e955b4ba78e253205dfbce5096ebc0e78bdf14",
+      "bytes": 34268,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "January 2006"
+    },
+    {
+      "id": "ietf-rfc3501",
+      "family": "imap-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc3501.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc3501.txt",
+      "sha256": "4437974dde85859f2391f32215295e7b20ce157c3bd2adbe7e5b443e990f15cf",
+      "bytes": 227639,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "March 2003"
+    },
+    {
+      "id": "ietf-rfc9051",
+      "family": "imap-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc9051.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc9051.txt",
+      "sha256": "acf52a50eb748ea21b5ffdcb31c761d3fbba6242d53d4f53c2555de039c5c3cf",
+      "bytes": 367391,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "August 2021"
+    },
+    {
+      "id": "ietf-rfc5905",
+      "family": "ntp-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc5905.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc5905.txt",
+      "sha256": "8b7abd903c60202e2953ee012fefa6916666c3b0c71825c748cdd262024fb268",
+      "bytes": 241096,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "June 2010"
+    },
+    {
+      "id": "ietf-rfc8633",
+      "family": "ntp-evidence",
+      "split": "D",
+      "url": "https://www.rfc-editor.org/rfc/rfc8633.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc8633.txt",
+      "sha256": "fb275c82378be983511db4fcd533a92a54028c7762be2d9bc0d6fa5c06dc5a84",
+      "bytes": 60651,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "July 2019"
+    },
+    {
+      "id": "ietf-rfc959",
+      "family": "ftp-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc959.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc959.txt",
+      "sha256": "e2eb01566e64c12ed75a0c4bd02231e62f91eebb86f596abc40999d5e8bc5a91",
+      "bytes": 147316,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "October 1985"
+    },
+    {
+      "id": "ietf-rfc2428",
+      "family": "ftp-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc2428.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc2428.txt",
+      "sha256": "d715138b8fa8eeb0aa8bc3a7428ceb65efdd7127b895d50449956835987ab19d",
+      "bytes": 16028,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "September 1998"
+    },
+    {
+      "id": "ietf-rfc3261",
+      "family": "sip-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc3261.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc3261.txt",
+      "sha256": "d513777f77fea01a4de9c0a2d9d6713cb53b8231f1b7a2ab56705f8d51b066dc",
+      "bytes": 647976,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "June 2002"
+    },
+    {
+      "id": "ietf-rfc6026",
+      "family": "sip-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc6026.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc6026.txt",
+      "sha256": "4f81ec1638278f19b48a6976981c4aeb003ba5667ad2f944a96819be017b4ab9",
+      "bytes": 44035,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "September 2010"
+    },
+    {
+      "id": "ietf-rfc2131",
+      "family": "dhcp-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc2131.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc2131.txt",
+      "sha256": "a043b705785b81762505ded4cf71d61392b2b1da2b4ce1e32c13bc984de5f4a5",
+      "bytes": 113738,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "March 1997"
+    },
+    {
+      "id": "ietf-rfc2132",
+      "family": "dhcp-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc2132.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc2132.txt",
+      "sha256": "0cfbedab7cfe859624ae78c07a722bc51bf8ea123a7b43b099fc546ddcf00b90",
+      "bytes": 63670,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "March 1997"
+    },
+    {
+      "id": "ietf-rfc4918",
+      "family": "webdav-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc4918.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc4918.txt",
+      "sha256": "619ad705b4c0e26af2d0652bb48ca1fa9bd080546993d46730d604b9fe2bdf25",
+      "bytes": 276352,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "June 2007"
+    },
+    {
+      "id": "ietf-rfc5689",
+      "family": "webdav-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc5689.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc5689.txt",
+      "sha256": "37980dea6815566ef89c8caf459efa78601a87307f4bbb296067ef4ae9f5c48e",
+      "bytes": 19838,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "September 2009"
+    },
+    {
+      "id": "ietf-rfc2045",
+      "family": "mime-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc2045.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc2045.txt",
+      "sha256": "9bb251635dd37fda97dcce6c08dea019432117a0f1e389051d2ecbf7b76350b0",
+      "bytes": 72932,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "November 1996"
+    },
+    {
+      "id": "ietf-rfc2046",
+      "family": "mime-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc2046.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc2046.txt",
+      "sha256": "7ac4096b9263e11a704f06892638258ac1ddc0394dd75ffdc171e7b5ba0123e0",
+      "bytes": 105854,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "November 1996"
+    },
+    {
+      "id": "ietf-rfc5545",
+      "family": "calendar-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc5545.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc5545.txt",
+      "sha256": "c256f809479d98aa23d71bbd1658b3800ea9f13f41ca56e59c8d2de1b31cbfcb",
+      "bytes": 345537,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "September 2009"
+    },
+    {
+      "id": "ietf-rfc7986",
+      "family": "calendar-evidence",
+      "split": "E",
+      "url": "https://www.rfc-editor.org/rfc/rfc7986.txt",
+      "path": "evaluation/data/need-evidence-v2/sources/rfc7986.txt",
+      "sha256": "c96820d16e0160ea9cdc48d4a8fbd5c1955ed85bf639703223a4946f0f27cc08",
+      "bytes": 45686,
+      "retrievedOn": "2026-11-09",
+      "useBasis": "Public RFC text; retain original notices in the complete snapshot; selected passages unmodified. No endorsement or current-deployment guidance.",
+      "publishedAt": "October 2016"
+    }
+  ],
+  "audit": {
+    "familiesDisjoint": true,
+    "sourceIdsDisjoint": true,
+    "noExactR1SourceReuse": true,
+    "limitations": "All families are IETF protocol specifications; genre is shared. Cross-references may mention protocols in other families. This is not a genre-general benchmark. No real model pre-runs or error-based selection."
+  }
+}

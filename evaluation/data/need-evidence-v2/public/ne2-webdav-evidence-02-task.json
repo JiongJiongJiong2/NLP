@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-webdav-evidence-02",
+  "family": "webdav-evidence",
+  "split": "test",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "A particular server named Juniper supports extended-mkcol; the only deployment fact supplied here is that it accepts ordinary MKCOL."
+    },
+    {
+      "id": "t2",
+      "question": "A server supporting the extension must advertise extended-mkcol in the DAV response header to OPTIONS on a URI that supports it."
+    }
+  ],
+  "corpusId": "webdav-evidence-v2",
+  "corpusSha256": "d550a306db3d7f4cc0772893e5989d32d49a785a03a851256b8d2d7c475795a8",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

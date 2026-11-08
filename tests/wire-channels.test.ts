@@ -67,6 +67,14 @@ test('capacity parsing distinguishes server-declared context, output limit, and 
  assert.equal(defaultObservation(failed,[{wireFinishReason:'length'}]).completed,false);
  assert.throws(()=>defaultObservation(failed,[]),/Unexplained default/);
 });
+test('opt-in wire audit observes exactly the body received locally and never includes authentication headers',async t=>{
+ const observed:{logicalCall:number;body:string}[]=[];
+ const s=await server(t,res=>{res.writeHead(200,{'content-type':'text/event-stream'});frame(res,{choices:[{delta:{content:'ok'},finish_reason:null}]});end(res);});
+ const result=await new PiRuntime(config(s.url),{includeBuiltInTools:false,onWireRequest:r=>observed.push(r)})
+  .execute(agent,{id:'wire-audit',prompt:'Return ok.'},{shared:{},emit:()=>{}});
+ assert.equal(result.status,'success');assert.equal(observed.length,1);assert.equal(observed[0]!.logicalCall,1);
+ assert.deepEqual(JSON.parse(observed[0]!.body),s.requests[0]);assert.ok(!observed[0]!.body.includes('local-test-only'));assert.ok(!observed[0]!.body.includes('Authorization'));
+});
 test('actual calibration CLI runs mock capacity discovery, public decisions and signed tool submission without HTTP, and refuses replay',t=>{
  const out=mkdtempSync(join(tmpdir(),'hkgai-calibration-'));t.after(()=>rmSync(out,{recursive:true,force:true}));const plan=join(out,'fixture');
  const cli=(args:string[])=>execFileSync(process.execPath,['--import','tsx','evaluation/hkgai-execution-calibration.ts',...args],{encoding:'utf8',timeout:30000});

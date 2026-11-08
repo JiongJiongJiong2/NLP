@@ -29,6 +29,8 @@ export interface PiRuntimeOptions {
   getArtifactVersion?: () => string;
   onToolDiagnostic?: (diagnostic: ToolDiagnostic) => void;
   beforeModelCall?: () => void;
+  /** Opt-in audit of the serialized compatible request body; excludes URL/auth headers. Does not mutate transport. */
+  onWireRequest?: (request: { logicalCall: number; body: string }) => void;
 }
 
 export class PiRuntime implements AgentRuntime {
@@ -164,7 +166,8 @@ export class PiRuntime implements AgentRuntime {
           diagnostics.recent.length ? `Structured tool recovery: ${JSON.stringify(diagnostics.feedback())}` : ''].filter(Boolean);
         const liveContext = additions.length ? { ...messages, systemPrompt: `${messages.systemPrompt ?? ''}\n${additions.join('\n')}` } : messages;
         const logicalCall=usage.modelCalls;
-        const selectedTransport=transport??wireStream(accountTokens,(type,data)=>context.emit(type,{logicalCall,...data},scope),this.config);
+        const selectedTransport=transport??wireStream(accountTokens,(type,data)=>context.emit(type,{logicalCall,...data},scope),this.config,
+          body=>this.options.onWireRequest?.({logicalCall,body}));
         const response = await selectedTransport(selectedModel, liveContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });

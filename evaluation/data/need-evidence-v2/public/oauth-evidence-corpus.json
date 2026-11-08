@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "oauth-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc6749",
+      "sourceId": "ietf-rfc6749",
+      "title": "RFC 6749: The OAuth 2.0 Authorization Framework",
+      "url": "https://www.rfc-editor.org/rfc/rfc6749.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "October 2012",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "d0709cbce2154cf882c84d26678889d96a0950aeea3e06b9f28af7c46678b13e",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Refresh tokens are credentials used to obtain access tokens.  Refresh\n   tokens are issued to the client by the authorization server and are\n   used to obtain a new access token when the current access token\n   becomes invalid or expires, or to obtain additional access tokens\n   with identical or narrower scope (access tokens may have a shorter\n   lifetime and fewer permissions than authorized by the resource\n   owner).  Issuing a refresh token is optional at the discretion of the\n   authorization server.  If the authorization server issues a refresh\n   token, it is included when issuing an access token (i.e., step (D) in\n   Figure 1).",
+          "textSha256": "a4ab1721bd94084c2abdf0df95bf8fb8add20e9507a1e3305874a68866df2a8b"
+        },
+        {
+          "id": "p2",
+          "text": "   authorization information.  Unlike access tokens, refresh tokens are\n   intended for use only with authorization servers and are never sent\n   to resource servers.",
+          "textSha256": "19a2408a033c93c5ff7c4c25c36db7b0179431816a36f8b5c3772e24959333ed"
+        },
+        {
+          "id": "p3",
+          "text": "   The client MUST NOT use more than one authentication method in each\n   request.",
+          "textSha256": "200fe57d00947d7693e2dc625cf077579c9f57ed2b40ff177469a2fe106f809a"
+        }
+      ]
+    },
+    {
+      "id": "rfc6750",
+      "sourceId": "ietf-rfc6750",
+      "title": "RFC 6750: OAuth 2.0 Bearer Token Usage",
+      "url": "https://www.rfc-editor.org/rfc/rfc6750.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "October 2012",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "1036f753e7eb143e541436aac517e8c1e3523ca94de4bc67d9389758be5b8b6d",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   This section defines three methods of sending bearer access tokens in\n   resource requests to resource servers.  Clients MUST NOT use more\n   than one method to transmit the token in each request.",
+          "textSha256": "4752fc832635b6626c73e531224b9659c82d0e192f19fff4a1eacccfa5ae9675"
+        },
+        {
+          "id": "p2",
+          "text": "   Clients SHOULD make authenticated requests with a bearer token using\n   the \"Authorization\" request header field with the \"Bearer\" HTTP\n   authorization scheme.  Resource servers MUST support this method.",
+          "textSha256": "a300def9285e7cfd6a314b9ff06386ea353aa5cf2c866ecbed98bd9f94f802fa"
+        },
+        {
+          "id": "p3",
+          "text": "   The authorization server MUST implement TLS.  Which version(s) ought\n   to be implemented will vary over time and will depend on the\n   widespread deployment and known security vulnerabilities at the time\n   of implementation.  At the time of this writing, TLS version 1.2\n   [RFC5246] is the most recent version, but it has very limited actual\n   deployment and might not be readily available in implementation\n   toolkits.  TLS version 1.0 [RFC2246] is the most widely deployed\n   version and will give the broadest interoperability.",
+          "textSha256": "4b2e3810bac1135360fb0f87230342211643f1225a8d73858203dd125855eb96"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "dhcp-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc2131",
+      "sourceId": "ietf-rfc2131",
+      "title": "RFC 2131: Dynamic Host Configuration Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc2131.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "March 1997",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "34b42eb958798cacfb6735dc8c39cb98426e4cc455fb6e24e42bed5314c2e33c",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   DHCPRELEASE  -  Client to server relinquishing network address and\n                   cancelling remaining lease.",
+          "textSha256": "5c20787eb66e7b0d3f557f9745e8073098bc2ec6394436cfe5d2935417238e6e"
+        },
+        {
+          "id": "p2",
+          "text": "   Times T1 and T2 are configurable by the server through options.  T1\n   defaults to (0.5 * duration_of_lease).  T2 defaults to (0.875 *\n   duration_of_lease).  Times T1 and T2 SHOULD be chosen with some\n   random \"fuzz\" around a fixed value, to avoid synchronization of\n   client reacquisition.",
+          "textSha256": "0d8781428bc49549739c9e111b4b2753c79c176e18431a5c9c68aadf019a2030"
+        },
+        {
+          "id": "p3",
+          "text": "   If the lease expires before the client receives a DHCPACK, the client\n   moves to INIT state, MUST immediately stop any other network\n   processing and requests network initialization parameters as if the\n   client were uninitialized.  If the client then receives a DHCPACK\n   allocating that client its previous network address, the client\n   SHOULD continue network processing.  If the client is given a new\n   network address, it MUST NOT continue using the previous network\n   address and SHOULD notify the local users of the problem.",
+          "textSha256": "73c5037b877d29cfca1961aa4b0ca75ea29e182cf97135bff053252ca01d022f"
+        }
+      ]
+    },
+    {
+      "id": "rfc2132",
+      "sourceId": "ietf-rfc2132",
+      "title": "RFC 2132: DHCP Options and BOOTP Vendor Extensions",
+      "url": "https://www.rfc-editor.org/rfc/rfc2132.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "March 1997",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "8a8979dbb91e523e9bcb665807a06ab6e7bb319a49d7c26611f3ad0e176c9d16",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "9.11. Renewal (T1) Time Value\n\n   This option specifies the time interval from address assignment until\n   the client transitions to the RENEWING state.\n\n   The value is in units of seconds, and is specified as a 32-bit\n   unsigned integer.\n\n   The code for this option is 58, and its length is 4.",
+          "textSha256": "3f1b8c3e8480fa75cf783231e6d6ce49a745bc26835b900e3466bc995b09146d"
+        },
+        {
+          "id": "p2",
+          "text": "9.12. Rebinding (T2) Time Value\n\n   This option specifies the time interval from address assignment until\n   the client transitions to the REBINDING state.\n\n   The value is in units of seconds, and is specified as a 32-bit\n   unsigned integer.\n\n   The code for this option is 59, and its length is 4.",
+          "textSha256": "3551a579f625b67c4e67b15061e2957ec2ebd0dfd6f3be65f041ca8a2c9cd8d6"
+        },
+        {
+          "id": "p3",
+          "text": "9.6. DHCP Message Type\n\n   This option is used to convey the type of the DHCP message.  The code\n   for this option is 53, and its length is 1.  Legal values for this\n   option are:\n\n           Value   Message Type\n           -----   ------------\n             1     DHCPDISCOVER\n             2     DHCPOFFER\n             3     DHCPREQUEST\n             4     DHCPDECLINE\n             5     DHCPACK\n             6     DHCPNAK\n             7     DHCPRELEASE\n             8     DHCPINFORM",
+          "textSha256": "59b471f386cf86d77ca1aaec86023cfe600f0bc60f71d3a0a5539e62fbc7e7d5"
+        }
+      ]
+    }
+  ]
+}

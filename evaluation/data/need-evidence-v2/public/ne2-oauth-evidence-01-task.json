@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-oauth-evidence-01",
+  "family": "oauth-evidence",
+  "split": "dev",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "The authorization server is required to issue a refresh token whenever it issues an access token."
+    },
+    {
+      "id": "t2",
+      "question": "A client may combine several client-authentication methods in one request."
+    }
+  ],
+  "corpusId": "oauth-evidence-v2",
+  "corpusSha256": "f570e7b9983fbb0521fcb63c8615a15bc88c192e7c107f39f5dd382fd4b827ef",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

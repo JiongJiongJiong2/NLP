@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "ntp-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc5905",
+      "sourceId": "ietf-rfc5905",
+      "title": "RFC 5905: NTPv4 Protocol and Algorithms Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc5905.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "June 2010",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "edf08d52e0ecd2bb219d422c523798205526be80f5b9203a1f093a143e823a10",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "            +-----------+-------+----------------------------------+\n            | Name      | Value | Description                      |\n            +-----------+-------+----------------------------------+\n            | PORT      | 123   | NTP port number                  |\n            | VERSION   | 4     | NTP version number                   |\n            | TOLERANCE | 15e-6 | frequency tolerance PHI (s/s)    |\n            | MINPOLL   | 4     | minimum poll exponent (16 s)     |\n            | MAXPOLL   | 17    | maximum poll exponent (36 h)     |\n            | MAXDISP   | 16    | maximum dispersion (16 s)        |\n            | MINDISP   | .005  | minimum dispersion increment (s) |\n            | MAXDIST   | 1     | distance threshold (1 s)         |\n            | MAXSTRAT  | 16    | maximum stratum number           |\n            +-----------+-------+----------------------------------+",
+          "textSha256": "b5063e79cdff1eafcafc89bd30bf871b1de5173ea2b662f166149be130b1ed6f"
+        },
+        {
+          "id": "p2",
+          "text": "   b.  For kiss code RATE, the client MUST immediately reduce its\n       polling interval to that server and continue to reduce it each\n       time it receives a RATE kiss code.",
+          "textSha256": "7a54fd190e2fa6584029680898124a92c850f1bff9dd1be4f1f6831416479135"
+        },
+        {
+          "id": "p3",
+          "text": "   c.  Kiss codes beginning with the ASCII character \"X\" are for\n       unregistered experimentation and development and MUST be ignored\n       if not recognized.",
+          "textSha256": "99df9860840e506efa7287b1ca9cfe0e6717cfff1721c1bfbfb4bd8751154016"
+        }
+      ]
+    },
+    {
+      "id": "rfc8633",
+      "sourceId": "ietf-rfc8633",
+      "title": "RFC 8633: Network Time Protocol Best Current Practices",
+      "url": "https://www.rfc-editor.org/rfc/rfc8633.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "July 2019",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "0dbfe4f3460bb89889a7df9e0e138a13ba426ad0374b722e0258b8e4d0e712a6",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   That said, a client MUST only accept a KoD packet if it has a valid\n   origin timestamp.  Once a RATE packet is accepted, the client should\n   increase its poll interval value (thus decreasing its polling rate)\n   to a reasonable maximum.  This maximum can vary by implementation but\n   should not exceed a poll interval value of 13 (two hours).  The\n   mechanism to determine how much to increase the poll interval value\n   is undefined in [RFC5905].  If the client uses the poll interval\n   value sent by the server in the RATE packet, it MUST NOT simply\n   accept any value.  Using large interval values may create a vector\n   for a denial-of-service attack that causes the client to stop\n   querying its server [NDSS16].",
+          "textSha256": "6c895d683b14363e66879f2abae2f5385233c1d5e6a2c992282d31e2c52649a2"
+        },
+        {
+          "id": "p2",
+          "text": "   o  If there are two sources of time and they align well enough, then\n      the best time can be calculated easily.  But if one source fails,\n      then the solution degrades to the single-source solution outlined\n      above.  And if the two sources don't agree, it will be difficult\n      to know which one is correct without making use of information\n      from outside of the protocol.",
+          "textSha256": "73a815fa25c00aa2957d48f22d9f8b148d5281f414504e504971c252980075dc"
+        },
+        {
+          "id": "p3",
+          "text": "   o  If there is only one source of time, the answer is obvious.  It\n      may not be a good source of time, but it's the only source that\n      can be considered.  Any issue with the time at the source will be\n      passed on to the client.",
+          "textSha256": "080b25a5ce2514f6c76444ceca0ce6c9ca15d7f2d3c74a5909790099fd003ff4"
+        }
+      ]
+    }
+  ]
+}

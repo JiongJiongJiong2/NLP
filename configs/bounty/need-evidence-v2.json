@@ -1,0 +1,51 @@
+{
+  "name": "need-evidence-v2",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 20,
+    "maxOutputTokens": 16384,
+    "timeoutMs": 180000,
+    "temperature": 0,
+    "contextWindow": 1048576,
+    "supportsUsageInStreaming": true,
+    "contextReserveTokens": 1024,
+    "outputTokenPolicy": "explicit"
+  },
+  "strategy": "single",
+  "agents": [
+    {
+      "id": "A",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis",
+        "evidence-search"
+      ]
+    },
+    {
+      "id": "B",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis",
+        "evidence-search"
+      ]
+    },
+    {
+      "id": "C",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis",
+        "evidence-search"
+      ]
+    }
+  ],
+  "maxTasks": 10,
+  "maxModelCalls": 20,
+  "outputDir": "runs",
+  "calibrationTarget": {
+    "model": "t2_hkgai-v3_fp8_1m_e7",
+    "baseUrl": "https://api1.hkgai.net/v1"
+  }
+}

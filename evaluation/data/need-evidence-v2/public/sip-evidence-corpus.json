@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "sip-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc3261",
+      "sourceId": "ietf-rfc3261",
+      "title": "RFC 3261: SIP Session Initiation Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc3261.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "June 2002",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "77b42bca03a63c1d6211445de9bdbbafa8cb5f75fc28f8d900fb2bfded8e75c3",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "         sent from the server to the client.  If the request is INVITE\n         and the final response is a non-2xx, the transaction also\n         includes an ACK to the response.  The ACK for a 2xx response to\n         an INVITE request is a separate transaction.",
+          "textSha256": "b0b7e0f41b2489cb2feda762d7697455f61eed4e6f7fcd429001b33e3721c906"
+        },
+        {
+          "id": "p2",
+          "text": "      Spiral: A spiral is a SIP request that is routed to a proxy,\n         forwarded onwards, and arrives once again at that proxy, but\n         this time differs in a way that will result in a different\n         processing decision than the original request.  Typically, this\n         means that the request's Request-URI differs from its previous\n         arrival.  A spiral is not an error condition, unlike a loop.  A\n         typical cause for this is call forwarding.  A user calls\n         joe@example.com.  The example.com proxy forwards it to Joe's\n         PC, which in turn, forwards it to bob@example.com.  This\n         request is proxied back to the example.com proxy.  However,\n         this is not a loop.  Since the request is targeted at a\n         different user, it is considered a spiral, and is a valid\n         condition.",
+          "textSha256": "34380248621c4eea49cad1f66386c624da87f3cfe96142b0bab7273430f649ba"
+        },
+        {
+          "id": "p3",
+          "text": "      Stateful Proxy: A logical entity that maintains the client and\n         server transaction state machines defined by this specification\n         during the processing of a request, also known as a transaction\n         stateful proxy.  The behavior of a stateful proxy is further\n         defined in Section 16.  A (transaction) stateful proxy is not\n         the same as a call stateful proxy.",
+          "textSha256": "8348929c56b17ce92a6ac6b560292b1e1f63d956d55b23bd7581fb46465d9f56"
+        }
+      ]
+    },
+    {
+      "id": "rfc6026",
+      "sourceId": "ietf-rfc6026",
+      "title": "RFC 6026: Correct Transaction Handling for 2xx Responses to SIP INVITE Requests",
+      "url": "https://www.rfc-editor.org/rfc/rfc6026.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "September 2010",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "73a4266944ef570febda12db0ac6336f5a21fc4e080aeae1560fd53c55b70164",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   In order to correctly distinguish retransmissions of 2xx responses\n   from stray 2xx responses, the INVITE client state machine is modified\n   to not transition immediately to \"Terminated\" on receipt of a 2xx\n   response.  Instead, the machine will transition to a new \"Accepted\"\n   state, and remain there just long enough, determined by a new timer\n   M, to receive and pass to the TU any retransmissions of the 2xx\n   response or any additional 2xx responses from other branches of a\n   downstream fork of the matching request.  If a 2xx response is\n   received while the client INVITE state machine is in the \"Calling\" or\n   \"Proceeding\" states, it MUST transition to the \"Accepted\" state, pass\n   the 2xx response to the TU, and set Timer M to 64*T1.  A 2xx response\n   received while in the \"Accepted\" state MUST be passed to the TU and\n   the machine remains in the \"Accepted\" state.  The client transaction\n   MUST NOT generate an ACK to any 2xx response on its own.  The TU\n   responsible for the transaction will generate the ACK.\n\n   When Timer M fires and the state machine is in the \"Accepted\" state,\n   the machine MUST transition to the \"Terminated\" state.  Once the\n   transaction is in the \"Terminated\" state, it MUST be destroyed\n   immediately.",
+          "textSha256": "0200deb205bb4c1a716f7a6d7765222f066506ff8ebc6ed3def3369d3a2764e7"
+        },
+        {
+          "id": "p2",
+          "text": "   If the SIP element's TU (Transaction User) issues a 2xx response for\n   this transaction while the state machine is in the \"Proceeding\"\n   state, the state machine MUST transition to the \"Accepted\" state and\n   set Timer L to 64*T1, where T1 is the round-trip time estimate\n   defined in Section 17.1.1.1 of [RFC3261].",
+          "textSha256": "3d6c612c15dfa5ec210d34817780038b459f8d49a3e4a05b19d74f6e5f233186"
+        },
+        {
+          "id": "p3",
+          "text": "   While in the \"Accepted\" state, any retransmissions of the INVITE\n   received will match this transaction state machine and will be\n   absorbed by the machine without changing its state.  These\n   retransmissions are not passed onto the TU.  RFC 3261 requires the TU\n   to periodically retransmit the 2xx response until it receives an ACK.\n   The server transaction MUST NOT generate 2xx retransmissions on its\n   own.  Any retransmission of the 2xx response passed from the TU to\n   the transaction while in the \"Accepted\" state MUST be passed to the\n   transport layer for transmission.  Any ACKs received from the network\n   while in the \"Accepted\" state MUST be passed directly to the TU and\n   not absorbed.",
+          "textSha256": "fcc5564fe13c6fa1f058d924134e79f8b543846567c89994897e885f51c6ed83"
+        }
+      ]
+    }
+  ]
+}

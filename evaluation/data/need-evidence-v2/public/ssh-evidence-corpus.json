@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "ssh-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc4251",
+      "sourceId": "ietf-rfc4251",
+      "title": "RFC 4251: The SSH Protocol Architecture",
+      "url": "https://www.rfc-editor.org/rfc/rfc4251.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "January 2006",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "6781f786f483c40c6036066bc43a311e9cd1635f469fdd9cc5489165addd56ac",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   o  The User Authentication Protocol [SSH-USERAUTH] authenticates the\n      client-side user to the server.  It runs over the transport layer\n      protocol.\n\n   o  The Connection Protocol [SSH-CONNECT] multiplexes the encrypted\n      tunnel into several logical channels.  It runs over the user\n      authentication protocol.",
+          "textSha256": "c60a4683c82fefe1e8292cd88afea620bf81ebf918494b4997b1c4b59316dd42"
+        },
+        {
+          "id": "p2",
+          "text": "   o  The authentication methods that are to be required by the server\n      for each user.  The server's policy MAY require multiple\n      authentication for some or all users.  The required algorithms MAY\n      depend on the location from where the user is trying to gain\n      access.",
+          "textSha256": "b9924a1d3b978c9cd2c5912c329318f0e1c3810fbd5400c0b3e3f31748f0225a"
+        },
+        {
+          "id": "p3",
+          "text": "   The client sends a service request once a secure transport layer\n   connection has been established.  A second service request is sent\n   after user authentication is complete.  This allows new protocols to\n   be defined and coexist with the protocols listed above.",
+          "textSha256": "746e00ee35a771175009317718d0da4c31b24d92b52691e7ed4b1606a9def88d"
+        }
+      ]
+    },
+    {
+      "id": "rfc4252",
+      "sourceId": "ietf-rfc4252",
+      "title": "RFC 4252: The SSH Authentication Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc4252.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "January 2006",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "942233416d7d7f61a3979d0ac30b989811c8d48d0c9febd109868c835a1352e4",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   The only REQUIRED authentication 'method name' is \"publickey\"\n   authentication.  All implementations MUST support this method;\n   however, not all users need to have public keys, and most local\n   policies are not likely to require public key authentication for all\n   users in the near future.",
+          "textSha256": "51f2bb0a17d9ccf63479805038b9c23d4dd823169123f3239b3662bf9c8c0975"
+        },
+        {
+          "id": "p2",
+          "text": "      \"publickey\"             REQUIRED\n      \"password\"              OPTIONAL\n      \"hostbased\"             OPTIONAL\n      \"none\"                  NOT RECOMMENDED",
+          "textSha256": "325712326cfd21836b70eb1e40a117e98476344d5ada2dee494458cc98d0d772"
+        },
+        {
+          "id": "p3",
+          "text": "   While there is usually little point for clients to send requests that\n   the server does not list as acceptable, sending such requests is not\n   an error, and the server SHOULD simply reject requests that it does\n   not recognize.",
+          "textSha256": "c98d6c07299e5fce8ef1ba1b2525eb18a333becd464cdf454793da44074e9011"
+        }
+      ]
+    }
+  ]
+}

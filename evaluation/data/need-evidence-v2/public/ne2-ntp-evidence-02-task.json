@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-ntp-evidence-02",
+  "family": "ntp-evidence",
+  "split": "dev",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Under the later KoD guidance, a client must validate the origin timestamp before accepting the packet, and an accepted RATE should increase the poll interval value so that polling becomes less frequent."
+    },
+    {
+      "id": "t2",
+      "question": "For a client initially at poll value 6, the supplied documents determine that its first accepted RATE must set the value to exactly 7."
+    }
+  ],
+  "corpusId": "ntp-evidence-v2",
+  "corpusSha256": "f87cfb208942b7378687ad30abd256d229ebae78fd20fca3067f07feb6945561",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

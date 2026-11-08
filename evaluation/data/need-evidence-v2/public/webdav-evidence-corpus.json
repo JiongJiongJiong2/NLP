@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "webdav-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc4918",
+      "sourceId": "ietf-rfc4918",
+      "title": "RFC 4918: HTTP Extensions for Web Distributed Authoring and Versioning",
+      "url": "https://www.rfc-editor.org/rfc/rfc4918.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "June 2007",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "35d7af4a23347ace011f051cf642566165096c9c4fce9da91f7ab0c07f413d91",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   MKCOL creates a new collection resource at the location specified by\n   the Request-URI.  If the Request-URI is already mapped to a resource,\n   then the MKCOL MUST fail.  During MKCOL processing, a server MUST\n   make the Request-URI an internal member of its parent collection,\n   unless the Request-URI is \"/\".  If no such ancestor exists, the\n   method MUST fail.  When the MKCOL operation creates a new collection\n   resource, all ancestors MUST already exist, or the method MUST fail\n   with a 409 (Conflict) status code.  For example, if a request to\n   create collection /a/b/c/d/ is made, and /a/b/c/ does not exist, the\n   request must fail.\n\n   When MKCOL is invoked without a request body, the newly created\n   collection SHOULD have no members.",
+          "textSha256": "9125d5c65e6e1883c212b292401fb4650d2370cc484ac945b58af2fa7713e25c"
+        },
+        {
+          "id": "p2",
+          "text": "   A MKCOL request message may contain a message body.  The precise\n   behavior of a MKCOL request when the body is present is undefined,\n   but limited to creating collections, members of a collection, bodies\n   of members, and properties on the collections or members.  If the\n   server receives a MKCOL request entity type it does not support or\n   understand, it MUST respond with a 415 (Unsupported Media Type)\n   status code.  If the server decides to reject the request based on\n   the presence of an entity or the type of an entity, it should use the\n   415 (Unsupported Media Type) status code.",
+          "textSha256": "e20dd3a2d8f8dadc7f3aa2e2cea1ec4ad637804674829ffa8721d3c8b90d6373"
+        },
+        {
+          "id": "p3",
+          "text": "   Some of these new methods do not define bodies.  Servers MUST examine\n   all requests for a body, even when a body was not expected.  In cases\n   where a request body is present but would be ignored by a server, the\n   server MUST reject the request with 415 (Unsupported Media Type).\n   This informs the client (which may have been attempting to use an\n   extension) that the body could not be processed as the client\n   intended.",
+          "textSha256": "f273a262fbafd87af8f0da0f210e8a55c1f05e510ca4784dfe150ab390790b4d"
+        }
+      ]
+    },
+    {
+      "id": "rfc5689",
+      "sourceId": "ietf-rfc5689",
+      "title": "RFC 5689: Extended MKCOL for WebDAV",
+      "url": "https://www.rfc-editor.org/rfc/rfc5689.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "September 2009",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "fbfe7c9200113582d9686925e2aef71831848b0396b35a97dbbc8dd3471ae2c9",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   The WebDAV MKCOL request is extended to allow the inclusion of a\n   request body.  The request body is an XML document containing a\n   single DAV:mkcol XML element as the root element.  The Content-Type\n   request header MUST be set appropriately for an XML body (e.g., set\n   to \"text/xml\" or \"application/xml\").  XML-typed bodies for an MKCOL\n   request that do not have DAV:mkcol as the root element are reserved\n   for future usage.\n\n   One or more DAV:set XML elements may be included in the DAV:mkcol XML\n   element to allow setting properties on the collection as it is\n   created.  In particular, to create a collection of a particular type,\n   the DAV:resourcetype XML element MUST be included in a DAV:set XML\n   element and MUST specify the expected resource type elements for the\n   new resource, which MUST include the DAV:collection element that\n   needs to be present for any WebDAV collection.",
+          "textSha256": "2b0e3c2e80741c7cb4556a783ef357be5e1ba7494e7762fd15ab1b2143b5fa81"
+        },
+        {
+          "id": "p2",
+          "text": "   A server supporting the features described in this document MUST\n   include \"extended-mkcol\" as a field in the DAV response header from\n   an OPTIONS request on any URI that supports use of the extended MKCOL\n   method.",
+          "textSha256": "002ec1cfff524d72761aa063d556e7445badca41f605d34dfc2af16e204570b5"
+        },
+        {
+          "id": "p3",
+          "text": "   As per the PROPPATCH method (Section 9.2 of [RFC4918]), servers MUST\n   process any DAV:set instructions in document order (an exception to\n   the normal rule that ordering is irrelevant).  If any one instruction\n   fails to execute successfully, all instructions MUST fail (i.e.,\n   either all succeed or all fail).  Thus, if any error occurs during\n   processing, all executed instructions MUST be undone and a proper\n   error result returned.  Failure to set a property value on the\n   collection MUST result in a failure of the overall MKCOL request --\n   i.e., the collection is not created.",
+          "textSha256": "1d11bce7a809dce0df0a1ecff8a27cfff37916ae678fbd9bd3eecf24a9ad3bb3"
+        }
+      ]
+    }
+  ]
+}

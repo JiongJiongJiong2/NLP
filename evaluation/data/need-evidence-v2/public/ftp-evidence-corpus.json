@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "ftp-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc959",
+      "sourceId": "ietf-rfc959",
+      "title": "RFC 959: File Transfer Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc959.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "October 1985",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "0b0159d30f8068596a36f06ebba6499231b53babab4f2aa385f6f3929e78aa60",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "         PASSIVE (PASV)\n\n            This command requests the server-DTP to \"listen\" on a data\n            port (which is not its default data port) and to wait for a\n            connection rather than initiate one upon receipt of a\n            transfer command.  The response to this command includes the\n            host and port address this server is listening on.",
+          "textSha256": "d6e17e56c9cce0bcb061ce92ddf980b6e521a6be166f849553dbb97e4135816d"
+        },
+        {
+          "id": "p2",
+          "text": "            The argument is a HOST-PORT specification for the data port\n            to be used in data connection.  There are defaults for both\n            the user and server data ports, and under normal\n            circumstances this command and its reply are not needed.  If\n            this command is used, the argument is the concatenation of a\n            32-bit internet host address and a 16-bit TCP port address.\n            This address information is broken into 8-bit fields and the\n            value of each field is transmitted as a decimal number (in\n            character string representation).  The fields are separated\n            by commas.  A port command would be:",
+          "textSha256": "ac134a8dba452f734540d03096cbb56116c6e0ebd4ae140e8c75778dc99b6d67"
+        },
+        {
+          "id": "p3",
+          "text": "         RESTART (REST)\n\n            The argument field represents the server marker at which\n            file transfer is to be restarted.  This command does not\n            cause file transfer but skips over the file to the specified\n            data checkpoint.  This command shall be immediately followed\n            by the appropriate FTP service command which shall cause\n            file transfer to resume.",
+          "textSha256": "ac610a0dbbe2649358b3f227510d7acc8cce205816e0715ce71aff1d5a024c30"
+        }
+      ]
+    },
+    {
+      "id": "rfc2428",
+      "sourceId": "ietf-rfc2428",
+      "title": "RFC 2428: FTP Extensions for IPv6 and NATs",
+      "url": "https://www.rfc-editor.org/rfc/rfc2428.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "September 1998",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "8694cf29c1ebe7c622cce135faf81d7096330b09006d32c316ece8b7d625b900",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   The EPSV command requests that a server listen on a data port and\n   wait for a connection.  The EPSV command takes an optional argument.\n   The response to this command includes only the TCP port number of the\n   listening connection.  The format of the response, however, is\n   similar to the argument of the EPRT command.  This allows the same\n   parsing routines to be used for both commands.  In addition, the\n   format leaves a place holder for the network protocol and/or network\n   address, which may be needed in the EPSV response in the future.  The\n   response code for entering passive mode using an extended address\n   MUST be 229.  The interpretation of this code, according to [PR85]\n   is:\n\n        2yz Positive Completion\n        x2z Connections\n        xy9 Extended Passive Mode Entered",
+          "textSha256": "5b7eac70cd0d1adbf19d8dde814c0ae33c2bc75016f4d0d84a7c563f02069985"
+        },
+        {
+          "id": "p2",
+          "text": "   Upon receipt of an EPSV ALL command, the server MUST reject all data\n   connection setup commands other than EPSV (i.e., EPRT, PORT, PASV, et\n   al.).  This use of the EPSV command is further explained in section\n   4.",
+          "textSha256": "c3a3a8d3d96a013985ce3fbdd4cc01d39b358275fff98687e86a0af9981a42d9"
+        },
+        {
+          "id": "p3",
+          "text": "   For all FTP transfers where the control and data connection(s) are\n   being established between the same two machines, the EPSV command\n   MUST be used.  Using the EPSV command benefits performance of\n   transfers that traverse firewalls or Network Address Translators\n   (NATs).  RFC 1579 [Bel94] recommends using the passive command when\n   behind firewalls since firewalls do not generally allow incoming\n   connections (which are required when using the PORT (EPRT) command).\n   In addition, using EPSV as defined in this document does not require\n   NATs to change the network address in the traffic as it is forwarded.\n   The NAT would have to change the address if the EPRT command was\n   used.  Finally, if the client issues an \"EPSV ALL\" command, NATs may\n   be able to put the connection on a \"fast path\" through the\n   translator, as the EPRT command will never be used and therefore,\n   translation of the data portion of the segments will never be needed.\n   When a client only expects to do two-way FTP transfers, it SHOULD\n   issue this command as soon as possible.  If a client later finds that\n   it must do a three-way FTP transfer after issuing an EPSV ALL\n   command, a new FTP session MUST be started.",
+          "textSha256": "6f50f8f65339941379bfc420daff1afb72297805b5878f69ede0d06af511e17c"
+        }
+      ]
+    }
+  ]
+}

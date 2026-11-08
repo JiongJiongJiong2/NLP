@@ -12,7 +12,7 @@ export const wireFacts = new WeakMap<object, WireFacts>();
  * One HTTP attempt per logical call. Uses the pinned Pi message converter; no SDK repair.
  */
 export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => void, emit: (type: string, data: Record<string, unknown>) => void = () => {},
-  policy:Pick<RuntimeConfig,'outputTokenPolicy'|'contextReserveTokens'> = {}): StreamFn {
+  policy:Pick<RuntimeConfig,'outputTokenPolicy'|'contextReserveTokens'> = {}, observeRequest?: (body:string)=>void): StreamFn {
   return (selected, context, options) => {
     const model = selected as Model<'openai-completions'>;
     const stream = createAssistantMessageEventStream();
@@ -39,6 +39,8 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
           temperature: options?.temperature, messages,
           ...(model.compat?.supportsUsageInStreaming ? { stream_options: { include_usage: true } } : {}),
           ...(tools?.length ? { tools } : {}) };
+        const body=JSON.stringify(payload);
+        observeRequest?.(body);
         emit('pi.request_parameters',{outputTokenPolicy:policy.outputTokenPolicy??'explicit',configuredOutputCeiling:requested,
           sentMaxTokens:effective,configuredContextBudget:model.contextWindow,inputEstimate:inputUpperBound,inputEstimateMethod:'UTF-8 serialized messages/tools byte bound; not model tokenization',
           contextReserveTokens:policy.contextReserveTokens??null,estimatedOutputHeadroom:headroom,temperature:options?.temperature??null,
@@ -46,7 +48,7 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         emit('pi.http_request.started', { attempt: 1, transport: 'compatible-sse-v2' });
         const response = await fetch(`${model.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options?.apiKey ?? ''}` },
-          body: JSON.stringify(payload), signal: options?.signal });
+          body, signal: options?.signal });
         emit('pi.http_response', { status: response.status });
         if (!response.ok) throw new Error(`HTTP ${response.status}: ${(await response.text()).slice(0, 1200)}`);
         if (!response.body) throw new Error('Response has no streaming body');

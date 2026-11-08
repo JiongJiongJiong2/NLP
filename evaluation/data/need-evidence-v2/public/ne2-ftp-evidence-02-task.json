@@ -1,0 +1,25 @@
+{
+  "version": "text-evidence-task-v1",
+  "id": "ne2-ftp-evidence-02",
+  "family": "ftp-evidence",
+  "split": "test",
+  "prompt": "Assess each claim for an implementation review using only the complete supplied frozen excerpt corpus. Combine sources where needed, distinguish versions and scopes, and give evidence and an explanation for each public target. Do not assume facts about a named deployment that are not supplied.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "After an EPSV ALL command, the client may still use legacy PASV to set up a data connection in that same session."
+    },
+    {
+      "id": "t2",
+      "question": "If a client later needs a three-way transfer after issuing EPSV ALL, it must start a new FTP session."
+    }
+  ],
+  "corpusId": "ftp-evidence-v2",
+  "corpusSha256": "80e9ccc4c116a2c6deda0d13335446917b2bc1af14462d9bc9e55e35cfe520b6",
+  "asOf": "2026-11-09",
+  "decisionRules": "Judge only the listed original-version excerpts. A composite claim is supported only when all necessary parts follow; it is refuted if a necessary part is contradicted, otherwise insufficient. Explicitly named version/scope governs. For an explicitly updated feature, the supplied later extension or correction governs that feature, while compatible base rules still apply. No outside specifications, errata or real deployment facts may be assumed. Missing deployment evidence means insufficient, not false. Real compatible background citations are allowed; they do not substitute for necessary evidence.",
+  "limits": {
+    "logicalCalls": 20,
+    "wallTimeMs": 600000
+  }
+}

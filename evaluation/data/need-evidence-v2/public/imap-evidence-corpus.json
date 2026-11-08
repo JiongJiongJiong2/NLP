@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "imap-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc3501",
+      "sourceId": "ietf-rfc3501",
+      "title": "RFC 3501: IMAP Version 4rev1",
+      "url": "https://www.rfc-editor.org/rfc/rfc3501.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "March 2003",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "ad0324ccb9a3e97b5b347ded21701c39460c9dc85e225134ce60f5e7b6bd3a20",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   By convention, international mailbox names in IMAP4rev1 are specified\n   using a modified version of the UTF-7 encoding described in [UTF-7].\n   Modified UTF-7 may also be usable in servers that implement an\n   earlier version of this protocol.\n\n   In modified UTF-7, printable US-ASCII characters, except for \"&\",\n   represent themselves; that is, characters with octet values 0x20-0x25\n   and 0x27-0x7e.  The character \"&\" (0x26) is represented by the\n   two-octet sequence \"&-\".",
+          "textSha256": "78b1e697312e1b6dfcf97933f228206bc5c51471226e8f7160749e68679d54cb"
+        },
+        {
+          "id": "p2",
+          "text": "   If it is desired to export hierarchical mailbox names, mailbox names\n   MUST be left-to-right hierarchical using a single character to\n   separate levels of hierarchy.  The same hierarchy separator character\n   is used for all levels of hierarchy within a single name.",
+          "textSha256": "e4e4fec28a3a94ffb15cf0029b85225ac9f408fe240844e7381215461dd723c7"
+        },
+        {
+          "id": "p3",
+          "text": "   Although a BINARY body encoding is defined, unencoded binary strings\n   are not permitted.  A \"binary string\" is any string with NUL\n   characters.  Implementations MUST encode binary data into a textual\n   form, such as BASE64, before transmitting the data.  A string with an\n   excessive amount of CTL characters MAY also be considered to be\n   binary.",
+          "textSha256": "89849583685eb9de5e9b04096f51cad287ab9abc2a5f21c3affd3efa875de3c9"
+        }
+      ]
+    },
+    {
+      "id": "rfc9051",
+      "sourceId": "ietf-rfc9051",
+      "title": "RFC 9051: IMAP Version 4rev2",
+      "url": "https://www.rfc-editor.org/rfc/rfc9051.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "August 2021",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "d219cbf6a540bc922e3d343d3bcae9d3f5a8f1f5a1bd8d90640909606195cc24",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   In IMAP4rev2, mailbox names are encoded in Net-Unicode [NET-UNICODE]\n   (this differs from IMAP4rev1).  Client implementations MAY attempt to\n   create Net-Unicode mailbox names and MUST interpret any 8-bit mailbox\n   names returned by LIST as [NET-UNICODE].  Server implementations MUST\n   prohibit the creation of 8-bit mailbox names that do not comply with\n   Net-Unicode.  However, servers MAY accept a denormalized UTF-8\n   mailbox name and convert it to Unicode Normalization Form C (NFC) (as\n   per Net-Unicode requirements) prior to mailbox creation.  Servers\n   that choose to accept such denormalized UTF-8 mailbox names MUST\n   accept them in all IMAP commands that have a mailbox name parameter.\n   In particular, SELECT <name> must open the same mailbox that was\n   successfully created with CREATE <name>, even if <name> is a\n   denormalized UTF-8 mailbox name.\n\n   The case-insensitive mailbox name INBOX is a special name reserved to\n   mean \"the primary mailbox for this user on this server\".  (Note that\n   this special name might not exist on some servers for some users, for\n   example, if the user has no access to personal namespace.)  The\n   interpretation of all other names is implementation dependent.",
+          "textSha256": "2ed8e0454f16caa5813c7dbf8cf5ab951aca51c125b038f6800b36940e49d789"
+        },
+        {
+          "id": "p2",
+          "text": "   16.  Mailbox names and message headers now allow for UTF-8.  Support\n        for modified UTF-7 in mailbox names is not required, unless\n        compatibility with IMAP4rev1 is desired.",
+          "textSha256": "71b6aa261c404c568f7b4521e2790a2d4601f7abaf52a2dbeebcf52fe7e6d284"
+        },
+        {
+          "id": "p3",
+          "text": "   17.  Removed the CHECK command.  Clients should use NOOP instead.",
+          "textSha256": "cd683af18ed6f9cb80d7c4d0200fb07ef18c7da41837310be123ec32535f3d4d"
+        }
+      ]
+    }
+  ]
+}

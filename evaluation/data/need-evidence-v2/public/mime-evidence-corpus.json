@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "mime-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc2045",
+      "sourceId": "ietf-rfc2045",
+      "title": "RFC 2045: MIME Part One: Format of Internet Message Bodies",
+      "url": "https://www.rfc-editor.org/rfc/rfc2045.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "November 1996",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "45d793814b43269ef079e0a5e7705565df94e6e41df4b3a0afeb8d1bed27e5ee",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   \"7bit data\" refers to data that is all represented as relatively\n   short lines with 998 octets or less between CRLF line separation\n   sequences [RFC-821].  No octets with decimal values greater than 127\n   are allowed and neither are NULs (octets with decimal value 0).  CR\n   (decimal value 13) and LF (decimal value 10) octets only occur as\n   part of CRLF line separation sequences.",
+          "textSha256": "87cba655bbde6470dc5d0ff3443351ca8f9a7db6f5145b9a125bf868fa83b56a"
+        },
+        {
+          "id": "p2",
+          "text": "   \"8bit data\" refers to data that is all represented as relatively\n   short lines with 998 octets or less between CRLF line separation\n   sequences [RFC-821]), but octets with decimal values greater than 127\n   may be used.  As with \"7bit data\" CR and LF octets only occur as part\n   of CRLF line separation sequences and no NULs are allowed.",
+          "textSha256": "23e5d843229ebeaabfc0da34bdfbe14596351539382fd98609b8996c92598000"
+        },
+        {
+          "id": "p3",
+          "text": "   \"Binary data\" refers to data where any sequence of octets whatsoever\n   is allowed.",
+          "textSha256": "4922ca3115be358bbbafe284b6417da5f902ef478c3ff23165d5d6b57bb18634"
+        }
+      ]
+    },
+    {
+      "id": "rfc2046",
+      "sourceId": "ietf-rfc2046",
+      "title": "RFC 2046: MIME Part Two: Media Types",
+      "url": "https://www.rfc-editor.org/rfc/rfc2046.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "November 1996",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "4298613d8acdb7388d622da66ce0402fa1344eb81fc82bfd7b5ad2a582a565a2",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Boundary delimiters must not appear within the encapsulated material,\n   and must be no longer than 70 characters, not counting the two\n   leading hyphens.",
+          "textSha256": "0dfe2dacefce5160967d785a5eae540ce443ea9cbe974680244ab003191e6dd1"
+        },
+        {
+          "id": "p2",
+          "text": "   As stated in the definition of the Content-Transfer-Encoding field\n   [RFC 2045], no encoding other than \"7bit\", \"8bit\", or \"binary\" is\n   permitted for entities of type \"multipart\".  The \"multipart\" boundary\n   delimiters and header fields are always represented as 7bit US-ASCII\n   in any case (though the header fields may encode non-US-ASCII header\n   text as per RFC 2047) and data within the body parts can be encoded\n   on a part-by-part basis, with Content-Transfer-Encoding fields for\n   each appropriate body part.",
+          "textSha256": "0c1471961a477552478999a3bcdf61542d832118bf3fb110d1260a533a8fd720"
+        },
+        {
+          "id": "p3",
+          "text": "   NOTE TO IMPLEMENTORS:  Boundary string comparisons must compare the\n   boundary value with the beginning of each candidate line.  An exact\n   match of the entire candidate line is not required; it is sufficient\n   that the boundary appear in its entirety following the CRLF.",
+          "textSha256": "18e98eae0c3a26f34ce4f8c64b97cdae44161e346e212e3e6f1f5d3611b1f1e1"
+        }
+      ]
+    }
+  ]
+}

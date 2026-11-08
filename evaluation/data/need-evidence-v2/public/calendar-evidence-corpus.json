@@ -1,0 +1,62 @@
+{
+  "version": "text-evidence-corpus-v1",
+  "id": "calendar-evidence-v2",
+  "documents": [
+    {
+      "id": "rfc5545",
+      "sourceId": "ietf-rfc5545",
+      "title": "RFC 5545: iCalendar",
+      "url": "https://www.rfc-editor.org/rfc/rfc5545.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "September 2009",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "7ec28df936754a22d2a7de0a79a08d8dfcb371add290b97cb8527edccd26d6fc",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   Description:  The \"UID\" itself MUST be a globally unique identifier.\n      The generator of the identifier MUST guarantee that the identifier\n      is unique.  There are several algorithms that can be used to\n      accomplish this.  A good method to assure uniqueness is to put the\n      domain name or a domain literal IP address of the host on which\n      the identifier was created on the right-hand side of an \"@\", and\n      on the left-hand side, put a combination of the current calendar\n      date and time of day (i.e., formatted in as a DATE-TIME value)\n      along with some other currently unique (perhaps sequential)\n      identifier available on the system (for example, a process id\n      number).  Using a DATE-TIME value on the left-hand side and a\n      domain name or domain literal on the right-hand side makes it\n      possible to guarantee uniqueness since no two hosts should be\n      using the same domain name or IP address at the same time.  Though\n      other algorithms will work, it is RECOMMENDED that the right-hand\n      side contain some domain identifier (either of the host itself or\n      otherwise) such that the generator of the message identifier can\n      guarantee the uniqueness of the left-hand side within the scope of\n      that domain.\n\n      This is the method for correlating scheduling messages with the\n      referenced \"VEVENT\", \"VTODO\", or \"VJOURNAL\" calendar component.",
+          "textSha256": "95c907236ae470ba16512dd53c701916cd8c578003e4ece8bf609f9aa59ad6a3"
+        },
+        {
+          "id": "p2",
+          "text": "   Lines of text SHOULD NOT be longer than 75 octets, excluding the line\n   break.  Long content lines SHOULD be split into a multiple line\n   representations using a line \"folding\" technique.  That is, a long\n   line can be split between any two characters by inserting a CRLF\n   immediately followed by a single linear white-space character (i.e.,\n   SPACE or HTAB).  Any sequence of CRLF followed immediately by a\n   single linear white-space character is ignored (i.e., removed) when\n   processing the content type.",
+          "textSha256": "ca40d11fa8628bb9b5a7ca00ac6200f1f0a6dc9f832ab3b458e32ffd5e19fd3b"
+        },
+        {
+          "id": "p3",
+          "text": "   When parsing a content line, folded lines MUST first be unfolded\n   according to the unfolding procedure described above.",
+          "textSha256": "502cc0656e53335e5e5bc3fef4c3e76b31340f3a9f749a61b37d8e233788042a"
+        }
+      ]
+    },
+    {
+      "id": "rfc7986",
+      "sourceId": "ietf-rfc7986",
+      "title": "RFC 7986: New Properties for iCalendar",
+      "url": "https://www.rfc-editor.org/rfc/rfc7986.txt",
+      "publisher": "RFC Editor",
+      "publishedAt": "October 2016",
+      "retrievedAt": "2026-11-09",
+      "licenseOrUseBasis": "Public RFC excerpts, verbatim. Complete original notice retained in source snapshot. See sources.json.",
+      "textSha256": "f47c1b39a31e59ed435c0a6df92c602a2fbd7f9efd2bd081a075487f0ca28486",
+      "passages": [
+        {
+          "id": "p1",
+          "text": "   The description of the \"UID\" property in [RFC5545] contains some\n   recommendations on how the value can be constructed.  In particular,\n   it suggests use of host names, IP addresses, and domain names to\n   construct the value.  However, this is no longer considered good\n   practice, particularly from a security and privacy standpoint, since\n   use of such values can leak key information about a calendar user or\n   their client and network environment.  This specification updates\n   [RFC5545] by stating that \"UID\" values MUST NOT include any data that\n   might identify a user, host, domain, or any other security- or\n   privacy-sensitive information.  It is RECOMMENDED that calendar user\n   agents now generate \"UID\" values that are hex-encoded random\n   Universally Unique Identifier (UUID) values as defined in\n   Sections 4.4 and 4.5 of [RFC4122].",
+          "textSha256": "80fd576b48352e0d4ab878b19c6acc9fa71be2adeb0455a5e0032a088394e951"
+        },
+        {
+          "id": "p2",
+          "text": "   Property Name:  NAME\n\n   Purpose:  This property specifies the name of the calendar.\n\n   Value Type:  TEXT\n\n   Property Parameters:  IANA, non-standard, alternate text\n      representation, and language property parameters can be specified\n      on this property.\n\n   Conformance:  This property can be specified multiple times in an\n      iCalendar object.  However, each property MUST represent the name\n      of the calendar in a different language.",
+          "textSha256": "306fc91d12fd19e5659c8cfa6da50e61b32114d4861f3410018b8cd95e37c259"
+        },
+        {
+          "id": "p3",
+          "text": "   Additionally, if calendar user agents choose to use other forms of\n   opaque identifiers for the \"UID\" value, they MUST have a length less\n   than 255 octets and MUST conform to the \"iana-token\" ABNF syntax\n   defined in Section 3.1 of [RFC5545].",
+          "textSha256": "7c35bfb82ebb9e4540a8153940a087e6937f413927f05a57d203f9b661b3537c"
+        }
+      ]
+    }
+  ]
+}
