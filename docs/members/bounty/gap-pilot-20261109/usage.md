@@ -30,7 +30,7 @@ node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evalu
 ## 新计划与授权
 
 ```sh
-node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action plan-live --id gp3-frozen-20261109-r2
+node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action plan-live --id gp3-frozen-20261109-r3
 node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action dry-run --bundle BUNDLE
 ```
 

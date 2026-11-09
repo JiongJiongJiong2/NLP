@@ -89,10 +89,10 @@ const totals=(grades:any[])=>{
 export function decidePilotV3(key:'P'|'Q',points:any[],contributions:any[],integrity:boolean,fixture=false){
  const C=points.map(p=>p.C),V=points.map(p=>p.V),complete=points.length===2&&points.every(p=>p.eligible&&p.C?.legal&&p.V?.legal&&p.C.usage&&p.V.usage&&Number.isFinite(p.C.elapsedMs)&&Number.isFinite(p.V.elapsedMs));
  const c=totals(C.filter(Boolean)),v=totals(V.filter(Boolean)),limits=pilotRulesV3[key];
- const valid=contributions.filter(x=>{const p=points.find(p=>p.taskId===x.taskId);return x.verified&&x.reportSemanticPass===true&&['new_necessary_fact','correct_reinterpretation'].includes(x.category)&&p?.C?.legal&&p?.V?.legal&&p.C.targets.some((t:any)=>t.targetId===x.targetId&&!t.pass)&&p.V.targets.some((t:any)=>t.targetId===x.targetId&&t.pass)&&x.sourceChain.length>0;});
+ const valid=contributions.filter(x=>{const p=points.find(p=>p.taskId===x.taskId);return x.verified&&x.reportSemanticPass===true&&['new_necessary_fact','correct_reinterpretation'].includes(x.category)&&p?.C?.legal&&p?.V?.legal&&(key==='P'||p.V.rootPass===true)&&p.C.targets.some((t:any)=>t.targetId===x.targetId&&!t.pass)&&p.V.targets.some((t:any)=>t.targetId===x.targetId&&t.pass)&&x.sourceChain.length>0;});
  const families=new Set(valid.map(x=>points.find(p=>p.taskId===x.taskId).family));
  const known=c.tokensComplete&&v.tokensComplete,fixtureOnly=fixture&&key==='P';
- const gates={integrity,complete,qualifiedFamilies:new Set(points.filter(p=>p.eligible).map(p=>p.family)).size===2,rootNonLoss:v.roots>=c.roots,subtargetNonLoss:v.subtargets>=c.subtargets,
+ const gates={integrity,complete,qualifiedFamilies:new Set(points.filter(p=>p.eligible).map(p=>p.family)).size===2,rootNonLoss:v.roots>=c.roots,subtargetNonLoss:v.subtargets>=c.subtargets,positiveQualitySignal:v.roots>c.roots||v.subtargets>c.subtargets,
   contributions:families.size===2,time:c.elapsedMs!==null&&v.elapsedMs!==null&&c.elapsedMs>0&&v.elapsedMs<=c.elapsedMs*limits.pairedTimeRatioMax,calls:c.calls!==null&&v.calls!==null&&c.calls>0&&v.calls<=c.calls*limits.pairedCallsRatioMax,
   tokens:known&&c.tokens!==null&&v.tokens!==null&&c.tokens>0&&v.tokens<=c.tokens*limits.pairedTokensRatioMax||fixtureOnly,
   perPointCompute:key==='P'||complete&&points.every(p=>p.C.usage.tokenAvailability==='complete'&&p.V.usage.tokenAvailability==='complete'&&p.V.usage.logicalCalls<=p.C.usage.logicalCalls&&p.V.usage.tokens.totalTokens<=p.C.usage.tokens.totalTokens)};

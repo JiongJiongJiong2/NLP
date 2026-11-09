@@ -36,6 +36,9 @@ test('pilot funding/strict gates preserve failures, resource limits, no opportun
  assert.equal(decidePilotV3('P',[],[],true).decision,'STOP_P');
  points[0]!.eligible=false;assert.equal(decidePilotV3('P',points,contributions,true).decision,'STOP_P');points[0]!.eligible=true;
  points[0]!.C.usage.tokenAvailability='unavailable';assert.equal(decidePilotV3('P',points,contributions,true).decision,'STOP_P');
+ const swaps=['a','b'].map(taskId=>({taskId,family:taskId,eligible:true,C:{...grade(taskId,false,8,100,1000),targets:[{targetId:'t1',pass:true},{targetId:'t2',pass:false}]},V:{...grade(taskId,false,8,90,1000),targets:[{targetId:'t1',pass:false},{targetId:'t2',pass:true}]}}));
+ assert.equal(decidePilotV3('P',swaps,contributions,true).gates.positiveQualitySignal,false,'swapping failed subtargets with zero net quality cannot buy Q');
+ assert.equal(decidePilotV3('Q',swaps,contributions,true).gates.contributions,false,'Q contributions must appear on correct complete V roots, not failed ones');
 });
 test('new pilot protocol retains R/H equivalence, signed refusal and negative/counter evidence paths',async t=>{
  const root=temp(t),config=parseConfig(JSON.parse(readFileSync('configs/bounty/gap-pilot-mock-v3.json','utf8')),{}),loaded=loadTextTask('evaluation/fixtures/text-evidence-v1/complement-task.json','evaluation/fixtures/text-evidence-v1/complement-corpus.json');
