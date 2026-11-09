@@ -6,7 +6,11 @@ export function redact(value: unknown, secrets: readonly string[] = []): unknown
   if (typeof value === 'string') {
     let result = value;
     for (const secret of secrets.filter(Boolean)) result = result.split(secret).join('[REDACTED]');
-    return result.replace(/Bearer\s+[^\s"']+/gi, 'Bearer [REDACTED]');
+    // A public title such as "Bearer Token Usage" is not a credential.
+    // Unknown bearer values require an explicit Authorization header context;
+    // configured secrets above and structured sensitive keys below still mask
+    // credentials regardless of their surrounding text.
+    return result.replace(/(\b(?:proxy-)?authorization(?:\\?["'])?\s*:\s*(?:\\?["'])?\s*Bearer[ \t]+)[^\\\s"']+/gi, '$1[REDACTED]');
   }
   if (Array.isArray(value)) return value.map((item) => redact(item, secrets));
   if (value && typeof value === 'object') {

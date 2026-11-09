@@ -29,6 +29,7 @@ export async function runEvidenceAttemptV2(o:{config:RunConfig;task:TextEvidence
   if(type==='pi.http_request.started')o.beforeHttpAttempt?.();
   events.push({type,data,taskId:scope?.taskId});trace.emit(type,data,scope);
   if(type==='pi.http_response'&&[401,403].includes(data.status as number)){batchStopReason='Authentication/permission failure';controller.abort();}
+  if(type==='pi.deployment_error'){batchStopReason='Explicit model deployment error';controller.abort();}
   if(type==='pi.wire_response'&&typeof (data.providerUsage as any)?.completion_tokens==='number'&&(data.providerUsage as any).completion_tokens>o.config.runtime.maxOutputTokens){batchStopReason='Provider-reported output exceeds configured request ceiling';controller.abort();}
   if(type==='member.bounty.text_evidence.phase_ended'){
    const unit=events.filter(e=>e.taskId===scope?.taskId),httpStarted=unit.some(e=>e.type==='pi.http_request.started');

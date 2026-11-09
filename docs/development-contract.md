@@ -85,3 +85,11 @@ PiRuntime工具预检、关联诊断、重复无效请求的有界恢复，以�
 `PiRuntimeOptions.onWireRequest({logicalCall, body})` 是默认关闭的同步观察钩子，接收 compatible-sse-v2 实际采用的 JSON body 字符串，不接收 URL 或认证头，不能修改发送内容。callback 在 HTTP 预留/启动前执行；钩子抛错会在联网前失败，已记的逻辑调用仍不退款。普通 CLI、v1 成员入口和默认遥测不会因此保存原始 body。固定 Pi 版本、converter、传输和每逻辑调用至多一次 HTTP 均不改变。
 
 Need Evidence v2 显式启用该钩子，以成员命名空间 `member.bounty.text_evidence_v2.wire_projection` 保存逐请求 body 与 SHA-256；外层事件版本仍为 1。body 可以含实际送回模型的私有上下文及服务推理续轮文本，限本地受控实验审计，不能将此 opt-in 日志自动共享给其他 Agent 或对外发布。它与一般遥测默认不落推理原文的政策分别适用。API key 只在请求头中，已知密钥仍由既有 TraceRecorder 脱敏。
+
+## 2026-11-09 离线修复增量
+
+通用 `redact` 不再把任意 `Bearer <单词>` 当作认证凭据。公开标题/正文（例如 RFC 6750 的 Bearer Token Usage）原样保留；已知密钥仍在任意文本位置替换，结构化 apiKey/authorization/password 等敏感字段仍整项脱敏，未知 bearer 值只在明确的 Authorization/Proxy-Authorization 头语境下替换。裸露且未知的任意文本不因此获得自动密钥识别保证；调用方必须传入实际配置的 secret，且不能把认证头放进请求审计body。此修复不追改旧日志、旧哈希或STOP_D。
+
+compatible-sse-v2 在非2xx错误体或200 SSE error帧中识别明确的模型/部署不存在、不支持等错误，新增可选事件 `pi.deployment_error`（外层版本仍1；仅status、requestedModel、固定reason，不复制服务错误体）。普通路由404不据此断言模型不存在。共享传输仍每逻辑调用至多一次HTTP，不重试。Need Evidence v2监听该事件并立即取消整根、将停止原因交给批次；不等三个失败工作单元才停。普通策略仍自行决定错误后的调度，不能把成员批次的停止语义宣称为所有公共策略的全局熔断。
+
+回归使用127.0.0.1本地SSE：公开Bearer标题经过真实工具续轮/私有phase/逐请求body后保留原文与哈希；合成认证只进请求头，服务错误回显已知凭据也不落盘；HTTP404及200 SSE模型错误的首次明确信号后均无后续研究/helper/final请求。新独立单题冒烟入口 `evaluation/need-evidence-smoke.ts` 仅plan/dry-run可离线使用，run必须有新的哈希绑定用户授权；旧D/E额度不可复用。

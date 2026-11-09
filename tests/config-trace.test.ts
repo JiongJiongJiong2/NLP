@@ -4,7 +4,18 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseConfig, parseTasks, readJson } from '../src/config.js';
-import { readTrace, TraceRecorder } from '../src/trace.js';
+import { readTrace, TraceRecorder, redact } from '../src/trace.js';
+
+test('public Bearer prose survives while explicit auth fields/headers and known credentials remain redacted',()=>{
+  const title='RFC 6750: OAuth 2.0 Bearer Token Usage';
+  assert.equal(redact(title),title);
+  assert.equal(redact('Bearer tokens are credentials.'),'Bearer tokens are credentials.');
+  assert.equal(redact('Authorization: Bearer synthetic-token'),'Authorization: Bearer [REDACTED]');
+  assert.equal(redact('Proxy-Authorization: bearer synthetic-token'),'Proxy-Authorization: bearer [REDACTED]');
+  assert.equal(redact('{"Authorization": "Bearer synthetic-token"}'),'{"Authorization": "Bearer [REDACTED]"}');
+  assert.deepEqual(redact({authorization:'Bearer unknown',nested:{apiKey:'unknown'},title}),{authorization:'[REDACTED]',nested:{apiKey:'[REDACTED]'},title});
+  assert.equal(redact('echo known-key and Bearer known-key',['known-key']),'echo [REDACTED] and Bearer [REDACTED]');
+});
 
 test('mock configuration works without credentials and UST fails closed until configured', () => {
   assert.equal(parseConfig(readJson('configs/mock.json'), {}).runtime.provider, 'mock');

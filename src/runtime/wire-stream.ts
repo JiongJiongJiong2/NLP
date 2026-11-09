@@ -8,6 +8,21 @@ export type WireFacts = { finishReason:string|null; doneMarker:boolean; usageAva
   channels:Record<string,ChannelMetrics>; usageDetails:Record<string,unknown>|null; selectedReasoningFields:string[] };
 export const wireFacts = new WeakMap<object, WireFacts>();
 
+/** Only explicit provider model/deployment errors, never an arbitrary route 404.
+ * Error bodies are untrusted and must not become telemetry verbatim.
+ */
+export function isExplicitDeploymentError(value:unknown):boolean {
+  if(typeof value==='string'){
+    try{return isExplicitDeploymentError(JSON.parse(value));}catch{/* Non-JSON provider error. */}
+    return /\b(?:model|deployment)\b[^\n]{0,240}\b(?:does not exist|not found|not available|is unavailable|is not supported|is unsupported)\b/i.test(value);
+  }
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  const error=value as Record<string,unknown>;
+  if(error.error!==undefined)return isExplicitDeploymentError(error.error);
+  if(typeof error.code==='string'&&/^(?:model_not_found|deployment_not_found|model_not_supported|unsupported_model|invalid_model)$/i.test(error.code))return true;
+  return typeof error.message==='string'&&isExplicitDeploymentError(error.message);
+}
+
 /** Metered Pi transport adapter for text + native tools on the configured compatible endpoint.
  * One HTTP attempt per logical call. Uses the pinned Pi message converter; no SDK repair.
  */
@@ -50,7 +65,14 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options?.apiKey ?? ''}` },
           body, signal: options?.signal });
         emit('pi.http_response', { status: response.status });
-        if (!response.ok) throw new Error(`HTTP ${response.status}: ${(await response.text()).slice(0, 1200)}`);
+        const deploymentError=(value:unknown)=>{
+          if(isExplicitDeploymentError(value))emit('pi.deployment_error',{status:response.status,requestedModel:model.id,reason:'explicit_model_or_deployment_error'});
+        };
+        if (!response.ok) {
+          const detail=(await response.text()).slice(0,1200);
+          deploymentError(detail);
+          throw new Error(`HTTP ${response.status}: ${detail}`);
+        }
         if (!response.body) throw new Error('Response has no streaming body');
         stream.push({ type: 'start', partial: message });
         reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ''; let textIndex = -1;
@@ -59,7 +81,10 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         const accept = (data: string) => {
           if (data.trim() === '[DONE]') { facts.doneMarker = true; return; }
           const chunk = JSON.parse(data);
-          if (chunk.error) throw new Error(`Provider stream error: ${JSON.stringify(chunk.error).slice(0, 1200)}`);
+          if (chunk.error) {
+            deploymentError(chunk.error);
+            throw new Error(`Provider stream error: ${JSON.stringify(chunk.error).slice(0, 1200)}`);
+          }
           if (chunk.usage) {
             facts.usageAvailable = typeof chunk.usage.prompt_tokens === 'number' && typeof chunk.usage.completion_tokens === 'number';
             if (facts.usageAvailable) {
