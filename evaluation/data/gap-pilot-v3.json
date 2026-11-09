@@ -1,0 +1,96 @@
+{
+  "version": "gap-pilot-ordinary-tasks-v3",
+  "reuse": "Unchanged developer-authored frozen RFC bank; not newly authored hard cases. Selected tasks have no previous real model run. Known OAuth smoke/aborted prefix excluded. Same author and RFC genre limitations retained.",
+  "P": [
+    {
+      "taskId": "ne2-ssh-evidence-01",
+      "family": "ssh-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ssh-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ssh-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc4251",
+        "ietf-rfc4252"
+      ]
+    },
+    {
+      "taskId": "ne2-ntp-evidence-01",
+      "family": "ntp-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ntp-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ntp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5905",
+        "ietf-rfc8633"
+      ]
+    },
+    {
+      "taskId": "ne2-ssh-evidence-02",
+      "family": "ssh-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ssh-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ssh-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc4251",
+        "ietf-rfc4252"
+      ]
+    },
+    {
+      "taskId": "ne2-ntp-evidence-02",
+      "family": "ntp-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-ntp-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/ntp-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5905",
+        "ietf-rfc8633"
+      ]
+    }
+  ],
+  "Q": [
+    {
+      "taskId": "ne2-mime-evidence-01",
+      "family": "mime-evidence",
+      "type": "routine",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-mime-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/mime-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc2045",
+        "ietf-rfc2046"
+      ]
+    },
+    {
+      "taskId": "ne2-calendar-evidence-01",
+      "family": "calendar-evidence",
+      "type": "conflict",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-calendar-evidence-01-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/calendar-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5545",
+        "ietf-rfc7986"
+      ]
+    },
+    {
+      "taskId": "ne2-mime-evidence-02",
+      "family": "mime-evidence",
+      "type": "bridge",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-mime-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/mime-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc2045",
+        "ietf-rfc2046"
+      ]
+    },
+    {
+      "taskId": "ne2-calendar-evidence-02",
+      "family": "calendar-evidence",
+      "type": "insufficient_or_sequence",
+      "taskPath": "evaluation/data/need-evidence-v2/public/ne2-calendar-evidence-02-task.json",
+      "corpusPath": "evaluation/data/need-evidence-v2/public/calendar-evidence-corpus.json",
+      "sourceIds": [
+        "ietf-rfc5545",
+        "ietf-rfc7986"
+      ]
+    }
+  ]
+}

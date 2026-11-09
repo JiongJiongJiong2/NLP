@@ -9,6 +9,7 @@ import {loadTextTask} from '../evaluation/adapters/text-evidence.js';
 import {runEvidenceAttemptV2} from '../evaluation/need-evidence-run.js';
 import {inspectAttemptV2} from '../evaluation/need-evidence-audit.js';
 import {isExplicitDeploymentError} from '../src/runtime/wire-stream.js';
+import {pilotProtocolV3} from '../src/strategies/bounty/text-evidence/pilot-v3.js';
 
 test('deployment classification requires explicit model evidence, including non-JSON provider failures',()=>{
  assert.equal(isExplicitDeploymentError({error:{code:'model_not_found',message:'Unavailable'}}),true);
@@ -38,7 +39,7 @@ for(const scenario of ['http-after-tool','sse-error'] as const){
   const config=parseConfig(JSON.parse(readFileSync('configs/bounty/need-evidence-mock-v2.json','utf8')),{});
   config.runtime={...config.runtime,provider:'ust',model:'requested-local-model',apiKey:key,baseUrl:`http://127.0.0.1:${(server.address() as any).port}/v1`};
   const loaded=loadTextTask('evaluation/fixtures/text-evidence-v1/complement-task.json','evaluation/fixtures/text-evidence-v1/complement-corpus.json');
-  const {output}=await runEvidenceAttemptV2({...loaded,config,method:'W',directory,beforeModelCall:()=>{reservations++;}});
+  const {output}=await runEvidenceAttemptV2({...loaded,config,method:'W',directory,protocol:pilotProtocolV3,beforeModelCall:()=>{reservations++;}});
   const audit=inspectAttemptV2(directory),expected=scenario==='http-after-tool'?2:1;
   assert.equal(requests,expected);assert.equal(reservations,expected);assert.equal(output.usage.actualHttpAttempts,expected);
   assert.equal(output.phases.length,1);assert.equal(output.answer,null);

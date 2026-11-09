@@ -11,7 +11,8 @@ import { runEvidenceAttemptV2 } from '../evaluation/need-evidence-run.js';
 import { inspectAttemptV2 } from '../evaluation/need-evidence-audit.js';
 import { CorpusStore } from '../src/strategies/bounty/text-evidence/corpus.js';
 import { digest } from '../src/strategies/bounty/text-evidence/contracts.js';
-test('v2 complete protocol runs through local SSE with exact wire projections and signed blind handoff',{timeout:30000},async t=>{
+import {pilotProtocolV3} from '../src/strategies/bounty/text-evidence/pilot-v3.js';
+for(const protocol of [undefined,pilotProtocolV3])test(`${protocol?'pilot':'v2'} complete protocol runs through local SSE with exact wire projections and signed blind handoff`,{timeout:30000},async t=>{
  // A local scripted SSE server, never HKGAI/DeepSeek and never performance evidence.
  const directory=mkdtempSync(join(tmpdir(),'need-evidence-wire-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
  const factories=new Map<string,any>();let requests=0;const receivedBodies:string[]=[];
@@ -39,7 +40,7 @@ test('v2 complete protocol runs through local SSE with exact wire projections an
  // the next wire request, and later phase packets. It is not an auth header.
  const snapshot=loaded.corpus.snapshot();snapshot.documents[1]!.title='RFC 6750: OAuth 2.0 Bearer Token Usage';
  loaded.corpus=new CorpusStore(snapshot);loaded.task={...loaded.task,corpusSha256:loaded.corpus.sha256};
- const {output}=await runEvidenceAttemptV2({...loaded,config,method:'W',directory});assert.ok(output.answer);assert.equal(output.audit.deliveries.length,1);
+ const {output}=await runEvidenceAttemptV2({...loaded,config,method:'W',directory,protocol});assert.ok(output.answer);assert.equal(output.audit.deliveries.length,1);
  const audit=inspectAttemptV2(directory);assert.equal(audit.valid,true,JSON.stringify(audit.issues));assert.equal(requests,output.usage.actualLogicalCalls);
  assert.equal(audit.events.filter((e:any)=>e.type==='member.bounty.text_evidence_v2.wire_projection').length,requests);
  const projections=audit.events.filter((e:any)=>e.type==='member.bounty.text_evidence_v2.wire_projection');

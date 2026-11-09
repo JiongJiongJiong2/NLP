@@ -43,7 +43,7 @@ export class EvidenceSessionV2 extends TextEvidenceSession {
  }
  searchFor(actor:string,id:string,targetId:string,query:string,offset:number,signal?:AbortSignal){
   this.checkTarget(targetId);const result=super.search(actor,id,query,offset,signal);
-  if(actor===this.owner&&this.states.get(id)?.kind!=='helper')this.bindings.push({id:result.queryId,kind:'search',targetId,query});return result;
+  if(actor===this.owner&&this.states.get(id)?.kind!=='helper')this.bindings.push({id:result.queryId,kind:'search',targetId,query,resultCount:result.total});return result;
  }
  readFor(actor:string,id:string,targetId:string,refs:{docId:string;passageId:string}[],signal?:AbortSignal){
   this.checkTarget(targetId);const result=super.read(actor,id,refs,signal);

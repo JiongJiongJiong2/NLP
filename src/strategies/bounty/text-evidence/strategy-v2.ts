@@ -14,7 +14,7 @@ export const promptsV2={
 export type ModeV2='prefix'|'C'|'V'|'S'|'W'|'R';
 export type ContinuationV2={action:CheckpointV2['action'];gap:UnresolvedGap|null};
 export function createStrategyV2(mode:ModeV2,runtime:EvidenceRuntimeV2,session:EvidenceSessionV2,
- options:{continuation?:ContinuationV2;onCheckpoint?:(checkpoint:CheckpointV2)=>void}={}):CollaborationStrategy{
+ options:{continuation?:ContinuationV2;onCheckpoint?:(checkpoint:CheckpointV2)=>void;researchPrompt?:string;gapGate?:typeof decideGap;followContinueWithinPrefix?:boolean}={}):CollaborationStrategy{
  return {id:`bounty.need-evidence-v2.${mode}`,async run(c){
   if(c.tasks.length!==1||!c.budget)throw new Error('V2_ONE_ROOT_LEDGER');
   const root=c.tasks[0]!,owner=c.agents.find(a=>a.id===session.owner)!;
@@ -23,8 +23,8 @@ export function createStrategyV2(mode:ModeV2,runtime:EvidenceRuntimeV2,session:E
   const execute=async(actor:string,kind:'research'|'helper'|'final',request?:EvidenceRequest)=>{
    const id=kind==='final'?root.id:`${kind}-${randomUUID()}`,r=c.budget!.snapshot();
    session.register(id,actor,kind,request);
-   runtime.planned.set(id,{kind,calls:kind==='final'?r.remainingCalls:Math.min(4,r.remainingCalls-6),
-    wallMs:kind==='final'?r.remainingMs:Math.min(120000,r.remainingMs-180000),systemPrompt:promptsV2[kind]});
+   runtime.planned.set(id,{kind,calls:kind==='final'?r.remainingCalls:mode==='prefix'&&options.followContinueWithinPrefix?Math.min(4-r.spentCalls,r.remainingCalls-6):Math.min(4,r.remainingCalls-6),
+    wallMs:kind==='final'?r.remainingMs:Math.min(120000,r.remainingMs-180000),systemPrompt:kind==='research'?(options.researchPrompt??promptsV2.research):promptsV2[kind]});
    const packet={...session.packet(actor,kind,request),resources:r,
     lastOutcome:kind==='helper'?null:lastOutcome,
     roles:kind==='helper'?[]:c.agents.map(a=>({id:a.id,capabilities:a.capabilities}))};
@@ -32,7 +32,7 @@ export function createStrategyV2(mode:ModeV2,runtime:EvidenceRuntimeV2,session:E
   };
   const maybeReview=async(state:ContinuationV2)=>{
    const r=c.budget!.snapshot(),gap=state.gap;
-   const decision=decideGap({action:state.action?.action??'continue_self',gap:gap??undefined,
+   const decision=(options.gapGate??decideGap)({action:state.action?.action??'continue_self',gap:gap??undefined,
     accesses:session.accessBindings(),requests:helpers,targets:session.task.targets.map(t=>t.id),
     helpers:c.agents.filter(a=>a.id!==owner.id&&a.capabilities.includes('evidence-search')).map(a=>a.id),
     remaining:{calls:r.remainingCalls,ms:r.remainingMs,tools:r.remainingTools,dispatches:r.remainingDispatches}});
@@ -48,7 +48,10 @@ export function createStrategyV2(mode:ModeV2,runtime:EvidenceRuntimeV2,session:E
   };
   try{
    if(mode==='prefix'){
-    const result=await execute(owner.id,'research');
+    let result=await execute(owner.id,'research');
+    while(options.followContinueWithinPrefix&&session.actionFor(result.taskId)?.action==='continue_self'&&c.budget.snapshot().spentCalls<4&&c.budget.snapshot().remainingMs>480000){
+     result=await execute(owner.id,'research');
+    }
     options.onCheckpoint?.(session.exportCheckpoint(result.taskId));
     return [failure('PREFIX_ONLY: no root performance result')];
    }

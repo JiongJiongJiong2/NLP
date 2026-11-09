@@ -19,7 +19,8 @@ import { providerUsageCompleteV2 } from './need-evidence-usage.js';
 /** One isolated attempt, one shared root ledger; imports no scorer or private labels. */
 export async function runEvidenceAttemptV2(o:{config:RunConfig;task:TextEvidenceTask;corpus:CorpusStore;method:ModeV2;checkpoint?:PrefixEnvelopeV2;directory:string;
  memory?:import('../src/extensions/contracts.js').MemoryStore;memoryQuery?:string;fixture?:PiRuntimeOptions['createMockStream'];beforeModelCall?:()=>void;
- beforeHttpAttempt?:()=>void;onWorkUnitEnd?:(transportFailure:boolean)=>string|null;assignedAt?:number;signal?:AbortSignal}){
+ beforeHttpAttempt?:()=>void;onWorkUnitEnd?:(transportFailure:boolean)=>string|null;assignedAt?:number;signal?:AbortSignal;
+ protocol?:{id:string;researchPrompt:string;gapGate:typeof import('../src/strategies/bounty/text-evidence/policy-v2.js').decideGap;wholeRootContinuation?:boolean;followContinueWithinPrefix?:boolean}}){
  const started=o.assignedAt??performance.now();
  if(!Number.isFinite(started)||started>performance.now())throw new Error('V2_ASSIGNMENT_CLOCK');
  mkdirSync(o.directory,{recursive:true});exclusiveText(join(o.directory,'attempt-started.json'),JSON.stringify({at:new Date().toISOString(),taskId:o.task.id,method:o.method})+'\n');
@@ -41,20 +42,21 @@ export async function runEvidenceAttemptV2(o:{config:RunConfig;task:TextEvidence
  const session=new EvidenceSessionV2(o.task,o.corpus,'A',o.config.agents.map(a=>a.id),emit,join(o.directory,'private-session'));
  const runtime=new EvidenceRuntimeV2(o.config.runtime,session,{createMockStream:o.fixture,beforeModelCall:o.beforeModelCall,memory:o.memory,memoryQuery:o.memoryQuery});
  let captured:CheckpointV2|undefined;
- if(o.checkpoint)validatePrefixEnvelope(o.checkpoint);
+ if(o.checkpoint){validatePrefixEnvelope(o.checkpoint);if(o.checkpoint.protocolId!==o.protocol?.id)throw new Error('PREFIX_PROTOCOL_MISMATCH');}
  const continuation=o.checkpoint?session.restoreCheckpoint(o.checkpoint.checkpoint):undefined;
  const prefixSpent=o.checkpoint?.elapsedMs??0;
- const allocation=o.method==='prefix'?120000:o.checkpoint?Math.min(480000,o.task.limits.wallTimeMs-prefixSpent):o.task.limits.wallTimeMs;
+ const continuationWall=o.protocol?.wholeRootContinuation?o.task.limits.wallTimeMs-prefixSpent:Math.min(480000,o.task.limits.wallTimeMs-prefixSpent);
+ const allocation=o.method==='prefix'?120000:o.checkpoint?continuationWall:o.task.limits.wallTimeMs;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.max(1,allocation-(performance.now()-started)));
  try{
-  const config={...o.config,maxModelCalls:o.checkpoint?Math.min(o.task.limits.logicalCalls,o.checkpoint.usage.modelCalls+16):o.task.limits.logicalCalls,maxTasks:profile.dispatches};
-  freezeJson(join(o.directory,'manifest.json'),{version:'need-evidence-attempt-v2',task:o.task,corpusSha256:o.corpus.sha256,method:o.method,config:redact(config),policy:'need-evidence-policy-v2',checkpointSha256:o.checkpoint?.sha256??null,
+  const config={...o.config,maxModelCalls:o.checkpoint&&!o.protocol?.wholeRootContinuation?Math.min(o.task.limits.logicalCalls,o.checkpoint.usage.modelCalls+16):o.task.limits.logicalCalls,maxTasks:profile.dispatches};
+  freezeJson(join(o.directory,'manifest.json'),{version:'need-evidence-attempt-v2',task:o.task,corpusSha256:o.corpus.sha256,method:o.method,config:redact(config),policy:o.protocol?.id??'need-evidence-policy-v2',protocol:o.protocol?{id:o.protocol.id,researchPrompt:o.protocol.researchPrompt,wholeRootContinuation:o.protocol.wholeRootContinuation??false}:null,checkpointSha256:o.checkpoint?.sha256??null,
    runId:trace.runId,privateState:'audit-visible to researcher; model tools restrict actor visibility',memoryInitial:o.memory?'explicit frozen history store, engineering only':'empty; no cross-task reuse',cache:'none',parallel:false});
-  const report=await runExperiment(config,[{id:o.task.id,prompt:o.task.prompt,agentId:'A',outputKind:'text'}],runtime,emit,{runId:trace.runId,strategy:createStrategyV2(o.method,runtime,session,{continuation,onCheckpoint:checkpoint=>{captured=checkpoint;}}),
-   workUnits:session,signal:o.signal?AbortSignal.any([o.signal,controller.signal]):controller.signal,resources:{deadline:started+(o.checkpoint?Math.min(480000,o.task.limits.wallTimeMs-prefixSpent):o.task.limits.wallTimeMs),maxTools:profile.tools,
+  const report=await runExperiment(config,[{id:o.task.id,prompt:o.task.prompt,agentId:'A',outputKind:'text'}],runtime,emit,{runId:trace.runId,strategy:createStrategyV2(o.method,runtime,session,{continuation,onCheckpoint:checkpoint=>{captured=checkpoint;},researchPrompt:o.protocol?.researchPrompt,gapGate:o.protocol?.gapGate,followContinueWithinPrefix:o.protocol?.followContinueWithinPrefix}),
+   workUnits:session,signal:o.signal?AbortSignal.any([o.signal,controller.signal]):controller.signal,resources:{deadline:started+(o.checkpoint?continuationWall:o.task.limits.wallTimeMs),maxTools:profile.tools,
     initialUsage:o.checkpoint?.usage,initialTools:o.checkpoint?.usage.toolCalls,initialDispatches:o.checkpoint?.dispatches}});
   if(o.method==='prefix'&&captured){
-   const body={version:'need-evidence-prefix-v2' as const,checkpoint:captured,usage:report.usage,elapsedMs:performance.now()-started,dispatches:runtime.records.length,
+   const body={version:'need-evidence-prefix-v2' as const,...(o.protocol?{protocolId:o.protocol.id}:{}),checkpoint:captured,usage:report.usage,elapsedMs:performance.now()-started,dispatches:runtime.records.length,
     tokenAvailability:o.config.runtime.provider==='mock'?'synthetic-zero':events.filter(e=>e.type==='pi.wire_response').every(e=>e.data.usageAvailability==='available'&&providerUsageCompleteV2(e.data.providerUsage))&&events.filter(e=>e.type==='pi.wire_response').length===events.filter(e=>e.type==='pi.http_request.started').length?'complete':'unavailable',
     actualHttpAttempts:events.filter(e=>e.type==='pi.http_request.started').length};
    freezeJson(join(o.directory,'checkpoint.json'),{...body,sha256:digest(canonical(body))});
@@ -81,10 +83,11 @@ export async function runEvidenceAttemptV2(o:{config:RunConfig;task:TextEvidence
  }finally{clearTimeout(timer);}
 }
 
-export type PrefixEnvelopeV2={version:'need-evidence-prefix-v2';checkpoint:CheckpointV2;usage:Usage;elapsedMs:number;dispatches:number;actualHttpAttempts:number;tokenAvailability:string;sha256:string};
+export type PrefixEnvelopeV2={version:'need-evidence-prefix-v2';protocolId?:string;checkpoint:CheckpointV2;usage:Usage;elapsedMs:number;dispatches:number;actualHttpAttempts:number;tokenAvailability:string;sha256:string};
 export function validatePrefixEnvelope(p:PrefixEnvelopeV2){
  const {sha256,...body}=p;
- if(p.version!=='need-evidence-prefix-v2'||sha256!==digest(canonical(body))||p.usage.modelCalls>4||p.elapsedMs>120000||p.dispatches!==1||p.actualHttpAttempts>p.usage.modelCalls)throw new Error('V2_PREFIX_ENVELOPE');
+ const dispatchValid=p.protocolId==='gap-pilot-protocol-v3'?Number.isSafeInteger(p.dispatches)&&p.dispatches>=1&&p.dispatches<=Math.max(1,p.usage.modelCalls)&&p.dispatches<=4:p.dispatches===1;
+ if(p.version!=='need-evidence-prefix-v2'||sha256!==digest(canonical(body))||p.usage.modelCalls>4||p.elapsedMs>120000||!dispatchValid||p.actualHttpAttempts>p.usage.modelCalls)throw new Error('V2_PREFIX_ENVELOPE');
  for(const v of Object.values(p.usage))if(!Number.isSafeInteger(v)||v<0)throw new Error('V2_PREFIX_USAGE');
  if(!Number.isFinite(p.elapsedMs)||p.elapsedMs<0)throw new Error('V2_PREFIX_TIME');
 }

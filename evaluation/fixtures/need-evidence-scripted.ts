@@ -19,6 +19,8 @@ export function needEvidenceFixture(scenario='deliver',delayMs=0):NonNullable<Pi
    const refs=[{docId:'d1',passageId:'p1'},{docId:'d2',passageId:'p1'}];
    const initial=!p.privateProgress;
    if(p.kind==='research'){
+    if(scenario==='no-decision')return reply('No structured decision was formed.');
+    if(scenario==='continue-first'&&initial)return reply('',[{name:'save_progress',arguments:{coveredTargetIds:[],seenEvidenceIds:[],pending:['Continue ordinary research.'],draft:'No peer request yet.'}},{name:'end_research',arguments:{action:'continue_self',reason:'Continue within the same observation allowance.'}}]);
     if(initial&&scenario!=='direct'){
      if(step++<2)return tool('search_corpus',{targetId:'t2',query:step===1?'missing-criterion-alpha':'missing-criterion-beta'});
      return reply('',[{name:'save_progress',arguments:{coveredTargetIds:[],seenEvidenceIds:[],pending:['Need the calibration criterion.'],draft:'Current t2 judgment unknown.'}},

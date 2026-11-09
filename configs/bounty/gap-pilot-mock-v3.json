@@ -1,0 +1,38 @@
+{
+  "name": "gap-pilot-v3-mock",
+  "runtime": {
+    "provider": "mock",
+    "maxTurns": 20,
+    "maxOutputTokens": 4096,
+    "timeoutMs": 180000,
+    "temperature": 0,
+    "contextWindow": 131072,
+    "supportsUsageInStreaming": true,
+    "contextReserveTokens": 1024,
+    "outputTokenPolicy": "explicit"
+  },
+  "strategy": "single",
+  "agents": [
+    {
+      "id": "A",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis",
+        "evidence-search"
+      ]
+    },
+    {
+      "id": "B",
+      "systemPrompt": "Continue the public task from the supplied state. Roles, single-rule verification and submission authority are bound by the active phase.",
+      "capabilities": [
+        "text",
+        "analysis",
+        "evidence-search"
+      ]
+    }
+  ],
+  "maxTasks": 10,
+  "maxModelCalls": 20,
+  "outputDir": "runs"
+}

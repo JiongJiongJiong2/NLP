@@ -1,5 +1,5 @@
 /** Observable gap gate. This module never infers eligibility from hidden answers. */
-export type GapAccess={id:string;kind:'search'|'read';targetId:string;query?:string;sourceIds?:string[]};
+export type GapAccess={id:string;kind:'search'|'read';targetId:string;query?:string;sourceIds?:string[];resultCount?:number};
 export type UnresolvedGap={
  targetId:string;question:string;helperId:string;judgment:'supported'|'refuted'|'insufficient'|'unknown';
  kind:'missing_premise'|'source_conflict'|'search_exhausted';

@@ -93,3 +93,11 @@ Need Evidence v2 显式启用该钩子，以成员命名空间 `member.bounty.te
 compatible-sse-v2 在非2xx错误体或200 SSE error帧中识别明确的模型/部署不存在、不支持等错误，新增可选事件 `pi.deployment_error`（外层版本仍1；仅status、requestedModel、固定reason，不复制服务错误体）。普通路由404不据此断言模型不存在。共享传输仍每逻辑调用至多一次HTTP，不重试。Need Evidence v2监听该事件并立即取消整根、将停止原因交给批次；不等三个失败工作单元才停。普通策略仍自行决定错误后的调度，不能把成员批次的停止语义宣称为所有公共策略的全局熔断。
 
 回归使用127.0.0.1本地SSE：公开Bearer标题经过真实工具续轮/私有phase/逐请求body后保留原文与哈希；合成认证只进请求头，服务错误回显已知凭据也不落盘；HTTP404及200 SSE模型错误的首次明确信号后均无后续研究/helper/final请求。新独立单题冒烟入口 `evaluation/need-evidence-smoke.ts` 仅plan/dry-run可离线使用，run必须有新的哈希绑定用户授权；旧D/E额度不可复用。
+
+## 2026-11-09 成员前瞻试点增量
+
+Need Evidence v2增加可选研究prompt/gapGate，默认仍旧v2策略；GapAccess的可选resultCount由真实search.total记录。新pilot-v3只在新计划中要求两次确切零命中，不追改旧协议判分。`runEvidenceAttemptV2`可选protocol.wholeRootContinuation让新C/V均使用同根20调用/600秒的全部剩余，不固定截成16次/480秒；省略时保留原v2行为。模型仍走共享Pi，没有新传输/并行/acceptance调用或公共事件版本变化。
+
+新gap-pilot入口将完整prefix导出/封存/审计时间另做配对envelope，不修改原prefix seal；源观察与usage完全相同，只有用于C/V共同计时的耗时保守增加。后缀实际assigned到seal/audit的耗时单列，再各加一次前缀形成虚拟根；实际批次只付一次前缀。共同编排和未完整attempt时间在stage总墙钟单列，不据此声称全系统速度。新P/Q结果需要新用户额度，旧STOP_D和独立smoke结论不变。
+
+新pilot可在4次总前缀调用/120秒内跟随continue_self；不额外支付extractor决策轮。PrefixEnvelope的可选protocolId标明新协议并允许1–4个owner研究单元，全部dispatch/model/tool/time计入共享根；默认v2仍单单元。导入校验protocolId与当前protocol一致，不能把新多单元前缀混入旧协议。
