@@ -50,3 +50,11 @@ D 结束后先 `export-trigger-review --bundle BUNDLE`，仅按前缀观察填�
 D 表题应注明“共享前缀后的有界状态重置后缀”，只比较预选完整配对，不把 C 全 8 题和 V 选择性 4 题的总数直接当作完整系统胜率。逐题、家族损益、共同通过子集、总和/中位数/P90、实际批次与虚拟根账本分别保留。unknown usage 不补 0，不以快速失败换时间门槛；12 对不支持未来任务统计非劣结论。
 
 实际送模请求采用 opt-in `onWireRequest` 保存 JSON body 和 SHA-256，认证头不记录。body 可能含该 actor 的私有推理续轮，属于本地审计日志，不分享给其他角色。对外展示先脱敏并只选必要内容。回放用 `replay --directory ATTEMPT` 检验独立 seal，不需要凭据；重新评分/汇总须使用相同冻结源码 commit、Node 与文件身份。
+
+## 本轮已经停止
+
+`ne2-frozen-20261109` 已获用户D/条件E授权，但真实D在11次调用/HTTP后STOP_D；E入口已验证拒绝。本轮started标记不可重跑，无更多调用许可。结果见results.md，实验源码固定commit `4bb0f5d9d4bc8ee0dc2341cbd236863b1cc5e83d`，后续文档commit不能代替该身份。原attempt只读seal重放不需凭据。
+
+当前提供方出现404并在错误中提到不同模型；同时通用Bearer脱敏影响保留wire哈希，故不要把“保存了projection”理解为“这批projection校验通过”。停止结论不因原始phase文件仍可校验而改成有效性能试验。默认单人和离线演示可用，在线适用性未建立。
+
+演示可重放 `runs/need-evidence-20261109/engineering-final-ne2-20261109/attempts/deliver-V` 或 `decline-V` 的seal，检查output、request-packets及session签名链。它们属于脚本工程证据，真实HTTP0。重新执行完整演示须用冻结commit、Node24和新fixture ID，按前文plan-fixture/run-fixture命令；不得重跑已有ID。正式D/E命令仅作复核说明，不是当前继续调用授权。
