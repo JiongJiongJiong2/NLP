@@ -15,7 +15,7 @@ export const pilotProtocolIdentityV3={id:pilotProtocolV3.id,researchPrompt:pilot
 export const pilotRulesV3={
  selection:'Per stage 4 fixed tasks in alternating family order. Follow continue_self only within 4 TOTAL prefix calls/120 seconds; stop on first request/finalize/stop/no-usable-decision or exhausted prefix. First code-eligible checkpoint in each of 2 families, at most 2 total V branches. All 4 get C. No replacement of selected but manually disqualified points. Selection sealed before suffixes/scores.',
  ordering:'P even task index C,V, odd V,C; Q reversed. Unselected C only. Selected order fixed before any suffix score.',
- primary:'necessary fact/correction with verified delivery/owner use and target improvement vs legal C, in both selected families; root count nonloss',
+ primary:'necessary fact, explicit correction, or source-grounded resolution of typed unknown with verified delivery/owner use and target improvement vs legal C, in both selected families; root count nonloss. Unknown-resolution is not a claim that owner had a prior wrong judgment.',
  P:{points:2,families:2,pairedTimeRatioMax:1.5,pairedCallsRatioMax:1.5,pairedTokensRatioMax:1.5},
  Q:{points:2,families:2,pairedTimeRatioMax:1,pairedCallsRatioMax:1,pairedTokensRatioMax:1,perPointCallsAndTokensNonIncrease:true,subtargetsNonLoss:true},
  confirmation:'Q only after complete integrity-valid P with both qualified families and positive contribution chains, no root loss and complete costs within P caps. Same frozen workflow, different fixed source families. Q is conditional-checkpoint replication, not full-system held-out win rate or statistical non-inferiority.',
@@ -27,7 +27,7 @@ export const pilotRulesV3={
 } as const;
 export function preparePilotV3(id:string,out='runs/gap-pilot-20261109',fixture=false,fixtureVariant='mixed'){
  if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id)||!/^v(22|24)\./.test(process.version))throw Error('PILOT_ID_NODE');
- if(fixture&&!['mixed','direct','continue-first','no-decision','decline','negative','wrong'].includes(fixtureVariant))throw Error('PILOT_FIXTURE_VARIANT');
+ if(fixture&&!['mixed','reinterpretation','direct','continue-first','no-decision','decline','negative','wrong'].includes(fixtureVariant))throw Error('PILOT_FIXTURE_VARIANT');
  const source=sourceIdentity();if(!fixture&&source.dirty)throw Error('PILOT_CLEAN_SOURCE_REQUIRED');
  const directory=resolve(out,id);mkdirSync(directory,{recursive:true});
  const dataset=JSON.parse(readFileSync(pilotDatasetV3,'utf8')),goldPath=fixture?join(directory,'fixture-gold-private.json'):pilotGoldV3;
@@ -37,7 +37,7 @@ export function preparePilotV3(id:string,out='runs/gap-pilot-20261109',fixture=f
    const taskId=`fixture-gp3-${key.toLowerCase()}-${i+1}`,family=`fixture-${key.toLowerCase()}-${i%2+1}`,taskPath=join(directory,taskId+'.json');
    freezeJson(taskPath,{...template,id:taskId,family,split:key==='P'?'dev':'test'});
    gold.tasks[taskId]={t1:{label:'supported',bundles:[['d1/p1']]},t2:{label:'supported',bundles:[['d2/p1']]}};
-   return {taskId,family,taskPath,corpusPath:resolve('evaluation/fixtures/text-evidence-v1/complement-corpus.json'),fixtureScenario:['direct','continue-first','no-decision'].includes(fixtureVariant)?fixtureVariant:i<2?'deliver':i===2?'direct':'no-decision',fixtureReport:['decline','negative','wrong'].includes(fixtureVariant)?fixtureVariant:key==='Q'&&i===1?'decline':'deliver'};
+   return {taskId,family,taskPath,corpusPath:resolve('evaluation/fixtures/text-evidence-v1/complement-corpus.json'),fixtureScenario:['direct','continue-first','no-decision'].includes(fixtureVariant)?fixtureVariant:i<2?(fixtureVariant==='reinterpretation'?'reinterpret-known':'deliver'):i===2?'direct':'no-decision',fixtureReport:['decline','negative','wrong'].includes(fixtureVariant)?fixtureVariant:key==='Q'&&i===1?'decline':'deliver'};
   });
   freezeJson(goldPath,gold);
  }

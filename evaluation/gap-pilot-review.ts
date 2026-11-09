@@ -72,7 +72,11 @@ function gradedV3(path:string,key:'P'|'Q'){
 export function submitPilotContributionsV3(path:string,key:'P'|'Q',file:string){
  const s=gradedV3(path,key),reviews=parse(Contributions,JSON.parse(readFileSync(file,'utf8'))) as ContributionReviewV2[],requests=s.inspections.filter((i:any)=>i.row.method==='V').flatMap((i:any)=>i.output.audit.requests.map((r:any)=>({taskId:i.output.taskId,requestId:r.requestId,directory:i.row.directory})));
  if(reviews.length!==requests.length||new Set(reviews.map(r=>r.requestId)).size!==reviews.length)throw Error('PILOT_CONTRIBUTION_DENOMINATOR');
- const audits=reviews.map(r=>{const request=requests.find((q:any)=>q.taskId===r.taskId&&q.requestId===r.requestId);if(!request)throw Error('PILOT_CONTRIBUTION_SCOPE');return inspectContributionV2(request.directory,r);});
+ const audits=reviews.map(r=>{const request=requests.find((q:any)=>q.taskId===r.taskId&&q.requestId===r.requestId);if(!request)throw Error('PILOT_CONTRIBUTION_SCOPE');
+  const C=s.grading.grades.find((g:any)=>g.taskId===r.taskId&&g.method==='C'),V=s.grading.grades.find((g:any)=>g.taskId===r.taskId&&g.method==='V');
+  const ct=C?.targets.find((t:any)=>t.targetId===r.targetId);
+  return inspectContributionV2(request.directory,r,{taskId:r.taskId,targetId:r.targetId,C:{legal:C?.legal===true,targetPass:ct?.pass===true,reasoningWrong:ct?.reviewed===true&&(ct.labelCorrect===false||ct.semanticPass===false)},V:{legal:V?.legal===true,targetPass:V?.targets.find((t:any)=>t.targetId===r.targetId)?.pass===true}});
+ });
  return freezeJson(join(s.dir,'contribution-audit.json'),{bundleSha256:hashFileV2(path),gradingSha256:hashFileV2(join(s.dir,'grading.json')),submittedInputSha256:hashFileV2(file),submittedReviews:reviews,audits});
 }
 const totals=(grades:any[])=>{

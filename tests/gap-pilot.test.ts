@@ -9,6 +9,7 @@ import {runEvidenceAttemptV2,type PrefixEnvelopeV2} from '../evaluation/need-evi
 import {loadTextTask} from '../evaluation/adapters/text-evidence.js';
 import {parseConfig} from '../src/config.js';
 import {needEvidenceFixture} from '../evaluation/fixtures/need-evidence-scripted.js';
+import {inspectContributionV2,type ContributionReviewV2} from '../evaluation/need-evidence-audit.js';
 import {preparePilotV3,recordPilotAuthorizationV3} from '../evaluation/gap-pilot-plan.js';
 import {runPilotV3} from '../evaluation/gap-pilot-run.js';
 import {decidePilotV3,validateConfirmationV3} from '../evaluation/gap-pilot-review.js';
@@ -56,7 +57,24 @@ test('new pilot protocol retains R/H equivalence, signed refusal and negative/co
  const {output}=await runEvidenceAttemptV2({...conflict,config,method:'W',directory:join(root,'counter'),protocol:pilotProtocolV3,fixture:needEvidenceFixture('counterevidence')});
  assert.ok(output.answer);assert.equal(output.audit.deliveries[0]!.evidence[0]!.relation,'contradicts');
 });
-for(const variant of ['mixed','direct','continue-first','no-decision'])test(`offline pilot ${variant}: full denominator, sealed review, conditional gate and no repeat/live authorization`,{timeout:120000},async t=>{
+test('unknown interpretation needs legal paired C failure/V success and never fabricates prior error or novel information',async t=>{
+ const dir=temp(t),config=parseConfig(JSON.parse(readFileSync('configs/bounty/gap-pilot-mock-v3.json','utf8')),{}),loaded=loadTextTask('evaluation/fixtures/text-evidence-v1/complement-task.json','evaluation/fixtures/text-evidence-v1/complement-corpus.json');
+ await runEvidenceAttemptV2({...loaded,config,method:'prefix',directory:join(dir,'prefix'),protocol:pilotProtocolV3,fixture:needEvidenceFixture('reinterpret-known')});
+ const cp=JSON.parse(readFileSync(join(dir,'prefix/checkpoint.json'),'utf8')) as PrefixEnvelopeV2;
+ const C=(await runEvidenceAttemptV2({...loaded,config,method:'C',checkpoint:cp,directory:join(dir,'C'),protocol:pilotProtocolV3,fixture:needEvidenceFixture('both-wrong')})).output;
+ const V=(await runEvidenceAttemptV2({...loaded,config,method:'V',checkpoint:cp,directory:join(dir,'V'),protocol:pilotProtocolV3,fixture:needEvidenceFixture('reinterpret-known')})).output;
+ assert.ok(C.answer&&V.answer);assert.equal(cp.checkpoint.gap!.judgment,'unknown');
+ const review:ContributionReviewV2={taskId:loaded.task.id,targetId:'t2',requestId:V.audit.requests[0]!.requestId,category:'correct_reinterpretation',verified:true,reportSemanticPass:true,reportSemanticsReason:'Known official error meets public threshold, independently interpreted.',sourceChain:['d2/p1'],beforeState:'Already read, typed unknown; no prior wrong judgment claimed.',ownerUse:'Formal report explicitly adopted and used in actual V root.',priorVisibilityAudit:'Full passage already read. Interpretation claim only, no new information.',reviewer:'Synthetic provenance calibration only'};
+ assert.equal(inspectContributionV2(join(dir,'V'),review).review.verified,false,'legacy/default strict rule unchanged');
+ const context={taskId:loaded.task.id,targetId:'t2',C:{legal:true,targetPass:(C.answer as any).targets[1].label==='supported',reasoningWrong:true},V:{legal:true,targetPass:(V.answer as any).targets[1].label==='supported'}};
+ const allowed=inspectContributionV2(join(dir,'V'),review,context);assert.equal(allowed.review.verified,true);assert.equal(allowed.interpretationBasis,'resolved_unknown_vs_paired_C_not_a_claim_of_prior_error');
+ assert.equal(inspectContributionV2(join(dir,'V'),{...review,category:'new_necessary_fact'},context).review.verified,false,'already-read fact is never new');
+ assert.equal(inspectContributionV2(join(dir,'V'),review,{...context,C:{legal:true,targetPass:true,reasoningWrong:false}}).review.verified,false);
+ assert.equal(inspectContributionV2(join(dir,'V'),review,{...context,C:{legal:false,targetPass:false,reasoningWrong:true}}).review.verified,false);
+ assert.equal(inspectContributionV2(join(dir,'V'),review,{...context,C:{legal:true,targetPass:false,reasoningWrong:false}}).review.verified,false,'mere citation/format loss is not verified interpretation repair');
+ assert.equal(inspectContributionV2(join(dir,'V'),review,{...context,V:{legal:true,targetPass:false}}).review.verified,false);
+});
+for(const variant of ['mixed','reinterpretation','direct','continue-first','no-decision'])test(`offline pilot ${variant}: full denominator, sealed review, conditional gate and no repeat/live authorization`,{timeout:120000},async t=>{
  const out=temp(t),bundle=preparePilotV3('matrix-'+variant,out,true,variant),dir=join(out,'matrix-'+variant);
  const cli=(action:string,stage:string,canary=false)=>execFileSync(process.execPath,['--import','./evaluation/analysis/offline-network-guard.mjs','--import','tsx','evaluation/gap-pilot.ts','--action',action,'--bundle',bundle,'--stage',stage],{encoding:'utf8',timeout:60000,maxBuffer:8*1024*1024,env:{...process.env,TEXT_EVIDENCE_FORBID_SCORER_IMPORT:canary?'1':'0'}});
  assert.throws(()=>recordPilotAuthorizationV3(bundle,'Not a real user grant',['P','Q']),/NEW_USER_QUOTA/);
@@ -65,7 +83,7 @@ for(const variant of ['mixed','direct','continue-first','no-decision'])test(`off
  assert.equal(execution.plannedRoots.filter((r:any)=>r.method==='C').length,4);
  const result=JSON.parse(cli('review-fixture','P'));assert.equal(result.integrity,true);assert.equal(result.opportunityDenominator,4);
  await assert.rejects(runPilotV3(bundle,'P',true),/EEXIST/);
- if(variant!=='mixed'){
+ if(!['mixed','reinterpretation'].includes(variant)){
   assert.equal(result.decision.decision,'STOP_P');assert.equal(result.selected,0);
   assert.equal(variant==='no-decision'?result.noUsableDecision:result.directFinalizes,4);
   if(variant==='continue-first'){

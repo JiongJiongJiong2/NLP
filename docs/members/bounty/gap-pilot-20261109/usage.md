@@ -17,7 +17,7 @@ TEXT_EVIDENCE_FORBID_SCORER_IMPORT=1 node --import ./evaluation/analysis/offline
 node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action review-fixture --bundle BUNDLE --stage Q
 ```
 
-演示新ID可选`--variant direct`、`continue-first`、`no-decision`、`decline`、`negative`、`wrong`，只改变合成输入/流。direct展示没有helper照样完成，continue-first展示自研后在同一4调用总前缀内继续至自然完成，no-decision展示无结构化决定时C继续而不补派单，decline展示签名拒绝后owner自行完成。它们的P门槛应STOP，不启动Q。自动语义review仅允许fixture=true，live拒绝；夹具C延时10ms/turn是刻意测试分支，绝不是成本估计。
+演示新ID可选`--variant reinterpretation`、`direct`、`continue-first`、`no-decision`、`decline`、`negative`、`wrong`，只改变合成输入/流。reinterpretation展示已读原文但typed unknown的必要解释，必须配对合法C错/V对才核验，不能假称先前owner已错；direct展示没有helper照样完成，continue-first展示自研后在同一4调用总前缀内继续至自然完成，no-decision展示无结构化决定时C继续而不补派单，decline展示签名拒绝后owner自行完成。它们的P门槛应STOP，不启动Q。自动语义review仅允许fixture=true，live拒绝；夹具C延时10ms/turn是刻意测试分支，绝不是成本估计。
 
 持久演示输出在`runs/gap-pilot-20261109/`内最终demo ID，封存目录/哈希由审核包登记。先看P的checkpoint-selection和trigger-review（4题分母），再看blind-answer-review与grading，最后看V的private-session正式request/delivery/refusal与owner response，核对summary实际账和配对虚拟账。重放已封存attempt不联网：
 
@@ -30,7 +30,7 @@ node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evalu
 ## 新计划与授权
 
 ```sh
-node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action plan-live --id gp3-frozen-20261109
+node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action plan-live --id gp3-frozen-20261109-r2
 node --import ./evaluation/analysis/offline-network-guard.mjs --import tsx evaluation/gap-pilot.ts --action dry-run --bundle BUNDLE
 ```
 

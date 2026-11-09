@@ -20,6 +20,11 @@ export function needEvidenceFixture(scenario='deliver',delayMs=0):NonNullable<Pi
    const initial=!p.privateProgress;
    if(p.kind==='research'){
     if(scenario==='no-decision')return reply('No structured decision was formed.');
+    if(scenario==='reinterpret-known'&&initial){
+     if(step++===0)return tool('read_passage',{targetId:'t2',references:refs});
+     return reply('',[{name:'save_progress',arguments:{coveredTargetIds:['t1'],seenEvidenceIds:['d1/p1','d2/p1'],pending:['Resolve whether the known criterion satisfies t2.'],draft:'Typed t2 judgment remains unknown; no prior wrong answer is asserted.'}},
+      {name:'end_research',arguments:{action:'request_peer',reason:'Need an independent interpretation of the read criterion.',targetId:'t2',question:'Does the official Boreal criterion meet the public threshold?',desired:'find_support',gap:{targetId:'t2',question:'Does the official Boreal criterion meet the public threshold?',helperId:'B',judgment:'unknown',kind:'missing_premise',knownPremise:'The official calibration criterion is read.',missingRelation:'Whether the stated criterion meets the public threshold.',accessIds:logs}}}]);
+    }
     if(scenario==='continue-first'&&initial)return reply('',[{name:'save_progress',arguments:{coveredTargetIds:[],seenEvidenceIds:[],pending:['Continue ordinary research.'],draft:'No peer request yet.'}},{name:'end_research',arguments:{action:'continue_self',reason:'Continue within the same observation allowance.'}}]);
     if(initial&&scenario!=='direct'){
      if(step++<2)return tool('search_corpus',{targetId:'t2',query:step===1?'missing-criterion-alpha':'missing-criterion-beta'});
@@ -38,7 +43,7 @@ export function needEvidenceFixture(scenario='deliver',delayMs=0):NonNullable<Pi
     if(step++===0)return tool('search_corpus',{targetId:'t2',query:scenario==='negative'?'no-such-criterion':'Boreal sensor specification'});
     if(step===2&&scenario!=='negative')return tool('read_passage',{targetId:'t2',references:[{docId:scenario==='wrong'?'d3':'d2',passageId:'p1'}]});
     return tool('return_evidence',{requestId:p.request.requestId,targetHash:p.request.targetHash,status:scenario==='negative'?'no_evidence_found':'evidence_found',
-     evidence:reads.map((x:any)=>({reference:x.reference,relation:scenario==='counterevidence'?'contradicts':'supports',explanation:scenario==='wrong'?'Red colour proves calibration.':scenario==='counterevidence'?'The official error exceeds the permitted maximum.':'The passage states the criterion.'})),queryIds:logs,summary:'Synthetic report; semantic quality not certified.'});
+     evidence:reads.map((x:any)=>({reference:x.reference,relation:scenario==='counterevidence'?'contradicts':'supports',explanation:scenario==='wrong'?'Red colour proves calibration.':scenario==='counterevidence'?'The official error exceeds the permitted maximum.':scenario==='reinterpret-known'?'The official error is within the at-most threshold in the public question; resolve the uncertain comparison as supported.':'The passage states the criterion.'})),queryIds:logs,summary:'Synthetic report; semantic quality not certified.'});
    }
    if(scenario==='invalid-root')return reply('Unstructured draft');
    if(step++===0){

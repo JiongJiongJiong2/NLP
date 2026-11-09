@@ -101,3 +101,5 @@ Need Evidence v2增加可选研究prompt/gapGate，默认仍旧v2策略；GapAcc
 新gap-pilot入口将完整prefix导出/封存/审计时间另做配对envelope，不修改原prefix seal；源观察与usage完全相同，只有用于C/V共同计时的耗时保守增加。后缀实际assigned到seal/audit的耗时单列，再各加一次前缀形成虚拟根；实际批次只付一次前缀。共同编排和未完整attempt时间在stage总墙钟单列，不据此声称全系统速度。新P/Q结果需要新用户额度，旧STOP_D和独立smoke结论不变。
 
 新pilot可在4次总前缀调用/120秒内跟随continue_self；不额外支付extractor决策轮。PrefixEnvelope的可选protocolId标明新协议并允许1–4个owner研究单元，全部dispatch/model/tool/time计入共享根；默认v2仍单单元。导入校验protocolId与当前protocol一致，不能把新多单元前缀混入旧协议。
+
+新试点评审对typed unknown提供可选配对证据上下文：只有同题同目标的合法C已复核判断/解释失败（非仅格式/漏引用）、合法V成功，再加正式解释/来源/owner使用链，才允许将已读事实的正确重释登记为解决不确定性；不声称owner之前已有错误。inspectContributionV2省略上下文时保持旧严格判断，旧封存不回写。根判分器不变，新的贡献解释在新r2计划哈希前冻结。

@@ -46,7 +46,7 @@ export function inspectAttemptV2(directory:string){
 }
 export type ContributionReviewV2=ContributionV2&{requestId:string;reportSemanticPass:boolean|null;reportSemanticsReason:string};
 /** A manual necessity/visibility interpretation cannot bypass the signed event chain. */
-export function inspectContributionV2(directory:string,review:ContributionReviewV2){
+export function inspectContributionV2(directory:string,review:ContributionReviewV2,pairedResolution?:{taskId:string;targetId:string;C:{legal:boolean;targetPass:boolean;reasoningWrong:boolean};V:{legal:boolean;targetPass:boolean}}){
  const inspection=inspectAttemptV2(directory),o=inspection.output,a=o.audit,issues=[...inspection.issues];
  const request=a?.requests.find((r:any)=>r.requestId===review.requestId&&r.targetId===review.targetId);
  if(!request||o.taskId!==review.taskId)issues.push('request scope');
@@ -64,13 +64,16 @@ export function inspectContributionV2(directory:string,review:ContributionReview
    !o.answer?.targets.find((t:any)=>t.targetId===review.targetId)?.evidenceRefs.some((r:any)=>key(r)===id))issues.push('formal delivery, explicit owner response or root use missing');
   if(review.category==='new_necessary_fact'&&evidence&&(ownReads.some((p:any)=>key(p.reference)===id||p.text===evidence.quote)||ownSnippets.some((p:any)=>p.snippet.includes(evidence.quote.trim()))))issues.push('claimed new passage already visible');
  }
+ let interpretationBasis:string=review.category;
  if(review.category==='correct_reinterpretation'){
   const gap=a?.importedOwnerState?.gap??a?.gaps.map(([,g]:any)=>g).find((g:any)=>g.targetId===review.targetId);
   const final=o.answer?.targets.find((t:any)=>t.targetId===review.targetId);
-  if(!gap||gap.judgment==='unknown'||!final||gap.judgment===final.label)issues.push('no explicit prior wrong judgment');
+  const resolvedUnknown=gap?.judgment==='unknown'&&pairedResolution!==undefined&&pairedResolution.taskId===o.taskId&&pairedResolution.targetId===review.targetId&&pairedResolution.C.legal&&pairedResolution.V.legal&&pairedResolution.C.targetPass===false&&pairedResolution.C.reasoningWrong===true&&pairedResolution.V.targetPass===true;
+  interpretationBasis=resolvedUnknown?'resolved_unknown_vs_paired_C_not_a_claim_of_prior_error':gap?.judgment==='unknown'?'unverified_unknown_state':'explicit_prior_judgment';
+  if(!gap||!final||(!resolvedUnknown&&(gap.judgment==='unknown'||gap.judgment===final.label)))issues.push(pairedResolution?'no explicit prior wrong judgment or legal paired uncertainty-resolution evidence':'no explicit prior wrong judgment');
  }
  const eligibleCategory=['new_necessary_fact','correct_reinterpretation'].includes(review.category);
  const verified=review.verified&&eligibleCategory&&review.sourceChain.length>0&&inspection.valid&&issues.length===0&&!!review.priorVisibilityAudit&&!!review.beforeState&&!!review.ownerUse&&!!review.reviewer;
- return {review:{...review,verified,reportSemanticPass:reports.length?review.reportSemanticPass:null},issues,ownerReadRefs:ownReads.map((p:any)=>key(p.reference)),ownerSnippets:ownSnippets,
+ return {review:{...review,verified,reportSemanticPass:reports.length?review.reportSemanticPass:null},issues,interpretationBasis,ownerReadRefs:ownReads.map((p:any)=>key(p.reference)),ownerSnippets:ownSnippets,
   limits:'Automated provenance and obvious prior-visibility checks plus disclosed manual semantic/novel-fact review. A changed passage ID alone never establishes new necessary information.'};
 }

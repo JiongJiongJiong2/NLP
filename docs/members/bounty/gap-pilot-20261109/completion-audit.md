@@ -13,8 +13,8 @@
 | 来源、实际请求与隐私 | inspectAttemptV2/ContributionV2、原Bearer回归、local SSE body比对 | 同unit读权/引用/签名、盲packet、key不落盘、projection哈希；真实过程还需逐请求审计 |
 | 错误/预算/停止 | 首次部署HTTP/SSE错误回归、BatchMeter、独立stage timer与单次marker | 所有HTTP/逻辑fsync预留、源漂移/usage缺失/取消/部署等停止；无重试或started恢复 |
 | 全流程mock dry-run、强负例、可回放demo | gap-pilot CLI、mixed/direct/no-decision/refusal夹具 | 自动review仅fixture；P正门控、Q拒绝、篡改decision阻断、不重复和无live授权已测；模拟零token不能通过真实Q |
-| 判分/贡献与条件Q冻结 | review模块、schema、全部请求分母、纯门槛矩阵 | 前缀先审，再去映射匿名源文语义，全部C/已选V含失败；贡献不能只看adopt。P资金1.5档不是效果成功；Q严格逐点不增算量 |
-| 全仓验证和默认 | npm run check/demo日志 | 最终178项全仓测试/两套类型检查/构建及默认demo通过，日志/确切冻结点在审核包；不以一个测试结束 |
+| 判分/贡献与条件Q冻结 | review模块、schema、全部请求分母、纯门槛矩阵 | 前缀先审，再去映射匿名源文语义，全部C/已选V含失败；贡献不能只看adopt；已读事实的unknown澄清另需合法C判断/解释错（非仅格式/漏引用）与V对、正式必要解释及owner使用，不能算新事实或假称先前错误。P资金1.5档不是效果成功；Q严格逐点不增算量 |
+| 全仓验证和默认 | npm run check/demo日志 | 最终180项全仓测试/两套类型检查/构建及默认demo通过，日志/确切冻结点在审核包；不以一个测试结束 |
 | 完整新额度包 | clean源码、P/Q计划及外层SHA256、dry-run与未授权拒绝探针、export | 所有独立离线事项后生成；最多240逻辑/HTTP、7200秒执行；价格/revision/seed未知，旧额度不转移 |
 | 真实P与按门槛Q、封存/失败分析/go-stop | 尚无 | 必须新授权；当前不能把mock结果填入真实性能表，也不能宣称研究goal完成 |
 | 默认、演示、课程清单 | usage.md、原团队归属表 | 默认S/C、可演示R/W，真实collab收益未知；团队正式闭集/HITL/网络/CRUD/截图等待团队，不代验 |

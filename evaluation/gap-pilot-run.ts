@@ -42,7 +42,7 @@ export async function runPilotV3(path:string,key:'P'|'Q',fixture=false,optIn='')
    const ensureAttemptOpen=()=>{if(controller.signal.aborted||performance.now()-assignedAt>=remainingWall){stop('PILOT_ROOT_WALL_OR_CANCEL');throw Error('PILOT_ROOT_WALL_OR_CANCEL');}};
    const directory=join(dir,'attempts',entry.taskId+'-'+method),row:any={taskId:entry.taskId,family:entry.family,method,directory,status:'started'};
    rows.push(row);durableAppendV2(join(dir,'attempt-index.jsonl'),row);
-   const scenario=method==='prefix'?entry.fixtureScenario:method==='C'&&entry.fixtureScenario==='deliver'?'both-wrong':method==='V'?entry.fixtureReport??'deliver':'deliver';
+   const scenario=method==='prefix'?entry.fixtureScenario:method==='C'&&['deliver','reinterpret-known'].includes(entry.fixtureScenario)?'both-wrong':method==='V'?(entry.fixtureScenario==='reinterpret-known'&&entry.fixtureReport==='deliver'?'reinterpret-known':entry.fixtureReport??'deliver'):'deliver';
    const {output}=await runEvidenceAttemptV2({...loadTextTask(entry.taskPath,entry.corpusPath),config,method,checkpoint,directory,assignedAt,signal:controller.signal,protocol:pilotProtocolV3,
     fixture:scripted?.(scenario,method==='C'?10:0),
     beforeModelCall:()=>{try{validatePilotV3(path);ensureAttemptOpen();meter.reserve('logical',entry.taskId,method);}catch(e){stop((e as Error).message);throw e;}},
