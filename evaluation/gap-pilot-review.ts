@@ -110,7 +110,7 @@ export function summarizePilotV3(path:string,key:'P'|'Q'){
   const {sha256:rawHash,...rawBody}=raw;
   if(pairing.rawCheckpointFileSha256!==hashFileV2(join(p.row.directory,'checkpoint.json'))||pairing.rawCheckpointEnvelopeSha256!==rawHash||pairing.prefixAttemptSealSha256!==hashFileV2(join(p.row.directory,'completion-seal.json'))||
    cp.elapsedMs!==p.row.actualElapsedMs||cp.elapsedMs<raw.elapsedMs||canonical({...rawBody,elapsedMs:cp.elapsedMs})!==canonical(Object.fromEntries(Object.entries(cp).filter(([k])=>k!=='sha256'))))prefixIntegrity=false;
-  const eligible=prefixEligibilityV3(cp,s.plans[key].publicConfig.agents.filter((a:any)=>a.id!=='A').map((a:any)=>a.id)).dispatch,selected=eligible&&!seen.has(op.family);if(selected)seen.add(op.family);
+  const eligible=prefixEligibilityV3(cp,s.plans[key].publicConfig.agents.filter((a:any)=>a.id!=='A'&&a.capabilities.includes('evidence-search')).map((a:any)=>a.id),p.output.audit.task.targets.map((t:any)=>t.id)).dispatch,selected=eligible&&!seen.has(op.family);if(selected)seen.add(op.family);
   const methods=suffixOrderV3(key,index,selected);
   if(op.checkpointSha256!==cp.sha256||op.eligible!==eligible||op.selected!==selected||canonical(op.methods)!==canonical(methods)||canonical(s.ended.rows.filter((r:any)=>r.taskId===op.taskId).map((r:any)=>r.method))!==canonical(['prefix',...methods]))prefixIntegrity=false;
   for(const binding of cp.checkpoint.bindings)if(binding.kind==='search'&&cp.checkpoint.accesses.find(a=>a.id===binding.id)?.data.total!==binding.resultCount)prefixIntegrity=false;

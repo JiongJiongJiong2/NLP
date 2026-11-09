@@ -11,10 +11,23 @@ import {parseConfig} from '../src/config.js';
 import {needEvidenceFixture} from '../evaluation/fixtures/need-evidence-scripted.js';
 import {inspectContributionV2,type ContributionReviewV2} from '../evaluation/need-evidence-audit.js';
 import {preparePilotV3,recordPilotAuthorizationV3} from '../evaluation/gap-pilot-plan.js';
-import {runPilotV3} from '../evaluation/gap-pilot-run.js';
+import {runPilotV3,prefixEligibilityV3} from '../evaluation/gap-pilot-run.js';
+import {EvidenceSessionV2} from '../src/strategies/bounty/text-evidence/session-v2.js';
+import {canonical,digest} from '../src/strategies/bounty/text-evidence/contracts.js';
 import {decidePilotV3,validateConfirmationV3} from '../evaluation/gap-pilot-review.js';
 import {sha256} from '../evaluation/io.js';
 const temp=(t:any)=>{const p=mkdtempSync(join(tmpdir(),'gap-pilot-'));t.after(()=>rmSync(p,{recursive:true,force:true}));return p;};
+test('prefix selector uses all public targets: a t1 read may anchor a genuine t2 bridge question',t=>{
+ const {task,corpus}=loadTextTask('evaluation/data/need-evidence-v2/public/ne2-ntp-evidence-01-task.json','evaluation/data/need-evidence-v2/public/ntp-evidence-corpus.json');
+ const s=new EvidenceSessionV2(task,corpus,'A',['A','B'],()=>{},temp(t));s.register('prefix','A','research');
+ const read=s.readFor('A','prefix','t1',[{docId:'rfc5905',passageId:'p1'}]);
+ s.endV2('A','prefix',{action:'request_peer',reason:'Base parameter read; need later RATE-specific scope.',targetId:'t2',question:'What later RATE-specific maximum applies?',desired:'find_support',gap:{targetId:'t2',question:'What later RATE-specific maximum applies?',helperId:'B',judgment:'unknown',kind:'missing_premise',knownPremise:'Base MAXPOLL is 17.',missingRelation:'The later RATE-specific reasonable maximum.',accessIds:[read.queryId]}});
+ // Synthetic timing/account envelope, never a provider model run.
+ const body={version:'need-evidence-prefix-v2' as const,protocolId:pilotProtocolV3.id,checkpoint:s.exportCheckpoint('prefix'),usage:{inputTokens:0,outputTokens:0,totalTokens:0,modelCalls:2,toolCalls:1},elapsedMs:1,dispatches:1,actualHttpAttempts:0,tokenAvailability:'synthetic-zero'};
+ const cp={...body,sha256:digest(canonical(body))};
+ assert.equal(prefixEligibilityV3(cp,['B'],task.targets.map(t=>t.id)).dispatch,true);
+ assert.equal(prefixEligibilityV3(cp,['B'],['t1']).dispatch,false,'visited-target-only list would silently lose the bridge');s.close();
+});
 test('pilot search-exhausted requires two measured zero-hit queries, not merely different text',()=>{
  const s:any={action:'request_peer',gap:{targetId:'t1',question:'What necessary premise remains?',helperId:'B',judgment:'unknown',kind:'search_exhausted',accessIds:['q1','q2']},targets:['t1'],helpers:['B'],requests:0,accesses:[{id:'q1',kind:'search',targetId:'t1',query:'first',resultCount:0},{id:'q2',kind:'search',targetId:'t1',query:'second',resultCount:0}],remaining:{calls:16,ms:480000,tools:90,dispatches:9}};
  assert.equal(pilotGapV3(s).dispatch,true);s.accesses[1].resultCount=3;assert.equal(pilotGapV3(s).dispatch,false);delete s.accesses[1].resultCount;assert.equal(pilotGapV3(s).dispatch,false);

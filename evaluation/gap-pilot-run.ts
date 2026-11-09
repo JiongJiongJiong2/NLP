@@ -12,10 +12,10 @@ import {pilotProtocolV3,pilotGapV3} from '../src/strategies/bounty/text-evidence
 import {canonical,digest} from '../src/strategies/bounty/text-evidence/contracts.js';
 import {redact} from '../src/trace.js';
 
-export function prefixEligibilityV3(p:PrefixEnvelopeV2,helpers:readonly string[]){
+export function prefixEligibilityV3(p:PrefixEnvelopeV2,helpers:readonly string[],publicTargets:readonly string[]){
  validatePrefixEnvelope(p);const c=p.checkpoint;
  return pilotGapV3({action:c.action?.action??'continue_self',gap:c.gap??undefined,accesses:c.bindings,requests:0,
-  targets:[...new Set(c.bindings.map(b=>b.targetId))],helpers,remaining:{calls:20-p.usage.modelCalls,ms:600000-p.elapsedMs,tools:96-p.usage.toolCalls,dispatches:10-p.dispatches}});
+  targets:publicTargets,helpers,remaining:{calls:20-p.usage.modelCalls,ms:600000-p.elapsedMs,tools:96-p.usage.toolCalls,dispatches:10-p.dispatches}});
 }
 export function suffixOrderV3(key:'P'|'Q',index:number,selected:boolean):('C'|'V')[]{return !selected?['C']:(index%2===0)===(key==='P')?['C','V']:['V','C'];}
 export async function runPilotV3(path:string,key:'P'|'Q',fixture=false,optIn=''){
@@ -66,7 +66,7 @@ export async function runPilotV3(path:string,key:'P'|'Q',fixture=false,optIn='')
    const pairings=join(dir,'prefix-pairings');mkdirSync(pairings,{recursive:true});
    freezeJson(join(pairings,entry.taskId+'.json'),{rawCheckpointFileSha256:hashFileV2(join(p.directory,'checkpoint.json')),rawCheckpointEnvelopeSha256:rawHash,prefixAttemptSealSha256:hashFileV2(join(p.directory,'completion-seal.json')),checkpoint,
     timing:'Same original observations/usage; elapsed replaced by complete assigned-to-sealed/audited prefix time. C/V each charged it once; actual bill pays it once.'});
-   const eligible=prefixEligibilityV3(checkpoint,config.agents.filter(a=>a.id!=='A'&&a.capabilities.includes('evidence-search')).map(a=>a.id));
+   const eligible=prefixEligibilityV3(checkpoint,config.agents.filter(a=>a.id!=='A'&&a.capabilities.includes('evidence-search')).map(a=>a.id),p.output.audit.task.targets.map(t=>t.id));
    const selected=eligible.dispatch&&!selectedFamilies.has(entry.family);if(selected)selectedFamilies.add(entry.family);
    const methods=suffixOrderV3(key,index,selected),action=checkpoint.checkpoint.action?.action??null;
    const opportunity={taskId:entry.taskId,family:entry.family,checkpointSha256:checkpoint.sha256,decision:action??'no_usable_decision',eligible:eligible.dispatch,selected,reason:eligible.reason,methods};
