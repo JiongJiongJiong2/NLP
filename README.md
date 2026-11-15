@@ -2,7 +2,7 @@
 
 基于 Pi Agent 的本地 TypeScript 公共平台，提供统一的运行入口、任务与结果接口、模型配置、工具扩展、预算和日志，供各成员独立开发与测试自己的项目。会议中讨论的想法属于各成员的探索，不构成本平台的功能需求或开发计划。
 
-当前提供单 Agent 与固定轮流分配两种顺序执行基线，以及真实 Pi 工具循环的离线演示。基线用于验证平台和提供参考，成员可以自行实现与接入其他执行方式。
+当前提供单 Agent 与固定轮流分配两种顺序执行基线，以及老师 Mid_Test 的三场景两阶段测试入口。场景入口支持成员系统适配、真人问答、产物快照与人工评审记录；没有内置领域自动评分器。参考 Harness 用于验证接入，成员自行实现各自的执行方式。
 
 新成员从 [开发入口](CONTRIBUTING.md) 开始，依次阅读 [开发契约](docs/development-contract.md) 和 [研究契约](docs/research-contract.md)。记录实验时复制 [实验记录模板](templates/experiment-record.md)，正式任务评分的设计见 [评测建议](docs/evaluation-design.md)。
 
@@ -14,9 +14,13 @@
 npm ci --ignore-scripts
 npm run check
 npm run demo
+npm run scenario -- list
+npm run scenario:demo
 ```
 
 演示不需要 API key，不调用外部模型。两个角色依次处理带依赖的示例任务，通过 `text_stats` 和 `read_shared` 工具验证执行及交接。输出会标记 `MOCK / plumbing test`。这证明公共流程可以运行，不代表模型已经完成真实 NLP 任务。
+
+`scenario:demo` 则让三个老师场景各自的四角色运行两阶段离线工具循环，输出标为 `mock-plumbing`，同样不解题、不产生能力分。真实场景运行、接入自己的系统、查看产物与登记评审见 [公共场景测试平台](docs/scenario-platform.md)。四位成员各提交完整系统，分别运行同一组角色和任务；场景中的四个 Agent 不对应四位同学。
 
 每次运行生成独立的 `runs/<run-id>/`，包含 `config.json`（密钥已隐藏）、`tasks.json`、`events.jsonl` 和 `report.json`。控制台会打印实际目录。查看日志：
 
@@ -39,6 +43,14 @@ npm start -- run --config configs/ust.example.json --tasks examples/ust-smoke.js
 
 真实接口示例独立放在 `examples/ust-smoke.json`，没有 mock 专用断言。执行成功只表示运行完成；没有验证器时，报告的 `evaluation.successRate` 为 `null`，不表示正确率为 100%。
 
+网关联调后可运行老师场景，并在终端回答系统实际提出的问题：
+
+```sh
+npm run scenario -- run --config configs/ust.example.json --system member-a --scenario software --cutoff 2026-11-15
+```
+
+将 `software` 换成 `newsroom`、`fund` 或 `all` 可选其他场景。每个场景独立建会话，任务二保留任务一的可见历史和文件。默认四角色顺序参考 Harness 可由 `--adapter` 替换；`--cutoff` 声明资料截止日，不会自动过滤来源。任务质量需要独立检查产物后记录人工评审，具体命令见场景说明。
+
 ## 团队从哪里开始
 
 | 位置 | 用途 |
@@ -48,10 +60,11 @@ npm start -- run --config configs/ust.example.json --tasks examples/ust-smoke.js
 | `src/runtime/` | Pi Agent 与模型适配，集中维护 API 行为 |
 | `src/strategies/baselines.ts` | `single` 和 `round-robin` 基线，新策略参考此处 |
 | `src/extensions/contracts.ts` | 记忆、用户交互、评估及日志导出的扩展接口 |
+| `src/scenarios/`、`benchmarks/mid-test/` | 连续场景运行、原始角色与任务、文件快照及人工评审记录 |
 | `configs/`、`examples/` | 公共实验配置和冒烟样例 |
 | `tests/` | 离线测试及本机模拟 API 测试 |
 
-所有角色使用同一个模型配置，各任务创建独立 Pi Agent。共享内容是已完成任务的结果快照，不共享私有对话历史。当前工具只做文本统计及结果读取；`text_stats` 返回 `characters`（Unicode 码点数）和 `words`（空白分隔数量），不做中文分词。
+所有角色使用同一个模型配置，各次执行创建独立 Pi Agent。旧任务入口共享已完成任务的结果快照；场景入口显式传递可见团队对话和保留 workspace，不自动共享其他角色的私有对话。基础工具 `text_stats` 返回 `characters`（Unicode 码点数）和 `words`（空白分隔数量），不做中文分词；场景入口另提供文件读写、文件清单及真人提问工具，没有内置搜索、命令执行或浏览器验收。
 
 自定义工具通过 `new PiRuntime(config.runtime, { createTools })` 注入；工厂接收 Agent、任务和运行上下文，返回 Pi 原生工具列表。公共导出统一放在 `src/index.ts`。
 
@@ -63,7 +76,7 @@ npm start -- run --config configs/ust.example.json --tasks examples/ust-smoke.js
 npm start -- run --config configs/mock.json --tasks examples/tasks.json --strategy single
 ```
 
-目前运行入口会串行化执行，自定义策略中的 `Promise.all` 也不会产生并发模型请求。预算包含每任务轮数、单次输出 token 上限、超时，以及整次运行的任务数和逻辑模型调用数。上游 SDK 可能自动重试，因此 `modelCalls` 不是 HTTP 请求次数硬上限，也不是精确的总 token 或费用预算。正式比较协作方案仍需补充真实任务集、验证器和实验设计；AgentBench、AgentBoard 与 agent harness 尚未接入。
+目前运行入口会串行化执行，自定义策略中的 `Promise.all` 也不会产生并发模型请求。预算包含每次执行轮数、单次输出 token 上限、超时，以及整次运行的任务数和逻辑模型调用数；场景入口的预算跨两个阶段累计。上游 SDK 可能自动重试，因此 `modelCalls` 不是 HTTP 请求次数硬上限，也不是精确的总 token 或费用预算。Mid_Test 已有任务包、场景执行和人工评审记录；真实模型任务正确性仍需独立证据，自动领域验证器、AgentBench 和 AgentBoard 尚未接入。
 
 ## 本地仓库与依赖
 
