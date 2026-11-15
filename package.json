@@ -14,6 +14,8 @@
     "example:member": "tsx examples/member-strategy.ts",
     "scenario": "tsx src/scenarios/cli.ts",
     "scenario:demo": "tsx src/scenarios/cli.ts demo",
+    "jionglehe:demo": "tsx examples/jionglehe-demo.ts",
+    "jionglehe:run": "tsx examples/jionglehe-run.ts",
     "start": "tsx src/cli.ts",
     "replay": "tsx src/cli.ts replay"
   },

@@ -1,0 +1,19 @@
+{
+  "name": "jionglehe-evidence-collaboration",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 6,
+    "maxOutputTokens": 4096,
+    "timeoutMs": 120000,
+    "temperature": 0,
+    "contextWindow": 32768,
+    "supportsUsageInStreaming": false
+  },
+  "strategy": "round-robin",
+  "agents": [
+    { "id": "placeholder", "systemPrompt": "Scenario roles replace this placeholder.", "capabilities": [] }
+  ],
+  "maxTasks": 64,
+  "maxModelCalls": 128,
+  "outputDir": "runs"
+}
