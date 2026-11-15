@@ -28,3 +28,5 @@ jobs:
       - run: npm run check
       - run: npm run demo
       - run: npm run example:member
+      - run: npm run scenario:demo -- --adapter examples/scenario-member.ts
+      - run: npm run scenario -- summary --input runs

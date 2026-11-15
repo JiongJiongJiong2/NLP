@@ -1,6 +1,6 @@
 # 开发契约
 
-本契约约定成员项目与公共平台之间的边界，适用于当前 `0.1.0` 平台。共同类型定义在 `src/core/contracts.ts`，统一导出在 `src/index.ts`。当前使用仓库内源码，尚未发布 npm SDK；位于 `examples/` 的 TypeScript 文件从 `../src/index.js` 导入公共入口，由 `tsx` 解析到源码。修改这些语义时应同时更新调用方、相关测试和本文；具体个人研究机制由成员自己决定。
+本契约约定成员项目与公共平台之间的边界，适用于当前 `0.1.0` 平台。基础类型定义在 `src/core/contracts.ts`，连续场景类型在 `src/scenarios/contracts.ts`，统一导出在 `src/index.ts`。当前使用仓库内源码，尚未发布 npm SDK；位于 `examples/` 的 TypeScript 文件从 `../src/index.js` 导入公共入口，由 `tsx` 解析到源码。修改这些语义时应同时更新调用方、相关测试和本文；具体个人研究机制由成员自己决定。
 
 ## 公共层与成员代码
 
@@ -20,9 +20,19 @@
 
 `run(context)` 接收只读任务和 Agent 定义，通过 `context.execute(task, agent)` 请求执行，最后为每个输入任务返回一份结果。角色需要事先配置注册；当前运行中不能动态增加注册角色。输入任务和依赖 ID 要保持一致，依赖必须存在且无环。
 
-可以创建唯一 ID 的子任务，子任务同样计入预算。同一次运行不能以同一任务 ID 重复执行；需要重试时为每次子任务分配独立 ID。当前实现要求成功的根任务结果与该根任务实际 runtime 返回值一致，不能把子任务答案改名当作根结果，也不能绕过 runtime 虚构成功。确定性聚合直接提交产物的能力尚未实现；需要这种能力时应提出公共接口改动，而不是额外伪造一条模型调用记录。
+可以创建唯一 ID 的子任务，子任务同样计入预算。同一次运行不能以同一任务 ID 重复执行；需要重试时为每次子任务分配独立 ID。旧 `runExperiment` 要求成功的根任务结果与该根任务实际 runtime 返回值一致，不能把子任务答案改名当作根结果，也不能绕过 runtime 虚构成功。该入口仍不允许直接提交确定性聚合结果；需要直接合并文字或提交文件的连续场景使用下述 `ScenarioAdapter`，不要额外伪造模型调用。
 
 `context.execute()` 当前会串行执行调用，策略中使用 `Promise.all()` 也不会产生并发模型请求。研究并发收益前，需要先改造公共预算预留、结果可见性及运行测试。此限制应写进受影响实验的记录。
+
+## 连续场景接入
+
+老师 Mid_Test 使用 `ScenarioAdapter` 与 `runScenario`，不改变旧 `Task`、`RunReport` 和 `runExperiment` 的语义。CLI 从成员模块加载 `createAdapter()`，每个场景及每次重复创建独立实例。例子见 [成员场景示例](../examples/scenario-member.ts)，完整命令及证据格式见 [场景平台说明](scenario-platform.md)。
+
+`runStage(context)` 接收当前阶段、原始角色、只读可见对话、场景 workspace 和取消信号，通过 `context.execute(agentId, prompt)` 调用共享运行层，最后返回 `{ answer: string }`。阶段提交可以是确定性聚合，文件通过 workspace 保存。提交与执行成功都不代表质量通过；`SessionReport` 中各阶段的质量初始为 `pending`，独立人工评审另存，不覆盖原报告。
+
+同一场景内两阶段延续 adapter、可见对话和文件，阶段提交后保存文件快照；不同场景或成员系统之间使用新状态和目录。阶段二按顺序发布，不使用旧 `dependsOn` 的“前序成功才执行”语义。成员的私有记忆由自己的 adapter 管理，公共层不会强制某种记忆机制。题包在本地公开可读，接口按阶段发题不等于为任意成员代码隔离隐藏输入。
+
+`maxTasks` 和 `maxModelCalls` 在整个场景内累计，不在第二阶段重置。计量只覆盖通过 `context.execute` 派发的模型调用，入口仍串行执行。自定义工具可经共享 `PiRuntime` 扩展，SDK 的 `runtimeFactory` 需要保留传入的场景工具，并正确处理剩余预算、用量和取消信号。不能用未计量的外部模型调用参与统一预算比较。
 
 ## 任务、结果与共享状态
 
@@ -35,7 +45,7 @@
 | `RuntimeContext.shared` | 任务开始时已完成结果的不可变快照；不会自动共享其他 Agent 的私有对话历史 |
 | `RunReport` | 汇总执行、用量和已配置断言；`evaluation.successRate` 在没有断言时为 `null` |
 
-每次任务创建独立 Pi Agent。需要跨任务状态时应通过明确的扩展保存和传递，并说明生命周期、重置方式及可见范围，不能假定底层 Agent 实例会一直保留历史。共享快照不能写入，私有状态应由自己的扩展管理。
+每次执行创建独立 Pi Agent。旧任务入口需要跨任务状态时应通过明确的扩展保存和传递，并说明生命周期、重置方式及可见范围；场景入口显式传递可见群体历史和 workspace。两者都不能假定底层 Agent 实例一直保留历史。共享快照不能写入，私有状态应由自己的扩展管理。
 
 `TaskResult.status = success` 表示 runtime 完成执行，不等于答案已通过独立验证。运行报告也可能因某个断言失败而为 `failed`，同时该任务的 runtime 状态仍是 `success`。调用方应明确自己展示的是执行状态还是验收结果。
 
@@ -47,11 +57,13 @@
 
 UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提示词、提交、日志和报告中不存放密钥。默认演示和 CI 保持离线；真实 API 的协议能力先用小样例确认，再开始实验。
 
+场景入口额外注册 `write_artifact`、`read_artifact`、`list_artifacts` 和 `ask_human`，同样不能与扩展重名。文件工具只在场景 workspace 中读写，不执行软件；本版没有内置搜索、shell 或浏览器验收。真人提问与回复可由 SDK 的 `HumanResponder` 接入，CLI 默认走终端真实问答。`controlled` 仅标注另行约定的受控协议，不自动提供模拟用户。
+
 ## 预算和计量
 
 `maxTasks` 限制一次运行实际派发的任务数，包含子任务；运行器也会拒绝输入任务数量超过上限的运行。`maxModelCalls` 是整次运行的逻辑模型调用预算，剩余额度通过 `RuntimeContext.maxModelCalls` 传给 runtime。`runtime.maxTurns` 是每任务的逻辑调用上限，`maxOutputTokens` 是单次响应的输出上限。
 
-`timeoutMs` 限制 PiRuntime 中模型与工具执行阶段的等待时间，不是整个自定义策略的总超时，也不覆盖任意同步 `createTools` 工厂。策略和工厂应保持可终止，工具应处理取消信号；不要把该字段当成所有扩展代码都会被强制中断的保证。
+`timeoutMs` 限制 PiRuntime 中模型与工具执行阶段的等待时间，包括场景工具等待真人回复的时间，不是整个自定义策略的总超时，也不覆盖任意同步 `createTools` 工厂。策略和工厂应保持可终止，工具应处理取消信号；不要把该字段当成所有扩展代码都会被强制中断的保证。场景报告另记 `humanWaitMs`，不从 `elapsedMs` 中自动扣除。
 
 这些限制不是精确费用预算。上游 SDK 可能重试一次逻辑调用，token 为零也可能表示没有取得 usage；不能解释为零成本。`Usage` 各数值应保留真实计量并为非负安全整数，耗时以毫秒记录。调用失败、取消、超时也必须保留已知消耗，不能为使方案显得便宜而删掉记录。
 
@@ -61,4 +73,6 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 日志与运行报告可能含任务文本、答案及错误信息；只记录排查或复现实验所需的信息。公共脱敏会处理已知密钥，但不代表任意工具输出都已经安全脱敏，扩展应主动避免输出凭据。
 
-`src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
+场景入口使用同一 v1 事件外层，新增 `session.*` 事件，并开启共享运行层的可观察消息和工具内容记录；旧基础入口默认仍记录简要元数据。`transcript.json` 保存可见群体历史，阶段文件快照与人工评审单独留存。消息记录不代表模型内部不可见推理，文件快照也不能还原未记录的外部环境变化。自定义 runtime 如不提供同等证据，应在实验记录中声明缺失。
+
+`src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 仍是可选接口，不被旧运行器自动发现或调用。新的场景层通过自己的 `HumanResponder` 和人工 `review` 命令接通真人问答与评审证据，未实现自动领域评分器或自动 LLM judge。定义一个 `Evaluator` 类不会被两个入口自动加载；外部 benchmark 也仍需单独适配并验证，相关计划见 [评测设计](evaluation-design.md)。

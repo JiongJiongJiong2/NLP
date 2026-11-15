@@ -6,14 +6,23 @@ import {
   type RuntimeContext, type Task, type TaskResult,
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
+import { redact } from '../trace.js';
 
 export interface PiRuntimeOptions {
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
+  /** Include redacted message bodies and tool inputs/outputs in the existing Pi events. */
+  captureMessages?: boolean;
+  /** Offline fixture transport only. It cannot override the configured live provider. */
+  stream?: StreamFn;
 }
 
 export class PiRuntime implements AgentRuntime {
-  constructor(private readonly config: RuntimeConfig, private readonly options: PiRuntimeOptions = {}) {}
+  constructor(private readonly config: RuntimeConfig, private readonly options: PiRuntimeOptions = {}) {
+    if (options.stream && config.provider !== 'mock') {
+      throw new Error('A custom stream is only allowed with the mock provider.');
+    }
+  }
 
   async execute(definition: AgentDefinition, task: Task, context: RuntimeContext): Promise<TaskResult> {
     const started = Date.now();
@@ -81,7 +90,7 @@ export class PiRuntime implements AgentRuntime {
     } catch (error) {
       return failed(error);
     }
-    const transport = this.config.provider === 'mock' ? createMockStream(task) : streamSimple;
+    const transport = this.config.provider === 'mock' ? this.options.stream ?? createMockStream(task) : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
@@ -104,6 +113,7 @@ export class PiRuntime implements AgentRuntime {
       if (event.type === 'message_update') return;
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
+        if (event.type === 'message_end' && this.options.captureMessages) data.message = event.message;
         if (event.type === 'message_end' && event.message.role === 'assistant') {
           usage.inputTokens += event.message.usage.input + event.message.usage.cacheRead + event.message.usage.cacheWrite;
           usage.outputTokens += event.message.usage.output;
@@ -112,10 +122,22 @@ export class PiRuntime implements AgentRuntime {
           data.totalTokens = event.message.usage.totalTokens;
         }
       }
-      if (event.type === 'tool_execution_start') usage.toolCalls += 1;
+      if (event.type === 'tool_execution_start') {
+        usage.toolCalls += 1;
+        if (this.options.captureMessages) {
+          data.toolCallId = event.toolCallId;
+          data.args = event.args;
+        }
+      }
       if ('toolName' in event) data.toolName = event.toolName;
-      if (event.type === 'tool_execution_end') data.isError = event.isError;
-      context.emit(`pi.${event.type}`, data, scope);
+      if (event.type === 'tool_execution_end') {
+        data.isError = event.isError;
+        if (this.options.captureMessages) {
+          data.toolCallId = event.toolCallId;
+          data.result = event.result;
+        }
+      }
+      context.emit(`pi.${event.type}`, redact(data, [this.config.apiKey ?? '']) as Record<string, unknown>, scope);
     });
 
     let stopReason: string | undefined;

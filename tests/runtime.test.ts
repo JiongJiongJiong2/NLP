@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { test } from 'node:test';
 import { Type } from '@sinclair/typebox';
+import type { StreamFn } from '@mariozechner/pi-agent-core';
+import { createAssistantMessageEventStream, type AssistantMessage } from '@mariozechner/pi-ai';
 import { emptyUsage, type AgentDefinition, type RuntimeConfig } from '../src/core/contracts.js';
 import { PiRuntime } from '../src/runtime/pi-runtime.js';
 
@@ -261,4 +263,117 @@ test('missing live credentials fail before creating a model request', async () =
   const result = await new PiRuntime({ ...config, provider: 'ust' }).execute(definition, task, { shared: {}, emit: noOp });
   assert.equal(result.status, 'failed');
   assert.equal(result.usage.modelCalls, 0);
+});
+
+/** An offline transport fixture; its zero usage is not a claim about real model cost. */
+function evidenceStream(onCall?: () => void): StreamFn {
+  let calls = 0;
+  return (model) => {
+    onCall?.();
+    calls += 1;
+    const output: AssistantMessage = {
+      role: 'assistant', api: model.api, provider: model.provider, model: model.id,
+      timestamp: Date.now(), stopReason: calls === 1 ? 'toolUse' : 'stop',
+      content: calls === 1 ? [{
+        type: 'toolCall', id: 'evidence-call', name: 'collect_evidence',
+        arguments: { text: 'Question evidence fixture-key', apiKey: 'unconfigured-value' },
+      }] : [{ type: 'text', text: 'Answer evidence fixture-key' }],
+      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+    };
+    const stream = createAssistantMessageEventStream();
+    stream.push({ type: 'start', partial: output });
+    stream.push({ type: 'done', reason: calls === 1 ? 'toolUse' : 'stop', message: output });
+    stream.end();
+    return stream;
+  };
+}
+
+test('opt-in evidence captures real Pi messages and tool I/O with credentials redacted', async () => {
+  const events: { type: string; data: Record<string, unknown> }[] = [];
+  const result = await new PiRuntime({ ...config, apiKey: 'fixture-key' }, {
+    captureMessages: true, stream: evidenceStream(),
+    createTools: () => [{
+      name: 'collect_evidence', label: 'Collect evidence', description: 'Return offline evidence.',
+      parameters: Type.Object({ text: Type.String(), apiKey: Type.String() }),
+      execute: async (_id, args) => {
+        // Redaction applies to evidence, not to the actual tool input or the model context.
+        const input = args as { text: string; apiKey: string };
+        assert.equal(input.text, 'Question evidence fixture-key');
+        assert.equal(input.apiKey, 'unconfigured-value');
+        return { content: [{ type: 'text', text: 'Tool evidence fixture-key' }],
+          details: { authorization: 'Bearer output-key', nested: { password: 'password-value' } } };
+      },
+    }],
+  }).execute(definition, { ...task, prompt: 'User evidence fixture-key' }, {
+    shared: {}, emit: (type, data) => events.push({ type, data }),
+  });
+  assert.equal(result.status, 'success', result.error);
+  assert.equal(result.usage.modelCalls, 2);
+  assert.equal(result.usage.toolCalls, 1);
+  const messages = events.filter((event) => event.type === 'pi.message_end')
+    .map((event) => event.data.message as { role: string; content: unknown });
+  assert.deepEqual(messages.map((message) => message.role), ['user', 'assistant', 'toolResult', 'assistant']);
+  assert.match(JSON.stringify(messages[0]), /User evidence \[REDACTED\]/);
+  assert.match(JSON.stringify(messages[2]), /Tool evidence \[REDACTED\]/);
+  assert.match(JSON.stringify(messages[3]), /Answer evidence \[REDACTED\]/);
+  const start = events.find((event) => event.type === 'pi.tool_execution_start')!;
+  const end = events.find((event) => event.type === 'pi.tool_execution_end')!;
+  assert.equal(start.data.toolCallId, 'evidence-call');
+  assert.deepEqual(start.data.args, { text: 'Question evidence [REDACTED]', apiKey: '[REDACTED]' });
+  assert.equal(end.data.toolCallId, 'evidence-call');
+  assert.deepEqual(end.data.result, {
+    content: [{ type: 'text', text: 'Tool evidence [REDACTED]' }],
+    details: { authorization: '[REDACTED]', nested: { password: '[REDACTED]' } },
+  });
+  for (const secret of ['fixture-key', 'unconfigured-value', 'output-key', 'password-value']) {
+    assert.ok(!JSON.stringify(events).includes(secret), `Evidence leaked ${secret}`);
+  }
+});
+
+test('default events retain metadata-only behavior', async () => {
+  const events: { type: string; data: Record<string, unknown> }[] = [];
+  await new PiRuntime(config).execute(definition, task, {
+    shared: {}, emit: (type, data) => events.push({ type, data }),
+  });
+  assert.ok(events.every(({ data }) => !('message' in data) && !('args' in data) && !('result' in data)));
+});
+
+test('fixture streams cannot override UST and still obey mock call budgets', async () => {
+  assert.throws(() => new PiRuntime({ ...config, provider: 'ust' }, { stream: evidenceStream() }), /only allowed with the mock provider/);
+  let calls = 0;
+  const result = await new PiRuntime(config, {
+    stream: evidenceStream(() => { calls += 1; }),
+  }).execute(definition, task, { shared: {}, emit: noOp, maxModelCalls: 1 });
+  assert.equal(result.status, 'failed');
+  assert.match(result.error ?? '', /Model call limit/);
+  assert.equal(calls, 1);
+  assert.equal(result.usage.modelCalls, 1);
+});
+
+test('timed-out tool completion does not append late runtime evidence', async () => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const events: string[] = [];
+  let toolStarted = false;
+  const result = await new PiRuntime({ ...config, timeoutMs: 30 }, {
+    captureMessages: true, stream: evidenceStream(),
+    createTools: () => [{
+      name: 'collect_evidence', label: 'Collect evidence', description: 'Delayed offline tool.',
+      parameters: Type.Object({ text: Type.String(), apiKey: Type.String() }),
+      execute: async () => {
+        toolStarted = true;
+        await pending;
+        return { content: [{ type: 'text', text: 'Late tool result' }], details: {} };
+      },
+    }],
+  }).execute(definition, task, { shared: {}, emit: (type) => events.push(type) });
+  assert.ok(toolStarted);
+  assert.equal(result.status, 'failed');
+  assert.match(result.error ?? '', /timed out/);
+  const countAtReturn = events.length;
+  release();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(events.length, countAtReturn);
+  assert.equal(result.usage.modelCalls, 1);
 });
