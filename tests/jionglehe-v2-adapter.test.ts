@@ -21,6 +21,7 @@ interface Request {
   dependencies: Episode[]; assistance: { helper: string }[]; accepted: Episode[]; pending: WorkOrder[];
   allocatedArtifacts: ArtifactFile[]; routing: { agentId: string; samples: number }[];
   flags: Record<string, boolean>; view?: ExecutionView; prompt: string;
+  repairContext?: { validationError: string; previousReply: string };
 }
 type Reply = object | string | undefined;
 function session(t: TestContext) {
@@ -246,4 +247,25 @@ test('changed evidence invalidates past routing experience and owner memory befo
     if (r.mode === 'help') assert.equal(r.agent, 'qa');
     return undefined;
   }));
+});
+
+test('format repairs carry the actual validation error and previous reply into the same role only', async t => {
+  const s = session(t);
+  const badPlan = JSON.stringify({ summary: 'Missing coordinator ownership', orders: orders.map(o => ({ ...o, owner: 'release', reviewer: 'qa' })) });
+  const badWork = JSON.stringify({ action: 'done', summary: 'Evidence omitted', evidence: [] });
+  await createJiongleHeV2Adapter().runStage(s.context('repair', r => {
+    if (r.mode === 'plan') {
+      if (!r.repairContext) return badPlan;
+      assert.equal(r.agent, 'lead');
+      assert.equal(r.repairContext.previousReply, badPlan);
+      assert.match(r.repairContext.validationError, /Each role must own/);
+    } else if (r.mode === 'work' && r.agent === 'lead') {
+      if (!r.repairContext) return badWork;
+      assert.equal(r.repairContext.previousReply, badWork);
+      assert.match(r.repairContext.validationError, /at least one evidence path/);
+    } else assert.equal(r.repairContext, undefined);
+    return undefined;
+  }));
+  assert.equal(s.calls.filter(r => r.repairContext).length, 2);
+  assert.equal(s.board('repair').accepted.length, 4);
 });
