@@ -7,6 +7,7 @@ interface DemoRequest {
   mode: 'plan' | 'replan' | 'work' | 'review' | 'help'; stageId: 'task-1' | 'task-2';
   agents: { id: string }[]; order?: WorkOrder; attempt?: number; feedback?: string;
   evidence?: { path: string }[]; pending?: WorkOrder[];
+  observations?: { path: string; content: string; truncated: boolean }[];
 }
 export interface V21DemoOptions { probePolicies?: boolean }
 
@@ -26,7 +27,8 @@ export function createJiongleHeV21DemoStream(options: V21DemoOptions = {}): Stre
     if (!encoded) throw new Error('MOCK v2.1 fixture requires a controller request');
     const request = JSON.parse(encoded) as DemoRequest;
     if (request.agents.map(agent => agent.id).join(',') !== 'lead,dev,qa,release') throw new Error('MOCK fixture requires original software roles');
-    const permitted = request.mode === 'work' ? ['read_artifact', 'list_artifacts', 'write_artifact'] : ['read_artifact', 'list_artifacts'];
+    const incomplete = request.observations?.some(observation => observation.truncated) === true;
+    const permitted = request.mode === 'work' && call === 0 ? (incomplete ? ['read_artifact', 'list_artifacts', 'write_artifact'] : ['write_artifact']) : [];
     if (JSON.stringify(context.tools?.map(tool => tool.name).sort()) !== JSON.stringify(permitted.sort())) throw new Error('MOCK fixture did not receive the actual mode-specific tool policy');
     const output: AssistantMessage = { role: 'assistant', api: model.api, provider: model.provider, model: model.id,
       timestamp: Date.now(), stopReason: 'stop', content: [],
@@ -90,12 +92,9 @@ export function createJiongleHeV21DemoStream(options: V21DemoOptions = {}): Stre
       }
       case 'review': {
         const path = request.evidence?.[0]?.path; if (!path) throw new Error('MOCK review evidence missing');
-        const operations: { id: string; name: string; args: Record<string, unknown>; rejected?: boolean }[] = [];
-        if (options.probePolicies) operations.push(
-          { id: 'readonly-write', name: 'write_artifact', args: { path: 'forbidden-review.md', content: 'FORBIDDEN write' }, rejected: true },
-          { id: 'readonly-builtin', name: 'text_stats', args: { text: 'FORBIDDEN builtin' }, rejected: true });
-        operations.push({ id: 'read-candidate', name: 'read_artifact', args: { path } });
-        if (!invoke(operations)) reply({ verdict: 'accept', reason: 'MOCK fixture inspected the exact candidate; independent controller checks gate acceptance. Public task quality remains pending.', helpAssessments: [] });
+        const observation = request.observations?.find(item => item.path === path);
+        if (!observation || observation.truncated || !observation.content.trim()) throw new Error('MOCK one-call review requires the complete actual controller-observed candidate');
+        reply({ verdict: 'accept', reason: 'MOCK fixture inspected the actual controller-provided candidate preview; independent controller checks gate acceptance. Public task quality remains pending.', helpAssessments: [] });
         break;
       }
     }

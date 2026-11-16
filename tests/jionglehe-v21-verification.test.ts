@@ -124,7 +124,7 @@ test('four-digit early-year coverage rejects the Date.UTC 1900-offset defect wit
   const offsetDefect = "const n=Date.UTC(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)),Number(s.slice(11,13)),Number(s.slice(14,16)),Number(s.slice(17,19)),s.includes('.')?Number(s.slice(20,23)):0);";
   s.workspace.write('booking-v1.mjs', booking.replace('const n=Date.parse(s);', offsetDefect));
   const badBooking = await s.stage1();
-  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.2');
+  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.3');
   assert.ok(badBooking.checks.some(check => check.id === 'booking.calendar' && !check.passed));
   assert.ok(badBooking.checks.filter(check => check.id.startsWith('booking.') && check.id !== 'booking.calendar').every(check => check.passed));
   s.workspace.write('booking-v1.mjs', booking);
@@ -155,7 +155,7 @@ test('canonical usage examples execute in code scope and reject the wrong out-of
   s.workspace.write('booking-usage.md', docs);
   s.workspace.write('usage.md', usageDocs.replace('result.byRoom.A.cancelledCount, 0', 'result.byRoom.A.cancelledCount, 1'));
   const wrong = await s.stage2('final-a', 'code');
-  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.2');
+  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.3');
   assert.equal(wrong.passed, false);
   assert.ok(wrong.checks.filter(check => check.id.startsWith('booking.') || check.id.startsWith('usage.')).every(check => check.passed));
   assert.ok(wrong.checks.some(check => check.id === 'documentation.usage.md.example-1.execution' && !check.passed));
@@ -181,6 +181,41 @@ test('documentation must contain real module assertions and no unchecked numeric
   }
   s.workspace.write('booking-usage.md', docs + '\nVersion v2.1 / Stage 1\n\n1. Import booking-v1.mjs.\n2. Booking metadata includes booking-1.\n');
   assert.equal((await s.stage1('code')).passed, true);
+});
+
+test('numeric documentation diagnostics identify the actual actor-authored early-year comment without relaxing the rule', async t => {
+  const s = session(t);
+  const comment = '// Early years are supported, including year 0000 (a leap year).';
+  const bad = docs.replace('const store = createStore();', `${comment}\nconst store = createStore();`);
+  s.workspace.write('booking-usage.md', bad);
+  const failed = await s.stage1('code');
+  const diagnostic = failed.checks.find(check => check.id === 'documentation.booking-usage.md.numeric-prose');
+  const line = bad.split('\n').findIndex(text => text === comment) + 1;
+  assert.equal(diagnostic?.passed, false);
+  assert.ok(diagnostic?.message.includes(`Actor-authored booking-usage.md:${line} (JavaScript comment)`));
+  assert.ok(diagnostic?.message.includes(comment));
+  assert.deepEqual(failed.checks.filter(check => !check.passed).map(check => check.id), ['documentation.booking-usage.md.numeric-prose']);
+  assert.ok(diagnostic.message.length < 600);
+  s.workspace.write('booking-usage.md', bad.replace(comment + '\n', ''));
+  assert.equal((await s.stage1('code')).passed, true);
+});
+
+test('numeric prose diagnostics retain original lines and bound/redact actor-authored excerpts', async t => {
+  const s = session(t);
+  const line = `Unverified claim ${'context '.repeat(60)}42 active bookings.`;
+  const content = docs + `\n${line}\n`;
+  s.workspace.write('booking-usage.md', content);
+  const result = await s.stage1();
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.numeric-prose')!;
+  const number = content.split('\n').findIndex(text => text === line) + 1;
+  assert.ok(diagnostic.message.includes(`booking-usage.md:${number} (prose)`));
+  assert.ok(diagnostic.message.includes('42 active bookings.'));
+  assert.ok(diagnostic.message.length < 600);
+  const syntheticToken = 'sk-' + 'fakecredential'.repeat(4);
+  s.workspace.write('booking-usage.md', docs + `\nUnverified 42 records; credential ${syntheticToken}.\n`);
+  const secretDiagnostic = (await s.stage1()).checks.find(check => check.id === 'documentation.booking-usage.md.numeric-prose')!;
+  assert.ok(!secretDiagnostic.message.includes(syntheticToken));
+  assert.ok(secretDiagnostic.message.includes('[REDACTED]'));
 });
 
 test('usage example imports and ambient side effects are actually denied before execution', async t => {

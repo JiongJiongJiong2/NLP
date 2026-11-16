@@ -17,13 +17,34 @@ function withoutNumericMetadata(text: string): string {
     .replace(/(^|\n)[ \t]*\d+[.)][ \t]+/g, '$1');
 }
 
-function commentsHaveNumbers(source: string): boolean {
+interface NumericViolation { line: number; kind: 'prose' | 'JavaScript comment'; snippet: string }
+
+function excerpt(line: string): string {
+  const sanitized = line.replace(/sk-[A-Za-z0-9_-]{8,}/g, '[REDACTED]')
+    .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [REDACTED]')
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim();
+  // Preserve positions while masking permitted metadata, so an offending token
+  // late in a long actor-authored line still appears in the bounded excerpt.
+  const masked = sanitized.replace(/\b(?:booking-v1\.mjs|usage-v2\.mjs|booking-\d+)\b/g, text => ' '.repeat(text.length))
+    .replace(/\b(?:v\d+(?:\.\d+)*|(?:version|stage)[ \t]*[-:]?[ \t]*\d+(?:\.\d+)*)\b/gi, text => ' '.repeat(text.length))
+    .replace(/^[ \t]*\d+[.)][ \t]+/, text => ' '.repeat(text.length));
+  const position = Math.max(0, masked.search(/\d/));
+  const start = Math.max(0, position - 50);
+  const end = Math.min(sanitized.length, start + 160);
+  return `${start ? '…' : ''}${sanitized.slice(start, end)}${end < sanitized.length ? '…' : ''}`;
+}
+
+function numericComment(source: string): { lineOffset: number } | undefined {
   const scanner = ts.createScanner(ts.ScriptTarget.ESNext, false, ts.LanguageVariant.Standard, source);
   for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
     if ((token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) &&
-        /\d/.test(withoutNumericMetadata(scanner.getTokenText()))) return true;
+        /\d/.test(withoutNumericMetadata(scanner.getTokenText()))) {
+      const commentLines = scanner.getTokenText().split(/\r?\n/);
+      const withinComment = commentLines.findIndex(line => /\d/.test(withoutNumericMetadata(line)));
+      return { lineOffset: source.slice(0, scanner.getTokenPos()).split(/\r?\n/).length - 1 + Math.max(0, withinComment) };
+    }
   }
-  return false;
+  return undefined;
 }
 
 interface InspectedExample { safe: boolean; asserted: boolean; source: string; imports: string[] }
@@ -105,11 +126,28 @@ export async function verifyDocumentation(name: string, text: string, workspace:
   const prefix = `documentation.${name}`;
   const expression = /(?:^|\n)[ \t]{0,3}```(js|javascript)[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]{0,3}```[ \t]*(?=\r?\n|$)/gi;
   const matches = [...text.matchAll(expression)];
-  const outside = text.replace(expression, '\n');
+  // Keep original line numbering; numeric acceptance rules are unchanged.
+  const outside = text.replace(expression, match => match.replace(/[^\r\n]/g, ' '));
+  const originalLines = text.split(/\r?\n/);
+  const violations: NumericViolation[] = [];
+  const proseLine = outside.split(/\r?\n/).findIndex(line => /\d/.test(withoutNumericMetadata(line)));
+  if (proseLine >= 0) violations.push({ line: proseLine + 1, kind: 'prose', snippet: excerpt(originalLines[proseLine]!) });
+  for (const match of matches) {
+    const comment = numericComment(match[2]!);
+    if (!comment) continue;
+    const start = match.index! + (match[0]!.startsWith('\n') ? 1 : 0);
+    const contentStart = text.indexOf('\n', start) + 1;
+    const line = text.slice(0, contentStart).split(/\r?\n/).length + comment.lineOffset;
+    violations.push({ line, kind: 'JavaScript comment', snippet: excerpt(originalLines[line - 1]!) });
+  }
+  const violation = violations.sort((a, b) => a.line - b.line)[0];
   checks.push({ id: `${prefix}.examples`, passed: matches.length > 0 && !/(?:^|\n)[ \t]*```(?:js|javascript)\b/i.test(outside),
     message: 'Canonical usage documentation must contain at least one complete standalone js/javascript example.' });
-  checks.push({ id: `${prefix}.numeric-prose`, passed: !/\d/.test(withoutNumericMetadata(outside)) && matches.every(match => !commentsHaveNumbers(match[2]!)),
-    message: 'Put numeric example inputs and expected outputs in executable assertions, not prose/comments; only filename/version/stage/identifier metadata and list numbering are excepted.' });
+  checks.push({ id: `${prefix}.numeric-prose`, passed: violation === undefined,
+    message: violation
+      ? `Actor-authored ${name}:${violation.line} (${violation.kind}) contains an unverified numeric literal: ${JSON.stringify(violation.snippet)}. Remove numbers from prose/comments; put numeric examples in executable assertions. Metadata exceptions are unchanged.`
+      : 'Put numeric example inputs and expected outputs in executable assertions, not prose/comments; only filename/version/stage/identifier metadata and list numbering are excepted.' });
+  if (violation) details.push({ numericViolation: violation });
   const env: NodeJS.ProcessEnv = {};
   for (const key of ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP']) if (process.env[key]) env[key] = process.env[key];
   const deadline = performance.now() + 15000;

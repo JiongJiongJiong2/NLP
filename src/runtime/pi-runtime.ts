@@ -11,6 +11,8 @@ import { redact } from '../trace.js';
 /** Per-invocation constraints; omission preserves the original runtime behavior. */
 export interface RuntimeExecutionPolicy {
   allowedToolNames?: readonly string[];
+  /** Optional per-invocation cap, clamped by the configured and remaining run limits. */
+  maxModelCalls?: number;
   maxToolCalls?: number;
   /** Maximum identical name/JSON-argument requests for read_* and list_* tools. */
   maxIdenticalToolCalls?: number;
@@ -29,10 +31,10 @@ export interface PiRuntimeOptions {
 }
 
 function checkedPolicy(value: RuntimeExecutionPolicy, toolNames: readonly string[]): RuntimeExecutionPolicy {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !['allowedToolNames', 'maxToolCalls', 'maxIdenticalToolCalls', 'concludeBeforeLimit'].includes(key))) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !['allowedToolNames', 'maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls', 'concludeBeforeLimit'].includes(key))) {
     throw new Error('Invalid runtime execution policy');
   }
-  for (const key of ['maxToolCalls', 'maxIdenticalToolCalls'] as const) {
+  for (const key of ['maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls'] as const) {
     const limit = value[key];
     if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error(`${key} must be a positive safe integer`);
   }
@@ -152,7 +154,7 @@ export class PiRuntime implements AgentRuntime {
       return failed(error);
     }
     const transport = this.config.provider === 'mock' ? this.options.stream ?? createMockStream(task) : streamSimple;
-    const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
+    const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns, policy?.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);

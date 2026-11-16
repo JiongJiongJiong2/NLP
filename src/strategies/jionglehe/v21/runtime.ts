@@ -2,7 +2,7 @@ import type { AgentTool, StreamFn } from '@mariozechner/pi-agent-core';
 import type { RuntimeConfig } from '../../../core/contracts.js';
 import { PiRuntime } from '../../../runtime/pi-runtime.js';
 
-interface Invocation { mode: 'plan' | 'replan' | 'work' | 'help' | 'review'; protectedPaths: string[] }
+interface Invocation { mode: 'plan' | 'replan' | 'work' | 'help' | 'review'; protectedPaths: string[]; observations?: { truncated?: boolean }[] }
 function invocation(prompt: string): Invocation {
   const encoded = /(?:^|\n)JIONGLEHE_V21_REQUEST\n([^\n]+)\nEND_JIONGLEHE_V21_REQUEST(?:\n|$)/u.exec(prompt)?.[1];
   if (!encoded) throw new Error('V2.1 runtime requires a controller invocation');
@@ -18,11 +18,16 @@ function invocation(prompt: string): Invocation {
 export function createJiongleHeV21Runtime(config: RuntimeConfig, tools: AgentTool[], stream?: StreamFn): PiRuntime {
   return new PiRuntime(config, {
     captureMessages: true,
-    policyForTask: (_agent, task) => ({
-      allowedToolNames: invocation(task.prompt).mode === 'work'
-        ? ['read_artifact', 'list_artifacts', 'write_artifact'] : ['read_artifact', 'list_artifacts'],
-      maxToolCalls: 8, maxIdenticalToolCalls: 1, concludeBeforeLimit: true,
-    }),
+    policyForTask: (_agent, task) => {
+      const request = invocation(task.prompt);
+      const work = request.mode === 'work';
+      const incomplete = request.observations?.some(observation => observation.truncated === true) === true;
+      return {
+        allowedToolNames: work ? (incomplete ? ['read_artifact', 'list_artifacts', 'write_artifact'] : ['write_artifact']) : [],
+        maxModelCalls: work ? 2 : 1,
+        maxToolCalls: 8, maxIdenticalToolCalls: 1, concludeBeforeLimit: true,
+      };
+    },
     createTools: (_agent, task) => {
       const policy = invocation(task.prompt);
       const protectedPaths = new Set(policy.protectedPaths.map(path => path.replaceAll('\\', '/').toLowerCase()));

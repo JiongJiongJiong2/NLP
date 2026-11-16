@@ -43,6 +43,7 @@ test('policy validates before transport and rejects unknown or mutable-invalid c
   let calls = 0;
   const invalid: unknown[] = [undefined, null, [], { unknown: true }, { allowedToolNames: 'text_stats' },
     { allowedToolNames: ['missing'] }, { allowedToolNames: ['text_stats', 'text_stats'] },
+    { maxModelCalls: 0 }, { maxModelCalls: Infinity }, { maxModelCalls: 1.5 },
     { maxToolCalls: 0 }, { maxToolCalls: Infinity }, { maxIdenticalToolCalls: -1 }, { concludeBeforeLimit: 1 }];
   for (const policy of invalid) {
     const result = await new PiRuntime(config, { policyForTask: () => policy as RuntimeExecutionPolicy,
@@ -110,14 +111,38 @@ test('tool quota rejects excess batch calls and makes the next turn response-onl
   assert.equal(result.usage.toolCalls, 4); assert.equal(result.usage.modelCalls, 2);
 });
 
-test('a provider attempting a hidden tool on the final response turn cannot execute it or get an extra model call', async () => {
+test('a one-call invocation policy closes tools and forbids an extra request without lowering the runtime default', async () => {
   let reads = 0; let calls = 0;
-  const result = await new PiRuntime({ ...config, maxTurns: 1 }, {
-    createTools: () => tools(() => reads++, noOp), policyForTask: () => ({ allowedToolNames: ['read_evidence'], concludeBeforeLimit: true }),
+  const result = await new PiRuntime(config, {
+    createTools: () => tools(() => reads++, noOp), policyForTask: () => ({ allowedToolNames: ['read_evidence'], maxModelCalls: 1, concludeBeforeLimit: true }),
     stream: fixture(context => { calls++; assert.deepEqual(context.tools, []); return [tool('bad-final-tool', 'read_evidence', { path: 'a' })]; }),
   }).execute(definition, task, { shared: {}, emit: noOp });
   assert.equal(result.status, 'failed'); assert.match(result.error!, /Model call limit/);
   assert.equal(reads, 0); assert.equal(calls, 1); assert.equal(result.usage.modelCalls, 1);
+});
+
+test('invocation model cap is clamped by configured turns and remaining run allowance, including zero', async () => {
+  for (const limits of [
+    { configured: 6, remaining: 6, invocation: 2, expected: 2 },
+    { configured: 6, remaining: 2, invocation: 5, expected: 2 },
+    { configured: 2, remaining: 6, invocation: 5, expected: 2 },
+    { configured: 6, remaining: 6, invocation: 1, expected: 1 },
+    { configured: 6, remaining: 0, invocation: 5, expected: 0 },
+  ]) {
+    let calls = 0; let reads = 0;
+    const result = await new PiRuntime({ ...config, maxTurns: limits.configured }, {
+      createTools: () => tools(() => reads++, noOp),
+      policyForTask: () => ({ allowedToolNames: ['read_evidence'], maxModelCalls: limits.invocation, concludeBeforeLimit: true }),
+      stream: fixture(context => {
+        calls++;
+        if (context.tools?.length) return [tool('read-' + calls, 'read_evidence', { path: String(calls) })];
+        return text('{"evidence":"observed or explicitly insufficient"}');
+      }),
+    }).execute(definition, task, { shared: {}, emit: noOp, maxModelCalls: limits.remaining });
+    assert.equal(result.status, limits.expected ? 'success' : 'failed', result.error);
+    assert.equal(calls, limits.expected); assert.equal(result.usage.modelCalls, limits.expected);
+    assert.equal(reads, Math.max(0, limits.expected - 1));
+  }
 });
 
 type Handler = (request: IncomingMessage, response: ServerResponse) => void;
@@ -146,9 +171,9 @@ test('the actual HTTP final-turn payload has no tools and keeps the prior call/r
     });
   }, async baseUrl => {
     const result = await new PiRuntime({ ...config, provider: 'ust', apiKey: 'local-policy-secret', baseUrl, model: 'local-policy-model',
-      maxTurns: 2, thinkingMode: 'disabled', supportsUsageInStreaming: true }, {
+      maxTurns: 6, thinkingMode: 'disabled', supportsUsageInStreaming: true }, {
       createTools: () => tools(() => reads++, noOp),
-      policyForTask: () => ({ allowedToolNames: ['read_evidence'], maxToolCalls: 8, concludeBeforeLimit: true }),
+      policyForTask: () => ({ allowedToolNames: ['read_evidence'], maxModelCalls: 2, maxToolCalls: 8, concludeBeforeLimit: true }),
     }).execute(definition, task, { shared: {}, emit: noOp });
     assert.equal(result.status, 'success', result.error); assert.equal(result.answer, '{"observed":true}');
     assert.equal(requests.length, 2); assert.equal(reads, 1);
