@@ -1,0 +1,9 @@
+MOCK cancellation source material for offline v2 plumbing checks.
+
+Fixture booking: mock-booking-001
+Fixture cancellation timestamp: 2026-11-15T09:00:00Z
+Fixture convention: interpret booking timestamps as UTC before comparing intervals.
+
+The cancellations context request can discover this file by name or content.
+These invented records do not implement or validate the teacher software task.
+Independent task quality remains pending.

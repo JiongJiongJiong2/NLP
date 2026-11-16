@@ -59,6 +59,8 @@ npm run scenario -- run --config configs/ust.example.json --system member-a --sc
 
 内置场景工具为 `write_artifact`、`read_artifact`、`list_artifacts` 和 `ask_human`，另有共享 PiRuntime 的 `text_stats`、`read_shared`。文件工具在当前场景 workspace 中读写 UTF-8 文件，单文件上限 1 MiB、总量 10 MiB、最多 200 个文件；不接收凭据目录、依赖目录或链接文件，也不会执行产物。没有内置搜索、shell 执行、浏览器操作或软件功能验收。需要这些能力时，通过共享 runtime 的工具扩展接入，给所有候选系统一致的权限，并验证工具本身。
 
+成员可在每次 `execute` 的可选第三参数提供 `ExecutionView`，限制附加历史、共享结果和文件工具的可见范围；省略则保持完整共享。视图校验已存在的引用，新写文件仅在该次执行中自动可读。可选 `maxReadChars` 限制单次返回字符数，`read_artifact` 的 offset 支持后续分段。具体语义见开发契约。该功能不提供任意自定义代码的安全隔离；操作员日志仍保留完整证据。
+
 可以将一份本地资料目录复制到各场景的新工作目录：
 
 ```sh

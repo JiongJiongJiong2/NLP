@@ -20,13 +20,21 @@ export interface SessionMessage {
 }
 export interface HumanRequest { stageId: string; agentId?: string; text: string; signal?: AbortSignal }
 export type HumanResponder = (request: HumanRequest) => Promise<string>;
+/** Optional allowlist for one runtime invocation; omission preserves full session visibility. */
+export interface ExecutionView {
+  historySequences: readonly number[];
+  sharedTaskIds: readonly string[];
+  artifactPaths: readonly string[];
+  /** Maximum Unicode characters returned by each artifact read, with offset pagination. */
+  maxReadChars?: number;
+}
 export interface StageContext {
   readonly stage: Readonly<ScenarioStage>;
   readonly agents: readonly AgentDefinition[];
   readonly history: readonly SessionMessage[];
   readonly workspace: ArtifactWorkspace;
   readonly signal?: AbortSignal;
-  execute(agentId: string, prompt: string): Promise<TaskResult>;
+  execute(agentId: string, prompt: string, view?: ExecutionView): Promise<TaskResult>;
   askHuman(text: string): Promise<string>;
 }
 /** Construct a fresh adapter instance for every scenario and repetition. */

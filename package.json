@@ -16,6 +16,9 @@
     "scenario:demo": "tsx src/scenarios/cli.ts demo",
     "jionglehe:demo": "tsx examples/jionglehe-demo.ts",
     "jionglehe:run": "tsx examples/jionglehe-run.ts",
+    "jionglehe:v2": "tsx examples/jionglehe-run.ts --version v2",
+    "jionglehe:v2:demo": "tsx examples/jionglehe-v2-demo.ts",
+    "jionglehe:v2:compare": "tsx examples/jionglehe-v2-demo.ts --compare",
     "start": "tsx src/cli.ts",
     "replay": "tsx src/cli.ts replay"
   },

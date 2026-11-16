@@ -2,6 +2,8 @@
 
 本分支的 JiongleHe 个人原型见 [设计与运行说明](docs/jionglehe-design.md)：`npm run jionglehe:demo` 离线展示按需求援、证据交接和复核返工；真实入口为 `npm run jionglehe:run -- --help`。这是个人实现，独立任务质量仍需验收。
 
+第二版增加执行中改图、按次上下文视图与合作反馈路由，三项可单独关闭；见 [第二版设计与对照](docs/jionglehe-v2-design.md)。`npm run jionglehe:v2:demo` 跑离线流程，`npm run jionglehe:v2:compare` 验证八种开关组合，均不代表真实任务能力得分。
+
 基于 Pi Agent 的本地 TypeScript 公共平台，提供统一的运行入口、任务与结果接口、模型配置、工具扩展、预算和日志，供各成员独立开发与测试自己的项目。会议中讨论的想法属于各成员的探索，不构成本平台的功能需求或开发计划。
 
 当前提供单 Agent 与固定轮流分配两种顺序执行基线，以及老师 Mid_Test 的三场景两阶段测试入口。场景入口支持成员系统适配、真人问答、产物快照与人工评审记录；没有内置领域自动评分器。参考 Harness 用于验证接入，成员自行实现各自的执行方式。
