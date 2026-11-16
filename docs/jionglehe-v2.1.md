@@ -1,6 +1,6 @@
 # JiongleHe v2.1 使用与验收
 
-当前状态：未完成、未发布。已有实现、离线检查及两个真实开发场景，三个最终候选均未满足发布门槛；修复后需要新候选的两次全新最终验收，但现有最终阶段只剩29次调用，付费测试已停止。全部实际记录见[测试报告](jionglehe-v2.1-results.md)。范围与发布条件见[计划](jionglehe-v2.1-plan.md)，状态机与公开 API 见[设计](jionglehe-v2.1-design.md)。本版本是老师软件场景的四角色、两阶段核心简化版，不包含完整网页/图表或课程所有外部工具。
+当前状态：未完成、未发布。此前最终测试停止点和失败全部保留；用户已授权总256不变、最终164，最多新增两次各32次的新候选验收。显式迁移与169项离线检查已完成，尚待冻结候选的完整最终一对。全部实际记录见[测试报告](jionglehe-v2.1-results.md)。范围与发布条件见[计划](jionglehe-v2.1-plan.md)，状态机与公开 API 见[设计](jionglehe-v2.1-design.md)。本版本是老师软件场景的四角色、两阶段核心简化版，不包含完整网页/图表或课程所有外部工具。
 
 ## 本地运行
 
@@ -24,16 +24,22 @@ npm run jionglehe:v21:live -- --live --phase dev --case dev --attempt dev-1
 
 输入中的两阶段、四角色原始提示由 `benchmarks/mid-test/pack.json` 复制，任务为明确标注的受控核心派生场景。只有 `benchmarks/jionglehe-v21/materials/` 的公开契约复制进新工作区，验证器和保留输入/预期值不进入模型上下文。控制器管理独立执行和受控问题回放，不伪装为实际真人答复。
 
-每次显式运行使用唯一 attempt ID。账本 `.cache/jionglehe-v21/live-budget.json` 在调用前持久预留额度，重启不清零。总256，探针≤4、开发≤124且至多两个场景、最终预留128；未知用量或中断未结算按完整预留保守占额。没有自动重置入口。该账本针对可信操作员的持久限额，不是抵御任意手工篡改的加密系统，也不是精确计费对账。
+每次显式运行使用唯一 attempt ID。账本 `.cache/jionglehe-v21/live-budget.json` 在调用前持久预留额度，重启不清零。默认总256、探针≤4、开发≤124且至多两个场景、最终128；未知用量或中断未结算按完整预留保守占额。2026-11-16用户授权最终上限164、最多新增两次各32次。显式迁移保留全部历史及身份，记录授权、迁移前原始账本/哈希，普通启动不会自动增加额度，重复迁移拒绝。没有自动重置入口。该账本针对可信操作员的持久限额，不是抵御任意手工篡改的加密系统，也不是精确计费对账。
+
+当前授权迁移命令是离线操作，不加载 `.env` 或调用模型；只在已有明确授权时执行一次：
+
+```sh
+npm run jionglehe:v21:live -- --authorize-final-extension --authorization-ref "user-2026-11-16: 授权调整：最终164，两次各32；总256不变"
+```
 
 冻结并提交干净候选后，最终两次使用同一个完整 SHA：
 
 ```sh
-npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-3 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
+npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-4 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
 npm run jionglehe:v21:live -- --live --phase final --case final-b --attempt final-b-1 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
 ```
 
-代码、配置、提示、输入与验证器哈希必须相同；两个案例的数据不同，工作区和 adapter 各自全新。失败不会被替换或删掉；新候选不能借用旧候选的通过。最终阶段三个历史尝试分别用了44、27和28次，仅余29；当前专用配置每次最多28次，两次需56次，因此不能在原预算下继续完成本轮发布。上面是复现历史条件的命令，`final-a-3` 已使用，不可再次执行；新运行须唯一 attempt，并先满足持久账本和本轮预算约束。没有转移其他阶段额度，也不因局部代码通过而宣布发布。
+代码、配置、提示、输入与验证器哈希必须相同；两个案例的数据不同，工作区和 adapter 各自全新。失败不会被替换或删掉；新候选不能借用旧候选的通过。原最终尝试已用44+27+28=99次，明确授权迁移后余65；专用配置每次最多32次。两次追加都计入配额，即使失败也不能再通过新attempt ID获第三次。示例标识使用后不得重复，新执行必须受账本及授权约束；不因局部代码通过而宣布发布。
 
 ## 独立验收与证据
 

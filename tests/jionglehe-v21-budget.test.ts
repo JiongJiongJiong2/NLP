@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { LiveBudgetLedger, LIVE_BUDGET, type FinalFreeze } from '../src/strategies/jionglehe/v21/budget.js';
+import { LiveBudgetLedger, LIVE_BUDGET, FINAL_EXTENSION_AUTHORIZATION_REF, type FinalFreeze } from '../src/strategies/jionglehe/v21/budget.js';
 
 function fixture(t: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), 'jionglehe-v21-budget-'));
@@ -132,4 +133,126 @@ test('a held filesystem lock refuses concurrent writers and is not automatically
   assert.equal(readFileSync(file + '.lock', 'utf8'), 'simulated-live-writer');
   unlinkSync(file + '.lock');
   assert.equal(new LiveBudgetLedger(file).available('dev'), 124);
+});
+
+function sixRetainedAttempts(ledger: LiveBudgetLedger): void {
+  for (const [attemptId, calls] of [['dev-1', 20], ['dev-2', 30]] as const) {
+    ledger.reserve({ attemptId, phase: 'dev', caseId: 'dev', maxCalls: 64 });
+    ledger.settle(attemptId, { modelCalls: calls, usageComplete: true, passed: false });
+  }
+  ledger.reserve({ attemptId: 'probe-format-1', phase: 'probe', maxCalls: 1 });
+  ledger.settle('probe-format-1', { modelCalls: 1, usageComplete: true, passed: true });
+  for (const [attemptId, candidate, maxCalls, calls, passed] of [
+    ['final-a-1', 'a', 64, 44, true], ['final-a-2', 'b', 42, 27, false], ['final-a-3', 'c', 28, 28, false],
+  ] as const) {
+    ledger.reserve({ attemptId, phase: 'final', caseId: 'final-a', maxCalls, freeze: freeze(candidate) });
+    ledger.settle(attemptId, { modelCalls: calls, usageComplete: true, passed });
+  }
+}
+
+test('final extension requires explicit exact authorization and ordinary construction preserves the legacy128 cap', t => {
+  const { file, ledger } = fixture(t);
+  sixRetainedAttempts(ledger);
+  assert.equal(new LiveBudgetLedger(file).snapshot().caps.final, 128);
+  assert.equal(new LiveBudgetLedger(file).available('final'), 29);
+  const before = readFileSync(file, 'utf8');
+  assert.throws(() => ledger.authorizeFinalExtension('user says more budget'), /matching user authorization/);
+  assert.equal(readFileSync(file, 'utf8'), before);
+  assert.equal(ledger.snapshot().finalExtension, undefined);
+  const pending = fixture(t);
+  pending.ledger.reserve({ attemptId: 'pending', phase: 'final', caseId: 'final-a', maxCalls: 1, freeze: freeze() });
+  assert.throws(() => pending.ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF), /pending attempts/);
+  assert.equal(pending.ledger.snapshot().caps.final, 128);
+});
+
+test('authorized migration keeps all six old attempts and identity and records verifiable pre-migration evidence', t => {
+  const { file, ledger } = fixture(t);
+  sixRetainedAttempts(ledger);
+  const before = readFileSync(file, 'utf8'); const stateBefore = JSON.parse(before);
+  const identityBefore = JSON.parse(readFileSync(file + '.identity', 'utf8'));
+  const migrated = ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  assert.equal(LIVE_BUDGET.final, 128);
+  assert.equal(migrated.caps.total, 256); assert.equal(migrated.caps.final, 164);
+  assert.equal(migrated.instanceId, stateBefore.instanceId);
+  assert.deepEqual(migrated.attempts, stateBefore.attempts);
+  const audit = migrated.finalExtension!;
+  assert.equal(audit.previousLedgerJson, before);
+  assert.equal(audit.previousLedgerSha256, createHash('sha256').update(before).digest('hex'));
+  assert.equal(audit.previousAttemptsSha256, createHash('sha256').update(JSON.stringify(stateBefore.attempts)).digest('hex'));
+  assert.deepEqual(audit.previousCaps, stateBefore.caps); assert.deepEqual(audit.targetCaps, migrated.caps);
+  assert.equal(audit.sourceAuthorization, FINAL_EXTENSION_AUTHORIZATION_REF); assert.equal(audit.previousAttemptCount, 6);
+  const identityAfter = JSON.parse(readFileSync(file + '.identity', 'utf8'));
+  assert.equal(identityAfter.goalId, identityBefore.goalId); assert.equal(identityAfter.instanceId, identityBefore.instanceId);
+  assert.equal(identityAfter.finalExtensionSha256, createHash('sha256').update(JSON.stringify(audit)).digest('hex'));
+  const restored = new LiveBudgetLedger(file);
+  assert.equal(restored.available('final'), 65);
+  assert.throws(() => restored.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF), /already applied/);
+  assert.equal(restored.snapshot().attempts.length, 6);
+});
+
+test('post-migration final reservations are at most two of32 even if failed or unknown and identifiers change', t => {
+  const { ledger, file } = fixture(t);
+  sixRetainedAttempts(ledger); ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  assert.throws(() => ledger.reserve({ attemptId: 'too-large', phase: 'final', caseId: 'final-a', maxCalls: 33, freeze: freeze('d') }), /at most32/);
+  ledger.reserve({ attemptId: 'extra-a', phase: 'final', caseId: 'final-a', maxCalls: 32, freeze: freeze('d') });
+  ledger.settle('extra-a', { modelCalls: 1, usageComplete: true, passed: false });
+  const restored = new LiveBudgetLedger(file);
+  restored.reserve({ attemptId: 'extra-b', phase: 'final', caseId: 'final-b', maxCalls: 32, freeze: freeze('d') });
+  restored.settle('extra-b', { modelCalls: 0, usageComplete: false, passed: true });
+  assert.equal(restored.available('final'), 32);
+  assert.throws(() => restored.reserve({ attemptId: 'extra-c', phase: 'final', caseId: 'final-a', maxCalls: 1, freeze: freeze('e') }), /two additional/);
+  assert.throws(() => restored.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF), /already applied/);
+  assert.equal(restored.snapshot().attempts.length, 8);
+  assert.equal(restored.snapshot().attempts[7]?.status, 'unknown');
+  assert.equal(restored.snapshot().attempts[7]?.passed, false);
+});
+
+test('the total256 ceiling has priority over the newly authorized final164 ceiling', t => {
+  const { ledger } = fixture(t);
+  ledger.reserve({ attemptId: 'probe', phase: 'probe', maxCalls: 4 }); ledger.settle('probe', { modelCalls: 4, usageComplete: true });
+  for (const [attemptId, maxCalls] of [['dev-1', 64], ['dev-2', 60]] as const) {
+    ledger.reserve({ attemptId, phase: 'dev', caseId: 'dev', maxCalls }); ledger.settle(attemptId, { modelCalls: maxCalls, usageComplete: true });
+  }
+  for (const caseId of ['final-a', 'final-b'] as const) {
+    ledger.reserve({ attemptId: caseId, phase: 'final', caseId, maxCalls: 64, freeze: freeze() });
+    ledger.settle(caseId, { modelCalls: 64, usageComplete: true });
+  }
+  ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  assert.equal(ledger.snapshot().caps.final, 164); assert.equal(ledger.available('final'), 0);
+  assert.throws(() => ledger.reserve({ attemptId: 'extra', phase: 'final', caseId: 'final-a', maxCalls: 1, freeze: freeze('b') }), /remaining/);
+});
+
+test('authorization metadata, previous history and unknown quota fields cannot be edited to enlarge admissions', t => {
+  const { ledger, file } = fixture(t);
+  sixRetainedAttempts(ledger); const migrated = ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  const invalid: typeof migrated[] = [];
+  const change = (edit: (state: any) => void) => { const state = structuredClone(migrated); edit(state); invalid.push(state); };
+  change(state => { state.finalExtension.limits.additionalFinalAttempts = 3; });
+  change(state => { state.finalExtension.limits.perAttemptMaxCalls = 64; });
+  change(state => { state.finalExtension.extraFinalAttempts = 100; });
+  change(state => { state.finalExtension.sourceAuthorization = 'another authorization'; });
+  change(state => { state.finalExtension.previousLedgerJson += '\n'; });
+  change(state => { state.finalExtension.previousAttemptCount = 0; });
+  change(state => { state.attempts[0].modelCalls = 0; });
+  change(state => { state.caps.final = 200; });
+  change(state => { state.attempts[0].quotaOverride = 500; });
+  for (const state of invalid) {
+    writeFileSync(file, JSON.stringify(state));
+    assert.throws(() => new LiveBudgetLedger(file));
+  }
+  writeFileSync(file, JSON.stringify(migrated));
+  assert.equal(new LiveBudgetLedger(file).snapshot().attempts.length, 6);
+});
+
+test('removing a migration or changing plausible authorization metadata cannot authorize a second extension', t => {
+  const { ledger, file } = fixture(t);
+  sixRetainedAttempts(ledger); const migrated = ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  const removed = structuredClone(migrated); delete removed.finalExtension; removed.caps = LIVE_BUDGET;
+  writeFileSync(file, JSON.stringify(removed));
+  assert.throws(() => new LiveBudgetLedger(file), /identity anchor/);
+  const altered = structuredClone(migrated); altered.finalExtension!.authorizedAt = '2026-11-17T00:00:00Z';
+  writeFileSync(file, JSON.stringify(altered));
+  assert.throws(() => new LiveBudgetLedger(file), /identity anchor/);
+  writeFileSync(file, JSON.stringify(migrated));
+  assert.equal(new LiveBudgetLedger(file).snapshot().finalExtension?.previousAttemptCount, 6);
 });

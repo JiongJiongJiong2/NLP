@@ -1,5 +1,5 @@
 {
-  "name": "jionglehe-v2.1-final-acceptance-28-calls",
+  "name": "jionglehe-v2.1-final-acceptance-32-calls-authorized",
   "runtime": {
     "provider": "ust",
     "thinkingMode": "disabled",
@@ -13,6 +13,6 @@
   "strategy": "round-robin",
   "agents": [{ "id": "placeholder", "systemPrompt": "Scenario roles replace this placeholder.", "capabilities": [] }],
   "maxTasks": 40,
-  "maxModelCalls": 28,
+  "maxModelCalls": 32,
   "outputDir": "runs"
 }

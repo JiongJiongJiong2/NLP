@@ -1,11 +1,15 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 import type { ValidationCase } from './contracts.js';
 
 export type LivePhase = 'probe' | 'dev' | 'final';
-export const LIVE_BUDGET = Object.freeze({ total: 256, probe: 4, dev: 124, final: 128, perRun: 64, devAttempts: 2 });
+export interface BudgetCaps { total: number; probe: number; dev: number; final: number; perRun: number; devAttempts: number }
+export const LIVE_BUDGET: Readonly<BudgetCaps> = Object.freeze({ total: 256, probe: 4, dev: 124, final: 128, perRun: 64, devAttempts: 2 });
+export const FINAL_EXTENSION_AUTHORIZATION_REF = 'user-2026-11-16: 授权调整：最终164，两次各32；总256不变';
+const EXTENDED_CAPS: Readonly<BudgetCaps> = Object.freeze({ ...LIVE_BUDGET, final: 164 });
+const EXTENSION_LIMITS = Object.freeze({ additionalFinalAttempts: 2, perAttemptMaxCalls: 32 });
 const GOAL_ID = 'jionglehe-v2.1-2026-11-16';
 export interface FinalFreeze {
   candidateCommit: string;
@@ -21,10 +25,25 @@ export interface BudgetReservation {
   modelCalls?: number; usageComplete?: boolean; passed?: boolean; runDirectory?: string; settledAt?: string;
 }
 export interface BudgetState {
-  schemaVersion: 1; goalId: typeof GOAL_ID; instanceId: string; caps: typeof LIVE_BUDGET; attempts: BudgetReservation[];
+  schemaVersion: 1; goalId: typeof GOAL_ID; instanceId: string; caps: Readonly<BudgetCaps>; attempts: BudgetReservation[];
+  finalExtension?: FinalBudgetExtension;
+}
+export interface FinalBudgetExtension {
+  schemaVersion: 1;
+  kind: 'user-authorized-final-164';
+  sourceAuthorization: typeof FINAL_EXTENSION_AUTHORIZATION_REF;
+  authorizedAt: string;
+  previousCaps: Readonly<BudgetCaps>;
+  targetCaps: Readonly<BudgetCaps>;
+  limits: typeof EXTENSION_LIMITS;
+  previousLedgerJson: string;
+  previousLedgerSha256: string;
+  previousAttemptsSha256: string;
+  previousAttemptCount: number;
 }
 type ReservationInput = Pick<BudgetReservation, 'attemptId' | 'phase' | 'caseId' | 'maxCalls' | 'freeze'>;
 type Settlement = { modelCalls: number; usageComplete: boolean; passed?: boolean; runDirectory?: string };
+interface BudgetIdentity { goalId: string; instanceId: string; finalExtensionSha256?: string }
 
 function integer(value: unknown, min: number, max: number, label: string): asserts value is number {
   if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max) throw new Error(`Invalid ${label}`);
@@ -40,20 +59,62 @@ function charged(attempt: BudgetReservation): number {
 function available(state: BudgetState, phase: LivePhase): number {
   const spent = state.attempts.reduce((sum, a) => sum + charged(a), 0);
   const phaseSpent = state.attempts.filter(a => a.phase === phase).reduce((sum, a) => sum + charged(a), 0);
-  return Math.max(0, Math.min(LIVE_BUDGET.total - spent, LIVE_BUDGET[phase] - phaseSpent));
+  return Math.max(0, Math.min(state.caps.total - spent, state.caps[phase] - phaseSpent));
+}
+const digest = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+function atomicJson(file: string, value: unknown): void {
+  const temporary = file + '.' + randomUUID() + '.tmp';
+  const fd = openSync(temporary, 'wx', 0o600);
+  try { writeFileSync(fd, JSON.stringify(value, null, 2) + '\n', 'utf8'); fsyncSync(fd); }
+  finally { closeSync(fd); }
+  renameSync(temporary, file);
+}
+function equalCaps(actual: Readonly<BudgetCaps>, expected: Readonly<BudgetCaps>): boolean {
+  return actual && Object.keys(actual).length === Object.keys(expected).length &&
+    Object.entries(expected).every(([key, value]) => actual[key as keyof BudgetCaps] === value);
+}
+function validateExtension(state: BudgetState, instanceId: string): void {
+  const extension = state.finalExtension;
+  const keys = ['schemaVersion', 'kind', 'sourceAuthorization', 'authorizedAt', 'previousCaps', 'targetCaps', 'limits',
+    'previousLedgerJson', 'previousLedgerSha256', 'previousAttemptsSha256', 'previousAttemptCount'];
+  if (!extension || Object.keys(extension).length !== keys.length || Object.keys(extension).some(key => !keys.includes(key)) ||
+      extension.schemaVersion !== 1 || extension.kind !== 'user-authorized-final-164' || extension.sourceAuthorization !== FINAL_EXTENSION_AUTHORIZATION_REF ||
+      typeof extension.authorizedAt !== 'string' || !Number.isFinite(Date.parse(extension.authorizedAt)) ||
+      !equalCaps(extension.previousCaps, LIVE_BUDGET) || !equalCaps(extension.targetCaps, EXTENDED_CAPS) ||
+      !extension.limits || Object.keys(extension.limits).length !== 2 ||
+      extension.limits.additionalFinalAttempts !== 2 || extension.limits.perAttemptMaxCalls !== 32 ||
+      typeof extension.previousLedgerJson !== 'string' || digest(extension.previousLedgerJson) !== extension.previousLedgerSha256) {
+    throw new Error('Invalid or modified final-budget authorization metadata');
+  }
+  let previous: BudgetState;
+  try { previous = JSON.parse(extension.previousLedgerJson) as BudgetState; }
+  catch { throw new Error('Invalid pre-migration ledger evidence'); }
+  if (!previous || previous.finalExtension !== undefined) throw new Error('Repeated or nested budget migration refused');
+  validate(previous, instanceId);
+  if (previous.attempts.some(a => a.status === 'reserved') ||
+      extension.previousAttemptCount !== previous.attempts.length ||
+      digest(JSON.stringify(previous.attempts)) !== extension.previousAttemptsSha256 ||
+      digest(JSON.stringify(state.attempts.slice(0, previous.attempts.length))) !== extension.previousAttemptsSha256) {
+    throw new Error('Pre-migration attempt history changed');
+  }
+  const addedFinals = state.attempts.slice(previous.attempts.length).filter(a => a.phase === 'final');
+  if (addedFinals.length > EXTENSION_LIMITS.additionalFinalAttempts || addedFinals.some(a => a.maxCalls > EXTENSION_LIMITS.perAttemptMaxCalls)) {
+    throw new Error('Authorized final extension allows at most two additional attempts of at most32 calls');
+  }
 }
 function sameFreeze(a: FinalFreeze, b: FinalFreeze): boolean {
   return Object.keys(a).every(key => a[key as keyof FinalFreeze] === b[key as keyof FinalFreeze]);
 }
 function validate(state: BudgetState, instanceId: string): void {
   if (!state || state.schemaVersion !== 1 || state.goalId !== GOAL_ID || state.instanceId !== instanceId ||
-      !state.caps || Object.keys(state.caps).length !== Object.keys(LIVE_BUDGET).length ||
-      Object.entries(LIVE_BUDGET).some(([key, value]) => state.caps[key as keyof typeof LIVE_BUDGET] !== value) || !Array.isArray(state.attempts)) {
+      Object.keys(state).some(key => !['schemaVersion', 'goalId', 'instanceId', 'caps', 'attempts', 'finalExtension'].includes(key)) ||
+      !equalCaps(state.caps, state.finalExtension === undefined ? LIVE_BUDGET : EXTENDED_CAPS) || !Array.isArray(state.attempts)) {
     throw new Error('Wrong or modified live budget ledger');
   }
   const seen = new Set<string>();
   for (const a of state.attempts) {
     if (!a || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(a.attemptId) || seen.has(a.attemptId) || !['probe', 'dev', 'final'].includes(a.phase) ||
+        Object.keys(a).some(key => !['attemptId', 'phase', 'caseId', 'maxCalls', 'freeze', 'reservedAt', 'status', 'modelCalls', 'usageComplete', 'passed', 'runDirectory', 'settledAt'].includes(key)) ||
         !['reserved', 'settled', 'unknown'].includes(a.status) || typeof a.reservedAt !== 'string') throw new Error('Invalid budget attempt history');
     seen.add(a.attemptId); integer(a.maxCalls, 1, LIVE_BUDGET.perRun, 'reserved calls');
     if (a.phase === 'probe' && a.caseId !== undefined || a.phase === 'dev' && a.caseId !== 'dev' || a.phase === 'final' && !['final-a', 'final-b'].includes(a.caseId ?? '')) throw new Error('Budget phase and case do not match');
@@ -71,14 +132,15 @@ function validate(state: BudgetState, instanceId: string): void {
     if (a.passed !== undefined && typeof a.passed !== 'boolean') throw new Error('Invalid validation outcome');
   }
   if (state.attempts.filter(a => a.phase === 'dev').length > LIVE_BUDGET.devAttempts ||
-      state.attempts.reduce((sum, a) => sum + charged(a), 0) > LIVE_BUDGET.total ||
-      (['probe', 'dev', 'final'] as const).some(phase => state.attempts.filter(a => a.phase === phase).reduce((sum, a) => sum + charged(a), 0) > LIVE_BUDGET[phase])) throw new Error('Ledger exceeds the frozen live budget');
+      state.attempts.reduce((sum, a) => sum + charged(a), 0) > state.caps.total ||
+      (['probe', 'dev', 'final'] as const).some(phase => state.attempts.filter(a => a.phase === phase).reduce((sum, a) => sum + charged(a), 0) > state.caps[phase])) throw new Error('Ledger exceeds the frozen live budget');
   const groups = new Map<string, FinalFreeze>();
   for (const a of state.attempts.filter(a => a.phase === 'final')) {
     const prior = groups.get(a.freeze!.candidateCommit);
     if (prior && !sameFreeze(prior, a.freeze!)) throw new Error('Final candidate has inconsistent frozen execution inputs');
     groups.set(a.freeze!.candidateCommit, a.freeze!);
   }
+  if (state.finalExtension !== undefined) validateExtension(state, instanceId);
 }
 
 /** Durable admission control, not a provider billing meter. Pending/unknown calls stay fully charged. */
@@ -91,11 +153,11 @@ export class LiveBudgetLedger {
     assertArtifactPathNoLinks(dirname(this.file)); mkdirSync(dirname(this.file), { recursive: true });
     this.transaction(state => state, true);
   }
-  private transaction<T>(act: (state: BudgetState) => T, initialize = false): T {
+  private transaction<T>(act: (state: BudgetState, originalJson: string) => T, initialize = false, authorizeExtension = false): T {
     for (const path of [this.file, this.marker, this.lock]) assertArtifactPathNoLinks(path);
     const fd = openSync(this.lock, 'wx', 0o600);
     try {
-      let identity: { goalId: string; instanceId: string };
+      let identity: BudgetIdentity;
       if (!existsSync(this.marker)) {
         if (!initialize || existsSync(this.file)) throw new Error('Budget ledger identity missing; automatic reset refused');
         identity = { goalId: GOAL_ID, instanceId: randomUUID() };
@@ -103,22 +165,48 @@ export class LiveBudgetLedger {
         const state: BudgetState = { schemaVersion: 1, goalId: GOAL_ID, instanceId: identity.instanceId, caps: LIVE_BUDGET, attempts: [] };
         this.persist(state);
       } else identity = JSON.parse(readFileSync(this.marker, 'utf8')) as typeof identity;
-      if (!identity || identity.goalId !== GOAL_ID || typeof identity.instanceId !== 'string' || !existsSync(this.file)) throw new Error('Budget ledger missing or belongs to another goal; automatic reset refused');
-      const state = JSON.parse(readFileSync(this.file, 'utf8')) as BudgetState;
+      if (!identity || identity.goalId !== GOAL_ID || typeof identity.instanceId !== 'string' ||
+          Object.keys(identity).some(key => !['goalId', 'instanceId', 'finalExtensionSha256'].includes(key)) ||
+          (identity.finalExtensionSha256 !== undefined && !/^[a-f0-9]{64}$/.test(identity.finalExtensionSha256)) ||
+          !existsSync(this.file)) throw new Error('Budget ledger missing or belongs to another goal; automatic reset refused');
+      const originalJson = readFileSync(this.file, 'utf8');
+      const state = JSON.parse(originalJson) as BudgetState;
       validate(state, identity.instanceId);
-      const result = act(state);
-      validate(state, identity.instanceId); this.persist(state);
+      const originalExtensionHash = state.finalExtension === undefined ? undefined : digest(JSON.stringify(state.finalExtension));
+      if (identity.finalExtensionSha256 !== originalExtensionHash) throw new Error('Budget authorization does not match its durable identity anchor');
+      const result = act(state, originalJson);
+      validate(state, identity.instanceId);
+      const extensionHash = state.finalExtension === undefined ? undefined : digest(JSON.stringify(state.finalExtension));
+      if (extensionHash !== originalExtensionHash) {
+        if (!authorizeExtension || originalExtensionHash !== undefined || extensionHash === undefined) throw new Error('Budget migration requires explicit one-time authorization');
+        // Preserve the original identity; the added anchor makes removed/replayed migration metadata fail closed.
+        // A crash before ledger persistence leaves a mismatch and refuses further admissions.
+        atomicJson(this.marker, { ...identity, finalExtensionSha256: extensionHash });
+      }
+      this.persist(state);
       return structuredClone(result);
     } finally { closeSync(fd); unlinkSync(this.lock); }
   }
   private persist(state: BudgetState): void {
-    const temporary = this.file + '.' + randomUUID() + '.tmp';
-    const fd = openSync(temporary, 'wx', 0o600);
-    try { writeFileSync(fd, JSON.stringify(state, null, 2) + '\n', 'utf8'); fsyncSync(fd); }
-    finally { closeSync(fd); }
-    renameSync(temporary, this.file);
+    atomicJson(this.file, state);
   }
   snapshot(): BudgetState { return this.transaction(state => state); }
+  /** One explicit user-approved extension; it never resets history or the total256 ceiling. */
+  authorizeFinalExtension(sourceAuthorization: string): BudgetState {
+    return this.transaction((state, originalJson) => {
+      if (sourceAuthorization !== FINAL_EXTENSION_AUTHORIZATION_REF) throw new Error('Explicit matching user authorization reference required');
+      if (state.finalExtension !== undefined) throw new Error('Final-budget extension was already applied; repeated migration refused');
+      if (state.attempts.some(a => a.status === 'reserved')) throw new Error('Settle or conservatively record pending attempts before migrating the budget');
+      const extension: FinalBudgetExtension = {
+        schemaVersion: 1, kind: 'user-authorized-final-164', sourceAuthorization,
+        authorizedAt: new Date().toISOString(), previousCaps: structuredClone(state.caps), targetCaps: EXTENDED_CAPS,
+        limits: EXTENSION_LIMITS, previousLedgerJson: originalJson, previousLedgerSha256: digest(originalJson),
+        previousAttemptsSha256: digest(JSON.stringify(state.attempts)), previousAttemptCount: state.attempts.length,
+      };
+      state.finalExtension = extension; state.caps = EXTENDED_CAPS;
+      return state;
+    }, false, true);
+  }
   available(phase: LivePhase): number {
     if (!['probe', 'dev', 'final'].includes(phase)) throw new Error('Invalid budget phase');
     return this.transaction(state => available(state, phase));
@@ -128,6 +216,10 @@ export class LiveBudgetLedger {
       if (state.attempts.some(a => a.attemptId === input.attemptId)) throw new Error('Attempt ID already exists; never overwrite a prior attempt');
       integer(input.maxCalls, 1, LIVE_BUDGET.perRun, 'run call cap');
       if (!['probe', 'dev', 'final'].includes(input.phase)) throw new Error('Invalid budget phase');
+      if (state.finalExtension && input.phase === 'final') {
+        const additional = state.attempts.slice(state.finalExtension.previousAttemptCount).filter(a => a.phase === 'final');
+        if (input.maxCalls > 32 || additional.length >= 2) throw new Error('Authorized final extension allows at most two additional attempts of at most32 calls');
+      }
       if (input.phase === 'dev' && state.attempts.filter(a => a.phase === 'dev').length >= LIVE_BUDGET.devAttempts) throw new Error('Two real development attempts already reserved');
       if (input.maxCalls > available(state, input.phase)) throw new Error('Insufficient remaining phase/global live budget');
       const reservation: BudgetReservation = { ...structuredClone(input), reservedAt: new Date().toISOString(), status: 'reserved' };
