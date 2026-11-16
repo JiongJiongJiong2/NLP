@@ -1,6 +1,6 @@
 # JiongleHe v2.1 使用与验收
 
-当前状态：未发布。用户已确认总256不变、最终196、最后两次各32的续跑方案，正在显式记录第二份授权并冻结候选。七条历史及182次用量保持。完整记录见[测试报告](jionglehe-v2.1-results.md)，条件见[计划](jionglehe-v2.1-plan.md)。本版本是四角色两阶段的软件核心派生场景，不代表课程全部任务。
+当前状态：最后一对已执行，自动门槛1/2，未达到完整版本发布要求。被测候选ffb7c5a：A5失败，B1完成四角色两阶段并通过代码/规范用法检查，但交接摘要仍有事实错误。181项离线检查通过，实际用量230/256，最后付费名额用完。完整记录见[测试报告](jionglehe-v2.1-results.md)，条件见[计划](jionglehe-v2.1-plan.md)。本项目是软件核心派生场景，不代表课程全部任务。
 
 ## 本地运行
 
@@ -32,7 +32,7 @@ npm run jionglehe:v21:live -- --live --phase dev --case dev --attempt dev-1
 npm run jionglehe:v21:live -- --authorize-final-extension --authorization-ref "user-2026-11-16: 授权调整：最终164，两次各32；总256不变"
 ```
 
-冻结并提交干净候选后，最终两次使用同一个完整 SHA：
+以下为已执行的最后一对命令，候选完整SHA见测试报告；两个attempt均已使用，当前账本不允许再启动真实运行：
 
 ```sh
 npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-5 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
@@ -63,4 +63,4 @@ npm run jionglehe:v21:verify -- RUN_DIRECTORY
 npm run jionglehe:v21:live -- --authorize-final-continuation --authorization-ref "user-2026-11-16: 继续最终196，最后两次各32；总256不变"
 ```
 
-此后仅允许最后两个新final各32次，总256继续有效。final-a-5和final-b-1采用同一冻结源码/config/verifier，不借用旧运行成绩；示例attempt使用后不能再次运行。
+该授权已执行，final-a-5和final-b-1名额均已使用，采用相同冻结源码/config/verifier；不借用旧运行成绩。剩余调用量不是新尝试授权，不能重用示例attempt、重复迁移或清空账本续跑。离线demo与verify仍可使用，不加载API密钥。
