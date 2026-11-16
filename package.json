@@ -19,6 +19,9 @@
     "jionglehe:v2": "tsx examples/jionglehe-run.ts --version v2",
     "jionglehe:v2:demo": "tsx examples/jionglehe-v2-demo.ts",
     "jionglehe:v2:compare": "tsx examples/jionglehe-v2-demo.ts --compare",
+    "jionglehe:v21:demo": "tsx examples/jionglehe-v21-demo.ts",
+    "jionglehe:v21:live": "tsx examples/jionglehe-v21-run.ts",
+    "jionglehe:v21:verify": "tsx examples/jionglehe-v21-run.ts --verify",
     "start": "tsx src/cli.ts",
     "replay": "tsx src/cli.ts replay"
   },

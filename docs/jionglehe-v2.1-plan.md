@@ -1,6 +1,6 @@
 # JiongleHe v2.1：可靠执行与可验证交付
 
-状态：planned，尚未开始构建或真实 API 测试。基线为 `0262fa4`；背景见[第二版真实验证记录](jionglehe-v2-live-validation.md)。本文件规定 JiongleHe 个人分支下一轮的范围和发布门槛，不是公共平台或其他组员的路线图。用户将另行输入文末 goal 来启动执行。
+状态：building，用户已输入 goal 启动，尚未通过最终真实验收。基线为 `0262fa4`；背景见[第二版真实验证记录](jionglehe-v2-live-validation.md)，冻结实现设计见[设计文档](jionglehe-v2.1-design.md)。本文件规定 JiongleHe 个人分支本轮的范围和发布门槛，不是公共平台或其他组员的路线图。
 
 ## 每轮如何交付完整版本
 

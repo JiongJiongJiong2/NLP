@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
+import { inspectModule, verifyArtifacts } from '../src/strategies/jionglehe/v21/verification/index.js';
+import type { ValidationCase } from '../src/strategies/jionglehe/v21/contracts.js';
+
+// Synthetic offline reference only: never actor material or a model execution result.
+const timestamp = `function stamp(s){
+ if(typeof s!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/.test(s))throw new TypeError('UTC required');
+ const n=Date.parse(s);if(!Number.isFinite(n))throw new TypeError('Date required');
+ const normalized=s.includes('.')?s:s.replace('Z','.000Z');
+ if(new Date(n).toISOString()!==normalized)throw new TypeError('Calendar required');return n;
+}`;
+const booking = `${timestamp}
+const states=new WeakMap();
+function state(s){const v=states.get(s);if(!v)throw new TypeError('foreign handle');return v;}
+function window(room,start,end){if(room!=='A'&&room!=='B')throw new TypeError('room');const a=stamp(start),z=stamp(end);if(z<=a)throw new RangeError('range');return[a,z];}
+export function createStore(){const s=Object.freeze({});states.set(s,{records:[],nextId:1});return s;}
+export function availability(s,room,start,end){const v=state(s),[a,z]=window(room,start,end);return !v.records.some(r=>r.room===room&&r.status==='active'&&stamp(r.start)<z&&stamp(r.end)>a);}
+export function book(s,room,start,end){const v=state(s);if(!availability(s,room,start,end))throw new Error('conflict');const r={id:'booking-'+v.nextId,room,start,end,status:'active'};v.nextId++;v.records.push(r);return {...r};}
+export function cancel(s,id){const r=state(s).records.find(r=>r.id===id);if(!r||r.status!=='active')return false;r.status='cancelled';return true;}
+export function listBookings(s){return state(s).records.map(r=>({...r}));}
+`;
+const usage = `${timestamp}
+const empty=()=>({activeCount:0,reservedMinutes:0,cancelledCount:0,cancellationRate:0});
+export function summarize(records,from,to){const a=stamp(from),z=stamp(to);if(z<=a)throw new RangeError('range');const byRoom={A:empty(),B:empty()},totals=empty();
+ for(const r of records){const start=stamp(r.start),end=stamp(r.end);if(start>=z||end<=a)continue;const m=byRoom[r.room];if(r.status==='active'){m.activeCount++;m.reservedMinutes+=(Math.min(end,z)-Math.max(start,a))/60000;}else if(r.status==='cancelled')m.cancelledCount++;}
+ for(const m of Object.values(byRoom)){m.cancellationRate=m.cancelledCount/(m.activeCount+m.cancelledCount)||0;totals.activeCount+=m.activeCount;totals.reservedMinutes+=m.reservedMinutes;totals.cancelledCount+=m.cancelledCount;}totals.cancellationRate=totals.cancelledCount/(totals.activeCount+totals.cancelledCount)||0;return {byRoom,totals,diagnostic:'allowed extra'};
+}
+`;
+function session(t: TestContext) {
+  const root = mkdtempSync(join(tmpdir(), 'v21-verifier-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const workspace = new ArtifactWorkspace(join(root, 'workspace'));
+  const outputDirectory = join(root, 'checks');
+  workspace.write('booking-v1.mjs', booking);
+  const stage1 = (scope: 'code' | 'stage' = 'code') => verifyArtifacts({ workspace: workspace.root, stageId: 'task-1', caseId: 'dev', outputDirectory, scope });
+  const stage2 = (caseId: ValidationCase = 'dev', scope: 'code' | 'stage' = 'code') => verifyArtifacts({ workspace: workspace.root, stageId: 'task-2', caseId, outputDirectory, scope,
+    expectedStageOne: workspace.list().filter(file => file.path === 'booking-v1.mjs') });
+  return { root, workspace, outputDirectory, stage1, stage2 };
+}
+const docs = '# Usage\n\nActual named module imports are supported. This in-memory core has no UI or persistence. Independent checks are controller managed.\n';
+
+test('independent stage gates load only applicable modules and separate code from release documents', async t => {
+  const s = session(t);
+  const first = await s.stage1();
+  assert.equal(first.passed, true, JSON.stringify(first.checks.filter(c => !c.passed)));
+  assert.equal(first.checks.filter(c => c.id.startsWith('booking.')).length, 16);
+  assert.ok(first.checks.every(c => !c.id.startsWith('usage.')));
+  const missingDocs = await s.stage1('stage');
+  assert.equal(missingDocs.passed, false);
+  assert.deepEqual(missingDocs.checks.filter(c => !c.passed).map(c => c.id), ['documentation.booking-usage.md']);
+  s.workspace.write('booking-usage.md', docs);
+  assert.equal((await s.stage1('stage')).passed, true);
+  s.workspace.write('usage-v2.mjs', usage);
+  const missingUsage = await s.stage2('dev', 'stage');
+  assert.deepEqual(missingUsage.checks.filter(c => !c.passed).map(c => c.id), ['documentation.usage.md']);
+  s.workspace.write('usage.md', docs);
+  for (const caseId of ['dev', 'final-a', 'final-b'] as const) {
+    const result = await s.stage2(caseId, 'stage');
+    assert.equal(result.passed, true, `${caseId}: ${JSON.stringify(result.checks.filter(c => !c.passed))}`);
+    assert.equal(result.checks.filter(c => c.id.startsWith('booking.') || c.id.startsWith('usage.')).length, 24);
+    const evidence = JSON.parse(readFileSync(result.evidenceFile, 'utf8'));
+    assert.equal(evidence.caseId, caseId);
+    assert.equal(evidence.details.checks.length, 24);
+    assert.equal(result.artifacts.find(f => f.path === 'booking-v1.mjs')?.sha256, first.artifacts.find(f => f.path === 'booking-v1.mjs')?.sha256);
+  }
+});
+
+test('known timezone, calendar and opaque-handle defects cannot pass the semantic gate', async t => {
+  const s = session(t);
+  s.workspace.write('booking-v1.mjs', booking.replace("s.includes('.')?s:s.replace('Z','.000Z')", "s.replace('.000Z','Z')"));
+  const milliseconds = await s.stage1();
+  assert.equal(milliseconds.passed, false);
+  assert.ok(milliseconds.checks.some(c => c.id === 'booking.utc-milliseconds' && !c.passed));
+  s.workspace.write('booking-v1.mjs', booking.replace("if(new Date(n).toISOString()!==normalized)throw new TypeError('Calendar required');", ''));
+  const calendar = await s.stage1();
+  assert.ok(calendar.checks.some(c => c.id === 'booking.calendar' && !c.passed));
+  const exposed = booking.replace('const v=states.get(s);', 'const v=s;').replace('const s=Object.freeze({});states.set(s,{records:[],nextId:1});return s;', 'return {records:[],nextId:1};');
+  s.workspace.write('booking-v1.mjs', exposed);
+  const opaque = await s.stage1();
+  assert.ok(opaque.checks.some(c => c.id === 'booking.handle-opaque' && !c.passed));
+  assert.ok(opaque.checks.some(c => c.id === 'booking.forged-handle' && !c.passed));
+});
+
+test('summary checks reject wrong clipping, mutation and timestamp handling with private detail kept outside feedback', async t => {
+  const s = session(t);
+  s.workspace.write('usage-v2.mjs', usage.replace('(Math.min(end,z)-Math.max(start,a))/60000', '(end-start)/60000'));
+  const clipping = await s.stage2('final-a');
+  assert.ok(clipping.checks.some(c => c.id === 'usage.hand-fixture' && !c.passed));
+  assert.ok(!JSON.stringify(clipping.checks).includes('AssertionError'));
+  assert.ok(!JSON.stringify(clipping.checks).includes('2027-04-12'));
+  assert.ok(JSON.stringify(JSON.parse(readFileSync(clipping.evidenceFile, 'utf8')).details).includes('AssertionError'));
+  s.workspace.write('usage-v2.mjs', usage.replace('const a=stamp(from)', "records.reverse();const a=stamp(from)"));
+  const mutation = await s.stage2();
+  assert.ok(mutation.checks.some(c => c.id === 'usage.input-immutable' && !c.passed));
+});
+
+test('actual first-stage artifact hashes are mandatory and cannot be replaced by reconstructed files', async t => {
+  const s = session(t); s.workspace.write('usage-v2.mjs', usage);
+  const original = s.workspace.list().filter(f => f.path === 'booking-v1.mjs');
+  const missing = await verifyArtifacts({ workspace: s.workspace.root, stageId: 'task-2', caseId: 'dev', outputDirectory: s.outputDirectory, scope: 'code' });
+  assert.ok(missing.checks.some(c => c.id === 'stage.booking-preserved' && !c.passed));
+  s.workspace.write('booking-v1.mjs', booking + '\n// reconstructed version, same semantics\n');
+  const modified = await verifyArtifacts({ workspace: s.workspace.root, stageId: 'task-2', caseId: 'dev', outputDirectory: s.outputDirectory, scope: 'code', expectedStageOne: original });
+  assert.equal(modified.passed, false);
+  assert.deepEqual(modified.checks.filter(c => !c.passed).map(c => c.id), ['stage.booking-preserved']);
+  s.workspace.write('booking-usage.md', docs);
+  const protectedFiles = s.workspace.list().filter(file => ['booking-v1.mjs', 'booking-usage.md'].includes(file.path));
+  s.workspace.write('booking-usage.md', docs + '\nchanged after stage acceptance\n');
+  const changedDocs = await verifyArtifacts({ workspace: s.workspace.root, stageId: 'task-2', caseId: 'dev', outputDirectory: s.outputDirectory, scope: 'code', expectedStageOne: protectedFiles });
+  assert.deepEqual(changedDocs.checks.filter(c => !c.passed).map(c => c.id), ['stage.preserved.booking-usage.md']);
+});
+
+test('static gate examines code rather than comments and denies imports, process access and dynamic code', async t => {
+  const s = session(t);
+  assert.equal(inspectModule(booking + '\n// no process, require or fetch is used\n', 'booking-v1.mjs').passed, true);
+  for (const source of ["import fs from 'node:fs';", "export {readFile} from 'node:fs';", 'process.env.UST_API_KEY;', 'fetch("https://example.test");', 'new Function("return 1");', '({}).constructor;', 'import("node:fs");']) {
+    assert.equal(inspectModule(source, 'booking-v1.mjs').passed, false, source);
+  }
+  s.workspace.write('booking-v1.mjs', 'process.stdout.write("should never run");\n' + booking);
+  const denied = await s.stage1();
+  assert.equal(denied.passed, false);
+  assert.ok(denied.checks.some(c => c.id === 'static.booking-v1.mjs' && !c.passed));
+  assert.ok(!JSON.stringify(readFileSync(denied.evidenceFile, 'utf8')).includes('should never run'));
+  assert.ok(!denied.checks.some(c => c.id === 'booking.exports'));
+});
+
+test('invalid verifier requests, cancellation and actor-visible evidence paths are rejected', async t => {
+  const s = session(t);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(verifyArtifacts({ workspace: s.workspace.root, stageId: 'task-1', caseId: 'dev', outputDirectory: s.outputDirectory, signal: controller.signal }), /abort/i);
+  await assert.rejects(verifyArtifacts({ workspace: s.workspace.root, stageId: 'bad', caseId: 'dev', outputDirectory: s.outputDirectory }), /Invalid verification/);
+  await assert.rejects(verifyArtifacts({ workspace: s.workspace.root, stageId: 'task-1', caseId: 'dev', outputDirectory: join(s.workspace.root, 'evidence') }), /outside/);
+});
+
+test('runaway generated code is terminated within the fixed controlled execution limit', async t => {
+  const s = session(t); s.workspace.write('booking-v1.mjs', 'while(true){}\n' + booking);
+  const result = await s.stage1();
+  assert.equal(result.passed, false);
+  assert.ok(result.checks.some(c => c.id === 'execution.completed' && !c.passed));
+  assert.ok(result.elapsedMs >= 14000 && result.elapsedMs < 22000, `elapsed ${result.elapsedMs}`);
+});
+
+test('cancellation during generated-code execution cannot authorize acceptance', async t => {
+  const s = session(t); s.workspace.write('booking-v1.mjs', 'while(true){}\n' + booking);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 100);
+  try {
+    const result = await verifyArtifacts({ workspace: s.workspace.root, stageId: 'task-1', caseId: 'dev', outputDirectory: s.outputDirectory, scope: 'code', signal: controller.signal });
+    assert.equal(result.passed, false);
+    assert.ok(result.checks.some(c => c.id === 'execution.cancelled' && !c.passed));
+    assert.ok(result.checks.some(c => c.id === 'execution.process-completed' && !c.passed));
+    assert.ok(result.elapsedMs < 3000);
+  } finally { clearTimeout(timer); }
+});

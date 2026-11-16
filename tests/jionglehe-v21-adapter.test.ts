@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import test, { type TestContext } from 'node:test';
+import { emptyUsage } from '../src/core/contracts.js';
+import type { StageContext, ExecutionView } from '../src/scenarios/contracts.js';
+import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
+import type { WorkOrder } from '../src/strategies/jionglehe/protocol.js';
+import { createJiongleHeV21Adapter } from '../src/strategies/jionglehe/v21/adapter.js';
+import type { ArtifactVerifier } from '../src/strategies/jionglehe/v21/contracts.js';
+
+const ids = ['lead', 'dev', 'qa', 'release'];
+const orderOwners = ['dev', 'qa', 'lead', 'release'];
+const orders: WorkOrder[] = orderOwners.map((owner, i) => ({ id: `work-${owner}`, owner,
+  reviewer: owner === 'lead' || owner === 'dev' ? 'qa' : 'lead', goal: `Produce the ${owner} booking handoff`,
+  acceptance: 'Actual fixture file with peer and independent gate', dependsOn: i ? [`work-${orderOwners[i-1]}`] : [] }));
+interface Request {
+  mode: string; stageId: string; agents: {id:string}[]; agent: string; order: WorkOrder; attempt: number;
+  feedback: string; recoveryContext?: {error:string}; repairContext?: {validationError:string};
+  flags: {dynamicPlan:boolean;scopedContext:boolean}; pending: WorkOrder[]; protectedPaths:string[];
+  memory: unknown[]; assistance: {helper:string}[]; view?: ExecutionView;
+}
+function fixture(t: TestContext) {
+  const root=mkdtempSync(join(tmpdir(),'jionglehe-v21-adapter-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const workspace=new ArtifactWorkspace(join(root,'workspace'));
+  workspace.write('validation-brief.md','Offline controller gate fixture; not a domain correctness score.');
+  const calls:Request[]=[]; const validations:{scope:string;content:string}[]=[];
+  const verify:ArtifactVerifier=async request=>{
+    const content=workspace.list().some(f=>f.path==='booking-v1.mjs') ? workspace.read('booking-v1.mjs') : '';
+    validations.push({scope:request.scope!,content});
+    const passed=Boolean(content)&&!content.includes('BROKEN');
+    return {verifierId:'mock-controller-gate',passed,checks:[{id:'mock-core',passed,message:'Implement the public booking contract'}],
+      artifacts:workspace.list(),elapsedMs:0,evidenceFile:join(request.outputDirectory,'mock-evidence.json')};
+  };
+  const context=(stageId:string, hook?:(r:Request)=>unknown):StageContext=>({stage:{id:stageId,title:stageId,prompt:'Offline fixture'},
+    agents:ids.map(id=>({id,systemPrompt:`Offline ${id}`,capabilities:[]})),history:[],workspace,
+    askHuman:async()=> 'Controlled fixture clarification',
+    async execute(agent,prompt,view){
+      const encoded=/\nJIONGLEHE_V21_REQUEST\n([^\n]+)\nEND_JIONGLEHE_V21_REQUEST/u.exec(prompt)?.[1];assert.ok(encoded);
+      const r:Request={...JSON.parse(encoded),agent,view};calls.push(r);
+      let reply=hook?.(r);
+      if(reply&&typeof reply==='object'&&'status' in reply)return reply as Awaited<ReturnType<StageContext['execute']>>;
+      if(reply===undefined){
+        if(r.mode==='plan')reply={summary:'Four original roles',orders};
+        if(r.mode==='help')reply={advice:'Check the documented booking boundary'};
+        if(r.mode==='review')reply={verdict:'accept',reason:'Fixture evidence inspected',helpAssessments:[]};
+        if(r.mode==='work'){
+          const path=r.order.owner==='dev'?(stageId==='task-1'?'booking-v1.mjs':'usage-v2.mjs')
+            :r.order.owner==='release'?(stageId==='task-1'?'booking-usage.md':'usage.md'):`${stageId}-${r.order.id}.md`;
+          workspace.write(path,stageId==='task-1'&&r.order.owner==='dev'?'// MOCK controller gate only':`# MOCK ${r.order.id}\nThis is a scripted controller plumbing artifact; independent task correctness is not scored.`);
+          reply={action:'done',summary:'Actual fixture artifact',evidence:[path],lesson:'Check evidence before acceptance'};
+        }
+      }
+      return {taskId:`invoke-${calls.length}`,agentId:agent,status:'success',answer:typeof reply==='string'?reply:JSON.stringify(reply),elapsedMs:0,usage:{...emptyUsage(),modelCalls:1}};
+    }});
+  const board=(stage:string)=>JSON.parse(readFileSync(join(root,'jionglehe-v21',stage,'board.json'),'utf8'));
+  return {root,workspace,calls,validations,verify,context,board};
+}
+
+test('v2.1 independent rejection goes to the original owner before peer acceptance and stage memory',async t=>{
+  const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify});
+  await adapter.runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='dev'&&r.attempt===1){f.workspace.write('booking-v1.mjs','BROKEN');return{action:'done',summary:'Bad candidate',evidence:['booking-v1.mjs']};}
+    if(r.mode==='work'&&r.order.owner==='dev'&&r.attempt===2)assert.match(r.feedback,/mock-core/);
+    return undefined;
+  }));
+  const review=f.calls.findIndex(r=>r.mode==='review');
+  assert.equal(f.calls.slice(0,review).filter(r=>r.mode==='work'&&r.order.owner==='dev').length,2);
+  assert.equal(f.board('task-1').state,'validated');
+  assert.equal(f.board('task-1').accepted.length,4);
+  assert.ok(f.validations.some(v=>v.content==='BROKEN'));
+  const before=f.workspace.list().find(x=>x.path==='booking-v1.mjs')!.sha256;
+  await adapter.runStage(f.context('task-2',r=>{if(r.mode==='work')assert.equal(r.memory.length,1);return undefined;}));
+  assert.equal(f.workspace.list().find(x=>x.path==='booking-v1.mjs')!.sha256,before);
+  assert.equal(f.board('task-2').state,'validated');
+});
+
+test('known execution exhaustion resumes draft files once without losing failed call usage',async t=>{
+  const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify});let failed=false;
+  await adapter.runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='dev'&&!failed){failed=true;f.workspace.write('draft.md','Checkpoint');return{taskId:'failed-6',agentId:r.agent,status:'failed',answer:'',error:'Model call limit reached (6)',elapsedMs:5,usage:{...emptyUsage(),modelCalls:6}};}
+    if(r.recoveryContext){assert.match(r.recoveryContext.error,/limit/);assert.ok(r.view?.artifactPaths.includes('draft.md'));}
+    return undefined;
+  }));
+  assert.equal(f.board('task-1').recoveries['work-dev'],1);
+  const returned=f.board('task-1').decisions.filter((d:{type:string})=>d.type==='model.returned');
+  assert.equal(returned.reduce((n:number,d:{detail:{usage:{modelCalls:number}}})=>n+d.detail.usage.modelCalls,0),15);
+});
+
+test('unknown/authentication errors and cancellation cannot be recovered or commit memory',async t=>{
+  for(const kind of ['unknown','auth','auth-contains-limit','cancel']){
+    const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify});const controller=new AbortController();
+    const context=f.context('task-1',r=>{if(r.mode==='work'){if(kind==='unknown')throw Error('Usage unknown');if(kind==='cancel')controller.abort();return{taskId:'failed',agentId:r.agent,status:'failed',answer:'',error:kind==='auth'?'401 Unauthorized':kind==='auth-contains-limit'?'401 Unauthorized: Model call limit reached (6)':'Model call limit reached (6)',elapsedMs:0,usage:{...emptyUsage(),modelCalls:1}};}return undefined;});
+    await assert.rejects(adapter.runStage({...context,signal:controller.signal}));
+    assert.equal(f.calls.filter(r=>r.mode==='work').length,1);
+    assert.deepEqual(f.board('task-1').recoveries,{});
+    const before=f.calls.length;await assert.rejects(adapter.runStage(f.context('task-2')),/not validated/);assert.equal(f.calls.length,before);
+  }
+});
+
+test('a work order has one shared recovery and at most four rejected candidate rounds',async t=>{
+  const f=fixture(t);
+  await assert.rejects(createJiongleHeV21Adapter({verify:f.verify}).runStage(f.context('task-1',r=>{
+    if(r.mode==='work')return{taskId:'failed',agentId:r.agent,status:'failed',answer:'',error:'Model output token limit reached before completion',elapsedMs:0,usage:{...emptyUsage(),modelCalls:1}};
+    return undefined;
+  })),/execution failed/);
+  assert.equal(f.calls.filter(r=>r.mode==='work').length,2);
+  const g=fixture(t);
+  await assert.rejects(createJiongleHeV21Adapter({verify:g.verify}).runStage(g.context('task-1',r=>{
+    if(r.mode==='work'){g.workspace.write('booking-v1.mjs','BROKEN');return{action:'done',summary:'Still invalid',evidence:['booking-v1.mjs']};}return undefined;
+  })),/work turn limit/);
+  assert.equal(g.calls.filter(r=>r.mode==='work').length,4);
+  assert.equal(g.calls.filter(r=>r.mode==='review').length,0);
+  assert.equal(g.board('task-1').accepted.length,0);
+});
+
+test('format repair is shared across a work order and cannot reset after verification rejection',async t=>{
+  const f=fixture(t);
+  await assert.rejects(createJiongleHeV21Adapter({verify:f.verify}).runStage(f.context('task-1',r=>{
+    if(r.mode==='work'){
+      if(!r.repairContext)return{action:'done',summary:'Missing evidence',evidence:[]};
+      if(r.attempt===1){f.workspace.write('booking-v1.mjs','BROKEN');return{action:'done',summary:'Invalid domain candidate',evidence:['booking-v1.mjs']};}
+    }return undefined;
+  })),/at least one evidence path/);
+  assert.equal(f.calls.filter(r=>r.repairContext).length,1);
+});
+
+test('all three existing switches retain observable v2.1 control paths with validated cooperation',async t=>{
+  for(const enabled of [true,false]){
+    const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify,dynamicPlan:enabled,scopedContext:enabled,cooperationRouting:enabled});
+    const hook=(r:Request):unknown=>{
+      if(r.mode==='work'&&r.order.id==='work-dev'&&r.attempt===1)return{action:'help',summary:'Need boundary help',evidence:[],to:r.stageId==='task-1'?'release':'auto',question:'How do booking boundaries work?'};
+      if(r.mode==='help'&&r.stageId==='task-2')assert.equal(r.agent,enabled?'release':'lead');
+      if(r.mode==='review'&&r.order.owner==='dev')return{verdict:'accept',reason:'Useful applied advice',helpAssessments:[{helper:r.assistance[0]!.helper,outcome:'useful',reason:'Advice supported the boundary check'}]};
+      if(enabled&&r.stageId==='task-1'&&r.mode==='work'&&r.order.id==='work-qa'&&r.attempt===1)return{action:'context',summary:'Need inputs',evidence:[],query:'booking'};
+      if(enabled&&r.stageId==='task-1'&&r.mode==='work'&&r.order.id==='work-lead'&&r.attempt===1)return{action:'replan',summary:'Need prerequisite note',reason:'Remaining release handoff needs preparation',evidence:[]};
+      if(r.mode==='replan')return{summary:'Insert prerequisite while preserving accepted code',orders:r.pending.map(o=>o.id==='work-lead'?{...o,dependsOn:['prerequisite']}:o).concat({id:'prerequisite',owner:'qa',reviewer:'release',goal:'Prepare booking note',acceptance:'Note exists',dependsOn:['work-qa']})};
+      return undefined;
+    };
+    await adapter.runStage(f.context('task-1',hook));await adapter.runStage(f.context('task-2',hook));
+    const events=f.board('task-1').decisions.map((d:{type:string})=>d.type);
+    assert.equal(events.filter((e:string)=>e==='plan.revised').length,enabled?1:0);
+    assert.equal(events.filter((e:string)=>e==='context.requested').length,enabled?1:0);
+    assert.ok(f.calls.every(r=>enabled?Boolean(r.view):r.view===undefined));
+  }
+});
+
+test('changed accepted evidence and a failed stage gate cannot become committed experience',async t=>{
+  const f=fixture(t);
+  const verifier:ArtifactVerifier=async r=>{const result=await f.verify(r);if(r.scope==='stage')return{...result,passed:false,checks:[{id:'stage-failure',passed:false,message:'Public stage requirement violated'}]};return result;};
+  await assert.rejects(createJiongleHeV21Adapter({verify:verifier}).runStage(f.context('task-1')),/work turn limit/);
+  assert.equal(f.board('task-1').state,'failed');
+  const g=fixture(t);
+  await assert.rejects(createJiongleHeV21Adapter({verify:g.verify}).runStage(g.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='qa')g.workspace.write('booking-v1.mjs','Tampered accepted code');return undefined;
+  })),/Accepted evidence changed/);
+});
+
+test('required documents are checked before any owner can freeze a defective draft',async t=>{
+  const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify});
+  await adapter.runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='dev'&&r.attempt===1){
+      f.workspace.write('booking-v1.mjs','// MOCK controller gate only');f.workspace.write('booking-usage.md','Too short');
+      return{action:'done',summary:'Draft with incomplete usage',evidence:['booking-v1.mjs']};
+    }
+    if(r.mode==='work'&&r.order.owner==='dev'&&r.attempt===2){assert.match(r.feedback,/documentation.booking-usage.md/);f.workspace.write('booking-usage.md','# MOCK usage\nThis is a substantive offline fixture document, not a capability result.');}
+    return undefined;
+  }));
+  assert.equal(f.calls.filter(r=>r.mode==='work'&&r.order.owner==='dev').length,2);
+  assert.equal(f.board('task-1').state,'validated');
+});
+
+test('all prior accepted artifacts stay protected and public stage failure invalidates session experience',async t=>{
+  const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify});
+  await adapter.runStage(f.context('task-1'));
+  await adapter.runStage(f.context('task-2',r=>{assert.ok(r.protectedPaths.includes('task-1-work-qa.md'));return undefined;}));
+  const g=fixture(t);const other=createJiongleHeV21Adapter({verify:g.verify});
+  await other.runStage(g.context('task-1'));
+  const before=g.calls.length;
+  await assert.rejects(other.runStage({...g.context('task-2'),history:[{sequence:1,stageId:'task-1',role:'submission',text:'[failed] Artifact snapshot failed'}]}),/not validated/);
+  assert.equal(g.calls.length,before);assert.equal(g.board('task-1').state,'invalidated');
+});
+
+test('citing only another role or original input is not meaningful completed work',async t=>{
+  const f=fixture(t);
+  await assert.rejects(createJiongleHeV21Adapter({verify:f.verify}).runStage(f.context('task-1',r=>r.mode==='work'
+    ?{action:'done',summary:'Read the original input',evidence:['validation-brief.md']}:undefined)),/work turn limit/);
+  assert.equal(f.board('task-1').accepted.length,0);
+  assert.equal(f.calls.filter(r=>r.mode==='review').length,0);
+});
