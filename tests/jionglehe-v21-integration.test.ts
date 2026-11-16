@@ -8,15 +8,15 @@ import { runV21OfflineDemo } from '../examples/jionglehe-v21-demo.js';
 
 interface Board {
   state: string; accepted: { order: { id: string; owner: string }; evidence: { path: string; sha256: string }[] }[];
-  decisions: { sequence: number; type: string; detail: { orderId?: string; owner?: string; evidence?: { path: string; sha256: string }[] } }[];
+  decisions: { sequence: number; type: string; detail: { orderId?: string; owner?: string; checkIds?: string[]; evidence?: { path: string; sha256: string }[] } }[];
 }
 
-test('v2.1 real Pi mock path rejects an actual broken draft before review and independently gates complete four-role delivery', async t => {
+test('v2.1 real Pi mock path rejects broken code and executable documentation before acceptance and completes four-role delivery', async t => {
   const root = mkdtempSync(join(tmpdir(), 'jionglehe-v21-pi-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const { report, directory } = await runV21OfflineDemo({ outputDir: root, probePolicies: true });
   assert.equal(report.execution, 'completed', JSON.stringify(report.stages.map(stage => stage.error)));
-  assert.equal(report.usage.modelCalls, 36);
+  assert.equal(report.usage.modelCalls, 38);
   assert.equal(report.usage.totalTokens, 0, 'MOCK fixture does not fabricate provider token usage');
   assert.deepEqual(report.stages.map(stage => stage.quality), ['pending', 'pending']);
   const boards: Board[] = report.stages.map(stage => JSON.parse(readFileSync(join(directory, 'jionglehe-v21', stage.stageId, 'board.json'), 'utf8')));
@@ -33,7 +33,11 @@ test('v2.1 real Pi mock path rejects an actual broken draft before review and in
   const acceptance = first.decisions.find(decision => decision.type === 'review.accept' && decision.detail.orderId === 'work-dev');
   assert.ok(rejection && acceptance && rejection.sequence < acceptance.sequence);
   assert.equal(rejection.detail.owner, 'dev');
-  assert.equal(first.decisions.filter(decision => decision.type === 'work.validation-rejected').length, 1);
+  assert.equal(first.decisions.filter(decision => decision.type === 'work.validation-rejected').length, 2);
+  const rejectedDocumentation = first.decisions.find(decision => decision.type === 'work.validation-rejected' && decision.detail.owner === 'release');
+  const acceptedDocumentation = first.decisions.find(decision => decision.type === 'review.accept' && decision.detail.orderId === 'work-release');
+  assert.ok(rejectedDocumentation && acceptedDocumentation && rejectedDocumentation.sequence < acceptedDocumentation.sequence);
+  assert.ok(rejectedDocumentation.detail.checkIds?.some(id => id.startsWith('documentation.')));
   const original = report.stages[0]!.artifacts.find(file => file.path === 'booking-v1.mjs');
   const final = report.stages[1]!.artifacts.find(file => file.path === 'booking-v1.mjs');
   assert.ok(original && final); assert.equal(original.sha256, final.sha256);

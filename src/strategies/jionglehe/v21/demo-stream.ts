@@ -15,6 +15,8 @@ export function createJiongleHeV21DemoStream(options: V21DemoOptions = {}): Stre
   const references = {
     booking: readFileSync(new URL('../../../../examples/jionglehe-v21-offline-fixtures/booking-reference.mjs', import.meta.url), 'utf8'),
     usage: readFileSync(new URL('../../../../examples/jionglehe-v21-offline-fixtures/usage-reference.mjs', import.meta.url), 'utf8'),
+    bookingDocumentation: readFileSync(new URL('../../../../examples/jionglehe-v21-offline-fixtures/booking-usage-reference.md', import.meta.url), 'utf8'),
+    usageDocumentation: readFileSync(new URL('../../../../examples/jionglehe-v21-offline-fixtures/usage-reference.md', import.meta.url), 'utf8'),
   };
   let call = 0;
   return (model, context) => {
@@ -68,9 +70,12 @@ export function createJiongleHeV21DemoStream(options: V21DemoOptions = {}): Stre
           }
         } else if (order.owner === 'release') {
           path = stage === 'task-1' ? 'booking-usage.md' : 'usage.md';
-          content = stage === 'task-1'
-            ? '# MOCK booking usage\n\nImport createStore, book, cancel, availability and listBookings from ./booking-v1.mjs. Example: const store=createStore(); book(store, "A", "2026-11-16T10:00:00Z", "2026-11-16T11:00:00Z"). This synthetic offline core uses private in-memory state, with no persistence or UI. Independent execution is controller-managed; scripted peer review is not a capability score.\n'
-            : '# MOCK usage statistics\n\nImport summarize from ./usage-v2.mjs and listBookings from ./booking-v1.mjs. Call summarize(listBookings(store), from, to) for byRoom and totals. The original booking file remains unchanged. These are dashboard inputs, not an interactive dashboard; no persistence or UI is provided. This is synthetic offline plumbing evidence, not model performance.\n';
+          if (stage === 'task-1' && request.attempt === 1) {
+            content = references.bookingDocumentation.replace("assert.equal(first.id, 'booking-1');", "assert.equal(first.id, 'booking-999');");
+          } else {
+            if (stage === 'task-1' && (!request.feedback?.includes('independentCheck') || !request.feedback.includes('failed'))) throw new Error('MOCK documentation correction requires actual verifier rejection feedback');
+            content = stage === 'task-1' ? references.bookingDocumentation : references.usageDocumentation;
+          }
         } else {
           path = `${order.owner}-${stage}.md`;
           content = order.owner === 'qa'

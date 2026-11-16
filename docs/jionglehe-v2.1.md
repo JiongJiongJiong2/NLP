@@ -29,11 +29,11 @@ npm run jionglehe:v21:live -- --live --phase dev --case dev --attempt dev-1
 冻结并提交干净候选后，最终两次使用同一个完整 SHA：
 
 ```sh
-npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-1 --candidate FULL_CANDIDATE_SHA
-npm run jionglehe:v21:live -- --live --phase final --case final-b --attempt final-b-1 --candidate FULL_CANDIDATE_SHA
+npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-2 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
+npm run jionglehe:v21:live -- --live --phase final --case final-b --attempt final-b-1 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
 ```
 
-代码、配置、提示、输入与验证器哈希必须相同；两个案例的数据不同，工作区和 adapter 各自全新。失败不会被替换或删掉；新候选不能借用旧候选的通过。预算或外部条件不允许完成时，保留失败候选而非宣布发布。
+代码、配置、提示、输入与验证器哈希必须相同；两个案例的数据不同，工作区和 adapter 各自全新。失败不会被替换或删掉；新候选不能借用旧候选的通过。原候选的最终运行已用44次并在文档复核中被拒，后续专用配置将每次上限收紧为42，两次仍在剩余84内，未转移其他阶段额度。预算或外部条件不允许完成时，保留失败候选而非宣布发布。
 
 ## 独立验收与证据
 
@@ -45,6 +45,6 @@ npm run jionglehe:v21:verify -- RUN_DIRECTORY
 
 这是已经连接的成员软件核心验收入口，使用当前版本验证器重查已有快照，并另外保留结果；它不是公共通用领域评分器。结果区分模型执行完成、成员固定契约通过、公共质量评审。公共 `quality` 保持 pending，没有通过自动脚本冒充人工评审。
 
-代码门槛包含16项预约与8项统计检查，以及源码、文档、阶段保留和执行完整性检查。文档门槛检查必需文件存在且有内容，实际用法和局限还须在发布复核中查看。使用数据与源码限制的测试不是无限输入上的形式证明。静态 AST 检查、清理凭据环境的子进程、Node 只读路径白名单和15秒限制，只适用于本受控验收，不宣称通用恶意代码安全沙箱。
+代码门槛包含16项预约与8项统计检查，以及源码、文档、阶段保留和执行完整性检查。1.0.2文档门槛要求存在有内容的用法文件，并执行其中独立的 JavaScript 断言例子；数字例子及预期结果必须放在可执行断言中，正文/注释不能加入未验证的数字输出声明。文件/版本/标识等元数据例外见公开契约。每段例子只允许对应模块和严格断言库，必须实际调用模块并验证结果。完整用法、非数值说明和局限仍须发布复核，不能把格式规则当作任意自然语言语义证明。静态 AST 检查、清理凭据环境的子进程、Node 只读路径白名单和15秒限制，只适用于本受控验收，不宣称通用恶意代码安全沙箱。
 
 规划、建议、复核实际只读；工作可以修改未接受草稿，不能覆盖输入和跨阶段已接受文件。每次执行最多8次工具请求，相同读取去重，末轮关闭工具；所有失败调用仍计量。每工单最多4轮工作、一次确定的轮数/输出耗尽恢复和一次格式修复。未知用量、取消、认证/网络异常不自动重试。验收先于不可变 accepted 与经验提交；公共阶段最终化失败时，下一阶段拒绝沿用该候选经验。

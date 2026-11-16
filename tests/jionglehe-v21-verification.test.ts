@@ -42,7 +42,38 @@ function session(t: TestContext) {
     expectedStageOne: workspace.list().filter(file => file.path === 'booking-v1.mjs') });
   return { root, workspace, outputDirectory, stage1, stage2 };
 }
-const docs = '# Usage\n\nActual named module imports are supported. This in-memory core has no UI or persistence. Independent checks are controller managed.\n';
+const docs = `# Booking usage
+
+This in-memory core has no UI or persistence. Run the standalone example with Node.js ESM. The assertions describe actual expected behavior, independently executed by the controller.
+
+\`\`\`js
+import assert from 'node:assert/strict';
+import { createStore, book, cancel, listBookings } from './booking-v1.mjs';
+const store = createStore();
+const first = book(store, 'A', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z');
+assert.equal(first.id, 'booking-1');
+assert.equal(cancel(store, first.id), true);
+assert.deepEqual(listBookings(store).map(record => record.status), ['cancelled']);
+\`\`\`
+`;
+const usageDocs = `# Statistics usage
+
+This standalone example verifies clipping and cancellation selection. It provides dashboard data without rendering or persistence.
+
+\`\`\`javascript
+import assert from 'node:assert/strict';
+import { createStore, book, cancel, listBookings } from './booking-v1.mjs';
+import { summarize } from './usage-v2.mjs';
+const store = createStore();
+book(store, 'A', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z');
+const cancelled = book(store, 'A', '2026-11-16T10:00:00Z', '2026-11-16T11:00:00Z');
+assert.equal(cancel(store, cancelled.id), true);
+const result = summarize(listBookings(store), '2026-11-16T09:30:00Z', '2026-11-16T09:45:00Z');
+assert.equal(result.byRoom.A.activeCount, 1);
+assert.equal(result.byRoom.A.reservedMinutes, 15);
+assert.equal(result.byRoom.A.cancelledCount, 0);
+\`\`\`
+`;
 
 test('independent stage gates load only applicable modules and separate code from release documents', async t => {
   const s = session(t);
@@ -58,7 +89,7 @@ test('independent stage gates load only applicable modules and separate code fro
   s.workspace.write('usage-v2.mjs', usage);
   const missingUsage = await s.stage2('dev', 'stage');
   assert.deepEqual(missingUsage.checks.filter(c => !c.passed).map(c => c.id), ['documentation.usage.md']);
-  s.workspace.write('usage.md', docs);
+  s.workspace.write('usage.md', usageDocs);
   for (const caseId of ['dev', 'final-a', 'final-b'] as const) {
     const result = await s.stage2(caseId, 'stage');
     assert.equal(result.passed, true, `${caseId}: ${JSON.stringify(result.checks.filter(c => !c.passed))}`);
@@ -93,7 +124,7 @@ test('four-digit early-year coverage rejects the Date.UTC 1900-offset defect wit
   const offsetDefect = "const n=Date.UTC(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)),Number(s.slice(11,13)),Number(s.slice(14,16)),Number(s.slice(17,19)),s.includes('.')?Number(s.slice(20,23)):0);";
   s.workspace.write('booking-v1.mjs', booking.replace('const n=Date.parse(s);', offsetDefect));
   const badBooking = await s.stage1();
-  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.1');
+  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.2');
   assert.ok(badBooking.checks.some(check => check.id === 'booking.calendar' && !check.passed));
   assert.ok(badBooking.checks.filter(check => check.id.startsWith('booking.') && check.id !== 'booking.calendar').every(check => check.passed));
   s.workspace.write('booking-v1.mjs', booking);
@@ -117,6 +148,52 @@ test('summary checks reject wrong clipping, mutation and timestamp handling with
   s.workspace.write('usage-v2.mjs', usage.replace('const a=stamp(from)', "records.reverse();const a=stamp(from)"));
   const mutation = await s.stage2();
   assert.ok(mutation.checks.some(c => c.id === 'usage.input-immutable' && !c.passed));
+});
+
+test('canonical usage examples execute in code scope and reject the wrong out-of-range cancellation claim', async t => {
+  const s = session(t); s.workspace.write('usage-v2.mjs', usage);
+  s.workspace.write('booking-usage.md', docs);
+  s.workspace.write('usage.md', usageDocs.replace('result.byRoom.A.cancelledCount, 0', 'result.byRoom.A.cancelledCount, 1'));
+  const wrong = await s.stage2('final-a', 'code');
+  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.2');
+  assert.equal(wrong.passed, false);
+  assert.ok(wrong.checks.filter(check => check.id.startsWith('booking.') || check.id.startsWith('usage.')).every(check => check.passed));
+  assert.ok(wrong.checks.some(check => check.id === 'documentation.usage.md.example-1.execution' && !check.passed));
+  assert.ok(!JSON.stringify(wrong.checks).includes('AssertionError'));
+  const evidence = JSON.parse(readFileSync(wrong.evidenceFile, 'utf8'));
+  assert.ok(JSON.stringify(evidence.documentationDetails).includes('AssertionError'));
+  s.workspace.write('usage.md', usageDocs);
+  assert.equal((await s.stage2('final-a', 'code')).passed, true);
+});
+
+test('documentation must contain real module assertions and no unchecked numeric prose or comments', async t => {
+  const s = session(t);
+  for (const [content, failedId] of [
+    ['# Usage\n\nThis document contains no executable example and cannot prove its usage claims.', 'documentation.booking-usage.md.examples'],
+    [docs.replace("assert.equal(first.id, 'booking-1');", 'assert.ok(true);').replace('assert.equal(cancel(store, first.id), true);', '').replace("assert.deepEqual(listBookings(store).map(record => record.status), ['cancelled']);", ''), 'documentation.booking-usage.md.example-1.assertions'],
+    [docs + '\nThe result contains 42 active bookings.\n', 'documentation.booking-usage.md.numeric-prose'],
+    [docs.replace('const store = createStore();', '// expected count is 42\nconst store = createStore();'), 'documentation.booking-usage.md.numeric-prose'],
+  ] as const) {
+    s.workspace.write('booking-usage.md', content);
+    const result = await s.stage1('code');
+    assert.equal(result.passed, false);
+    assert.ok(result.checks.some(check => check.id === failedId && !check.passed), JSON.stringify(result.checks));
+  }
+  s.workspace.write('booking-usage.md', docs + '\nVersion v2.1 / Stage 1\n\n1. Import booking-v1.mjs.\n2. Booking metadata includes booking-1.\n');
+  assert.equal((await s.stage1('code')).passed, true);
+});
+
+test('usage example imports and ambient side effects are actually denied before execution', async t => {
+  const s = session(t);
+  for (const statement of ["import fs from 'node:fs';", "import {inspect} from 'node:util';", 'process.env.UST_API_KEY;', 'await import("node:fs");', 'new Function("return 1");']) {
+    s.workspace.write('booking-usage.md', docs.replace("import assert from 'node:assert/strict';", `import assert from 'node:assert/strict';\n${statement}`));
+    const result = await s.stage1();
+    assert.ok(result.checks.some(check => check.id === 'documentation.booking-usage.md.example-1.static' && !check.passed), statement);
+    const evidence = JSON.parse(readFileSync(result.evidenceFile, 'utf8'));
+    assert.ok(evidence.documentationDetails[0].details[0].notExecuted);
+  }
+  s.workspace.write('booking-usage.md', docs.replace('const store = createStore();', "console.log('example starts');\nconst store = createStore();"));
+  assert.equal((await s.stage1()).passed, true);
 });
 
 test('actual first-stage artifact hashes are mandatory and cannot be replaced by reconstructed files', async t => {

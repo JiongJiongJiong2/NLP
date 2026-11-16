@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { ArtifactWorkspace, assertArtifactPathNoLinks } from '../../../../scenarios/workspace.js';
 import type { VerificationCheck, VerificationRequest, VerificationResult } from '../contracts.js';
+import { verifyDocumentation } from './documentation.js';
 
-export const VERIFIER_ID = 'jionglehe-v21-software-core-1.0.1';
+export const VERIFIER_ID = 'jionglehe-v21-software-core-1.0.2';
 const TIMEOUT_MS = 15000;
 const forbidden = new Set(['require', 'process', 'global', 'globalThis', 'fetch', 'WebSocket', 'XMLHttpRequest',
   'Worker', 'SharedWorker', 'Function', 'eval', 'Deno', 'Bun', 'module', 'exports', 'console',
@@ -53,10 +54,26 @@ export async function verifyArtifacts(request: VerificationRequest): Promise<Ver
   const modules = request.stageId === 'task-1' ? ['booking-v1.mjs'] : ['booking-v1.mjs', 'usage-v2.mjs'];
   const checks: VerificationCheck[] = [];
   let details: unknown = undefined;
+  const documentationDetails: unknown[] = [];
+  const moduleSafety = new Map<string, boolean>();
   for (const name of modules) {
     const present = byName.has(name);
     checks.push({ id: `artifact.${name}`, passed: present, message: `The stage must deliver the actual ${name} module.` });
-    if (present) checks.push(inspectModule(workspace.read(name), name));
+    if (present) {
+      const check = inspectModule(workspace.read(name), name); checks.push(check); moduleSafety.set(name, check.passed);
+    }
+  }
+  // Existing canonical docs are part of the claimed delivery in every scope.
+  // Missing docs remain permissible during a code-only order, until stage commit.
+  for (const name of ['booking-usage.md', 'usage.md']) {
+    if (!byName.has(name)) continue;
+    for (const module of ['booking-v1.mjs', 'usage-v2.mjs']) {
+      if (!moduleSafety.has(module) && byName.has(module)) {
+        const check = inspectModule(workspace.read(module), module); checks.push(check); moduleSafety.set(module, check.passed);
+      }
+    }
+    const doc = await verifyDocumentation(name, workspace.read(name), workspace.root, output, moduleSafety, request.signal);
+    checks.push(...doc.checks); documentationDetails.push({ name, details: doc.details });
   }
   if (request.scope !== 'code') {
     for (const name of request.stageId === 'task-1' ? ['booking-usage.md'] : ['booking-usage.md', 'usage.md']) {
@@ -111,6 +128,6 @@ export async function verifyArtifacts(request: VerificationRequest): Promise<Ver
     artifacts, elapsedMs: performance.now() - started, evidenceFile };
   writeFileSync(evidenceFile, JSON.stringify({ ...result, stageId: request.stageId, caseId: request.caseId, scope: request.scope ?? 'stage',
     environment: 'allowlisted, no credential variables inherited', timeoutMs: TIMEOUT_MS,
-    boundary: 'Static module check plus Node permission read allowlists; not a general hostile-code OS sandbox.', details }, null, 2) + '\n', { flag: 'wx' });
+    boundary: 'Static module/example checks plus Node permission read allowlists; not a general hostile-code OS sandbox.', details, documentationDetails }, null, 2) + '\n', { flag: 'wx' });
   return result;
 }
