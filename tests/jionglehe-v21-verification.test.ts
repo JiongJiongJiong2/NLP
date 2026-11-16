@@ -86,6 +86,26 @@ test('known timezone, calendar and opaque-handle defects cannot pass the semanti
   assert.ok(opaque.checks.some(c => c.id === 'booking.forged-handle' && !c.passed));
 });
 
+test('four-digit early-year coverage rejects the Date.UTC 1900-offset defect without changing the public contract', async t => {
+  const s = session(t);
+  // Requirement-coverage correction: this mutant passes contemporary-date checks
+  // but rejects valid 0000..0099 timestamps after its Date.UTC round trip.
+  const offsetDefect = "const n=Date.UTC(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)),Number(s.slice(11,13)),Number(s.slice(14,16)),Number(s.slice(17,19)),s.includes('.')?Number(s.slice(20,23)):0);";
+  s.workspace.write('booking-v1.mjs', booking.replace('const n=Date.parse(s);', offsetDefect));
+  const badBooking = await s.stage1();
+  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.1');
+  assert.ok(badBooking.checks.some(check => check.id === 'booking.calendar' && !check.passed));
+  assert.ok(badBooking.checks.filter(check => check.id.startsWith('booking.') && check.id !== 'booking.calendar').every(check => check.passed));
+  s.workspace.write('booking-v1.mjs', booking);
+  s.workspace.write('usage-v2.mjs', usage.replace('const n=Date.parse(s);', offsetDefect));
+  const badUsage = await s.stage2();
+  assert.ok(badUsage.checks.some(check => check.id === 'usage.range-validation' && !check.passed));
+  assert.ok(badUsage.checks.filter(check => check.id.startsWith('usage.') && check.id !== 'usage.range-validation').every(check => check.passed));
+  s.workspace.write('usage-v2.mjs', usage);
+  const good = await s.stage2();
+  assert.equal(good.passed, true, JSON.stringify(good.checks.filter(check => !check.passed)));
+});
+
 test('summary checks reject wrong clipping, mutation and timestamp handling with private detail kept outside feedback', async t => {
   const s = session(t);
   s.workspace.write('usage-v2.mjs', usage.replace('(Math.min(end,z)-Math.max(start,a))/60000', '(end-start)/60000'));

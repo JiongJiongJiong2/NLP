@@ -190,3 +190,25 @@ test('citing only another role or original input is not meaningful completed wor
   assert.equal(f.board('task-1').accepted.length,0);
   assert.equal(f.calls.filter(r=>r.mode==='review').length,0);
 });
+
+test('release can finish a handoff in a new owned artifact without editing already accepted usage',async t=>{
+  const f=fixture(t);let usageHash='';
+  await createJiongleHeV21Adapter({verify:f.verify}).runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='dev'){
+      f.workspace.write('booking-v1.mjs','// MOCK controller gate only');
+      f.workspace.write('booking-usage.md','# MOCK immutable usage\nThis fixture describes the API and limitations; no capability score is claimed.');
+      usageHash=f.workspace.list().find(file=>file.path==='booking-usage.md')!.sha256;
+      return{action:'done',summary:'Code and initial usage delivered',evidence:['booking-v1.mjs','booking-usage.md']};
+    }
+    if(r.mode==='work'&&r.order.owner==='release'){
+      if(r.attempt===1)return{action:'done',summary:'Reviewed existing usage',evidence:['booking-usage.md']};
+      const feedback=JSON.parse(r.feedback);assert.equal(typeof feedback.suggestedPath,'string');
+      f.workspace.write(feedback.suggestedPath,'# MOCK release verification\nInspected the accepted API, package instructions and limitations without changing the original usage.');
+      return{action:'done',summary:'New release handoff evidence',evidence:[feedback.suggestedPath,'booking-usage.md']};
+    }
+    return undefined;
+  }));
+  assert.equal(f.board('task-1').state,'validated');
+  assert.equal(f.workspace.list().find(file=>file.path==='booking-usage.md')!.sha256,usageHash);
+  assert.equal(f.calls.filter(r=>r.mode==='work'&&r.order.owner==='release').length,2);
+});

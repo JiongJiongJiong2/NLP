@@ -82,7 +82,8 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
       router.snapshot().forEach(o => stageRouter.record(o));
       const store = new ArtifactWorkspace(join(dirname(context.workspace.root), 'jionglehe-v21'));
       if (publicStageFailed && store.list().some(file => file.path === 'task-1/board.json')) {
-        store.write('task-1/board.json', JSON.stringify({ ...JSON.parse(store.read('task-1/board.json')), state: 'invalidated',
+        const previous = JSON.parse(store.read('task-1/board.json'));
+        if (previous.state === 'validated') store.write('task-1/board.json', JSON.stringify({ ...previous, state: 'invalidated',
           error: 'Public stage finalization failed; candidate experience cannot carry into stage two' }, null, 2));
       }
       const accepted: RecordOfWork[] = [];
@@ -160,6 +161,8 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
             })) } : {}),
             ...(mode === 'work' ? { memory, memoryWarning: 'Prior peer assessment only, independent quality pending; check applicability.' } : {}),
             allocatedArtifacts: flags.scopedContext ? allocations.artifacts : context.workspace.list(),
+            ...(mode === 'work' ? { ownArtifactHint: `notes/${context.stage.id}-${agentId}-${recoveryKey}.md`,
+              handoffRule: 'Every owner writes meaningful evidence of its own work. If an assigned usage file already exists and is protected, verify it and write your NEW release/QA/integration note at ownArtifactHint; keep the protected file unchanged. Do not repeatedly submit existing evidence without writing your own contribution.' } : {}),
           };
           let previewLeft = 12000;
           const previewPaths = [...new Set([...requiredPaths, ...(mode === 'work' ? [...ownFiles.get(agentId)!] : [])])];
@@ -177,7 +180,7 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
             'Use tools for actual file work; never claim unavailable search, shell or Git ran. All final quality is pending independent verification.',
             'Return one concise JSON object. Summary/reason should be under 800 characters. No direct human tool. Draft files may be edited until accepted; never overwrite protectedPaths.',
             'The publicContract is already supplied in full: do not reread it. Relevant observed file previews are below; read only missing/truncated parts when needed. No redundant listing, counting, planning documents or work for future stages.',
-            mode === 'plan' ? 'Prefer four concise orders, one per original owner: developer code first, then QA validation note, lead integration note and release usage. A concrete blocker may require delegation/replanning. Do not expand acceptance beyond the public contract.' : '',
+            mode === 'plan' ? 'Prefer four concise orders, one per original owner: developer implements ONLY the module first (leave canonical usage to release), QA writes a NEW validation note, lead writes a NEW integration note, release writes canonical usage plus its own handoff note when necessary. Do not assign multiple owners to edit the same artifact or require editing protected accepted files. A concrete blocker may require delegation/replanning. Do not expand acceptance beyond the public contract.' : '',
             'Preserve the current goal in help requests. Helpers advise; original owners retain responsibility. Request context with a query if necessary inputs are absent.',
             'Only request replan when a concrete finding changes remaining work. Never edit accepted work or drop any original role. Do not add roles.',
             'Review exact candidate files. Assess help only when there is evidence of its effect; leave unassessed items out. Never assess your own advice.',
@@ -279,7 +282,9 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
             }
             const assistance = (helps.get(key) ?? []).filter(h => h.owner === order.owner && h.goal === order.goal);
             if (!reply.evidence.some(path => ownFiles.get(order.owner)!.has(path))) {
-              feedback = 'Complete meaningful assigned work in your own draft artifact, then cite it. Reading or citing an input/another role output alone is not a completed work order.';
+              feedback = JSON.stringify({ nextAction: 'Use write_artifact now to record your actual QA/integration/release work in a new note, then cite that file. Do not reread or resubmit existing protected files as your own work.',
+                suggestedPath: `notes/${context.stage.id}-${order.owner}-${key}-attempt${attempt + 1}.md`,
+                requirement: 'Existing accepted module/usage stays unchanged; explain its verified API, release usage/limitations or concrete review findings in your new contribution.' });
               log('work.artifact-rejected', { orderId: key, owner: order.owner, reason: 'No owned artifact evidence' });
               continue;
             }

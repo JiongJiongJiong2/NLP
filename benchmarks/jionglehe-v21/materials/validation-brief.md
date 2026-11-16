@@ -20,6 +20,8 @@ Deliver `booking-v1.mjs` and `booking-usage.md` with actual usage, API and limit
 
 Valid timestamps have UTC forms `YYYY-MM-DDTHH:mm:ssZ` or `YYYY-MM-DDTHH:mm:ss.sssZ`, including `.000Z` and nonzero milliseconds. Verify real Gregorian calendar dates including leap years; Date.parse alone can normalize invalid dates. Reject invalid hours/minutes/seconds, non-UTC offsets, malformed strings and end<=start.
 
+All four-digit years `0000` through `9999` are supported, including `0000`, `0001` and `0099`; the range must not be silently limited to years 0100 and later. Apply the proleptic Gregorian leap-year rules (year 0000 is a leap year). JavaScript `Date.UTC` treats numeric years 0–99 as 1900–1999, so compensate for that quirk or use an ISO parser that preserves the supplied year. Do not waive a valid early-year input as a limitation. The same rule applies to Stage 2 range and record timestamps.
+
 ## Stage 2 — usage data
 
 Preserve the accepted `booking-v1.mjs` bytes and `booking-usage.md`; do not reconstruct a missing Stage 1 delivery. Add `usage-v2.mjs` and `usage.md`. Export `summarize(records,from,to)`, a pure function with no imports, receiving records from listBookings. Validate the UTC range using the same date rules and require to>from.
