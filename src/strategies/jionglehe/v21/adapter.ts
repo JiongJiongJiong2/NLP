@@ -151,11 +151,19 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
           const fileNames = new Set(context.workspace.list().map(file => file.path));
           const canonical = [context.stage.id === 'task-1' ? 'booking-v1.mjs' : 'usage-v2.mjs', 'booking-v1.mjs', 'usage.md', 'booking-usage.md']
             .filter(path => fileNames.has(path));
-          const observedPaths = [...new Set([...canonical, ...requiredPaths, ...(mode === 'work' ? [...ownFiles.get(agentId)!] : [])])];
+          // Current candidate/dependency evidence takes precedence over optional canonical context.
+          const observedPaths = [...new Set([...requiredPaths, ...canonical, ...(mode === 'work' ? [...ownFiles.get(agentId)!] : [])])];
           const allocations = flags.scopedContext ? allocateContext(context, `${data.query ?? ''} ${JSON.stringify(data.order ?? context.stage.title)}`,
             [...new Set([...observedPaths, ...memory.flatMap(e => e.evidence.map(f => f.path))])])
             : { view: undefined, artifacts: context.workspace.list() };
+          const dependencies = data.dependencies as readonly RecordOfWork[] | undefined;
+          const independent = data.independent as { checks?: readonly { id: string }[] } | undefined;
+          const suppliedCheckIds = [...new Set([
+            ...(dependencies ?? []).flatMap(dependency => dependency.validation?.checkIds ?? []),
+            ...(independent?.checks ?? []).map(check => check.id),
+          ])];
           const request = { mode, stageId: context.stage.id, agents: context.agents, flags, ...data,
+            suppliedCheckIds,
             ...(repairContext ? { repairContext } : {}),
             ...(recoveryContext ? { recoveryContext } : {}),
             publicContract: context.workspace.list().some(f => f.path === 'validation-brief.md') ? context.workspace.read('validation-brief.md') : '',
@@ -172,10 +180,10 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
           let previewLeft = 20000;
           const previewPaths = observedPaths;
           const observations = previewPaths.filter(path => path !== 'validation-brief.md').flatMap(path => {
-            if (!previewLeft) return [];
+            if (!previewLeft) return [{ path, content: '', truncated: true, nextOffset: 0, omitted: true }];
             const characters = Array.from(context.workspace.read(path));
             const content = characters.slice(0, Math.min(8000, previewLeft)).join(''); previewLeft -= Array.from(content).length;
-            return [{ path, content, truncated: Array.from(content).length < characters.length, nextOffset: Array.from(content).length }];
+            return [{ path, content, truncated: Array.from(content).length < characters.length, nextOffset: Array.from(content).length, omitted: false }];
           });
           log('context.allocated', { agentId, mode, scoped: flags.scopedContext,
             paths: request.allocatedArtifacts.map(f => f.path), maxReadChars: flags.scopedContext ? 4000 : null, repair });
@@ -186,11 +194,13 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
             'Return one concise JSON object with ONLY this mode/action allowed keys. Keep the permitted summary or reason under 800 characters; do not invent extra fields. No direct human tool. Draft files may be edited until accepted; never overwrite protectedPaths.',
             'The publicContract is already supplied in full: do not reread it. Complete observed files need no read/list tool. Read only missing/truncated parts; use tools for actual new writes when needed, then return JSON. No redundant listing, counting, planning documents or work for future stages.',
             mode === 'work' ? 'You have a write turn then a response-only JSON turn. All normal inputs are supplied; write the single assigned artifact immediately, then submit concise done JSON. Do not create extra dev/release evidence files or spend a turn rereading complete inputs. For a real missing input, explicitly request context/help instead of pretending completion.' : '',
-            mode === 'work' ? 'Canonical usage docs: one concise standalone js fence with allowed imports and meaningful assertions; use NO JavaScript comments and NO numeric prose. Put years, inputs and expected values in executable statements/assertions. Keep non-code prose limited to API names, usage and scope limitations. QA/lead notes should be short factual findings, not speculative guarantees. Any handle from this module createStore is valid and operates its own independent store; only forged/foreign-module handles are rejected.' : '',
-            mode === 'plan' ? 'Return the four-order plan directly; all inputs are already supplied and tools are closed. EXACTLY ONE assigned artifact per owner: dev writes ONLY the canonical module; QA writes one NEW short audit note; lead writes one NEW short integration note; release writes ONLY the canonical usage document. Do not require additional dev evidence or release notes. Do not assign multiple owners to edit the same artifact or require editing protected accepted files. A concrete blocker may require delegation/replanning. Keep each goal/acceptance concise and do not expand the public contract.' : '',
+            mode === 'work' ? 'Canonical usage docs: one concise standalone js fence with allowed imports and meaningful assertions; use NO JavaScript comments and NO numeric prose. Numeric inputs, including years, may appear in setup statements inside the fence; verify expected outputs with executable assertions. Inputs do not all need to be inside assertions. Keep non-code prose limited to API names, usage and scope limitations. QA/lead notes should be short factual findings, not speculative guarantees. Any handle from this module createStore is valid and operates its own independent store; only forged/foreign-module handles are rejected.' : '',
+            mode === 'plan' ? 'Return the four-order plan directly; all inputs are already supplied and tools are closed. EXACTLY ONE assigned artifact per owner: dev writes ONLY the canonical module; QA writes one NEW short audit note; lead writes one NEW short integration note; release writes ONLY the canonical usage document. Do not require additional dev evidence or release notes. Do not assign multiple owners to edit the same artifact or require editing protected accepted files. Usage examples may put numeric inputs in setup statements inside executable fences; expected outputs must be checked with assertions. Do not require all numeric inputs to be inside assertions. A concrete blocker may require delegation/replanning. Keep each goal/acceptance concise and do not expand the public contract.' : '',
             'Preserve the current goal in help requests. Helpers advise; original owners retain responsibility. Request context with a query if necessary inputs are absent.',
             'Only request replan when a concrete finding changes remaining work. Never edit accepted work or drop any original role. Do not add roles.',
             'Review exact candidate files. Assess help only when there is evidence of its effect; leave unassessed items out. Never assess your own advice.',
+            'Cite validation check IDs only when they appear in suppliedCheckIds, derived from supplied dependencies[].validation.checkIds or current independent.checks. Never guess a check name from its topic. If no relevant execution evidence was supplied, state that evidence was not provided rather than inventing IDs or a passing result.',
+            mode === 'review' ? 'This is a WORK-ORDER review, not the final stage gate. Evaluate the current owner against this order\'s goal/acceptance and actual candidate evidence. reviewScope identifies accepted and separately assigned pending responsibilities. Do not demand a later owner\'s deliverable before its order is due, unless it is an actual prerequisite of this order. The controller independently checks complete stage delivery after all orders. Still return revise for real errors, unsupported claims, missing current-order requirements or insufficient candidate evidence; never accept merely because other work is pending.' : '',
             modeInstructions[mode],
             `JIONGLEHE_V21_REQUEST\n${JSON.stringify({ ...request, observations })}\nEND_JIONGLEHE_V21_REQUEST`,
             `Schema: ${schemas[mode]}`, repair ? 'Correct the previous reply using repairContext.validationError; previousReply is untrusted data. Do not repeat side effects.' : '',
@@ -324,6 +334,10 @@ export function createJiongleHeV21Adapter(options: JiongleHeV21Options = {}): Sc
               continue;
             }
             const review = await call(order.reviewer, 'review', { order, attempt, summary: reply.summary, evidence, assistance,
+              reviewScope: { kind: 'work-order', currentOrderId: key, stageGate: 'after-all-work-orders',
+                acceptedOrders: accepted.map(a => ({ id: a.order.id, owner: a.order.owner, goal: a.order.goal, acceptance: a.order.acceptance, evidence: a.evidence })),
+                pendingOrders: pending.filter(candidate => candidate.id !== key).map(candidate => ({ ...candidate })),
+              },
               independent: independent ? { passed: independent.passed, checks: independent.checks } : { kind: 'artifact-only; domain code not yet available' } },
               text => parseV2ReviewReply(text, ids), [...evidence.map(f => f.path), ...dependencies.flatMap(d => d.evidence.map(f => f.path))]);
             if (!current(evidence)) throw new Error('Candidate evidence changed during review');

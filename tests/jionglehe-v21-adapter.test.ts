@@ -20,6 +20,10 @@ interface Request {
   feedback: string; recoveryContext?: {error:string}; repairContext?: {validationError:string};
   flags: {dynamicPlan:boolean;scopedContext:boolean}; pending: WorkOrder[]; protectedPaths:string[];
   memory: unknown[]; assistance: {helper:string}[]; view?: ExecutionView;
+  evidence: {path:string}[];
+  observations: {path:string;content:string;truncated:boolean;omitted?:boolean}[];
+  reviewScope?: {kind:string;currentOrderId:string;stageGate:string;acceptedOrders:{id:string;owner:string}[];pendingOrders:WorkOrder[]};
+  suppliedCheckIds: string[]; prompt: string;
 }
 function fixture(t: TestContext) {
   const root=mkdtempSync(join(tmpdir(),'jionglehe-v21-adapter-'));
@@ -39,7 +43,7 @@ function fixture(t: TestContext) {
     askHuman:async()=> 'Controlled fixture clarification',
     async execute(agent,prompt,view){
       const encoded=/\nJIONGLEHE_V21_REQUEST\n([^\n]+)\nEND_JIONGLEHE_V21_REQUEST/u.exec(prompt)?.[1];assert.ok(encoded);
-      const r:Request={...JSON.parse(encoded),agent,view};calls.push(r);
+      const r:Request={...JSON.parse(encoded),agent,view,prompt};calls.push(r);
       let reply=hook?.(r);
       if(reply&&typeof reply==='object'&&'status' in reply)return reply as Awaited<ReturnType<StageContext['execute']>>;
       if(reply===undefined){
@@ -74,6 +78,72 @@ test('v2.1 independent rejection goes to the original owner before peer acceptan
   const before=f.workspace.list().find(x=>x.path==='booking-v1.mjs')!.sha256;
   await adapter.runStage(f.context('task-2',r=>{if(r.mode==='work')assert.equal(r.memory.length,1);return undefined;}));
   assert.equal(f.workspace.list().find(x=>x.path==='booking-v1.mjs')!.sha256,before);
+  assert.equal(f.board('task-2').state,'validated');
+});
+
+test('peer review sees current-order scope and future release responsibility without waiving real candidate errors',async t=>{
+  const f=fixture(t);let realRevisions=0;
+  const planned=orders.map(order=>order.owner==='dev'?{...order,goal:'Deliver booking-v1.mjs only',acceptance:'Booking module satisfies its public API'}
+    :order.owner==='release'?{...order,goal:'Write booking-usage.md after the module and audits',acceptance:'Runnable usage and limitations are delivered'}:order);
+  await createJiongleHeV21Adapter({verify:f.verify}).runStage(f.context('task-1',r=>{
+    if(r.mode==='plan'){
+      assert.match(r.prompt,/numeric inputs in setup statements inside executable fences; expected outputs must be checked with assertions/);
+      assert.match(r.prompt,/Do not require all numeric inputs to be inside assertions/);
+      return{summary:'Separate module ownership from later release documentation',orders:planned};
+    }
+    if(r.mode==='work'&&r.order.owner==='dev'&&r.attempt===1){
+      f.workspace.write('booking-v1.mjs','// MOCK module with a real peer inspection issue: PEER-DEFECT');
+      return{action:'done',summary:'Candidate requires peer inspection',evidence:['booking-v1.mjs']};
+    }
+    if(r.mode==='work'&&r.order.owner==='dev'&&r.attempt===2)assert.match(r.feedback,/actual module inspection issue/);
+    if(r.mode==='work'&&r.order.owner==='qa'){
+      assert.deepEqual(r.suppliedCheckIds,['mock-core']);
+      assert.match(r.prompt,/"suppliedCheckIds":\["mock-core"\]/);
+      assert.match(r.prompt,/Never guess a check name/);
+    }
+    if(r.mode==='review'){
+      assert.ok(r.reviewScope);assert.equal(r.reviewScope.kind,'work-order');assert.equal(r.reviewScope.currentOrderId,r.order.id);
+      assert.equal(r.reviewScope.stageGate,'after-all-work-orders');
+      assert.ok(!r.reviewScope.pendingOrders.some(order=>order.id===r.order.id));
+      assert.equal(r.observations[0]?.path,r.evidence[0]?.path,'Current candidate preview precedes canonical context');
+      if(r.order.owner==='dev'){
+        assert.deepEqual(r.suppliedCheckIds,['mock-core']);
+        assert.equal(f.workspace.list().some(file=>file.path==='booking-usage.md'),false,'Future release has not delivered usage yet');
+        assert.ok(r.reviewScope.pendingOrders.some(order=>order.owner==='release'&&order.goal.includes('booking-usage.md')));
+        assert.deepEqual(r.reviewScope.acceptedOrders,[]);
+        if(f.workspace.read('booking-v1.mjs').includes('PEER-DEFECT')){
+          realRevisions++;return{verdict:'revise',reason:'Fix the actual module inspection issue; later release documentation is separately assigned',helpAssessments:[]};
+        }
+        return{verdict:'accept',reason:'Current module requirement is satisfied; the later release order owns usage',helpAssessments:[]};
+      }
+      if(r.order.owner==='qa')assert.ok(r.reviewScope.acceptedOrders.some(order=>order.owner==='dev'));
+    }
+    return undefined;
+  }));
+  assert.equal(realRevisions,1);assert.equal(f.calls.filter(r=>r.mode==='work'&&r.order.owner==='dev').length,2);
+  assert.equal(f.board('task-1').state,'validated');assert.equal(f.board('task-1').accepted.length,4);
+  assert.equal(f.board('task-1').decisions.filter((event:{type:string})=>event.type==='review.revise').length,1);
+});
+
+test('preview exhaustion explicitly marks selected files omitted rather than silently hiding their missing content',async t=>{
+  const f=fixture(t);const adapter=createJiongleHeV21Adapter({verify:f.verify});
+  await adapter.runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&(r.order.owner==='dev'||r.order.owner==='release')){
+      const path=r.order.owner==='dev'?'booking-v1.mjs':'booking-usage.md';
+      f.workspace.write(path,'x'.repeat(9000));
+      return{action:'done',summary:'Large MOCK context fixture, not semantic validation',evidence:[path]};
+    }
+    return undefined;
+  }));
+  f.workspace.write('usage.md','x'.repeat(9000));f.workspace.write('usage-v2.mjs','x'.repeat(9000));
+  await adapter.runStage(f.context('task-2',r=>{
+    if(r.mode==='plan'){
+      const omitted=r.observations.find(item=>item.omitted===true);
+      assert.ok(omitted);assert.equal(omitted.content,'');assert.equal(omitted.truncated,true);
+      assert.ok(r.observations.reduce((count,item)=>count+Array.from(item.content).length,0)<=20000);
+    }
+    return undefined;
+  }));
   assert.equal(f.board('task-2').state,'validated');
 });
 
