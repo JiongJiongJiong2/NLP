@@ -8,7 +8,7 @@ import { ArtifactWorkspace, assertArtifactPathNoLinks } from '../../../../scenar
 import type { VerificationCheck, VerificationRequest, VerificationResult } from '../contracts.js';
 import { verifyDocumentation } from './documentation.js';
 
-export const VERIFIER_ID = 'jionglehe-v21-software-core-1.0.4';
+export const VERIFIER_ID = 'jionglehe-v21-software-core-1.0.5';
 const TIMEOUT_MS = 15000;
 const forbidden = new Set(['require', 'process', 'global', 'globalThis', 'fetch', 'WebSocket', 'XMLHttpRequest',
   'Worker', 'SharedWorker', 'Function', 'eval', 'Deno', 'Bun', 'module', 'exports', 'console',
@@ -40,7 +40,7 @@ function childFile(): string {
 
 export async function verifyArtifacts(request: VerificationRequest): Promise<VerificationResult> {
   request.signal?.throwIfAborted();
-  if (!['task-1', 'task-2'].includes(request.stageId) || !['dev', 'final-a', 'final-b'].includes(request.caseId) ||
+  if (!['task-1', 'task-2'].includes(request.stageId) || !['dev', 'final-a', 'final-b', 'final-c', 'final-d'].includes(request.caseId) ||
       (request.scope !== undefined && !['code', 'stage'].includes(request.scope))) throw new Error('Invalid verification stage, scope or frozen case');
   const started = performance.now();
   const workspace = new ArtifactWorkspace(request.workspace);

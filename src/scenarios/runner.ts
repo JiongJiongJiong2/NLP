@@ -6,7 +6,7 @@ import type { AgentTool } from '@mariozechner/pi-agent-core';
 import { emptyUsage, type TaskResult, type Usage } from '../core/contracts.js';
 import { PiRuntime } from '../runtime/pi-runtime.js';
 import { redact, TraceRecorder } from '../trace.js';
-import type { ExecutionView, Scenario, ScenarioAdapter, SessionConfig, SessionMessage, SessionOptions, SessionReport, StageContext, StageReport } from './contracts.js';
+import { ScenarioSubmissionError, type ExecutionView, type Scenario, type ScenarioAdapter, type SessionConfig, type SessionMessage, type SessionOptions, type SessionReport, type StageContext, type StageReport } from './contracts.js';
 import { safeId } from './pack.js';
 import { ArtifactWorkspace } from './workspace.js';
 
@@ -72,11 +72,11 @@ export function scenarioTools(workspace: ArtifactWorkspace, ask: (text: string, 
           const existing = before.find(file => file.path === path);
           // An existing filesystem alias (for example a Windows short name) cannot count as a new file.
           if (existing ? !readable.has(existing.path) : existsSync(join(workspace.root, path))) throw new Error('Artifact is outside this execution view');
-          workspace.write(path, p.content);
+          workspace.writeAtomic(path, p.content);
           // Listing supplies the canonical name even when a parent directory was addressed by an alias.
           const previousNames = new Set(before.map(file => file.path));
           for (const file of workspace.list()) if (file.path === path || !previousNames.has(file.path)) readable.add(file.path);
-        } else workspace.write(p.path, p.content);
+        } else workspace.writeAtomic(p.path, p.content);
         return result({ written: p.path });
       } },
     { name: 'read_artifact', label: 'Read artifact', description: `Read a UTF-8 file from this scenario workspace, including previous-stage artifacts and input materials.${readable ? ' Only files visible in this execution can be read.' : ''}${maxReadChars === undefined ? '' : ` Returns at most ${maxReadChars} Unicode characters; use nextOffset to read the next page.`}`,
@@ -263,6 +263,7 @@ export async function runScenario(config: SessionConfig, scenario: Scenario, ada
     } catch (cause) {
       execution = controller.signal.aborted ? 'skipped' : 'failed';
       error = clean(cause instanceof Error ? cause.message : String(cause));
+      if (cause instanceof ScenarioSubmissionError) answer = clean(cause.answer);
     } finally {
       open = false; controller.abort();
       await queue; await humanQueue;
@@ -279,7 +280,7 @@ export async function runScenario(config: SessionConfig, scenario: Scenario, ada
     stages.push(record);
     save(`stages/${stage.id}/submission.json`, record);
     trace.emit('session.stage.completed', { ...record }, scope);
-    append({ stageId: stage.id, role: 'submission', text: execution === 'completed' ? answer : `[${execution}] ${error ?? 'Stage did not complete'}` });
+    append({ stageId: stage.id, role: 'submission', text: execution === 'completed' ? answer : `[${execution}] ${error ?? 'Stage did not complete'}${answer ? `\n\n${answer}` : ''}` });
   }
   const report: SessionReport = {
     schemaVersion: 1, kind: 'scenario-session', runId, systemId: options.systemId, adapterId: adapter.id,

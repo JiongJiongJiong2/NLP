@@ -39,6 +39,13 @@ export interface StageContext {
 }
 /** Construct a fresh adapter instance for every scenario and repetition. */
 export interface ScenarioAdapter { id: string; runStage(context: StageContext): Promise<{ answer: string }> }
+/** Optional partial submission carried with an adapter failure; execution stays failed. */
+export class ScenarioSubmissionError extends Error {
+  constructor(message: string, readonly answer: string) {
+    super(message);
+    this.name = 'ScenarioSubmissionError';
+  }
+}
 export interface StageReport {
   stageId: string;
   execution: 'completed' | 'failed' | 'skipped';

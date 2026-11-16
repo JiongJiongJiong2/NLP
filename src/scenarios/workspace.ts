@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
-  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { dirname, isAbsolute, join, parse, relative, resolve, sep, win32 } from 'node:path';
 
@@ -125,6 +125,15 @@ export class ArtifactWorkspace {
   }
 
   write(path: string, content: string): void {
+    this.writeContent(path, content, false);
+  }
+
+  /** Validate before replacing one file with a fully written same-directory temporary file. */
+  writeAtomic(path: string, content: string): void {
+    this.writeContent(path, content, true);
+  }
+
+  private writeContent(path: string, content: string, atomic: boolean): void {
     const target = this.target(path);
     const bytes = Buffer.from(content, 'utf8');
     if (bytes.length > ARTIFACT_LIMITS.fileBytes) throw new Error('Artifact file exceeds the 1 MiB limit.');
@@ -138,7 +147,16 @@ export class ArtifactWorkspace {
     if (total > ARTIFACT_LIMITS.totalBytes) throw new Error('Artifact workspace exceeds the 10 MiB total limit.');
     mkdirSync(dirname(target), { recursive: true });
     assertArtifactPathNoLinks(target);
-    writeFileSync(target, bytes);
+    if (!atomic) { writeFileSync(target, bytes); return; }
+    const temporary = join(dirname(target), `.artifact-write-${randomUUID()}.tmp`);
+    assertArtifactPathNoLinks(temporary);
+    try {
+      writeFileSync(temporary, bytes, { flag: 'wx' });
+      assertArtifactPathNoLinks(target);
+      renameSync(temporary, target);
+    } finally {
+      if (existsSync(temporary)) unlinkSync(temporary);
+    }
   }
 
   read(path: string): string {

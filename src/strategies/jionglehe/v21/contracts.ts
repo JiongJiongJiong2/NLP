@@ -1,6 +1,6 @@
 import type { ArtifactFile } from '../../../scenarios/workspace.js';
 
-export type ValidationCase = 'dev' | 'final-a' | 'final-b';
+export type ValidationCase = 'dev' | 'final-a' | 'final-b' | 'final-c' | 'final-d';
 export interface VerificationRequest {
   workspace: string;
   stageId: string;

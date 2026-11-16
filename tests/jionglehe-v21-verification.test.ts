@@ -124,7 +124,7 @@ test('four-digit early-year coverage rejects the Date.UTC 1900-offset defect wit
   const offsetDefect = "const n=Date.UTC(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)),Number(s.slice(11,13)),Number(s.slice(14,16)),Number(s.slice(17,19)),s.includes('.')?Number(s.slice(20,23)):0);";
   s.workspace.write('booking-v1.mjs', booking.replace('const n=Date.parse(s);', offsetDefect));
   const badBooking = await s.stage1();
-  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.4');
+  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.5');
   assert.ok(badBooking.checks.some(check => check.id === 'booking.calendar' && !check.passed));
   assert.ok(badBooking.checks.filter(check => check.id.startsWith('booking.') && check.id !== 'booking.calendar').every(check => check.passed));
   s.workspace.write('booking-v1.mjs', booking);
@@ -155,7 +155,7 @@ test('canonical usage examples execute in code scope and reject the wrong out-of
   s.workspace.write('booking-usage.md', docs);
   s.workspace.write('usage.md', usageDocs.replace('result.byRoom.A.cancelledCount, 0', 'result.byRoom.A.cancelledCount, 1'));
   const wrong = await s.stage2('final-a', 'code');
-  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.4');
+  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.5');
   assert.equal(wrong.passed, false);
   assert.ok(wrong.checks.filter(check => check.id.startsWith('booking.') || check.id.startsWith('usage.')).every(check => check.passed));
   assert.ok(wrong.checks.some(check => check.id === 'documentation.usage.md.example-1.execution' && !check.passed));
@@ -247,6 +247,36 @@ test('unknown example exceptions never relay stderr stdout commands or invented 
   assert.equal(diagnostic.passed, false);
   assert.match(diagnostic.message, /Actor-authored booking-usage.md example 1 failed execution; no safe assertion location/);
   for (const forbidden of [privateMessage, 'private-stdout', 'Command failed', s.root, 'actual=', 'expected=']) assert.ok(!diagnostic.message.includes(forbidden));
+});
+
+test('frozen-snapshot TypeError feedback maps only the actor statement and omits the raw exception text', async t => {
+  const s = session(t);
+  const statement = "snapshot[0].status = 'cancelled';";
+  const content = docs.replace('assert.equal(cancel(store, first.id), true);', `const snapshot = Object.freeze(listBookings(store).map(Object.freeze));\n${statement}\nassert.equal(listBookings(store)[0].status, 'active');`);
+  s.workspace.write('booking-usage.md', content);
+  const result = await s.stage1();
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!;
+  const line = content.split('\n').findIndex(text => text === statement) + 1;
+  assert.equal(diagnostic.passed, false);
+  assert.match(diagnostic.message, new RegExp(`booking-usage\\.md:${line} example 1 raised TypeError`));
+  assert.ok(diagnostic.message.includes(statement));
+  for (const forbidden of ['Cannot assign', s.root, 'doc-example-', 'actual=', 'expected=']) assert.ok(!diagnostic.message.includes(forbidden));
+  assert.equal(result.checks.filter(check => !check.passed).length, 1);
+});
+
+test('assertion feedback may expose only contract-shaped short booking IDs, without arbitrary string values', async t => {
+  const s = session(t);
+  const content = docs.replace("assert.equal(first.id, 'booking-1');", "assert.equal(first.id, 'booking-2');");
+  s.workspace.write('booking-usage.md', content);
+  const result = await s.stage1();
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!;
+  assert.equal(diagnostic.passed, false);
+  assert.match(diagnostic.message, /Observed actual="booking-1"; assertion expected="booking-2"/);
+  assert.ok(!diagnostic.message.includes(s.root));
+  const privateContent = docs.replace("assert.equal(first.id, 'booking-1');", "assert.equal(first.id, 'private-identifier');");
+  s.workspace.write('booking-usage.md', privateContent);
+  const hidden = await s.stage1();
+  assert.ok(!hidden.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!.message.includes('Observed actual='));
 });
 
 test('import rewriting that changes line counts degrades assertion feedback to the example number', async t => {

@@ -49,7 +49,7 @@ function numericComment(source: string): { lineOffset: number } | undefined {
 
 interface InspectedExample {
   safe: boolean; asserted: boolean; source: string; imports: string[];
-  assertionLines: Set<number>; lineMappingPreserved: boolean;
+  assertionLines: Set<number>; executableLines: Set<number>; lineMappingPreserved: boolean;
 }
 
 function inspectExample(source: string, name: string, workspace: string): InspectedExample {
@@ -103,7 +103,13 @@ function inspectExample(source: string, name: string, workspace: string): Inspec
   }
   let asserted = false;
   const assertionLines = new Set<number>();
+  const executableLines = new Set<number>();
   const visit = (node: ts.Node): void => {
+    if (ts.isExpressionStatement(node) || ts.isVariableStatement(node)) {
+      const first = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+      const last = file.getLineAndCharacterOfPosition(node.end).line + 1;
+      for (let line = first; line <= last; line++) executableLines.add(line);
+    }
     if (ts.isImportEqualsDeclaration(node) || ts.isExportDeclaration(node) || node.kind === ts.SyntaxKind.ImportKeyword ||
         (ts.isIdentifier(node) && forbidden.has(node.text)) ||
         (ts.isPropertyAccessExpression(node) && node.name.text === 'constructor') ||
@@ -124,7 +130,7 @@ function inspectExample(source: string, name: string, workspace: string): Inspec
   const lineMappingPreserved = !/\r(?!\n)|[\u2028\u2029]/u.test(source) && replacements.every(replacement =>
     !/[\r\n]/u.test(source.slice(replacement.start, replacement.end)));
   return { safe, asserted: asserted && assertBindings.size > 0 && imports.includes(relevant), source: rewritten, imports,
-    assertionLines, lineMappingPreserved };
+    assertionLines, executableLines, lineMappingPreserved };
 }
 
 function assertionExcerpt(line: string): string {
@@ -144,25 +150,34 @@ function assertionExcerpt(line: string): string {
 function exampleFailure(name: string, index: number, match: RegExpMatchArray, text: string,
   original: string, example: InspectedExample, script: string, stderr: string): string {
   const fallback = `Actor-authored ${name} example ${index + 1} failed execution; no safe assertion location was available. Inspect your standalone example; timeouts and abnormal exits also fail.`;
-  if (!example.lineMappingPreserved || !/^AssertionError \[ERR_ASSERTION\]:/m.test(stderr)) return fallback;
+  const assertion = /^AssertionError \[ERR_ASSERTION\]:/m.test(stderr);
+  const standardException = /^(TypeError|RangeError|ReferenceError):/m.exec(stderr)?.[1];
+  if (!example.lineMappingPreserved || (!assertion && !standardException)) return fallback;
   const url = pathToFileURL(script).href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const frame = new RegExp(`^[ \\t]*at (?:[^\\r\\n]+ \\()?${url}:(\\d+):\\d+\\)?[ \\t]*$`, 'm').exec(stderr);
   const sourceLine = Number(frame?.[1]);
   const sourceLines = original.split(/\r?\n/);
-  if (!Number.isSafeInteger(sourceLine) || sourceLine < 1 || sourceLine > sourceLines.length || !example.assertionLines.has(sourceLine)) return fallback;
+  const mappedLines = assertion ? example.assertionLines : example.executableLines;
+  if (!Number.isSafeInteger(sourceLine) || sourceLine < 1 || sourceLine > sourceLines.length || !mappedLines.has(sourceLine)) return fallback;
   const start = match.index! + (match[0]!.startsWith('\n') ? 1 : 0);
   const contentStart = text.indexOf('\n', start) + 1;
   const documentLine = text.slice(0, contentStart).split(/\r?\n/).length + sourceLine - 1;
+  const snippet = JSON.stringify(assertionExcerpt(sourceLines[sourceLine - 1]!));
+  if (!assertion) {
+    return `Actor-authored ${name}:${documentLine} example ${index + 1} raised ${standardException} at ${snippet}. Inspect this statement against the actual module behavior; only the public exception type and your own source location are shown.`.slice(0, 700);
+  }
   const scalar = (field: 'actual' | 'expected'): string | undefined => {
     const values = [...stderr.matchAll(new RegExp(`^  ${field}: ([^\\r\\n]{1,80})$`, 'gm'))];
     if (values.length !== 1) return undefined;
     const value = values[0]![1]!.replace(/,$/, '');
     if (/^(?:true|false|null)$/.test(value)) return value;
+    const bookingId = /^['"](booking-[1-9][0-9]{0,8})['"]$/u.exec(value)?.[1];
+    if (bookingId) return JSON.stringify(bookingId);
     return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(Number(value)) ? value : undefined;
   };
   const actual = scalar('actual'); const expected = scalar('expected');
   const values = actual === undefined || expected === undefined ? '' : ` Observed actual=${actual}; assertion expected=${expected}.`;
-  return `Actor-authored ${name}:${documentLine} example ${index + 1} assertion failed: ${JSON.stringify(assertionExcerpt(sourceLines[sourceLine - 1]!))}.${values} These observations concern your example only; check the public contract before changing code or expected results.`.slice(0, 700);
+  return `Actor-authored ${name}:${documentLine} example ${index + 1} assertion failed: ${snippet}.${values} These observations concern your example only; check the public contract before changing code or expected results.`.slice(0, 700);
 }
 
 export async function verifyDocumentation(name: string, text: string, workspace: string, outputDirectory: string,
