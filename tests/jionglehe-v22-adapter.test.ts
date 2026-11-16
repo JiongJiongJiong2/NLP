@@ -53,7 +53,7 @@ function fixture(t: TestContext) {
         if(r.mode==='review')reply={verdict:'accept',reason:'Fixture evidence inspected',helpAssessments:[]};
         if(r.mode==='work'){
           const path=r.order.owner==='dev'?(stageId==='task-1'?'booking-v1.mjs':'usage-v2.mjs')
-            :r.order.owner==='release'?(stageId==='task-1'?'booking-usage.md':'usage.md'):`${stageId}-${r.order.id}.md`;
+            :r.order.owner==='release'?(stageId==='task-1'?'booking-usage.md':'usage.md'):r.writablePaths[0]!;
           workspace.write(path,stageId==='task-1'&&r.order.owner==='dev'?'// MOCK controller gate only':`# MOCK ${r.order.id}\nThis is a scripted controller plumbing artifact; independent task correctness is not scored.`);
           reply={action:'done',summary:'Actual fixture artifact',evidence:[path],lesson:'Check evidence before acceptance'};
         }
@@ -155,4 +155,21 @@ test('v2.2 changed validation inputs prevent a stale identical-rejection trigger
   })),/work turn limit/);
   assert.equal(f.calls.filter(r=>r.mode==='help').length,0);
   assert.equal(f.board('task-1').accepted.length,0);
+});
+
+test('v2.2 contradictory provenance is returned to its original author before peer acceptance', async t => {
+  const f=fixture(t);
+  await createJiongleHeV22Adapter({verify:f.verify}).runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='qa'&&r.attempt===1){
+      assert.ok(r.suppliedCheckIds.length);
+      const path=r.writablePaths[0]!;
+      f.workspace.write(path,'Controller-supplied check IDs were not provided to this order.');
+      return {action:'done',summary:'Wrong metadata',evidence:[path]};
+    }
+    if(r.mode==='work'&&r.order.owner==='qa'&&r.attempt===2) assert.match(r.feedback,/check-id-denial/);
+    return undefined;
+  }));
+  assert.equal(f.calls.filter(r=>r.mode==='work'&&r.order.owner==='qa').length,2);
+  assert.equal(f.board('task-1').state,'validated');
+  assert.equal(f.board('task-1').decisions.filter((d:{type:string})=>d.type==='work.metadata-rejected').length,1);
 });

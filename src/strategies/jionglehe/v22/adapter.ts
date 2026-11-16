@@ -1,4 +1,5 @@
 import { renderHandoff } from './handoff.js';
+import { metadataFailures } from './provenance.js';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { ScenarioSubmissionError, type ScenarioAdapter } from '../../../scenarios/contracts.js';
@@ -267,7 +268,8 @@ export function createJiongleHeV22Adapter(options: JiongleHeV22Options = {}): Sc
             'Preserve the current goal in help requests. Helpers advise; original owners retain responsibility. Request context with a query if necessary inputs are absent.',
             'Only request replan when a concrete finding changes remaining work. Never edit accepted work or drop any original role. Do not add roles.',
             'Review exact candidate files. Assess help only when there is evidence of its effect; leave unassessed items out. Never assess your own advice.',
-            'Cite validation check IDs only when they appear in suppliedCheckIds, derived from supplied dependencies[].validation.checkIds or current independent.checks. Never guess a check name from its topic. If no relevant execution evidence was supplied, state that evidence was not provided rather than inventing IDs or a passing result.',
+            'Cite validation check IDs only when they appear in suppliedCheckIds, derived from supplied dependencies[].validation.checkIds or current independent.checks. Never guess a check name or invent test execution. If raw execution output is absent, describe that limitation precisely while acknowledging the supplied identifiers.',
+            'When suppliedCheckIds is nonempty, acknowledge the supplied identifiers accurately. Distinguish identifiers from raw execution output and your own static inspection. Retained docs must direct readers to the controller stage handoff for current verification results; describe that the author did not execute code without declaring that independent execution is still pending.',
             mode === 'review' ? 'This is a WORK-ORDER review, not the final stage gate. Evaluate the current owner against this order\'s goal/acceptance and actual candidate evidence. reviewScope identifies accepted and separately assigned pending responsibilities. Do not demand a later owner\'s deliverable before its order is due, unless it is an actual prerequisite of this order. The controller independently checks complete stage delivery after all orders. Still return revise for real errors, unsupported claims, missing current-order requirements or insufficient candidate evidence; never accept merely because other work is pending.' : '',
             modeInstructions[mode],
             `JIONGLEHE_V22_REQUEST\n${JSON.stringify({ ...request, observations })}\nEND_JIONGLEHE_V22_REQUEST`,
@@ -438,6 +440,13 @@ export function createJiongleHeV22Adapter(options: JiongleHeV22Options = {}): Sc
             if (!codeExists && requiredDocs.some(path => context.workspace.list().some(file => file.path === path))) {
               feedback = rejectionFeedback(order, [{ id: 'documentation.module-prerequisite', message: 'Usage examples cannot be accepted before their module exists. Request bounded replanning to place developer implementation before this documentation order; do not freeze unverifiable usage.' }]);
               log('work.validation-rejected', { orderId: key, owner: order.owner, checkIds: ['documentation.module-prerequisite'] });
+              continue;
+            }
+            const metadata = evidence.flatMap(file => metadataFailures(file.path, context.workspace.read(file.path),
+              dependencies.flatMap(dependency => dependency.validation?.checkIds ?? [])));
+            if (metadata.length) {
+              feedback = rejectionFeedback(order, metadata);
+              log('work.metadata-rejected', { orderId: key, owner: order.owner, checkIds: metadata.map(failure => failure.id) });
               continue;
             }
             const independent = codeExists ? await validate(order.owner === 'release' ? 'stage' : 'code') : undefined;

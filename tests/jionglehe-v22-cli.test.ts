@@ -6,11 +6,20 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { V22_AUTHORIZATION_REF } from '../src/strategies/jionglehe/v22/budget.js';
-import { hasV22RecoveryWitness } from '../examples/jionglehe-v22-run.js';
+import { hasV22RecoveryWitness, v22DevelopmentFreezeMatches } from '../examples/jionglehe-v22-run.js';
+import type { V22Freeze } from '../src/strategies/jionglehe/v22/budget.js';
 import type { TraceEvent } from '../src/core/contracts.js';
 
 const entry = fileURLToPath(new URL('../examples/jionglehe-v22-run.ts', import.meta.url));
 const loader = import.meta.resolve('tsx');
+test('frozen validation cannot borrow a dev pass from different execution or model settings',()=>{
+  const current:V22Freeze={candidateCommit:'a'.repeat(40),configurationSha256:'b'.repeat(64),executionSha256:'c'.repeat(64),scenarioSha256:'d'.repeat(64),materialsSha256:'e'.repeat(64),verifierSha256:'f'.repeat(64),modelConfigurationSha256:'1'.repeat(64),comparisonSha256:'2'.repeat(64)};
+  assert.equal(v22DevelopmentFreezeMatches(current,current),true);
+  // A document-only commit and the authorized6/40 phase cap do not change execution or model evidence.
+  assert.equal(v22DevelopmentFreezeMatches(current,{...current,candidateCommit:'b'.repeat(40),configurationSha256:'9'.repeat(64)}),true);
+  for(const key of ['executionSha256','modelConfigurationSha256','scenarioSha256','materialsSha256','verifierSha256','comparisonSha256']as const)
+    assert.equal(v22DevelopmentFreezeMatches(current,{...current,[key]:'9'.repeat(64)}),false);
+});
 test('recovery witness requires owner local patch after completed diagnosis matching accepted bytes', () => {
   const evidence=[{path:'usage.md',sha256:'a'.repeat(64),bytes:100}];
   const event=(sequence:number,type:string,agentId:string,taskId:string,data:Record<string,unknown>):TraceEvent=>({schemaVersion:1,runId:'offline',sequence,timestamp:new Date(0).toISOString(),type,agentId,taskId,data});

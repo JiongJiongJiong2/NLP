@@ -158,8 +158,9 @@ export class V22LiveBudgetLedger {
     return this.transaction(s => {
       number(input.maxCalls, input.phase === 'paired' ? 6 : 40, input.phase === 'paired' ? 6 : 40);
       if (s.attempts.some(a => a.status === 'reserved' || a.status === 'unknown')) throw new Error('Unsettled/unknown v2.2 usage blocks new API admission');
-      if (input.phase === 'dev' && s.attempts.some(a => a.phase !== 'dev' || a.phase === 'dev' && a.passed)) throw new Error('Development closed after a successful run/frozen validation; no extra retry');
-      if (input.phase !== 'dev' && !s.attempts.some(a => a.phase === 'dev' && a.passed && a.usageComplete)) throw new Error('Successful real development run required before frozen validation');
+      if (input.phase === 'dev' && s.attempts.some(a => a.phase !== 'dev')) throw new Error('Development closed after frozen validation began; no extra retry');
+      const latestDev = s.attempts.filter(a => a.phase === 'dev').at(-1);
+      if (input.phase !== 'dev' && (!latestDev?.passed || !latestDev.usageComplete)) throw new Error('Latest successful real development run required before frozen validation');
       if (input.phase === 'final' && (s.attempts.filter(a => a.phase === 'paired').length !== 4
           || !s.attempts.some(a => a.phase === 'paired' && a.recoveryWitness))) throw new Error('Complete paired matrix and a genuine auto-peer recovery witness required before final');
       if (input.maxCalls > remaining(s, input.phase)) throw new Error('Insufficient authorized v2.2 phase/global budget');

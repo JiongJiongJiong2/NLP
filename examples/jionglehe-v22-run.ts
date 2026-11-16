@@ -48,6 +48,10 @@ export function v22ExecutionSnapshot() {
     verifierSha256: sha256(JSON.stringify(files.filter(file => file.path.startsWith('src/strategies/jionglehe/v21/verification/')))),
     materialsSha256: sha256(JSON.stringify(files.filter(file => file.path.startsWith(MATERIALS + '/')))) };
 }
+export function v22DevelopmentFreezeMatches(tested: V22Freeze, current: V22Freeze) {
+  return (['executionSha256', 'modelConfigurationSha256', 'scenarioSha256', 'materialsSha256', 'verifierSha256', 'comparisonSha256'] as const)
+    .every(key => tested[key] === current[key]);
+}
 interface Board {
   state: string; accepted: RecordOfWork[]; pending: RecordOfWork['order'][];
   decisions: { type: string; detail: { scope?: 'code' | 'stage'; evidenceFile?: string; taskId?: string; orderId?: string } }[];
@@ -165,6 +169,12 @@ async function main() {
   const freeze: V22Freeze = { candidateCommit: revision, configurationSha256: sha256(JSON.stringify(publicConfig)), executionSha256: sources.sha256,
     scenarioSha256: sha256(JSON.stringify(fullScenario)), materialsSha256: sources.materialsSha256, verifierSha256: sources.verifierSha256,
     modelConfigurationSha256: sha256(JSON.stringify(runtime)), comparisonSha256: sha256(JSON.stringify(V22_PAIRED_ORDER)) };
+  if (phase !== 'dev') {
+    const latestDev = ledger.snapshot().attempts.filter(attempt => attempt.phase === 'dev').at(-1);
+    if (!latestDev?.passed || !latestDev.usageComplete || !latestDev.runDirectory) throw new Error('Latest real development attempt must pass before frozen validation');
+    const tested = json<{ freeze: V22Freeze }>(join(latestDev.runDirectory, 'validation-manifest.json')).freeze;
+    if (!v22DevelopmentFreezeMatches(tested, freeze)) throw new Error('Current execution differs from latest successful development candidate; do not borrow an older pass');
+  }
   const manifest = redact({ schemaVersion: 1, experimentId: values.attempt, phase, caseId, revision, dirty, freeze, config: publicConfig,
     scenario, fullScenario, sourceTeacherPackSha256: hash, informationCutoff: '2026-11-16', protocol: 'controlled',
     ...(checkpoint ? { checkpoint: checkpoint.manifest, checkpointSha256: checkpoint.sha256, arm } : {}),

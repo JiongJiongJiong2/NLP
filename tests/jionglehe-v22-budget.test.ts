@@ -67,6 +67,23 @@ test('pending and unknown reservations retain their whole charge and stop subseq
   assert.throws(() => ledger.settle('dev-1', { modelCalls: 2, usageComplete: true }), /already settled/);
 });
 
+test('a separate manual rejection may use the second dev slot, but no third slot or development after paired freeze', t => {
+  const first=fixture(t);
+  first.ledger.reserve({attemptId:'dev-1',phase:'dev',caseId:'dev',maxCalls:40});
+  first.ledger.settle('dev-1',{modelCalls:1,usageComplete:true,passed:true});
+  // Raw automatic result stays true; an external operator audit can reject that delivery.
+  first.ledger.reserve({attemptId:'dev-2',phase:'dev',caseId:'dev',maxCalls:40});
+  first.ledger.settle('dev-2',{modelCalls:1,usageComplete:true,passed:false});
+  assert.equal(first.ledger.snapshot().attempts[0]!.passed,true);
+  assert.equal(first.ledger.available('dev'),78);
+  assert.throws(()=>first.ledger.reserve({attemptId:'dev-3',phase:'dev',caseId:'dev',maxCalls:40}),/budget|limit/);
+  assert.throws(()=>first.ledger.reserve({attemptId:'a-on',phase:'paired',caseId:'final-a',checkpointId:'a5-stalled',arm:'auto-peer',maxCalls:6,checkpointSha256:'3'.repeat(64),freeze}),/Latest successful real development/);
+  const frozen=fixture(t);developed(frozen.ledger);
+  frozen.ledger.reserve({attemptId:'a-on',phase:'paired',caseId:'final-a',checkpointId:'a5-stalled',arm:'auto-peer',maxCalls:6,checkpointSha256:'3'.repeat(64),freeze});
+  frozen.ledger.settle('a-on',{modelCalls:1,usageComplete:true,passed:false});
+  assert.throws(()=>frozen.ledger.reserve({attemptId:'dev-2',phase:'dev',caseId:'dev',maxCalls:40}),/Development closed/);
+});
+
 test('attempt caps, paired slots and final C/D are exact even when failed attempts used fewer calls', t => {
   const { ledger, file } = fixture(t); developed(ledger);
   for (const maxCalls of [1, 5, 7, 40]) assert.throws(() => ledger.reserve({ attemptId: 'bad', phase: 'paired', caseId: 'final-a', checkpointId: 'a5-stalled', arm: 'auto-peer', maxCalls, checkpointSha256: '3'.repeat(64), freeze }), /call count/);
