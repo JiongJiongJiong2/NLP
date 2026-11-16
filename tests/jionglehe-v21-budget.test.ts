@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { LiveBudgetLedger, LIVE_BUDGET, FINAL_EXTENSION_AUTHORIZATION_REF, type FinalFreeze } from '../src/strategies/jionglehe/v21/budget.js';
+import { LiveBudgetLedger, LIVE_BUDGET, FINAL_EXTENSION_AUTHORIZATION_REF, FINAL_CONTINUATION_AUTHORIZATION_REF, type FinalFreeze } from '../src/strategies/jionglehe/v21/budget.js';
 
 function fixture(t: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), 'jionglehe-v21-budget-'));
@@ -255,4 +255,120 @@ test('removing a migration or changing plausible authorization metadata cannot a
   assert.throws(() => new LiveBudgetLedger(file), /identity anchor/);
   writeFileSync(file, JSON.stringify(migrated));
   assert.equal(new LiveBudgetLedger(file).snapshot().finalExtension?.previousAttemptCount, 6);
+});
+
+function sevenRetainedAttempts(ledger: LiveBudgetLedger): void {
+  sixRetainedAttempts(ledger); ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  ledger.reserve({ attemptId: 'final-a-4', phase: 'final', caseId: 'final-a', maxCalls: 32, freeze: freeze('d') });
+  ledger.settle('final-a-4', { modelCalls: 32, usageComplete: true, passed: false });
+}
+
+test('separate continuation preserves seven attempts and the original authorization and identity anchor', t => {
+  const { ledger, file } = fixture(t); sevenRetainedAttempts(ledger);
+  const before = readFileSync(file, 'utf8'); const stateBefore = JSON.parse(before);
+  const identityBefore = JSON.parse(readFileSync(file + '.identity', 'utf8'));
+  assert.equal(stateBefore.attempts.length, 7);
+  assert.equal(stateBefore.attempts.reduce((sum: number, a: { modelCalls: number }) => sum + a.modelCalls, 0), 182);
+  assert.equal(new LiveBudgetLedger(file).snapshot().caps.final, 164, 'Ordinary construction does not authorize continuation');
+  const continued = ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF);
+  assert.equal(continued.caps.total, 256); assert.equal(continued.caps.final, 196);
+  assert.equal(continued.instanceId, stateBefore.instanceId); assert.deepEqual(continued.attempts, stateBefore.attempts);
+  assert.equal(JSON.stringify(continued.finalExtension), JSON.stringify(stateBefore.finalExtension));
+  const audit = continued.finalContinuation!;
+  assert.equal(audit.previousLedgerJson, before);
+  assert.equal(audit.previousLedgerSha256, createHash('sha256').update(before).digest('hex'));
+  assert.equal(audit.previousAttemptsSha256, createHash('sha256').update(JSON.stringify(stateBefore.attempts)).digest('hex'));
+  assert.deepEqual(audit.previousCaps, stateBefore.caps); assert.equal(audit.targetCaps.final, 196);
+  assert.equal(audit.previousAttemptCount, 7); assert.equal(audit.sourceAuthorization, FINAL_CONTINUATION_AUTHORIZATION_REF);
+  const identityAfter = JSON.parse(readFileSync(file + '.identity', 'utf8'));
+  assert.equal(identityAfter.goalId, identityBefore.goalId); assert.equal(identityAfter.instanceId, identityBefore.instanceId);
+  assert.equal(identityAfter.finalExtensionSha256, identityBefore.finalExtensionSha256);
+  assert.equal(identityAfter.finalContinuationSha256, createHash('sha256').update(JSON.stringify(audit)).digest('hex'));
+  assert.equal(new LiveBudgetLedger(file).available('final'), 65);
+});
+
+test('continuation requires its own exact authorization, a settled first extension attempt, and is one-time', t => {
+  const first = fixture(t);
+  assert.throws(() => first.ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF), /original explicit extension/);
+  sixRetainedAttempts(first.ledger); first.ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  assert.throws(() => first.ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF), /exactly one/);
+  first.ledger.reserve({ attemptId: 'post-base', phase: 'final', caseId: 'final-a', maxCalls: 32, freeze: freeze('d') });
+  assert.throws(() => first.ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF), /pending attempts/);
+  first.ledger.settle('post-base', { modelCalls: 32, usageComplete: true });
+  const before = readFileSync(first.file, 'utf8');
+  assert.throws(() => first.ledger.authorizeFinalContinuation(FINAL_EXTENSION_AUTHORIZATION_REF), /continuation authorization/);
+  assert.equal(readFileSync(first.file, 'utf8'), before);
+  first.ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF);
+  assert.throws(() => first.ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF), /already applied/);
+  assert.throws(() => first.ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF), /already applied/);
+  const twice = fixture(t); sevenRetainedAttempts(twice.ledger);
+  twice.ledger.reserve({ attemptId: 'post-base-second', phase: 'final', caseId: 'final-b', maxCalls: 1, freeze: freeze('d') });
+  twice.ledger.settle('post-base-second', { modelCalls: 0, usageComplete: true });
+  assert.throws(() => twice.ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF), /exactly one/);
+});
+
+test('continuation admits only two further32-call finals, counting pending, failed and unknown attempts', t => {
+  const { ledger, file } = fixture(t); sevenRetainedAttempts(ledger);
+  const continued = ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF);
+  assert.throws(() => ledger.reserve({ attemptId: 'oversize', phase: 'final', caseId: 'final-a', maxCalls: 33, freeze: freeze('e') }), /at most32/);
+  ledger.reserve({ attemptId: 'continuation-a', phase: 'final', caseId: 'final-a', maxCalls: 32, freeze: freeze('e') });
+  ledger.settle('continuation-a', { modelCalls: 0, usageComplete: false, passed: true });
+  const restored = new LiveBudgetLedger(file);
+  restored.reserve({ attemptId: 'continuation-b', phase: 'final', caseId: 'final-b', maxCalls: 32, freeze: freeze('e') });
+  assert.throws(() => restored.reserve({ attemptId: 'continuation-c', phase: 'final', caseId: 'final-a', maxCalls: 1, freeze: freeze('f') }), /two new final attempts/);
+  restored.settle('continuation-b', { modelCalls: 1, usageComplete: true, passed: false });
+  assert.equal(restored.available('final'), 32, 'Unused calls do not grant a third new attempt');
+  assert.throws(() => restored.reserve({ attemptId: 'new-id-cannot-reset', phase: 'final', caseId: 'final-a', maxCalls: 1, freeze: freeze('f') }), /two new final attempts/);
+  const result = restored.snapshot();
+  assert.equal(result.attempts.length, 9);
+  assert.equal(result.attempts.slice(result.finalExtension!.previousAttemptCount).filter(a => a.phase === 'final').length, 3);
+  assert.deepEqual(result.finalExtension, continued.finalExtension, 'The original two-attempt authorization is retained unchanged');
+  assert.equal(result.attempts[7]?.status, 'unknown'); assert.equal(result.attempts[7]?.passed, false);
+});
+
+test('total256 remains the hard ceiling when final196 is explicitly authorized', t => {
+  const { ledger } = fixture(t);
+  for (const [attemptId, maxCalls] of [['dev-1', 64], ['dev-2', 60]] as const) {
+    ledger.reserve({ attemptId, phase: 'dev', caseId: 'dev', maxCalls }); ledger.settle(attemptId, { modelCalls: maxCalls, usageComplete: true });
+  }
+  ledger.reserve({ attemptId: 'probe', phase: 'probe', maxCalls: 4 }); ledger.settle('probe', { modelCalls: 4, usageComplete: true });
+  for (const [attemptId, candidate] of [['base-a', 'a'], ['base-b', 'b'], ['base-c', 'c']] as const) {
+    ledger.reserve({ attemptId, phase: 'final', caseId: 'final-a', maxCalls: 64, freeze: freeze(candidate) });
+    ledger.settle(attemptId, { modelCalls: 32, usageComplete: true });
+  }
+  ledger.authorizeFinalExtension(FINAL_EXTENSION_AUTHORIZATION_REF);
+  ledger.reserve({ attemptId: 'post-base', phase: 'final', caseId: 'final-a', maxCalls: 32, freeze: freeze('d') });
+  ledger.settle('post-base', { modelCalls: 32, usageComplete: true });
+  ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF);
+  assert.equal(ledger.snapshot().caps.final, 196); assert.equal(ledger.available('final'), 0);
+  assert.throws(() => ledger.reserve({ attemptId: 'cannot-spend', phase: 'final', caseId: 'final-a', maxCalls: 1, freeze: freeze('e') }), /remaining/);
+});
+
+test('continuation audit, old authorization, history prefixes and independent anchor reject tampering or replay', t => {
+  const { ledger, file } = fixture(t); sevenRetainedAttempts(ledger);
+  const before = readFileSync(file, 'utf8');
+  const continued = ledger.authorizeFinalContinuation(FINAL_CONTINUATION_AUTHORIZATION_REF);
+  const invalid: typeof continued[] = [];
+  const change = (edit: (state: any) => void) => { const state = structuredClone(continued); edit(state); invalid.push(state); };
+  change(state => { state.finalContinuation.limits.additionalFinalAttempts = 3; });
+  change(state => { state.finalContinuation.limits.perAttemptMaxCalls = 64; });
+  change(state => { state.finalContinuation.previousAttemptCount = 6; });
+  change(state => { state.finalContinuation.previousLedgerJson += '\n'; });
+  change(state => { state.finalContinuation.extraQuota = 100; });
+  change(state => { state.finalContinuation.sourceAuthorization = FINAL_EXTENSION_AUTHORIZATION_REF; });
+  change(state => { state.finalContinuation.authorizedAt = '2026-11-17T00:00:00Z'; });
+  change(state => { state.finalExtension.authorizedAt = '2026-11-17T00:00:00Z'; });
+  change(state => { state.attempts[6].modelCalls = 0; });
+  change(state => { state.caps.final = 200; });
+  for (const state of invalid) {
+    writeFileSync(file, JSON.stringify(state)); assert.throws(() => new LiveBudgetLedger(file));
+  }
+  writeFileSync(file, before);
+  assert.throws(() => new LiveBudgetLedger(file), /continuation.*identity anchor/);
+  const removed = structuredClone(continued); delete removed.finalContinuation; removed.caps = continued.finalContinuation!.previousCaps;
+  writeFileSync(file, JSON.stringify(removed)); assert.throws(() => new LiveBudgetLedger(file), /continuation.*identity anchor/);
+  writeFileSync(file, JSON.stringify(continued));
+  const identity = JSON.parse(readFileSync(file + '.identity', 'utf8'));
+  assert.ok(identity.finalExtensionSha256); assert.ok(identity.finalContinuationSha256);
+  assert.equal(new LiveBudgetLedger(file).snapshot().attempts.length, 7);
 });

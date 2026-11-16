@@ -1,6 +1,6 @@
 # JiongleHe v2.1 使用与验收
 
-当前状态：未完成、未发布。用户授权迁移后的final-a-4已失败，累计182次，其中最终131次，尚余33次和一次追加名额；无法组成修复后新候选的两个全新最终场景，已停止付费。反馈与草稿修复已通过176项离线检查，未进行真实端到端重验，不能借用旧候选成绩。全部实际记录见[测试报告](jionglehe-v2.1-results.md)。范围与发布条件见[计划](jionglehe-v2.1-plan.md)，状态机与公开 API 见[设计](jionglehe-v2.1-design.md)。本版本是老师软件场景的四角色、两阶段核心简化版，不包含完整网页/图表或课程所有外部工具。
+当前状态：未发布。用户已确认总256不变、最终196、最后两次各32的续跑方案，正在显式记录第二份授权并冻结候选。七条历史及182次用量保持。完整记录见[测试报告](jionglehe-v2.1-results.md)，条件见[计划](jionglehe-v2.1-plan.md)。本版本是四角色两阶段的软件核心派生场景，不代表课程全部任务。
 
 ## 本地运行
 
@@ -35,11 +35,11 @@ npm run jionglehe:v21:live -- --authorize-final-extension --authorization-ref "u
 冻结并提交干净候选后，最终两次使用同一个完整 SHA：
 
 ```sh
-npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-4 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
+npm run jionglehe:v21:live -- --live --phase final --case final-a --attempt final-a-5 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
 npm run jionglehe:v21:live -- --live --phase final --case final-b --attempt final-b-1 --candidate FULL_CANDIDATE_SHA --config configs/jionglehe/v21.final.example.json
 ```
 
-代码、配置、提示、输入与验证器哈希必须相同；两个案例的数据不同，工作区和 adapter 各自全新。失败不会被替换或删掉；新候选不能借用旧候选的通过。迁移后final-a-4已实际使用32次并失败；上面该标识是历史命令，不能重用。现最终已用131，专用配置每次最多32次，余一次追加名额。即使剩余调用可容纳一个场景，也不足以满足新候选的完整最终一对。不能通过新attempt ID获取第三次、重置账本或将其他阶段额度自行挪入；不因局部代码通过而宣布发布。
+代码、配置、提示、输入与验证器哈希必须相同；两个案例的数据不同，工作区和adapter各自全新。此前final-a-4使用32次后失败，该标识不可重用。用户已进一步确认最终196、最后两次各32；显式第二份授权落盘后最终余65，最多再有两个reservation。失败不会删除或借用，新attempt不会重新取得额度，不因局部检查通过宣布发布。
 
 ## 独立验收与证据
 
@@ -54,3 +54,13 @@ npm run jionglehe:v21:verify -- RUN_DIRECTORY
 代码门槛包含16项预约与8项统计检查，以及源码、文档、阶段保留和执行完整性检查。当前1.0.4文档门槛要求有内容的用法文件，并执行每段独立JavaScript断言例子；数字输入在可执行围栏内（允许setup语句），预期输出须有断言，正文/注释不能加入未验证的数字声明。文件/版本/标识等元数据例外见公开契约。数字格式错误定位到作者原行；作者自己示例的断言失败另提供有界脱敏的原行及可安全解析的简单实际/期望值，无法确认时降级。保留领域测试的输入、预期值和详情仍不披露。例子只允许对应模块和严格断言库，必须实际调用API并验证结果。完整用法、非数值说明和局限仍须发布复核，不能把格式规则当作任意自然语言语义证明。静态AST检查、清理凭据环境的子进程、Node只读路径白名单和15秒限制只适用于受控验收，不宣称通用恶意代码安全沙箱。
 
 规划、建议、复核接收控制器观察后一次响应，实际无工具；每次工作最多两次响应，观察完整时仅允许写入，截断时开放受控读取/列表。工作请求的editableDraftPaths明确列出本人仍可修正的未接受草稿；文件存在不等于accepted。只有精确protectedPaths不可覆盖，包括输入与跨阶段已接受文件。验收拒绝后应修正草稿，不能以交接说明代替。每次执行最多8次工具请求，相同读取去重，末轮关闭工具；所有失败调用仍计量。每工单最多4轮工作、一次确定的轮数/输出耗尽恢复和一次格式修复。未知用量、取消、认证/网络异常不自动重试。验收先于不可变accepted与经验提交；公共阶段最终化失败时，下一阶段拒绝沿用该候选经验。
+
+## 最后一对的显式授权记录
+
+首迁移已经执行，不应重用。用户确认后使用以下独立离线操作，保留原授权和所有历史，不加载.env或调用模型：
+
+```sh
+npm run jionglehe:v21:live -- --authorize-final-continuation --authorization-ref "user-2026-11-16: 继续最终196，最后两次各32；总256不变"
+```
+
+此后仅允许最后两个新final各32次，总256继续有效。final-a-5和final-b-1采用同一冻结源码/config/verifier，不借用旧运行成绩；示例attempt使用后不能再次运行。

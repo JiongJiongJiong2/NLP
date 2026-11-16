@@ -74,17 +74,21 @@ export async function main(): Promise<void> {
   const { values } = parseArgs({ options: { help: { type: 'boolean' }, live: { type: 'boolean' },
     phase: { type: 'string' }, case: { type: 'string' }, attempt: { type: 'string' }, candidate: { type: 'string' },
     config: { type: 'string' }, cutoff: { type: 'string' }, verify: { type: 'string' }, 'show-budget': { type: 'boolean' },
-    'authorize-final-extension': { type: 'boolean' }, 'authorization-ref': { type: 'string' } } });
+    'authorize-final-extension': { type: 'boolean' }, 'authorize-final-continuation': { type: 'boolean' },
+    'authorization-ref': { type: 'string' } } });
   const extending = values['authorize-final-extension'] === true;
-  if (values['authorization-ref'] && !extending) throw new Error('--authorization-ref requires --authorize-final-extension');
-  if (extending && (!values['authorization-ref']?.trim() || values.live || values.verify || values['show-budget'] ||
+  const continuing = values['authorize-final-continuation'] === true;
+  const authorizing = extending || continuing;
+  if (extending && continuing) throw new Error('Budget authorization operations are mutually exclusive');
+  if (values['authorization-ref'] && !authorizing) throw new Error('--authorization-ref requires an explicit budget authorization operation');
+  if (authorizing && (!values['authorization-ref']?.trim() || values.live || values.verify || values['show-budget'] ||
       values.phase || values.case || values.attempt || values.candidate || values.config || values.cutoff)) {
     throw new Error('Budget authorization is a separate offline operation with --authorization-ref only');
   }
-  if (values.help || !values.live && !values.verify && !values['show-budget'] && !extending) {
+  if (values.help || !values.live && !values.verify && !values['show-budget'] && !authorizing) {
     console.log('Explicit live v2.1: --live --phase dev|final --case dev|final-a|final-b --attempt UNIQUE_ID [--candidate FULL_SHA] [--config PATH] [--cutoff YYYY-MM-DD]');
-    console.log('Offline: --show-budget | --verify RUN_DIRECTORY | --authorize-final-extension --authorization-ref USER_APPROVAL_REFERENCE. Default invocation never loads .env or calls a model.');
-    console.log('One durable ledger: .cache/jionglehe-v21/live-budget.json; total256, default final128. Explicit user-authorized extension: final164, at most two more final attempts≤32 each. Raw artifacts stay in ignored runs/.');
+    console.log('Offline: --show-budget | --verify RUN_DIRECTORY | --authorize-final-extension or --authorize-final-continuation with --authorization-ref USER_APPROVAL_REFERENCE. Default invocation never loads .env or calls a model.');
+    console.log('One durable ledger: .cache/jionglehe-v21/live-budget.json; total256, default final128. Explicit audited authorizations: final164, then final196 with the last two attempts≤32 each. Raw artifacts stay in ignored runs/.');
     return;
   }
   if (values.verify) {
@@ -101,8 +105,9 @@ export async function main(): Promise<void> {
     return;
   }
   const ledger = new LiveBudgetLedger(BUDGET_FILE);
-  if (extending) {
-    ledger.authorizeFinalExtension(values['authorization-ref']!);
+  if (authorizing) {
+    if (extending) ledger.authorizeFinalExtension(values['authorization-ref']!);
+    else ledger.authorizeFinalContinuation(values['authorization-ref']!);
     const authorized = ledger.snapshot();
     console.log(JSON.stringify({ kind: 'explicit-user-authorized-budget-migration', caps: authorized.caps,
       retainedAttempts: authorized.attempts.length, remainingFinal: ledger.available('final') }));

@@ -4,7 +4,7 @@
 
 第二版增加执行中改图、按次上下文视图与合作反馈路由，三项可单独关闭；见 [第二版设计与对照](docs/jionglehe-v2-design.md)。`npm run jionglehe:v2:demo` 跑离线流程，`npm run jionglehe:v2:compare` 验证八种开关组合，均不代表真实任务能力得分。
 
-个人版本 v2.1 按 [完整交付计划](docs/jionglehe-v2.1-plan.md) 执行设计、构建、离线回归、真实开发测试、冻结后的最终验收与发布；[使用与验收说明](docs/jionglehe-v2.1.md)提供 `npm run jionglehe:v21:demo` 和显式真实入口。目前版本尚未完成；[完整失败与预算记录](docs/jionglehe-v2.1-results.md)保留全部尝试。授权续跑的首次最终测试仍因文档断言未修正而失败，正在修复作者示例反馈与草稿权限说明；付费测试已停止。
+个人版本 v2.1 按 [完整交付计划](docs/jionglehe-v2.1-plan.md) 执行设计、构建、离线回归、真实开发测试、冻结后的最终验收与发布；[使用与验收说明](docs/jionglehe-v2.1.md)提供 `npm run jionglehe:v21:demo` 和显式真实入口。[完整失败与预算记录](docs/jionglehe-v2.1-results.md)保留全部尝试。当前修复已通过离线回归，按用户总256不变、最终196的授权准备最后两个全新场景，尚未发布成功版本。
 
 基于 Pi Agent 的本地 TypeScript 公共平台，提供统一的运行入口、任务与结果接口、模型配置、工具扩展、预算和日志，供各成员独立开发与测试自己的项目。会议中讨论的想法属于各成员的探索，不构成本平台的功能需求或开发计划。
 

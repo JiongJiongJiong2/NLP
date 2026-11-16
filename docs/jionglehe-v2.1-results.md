@@ -128,3 +128,11 @@ release之后的实际写入保留相同错误断言：task-2-18首次文档hash
 文档检查的20项回归覆盖90/75精确定位、CRLF及后续围栏、长文本/凭据/控制字符脱敏、复杂值不转发、非标准异常安全降级，原领域测试隐私、超时、取消、源码与保留门槛均保留。只读代码复核确认保留checker、三个配方及公开契约SHA不变，passed判定未放宽。新版本未得到任何真实模型端到端通过记录。
 
 另实际执行离线 `jionglehe:v21:verify` 重查原A4快照，结果仍为false，唯一文档执行失败现在明确反馈：`Actor-authored usage.md:38 ... actual=90; assertion expected=75`。新结果另存 `offline-reverification-1794823010763.json`，不覆盖原manifest/report/审计或改写账本。复查前后账本SHA均为 `8d3e64a7abd2b10437ce862ddca815884cbdcebad4e739b2aef1b4c45aa9137c`，没有新增API调用。此记录证明失败定位可用，不能证明模型收到后必能修正，更不能追认旧运行成功。
+
+## 最后一对：第二份授权与冻结前检查
+
+用户对总256不变、最终196、增加一个名额以组成最后两个全新场景各32次的明确问题回复“继续”。已执行独立离线continuation修订，保留原finalExtension、原身份锚及七条历史182次用量完全一致；新增原始账本/历史SHA、授权和196目标caps的独立审计及身份锚。迁移前账本SHA仍为 `8d3e64a7abd2b10437ce862ddca815884cbdcebad4e739b2aef1b4c45aa9137c`，核对结果保存在本地忽略目录 `.cache/jionglehe-v21/authorized-continuation-20261116/migration-audit.json`。
+
+当前最终余65，最多再有两个各≤32的reservation；原首迁移后总计最多三个final（A4已占一个），失败/unknown/reserved均计次数，总256优先。最坏累计246/256、最终195/196。普通启动不会迁移、重复及删改/重放被身份锚拒绝，没有清零历史或放宽验收。
+
+冻结前完整 `npm run check` 已通过181/181、类型检查与构建通过，含新增五项continuation回归。早先CLI独立预检出现两项子进程20秒启动超时，随后相同测试参数在完整181项检查中全部通过，未更改超时或验收上限；日志保留在本地计划目录。验收器1.0.4、checker、配方及公开契约未再改动。最后一对结果尚待下文记录，当前不宣称发布成功。
