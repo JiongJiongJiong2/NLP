@@ -1,6 +1,6 @@
 # JiongleHe v2.2
 
-2026-11-17，开发候选。范围、论文依据、授权与发布条件见[本轮计划](jionglehe-v2.2-plan.md)。本版本继续使用原四角色的软件核心派生任务。公开运行器保留 execution 和 quality 的既有含义，角色笔记仍需要独立内容审计。
+2026-11-17，本轮限定版本验收通过。范围、论文依据、授权与发布条件见[本轮计划](jionglehe-v2.2-plan.md)。被测源码d8771ce完成C/D两次全新四角色两阶段验收及四个固定起点对照，使用127/184次真实调用。[完整实测记录](jionglehe-v2.2-results.md)保留初版人工审计失败、全部工具拒绝和D笔记三处错误。本版本继续使用原四角色的软件核心派生任务，公开quality保持pending，一般文字准确性由独立审计说明。
 
 ## 执行与恢复
 
@@ -30,7 +30,7 @@ npm run jionglehe:v21:demo
 npm run jionglehe:v22:demo
 ```
 
-v2.2 演示使用脚本化角色、真实 Pi 文件工具和真实验收器，演示重复拒收、同伴诊断和原作者补丁。演示成功只验证控制流程。真实开发、固定起点配对以及 C/D 完整验收的 runId、指标与结论，将由实测报告记录。
+v2.2 演示使用脚本化角色、真实 Pi 文件工具和真实验收器，演示重复拒收、同伴诊断和原作者补丁。演示成功只验证控制流程。真实开发、固定起点配对以及 C/D 完整验收的 runId、指标与结论见实测报告。
 
 真实入口为 `npm run jionglehe:v22:live -- --help`。已初始化本轮账本后可用 `--show-budget` 查看，开发命令使用 `--live --phase dev --case dev --attempt dev-1`。配对传入 `--phase paired --checkpoint a5-stalled --arm auto-peer --candidate FULL_SHA`，后续顺序由入口固定；最终传入 `--phase final --case final-c` 或 `final-d` 及同一候选 SHA。每次还须唯一的 `--attempt`，默认配置在 `configs/jionglehe/v22*.example.json`。入口强制干净的个人分支，计量先预留再调用，整场另有八分钟停止上限。
 
