@@ -1,0 +1,2 @@
+# Synthetic confirmation material
+A新订单普通品签收第14天无缺陷。B新订单定制品第3天无缺陷。C新订单定制品第20天有缺陷但报告未提供。D旧订单普通品第25天。

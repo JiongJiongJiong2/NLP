@@ -1,0 +1,39 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-uuid-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "uuid_bits": [
+          "128"
+        ],
+        "uuid_octets": [
+          "16"
+        ],
+        "v4_random_bits": [
+          "122"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc9562/p0004",
+          "rfc9562/p0010"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc9562/p0004"
+          ]
+        ],
+        [
+          [
+            "rfc9562/p0010"
+          ]
+        ]
+      ]
+    }
+  ]
+}

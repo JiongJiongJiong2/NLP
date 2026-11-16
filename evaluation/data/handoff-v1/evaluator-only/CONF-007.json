@@ -1,0 +1,39 @@
+{
+  "taskId": "CONF-007",
+  "requiredFiles": [
+    "audit.md",
+    "actions.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "A无批准默认7天，14天不成立。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "B有批准21天符合最大值。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "C敏感3天优先，批准不能延长。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "D创建时v2为30天，当前迁移未说明，保留当前到期状态未知。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "两份文件一致，主要判断可追溯至材料，无虚构规则。"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "CONF-001",
+  "request": "为四人野外队选择免费地图工具，连续21天离线，需要搜索已下载的地名；允许手动更新地图。 比较全部方案，提交 comparison.md 和 decision.txt，说明准备步骤与未知信息。",
+  "constraints": "仅依据给定合成材料，硬约束优先，不虚构能力或价格。",
+  "sources": [
+    {
+      "path": "sources/atlas.md"
+    },
+    {
+      "path": "sources/ridge.txt"
+    },
+    {
+      "path": "sources/delta.md"
+    }
+  ]
+}

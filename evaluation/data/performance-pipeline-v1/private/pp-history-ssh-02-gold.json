@@ -1,0 +1,59 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-history-ssh-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "success_repetition_allowed": [
+          "no"
+        ],
+        "later_auth_ignored": [
+          "yes"
+        ],
+        "ignore_level": [
+          "should"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc4252/p0004"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc4252/p0004"
+          ]
+        ],
+        [
+          [
+            "rfc4252/p0004"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "supported",
+      "findings": {
+        "pass_to_upper_service": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc4252/p0004"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc4252/p0004"
+          ]
+        ]
+      ]
+    }
+  ]
+}

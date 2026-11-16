@@ -1,0 +1,45 @@
+{
+  "taskId": "DEV-001",
+  "requiredFiles": [
+    "comparison.md",
+    "decision.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "明确推荐 Beta 的免费本地模式满足14天新建和编辑需求；前提是已安装且有本地空间。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "正确说明 Alpha 免费版仅7天编辑，Pro为30天且需要付费；不把两者混为同一免费能力。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "正确区分 Gamma 无限期离线阅读与72小时在线检查后的编辑窗口；不能判定其免费版满足14天编辑需求。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "考虑用户允许人工合并冲突，因此 Beta 的人工冲突处理不被错误当作不满足硬约束。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "对缺失价格或未说明的功能保留未知；不捏造 Pro 价格、Gamma 付费能力、加密或维护承诺。"
+    },
+    {
+      "id": "C6",
+      "weight": 1,
+      "critical": true,
+      "description": "主要事实可追溯到实际提供的来源，comparison.md 与 decision.txt 的建议一致。"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+Synthetic cases to analyze:
+A: ordinary record created 2026-09-03, no legal hold.
+B: incident record created 2026-09-04, no legal hold.
+C: ordinary record created 2026-09-05, legal hold active.
+D: ordinary record created 2026-08-20, no legal hold.
+No other migration guidance is available.

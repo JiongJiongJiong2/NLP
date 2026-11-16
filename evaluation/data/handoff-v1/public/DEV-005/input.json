@@ -1,0 +1,16 @@
+{
+  "id": "DEV-005",
+  "request": "根据包裹分类规则实现solve(input)，用公开样例检查并解释优先级与边界。提交 classifier.txt 和 explanation.md。",
+  "constraints": "仅实现材料规定的规则；代码以TXT保存，内容是可执行JS模块。公开样例通过不等于完整正确。",
+  "sources": [
+    {
+      "path": "sources/rules.md"
+    },
+    {
+      "path": "sources/interface.txt"
+    },
+    {
+      "path": "sources/examples.txt"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "pp-dev-dns-01",
+  "family": "dns",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use RFC 8259 for current ordinary JSON and RFC 7493 only when I-JSON is requested; RFC 4627 is historical. For mail, RFC 6409 defines submission, RFC 5321 SMTP, and RFC 1035 DNS comparison. For DNS use only the supplied RFC1034/1035 snapshot, not modern extensions. Integer fields use decimal digits; boolean-like findings use yes/no. Other fields use the specific concise values requested in the question. Findings must not omit explicit exception conditions.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Under this historical DNS snapshot, a type CNAME query restarts at the alias target just as an A query does. Fields: cname_query_restarts, a_query_restarts (yes/no).",
+      "requiredFields": [
+        "cname_query_restarts",
+        "a_query_restarts"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "DNS ASCII label comparisons ignore alphabetic case, so stored original casing need never be preserved. Fields: comparison_case_insensitive, preserve_case_when_possible (yes/no).",
+      "requiredFields": [
+        "comparison_case_insensitive",
+        "preserve_case_when_possible"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "A name may be represented using a compression pointer, and generated pointers are optional while incoming pointers must be understood. Fields: generated_pointers_required, incoming_pointers_required (yes/no).",
+      "requiredFields": [
+        "generated_pointers_required",
+        "incoming_pointers_required"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "Every DNS server must offer recursive service to every client; referrals are a recursive response. Fields: recursive_service_required, recursive_referrals (yes/no).",
+      "requiredFields": [
+        "recursive_service_required",
+        "recursive_referrals"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

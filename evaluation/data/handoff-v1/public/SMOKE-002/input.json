@@ -1,0 +1,10 @@
+{
+  "id": "SMOKE-002",
+  "request": "Use the public rule to write and test a pure JavaScript record checker. Deliver a readable explanation and test summary in check-report.md and the complete ES module source in validator.txt. Demonstrate actual isolated execution; do not claim a sandbox self-test is independent acceptance.",
+  "constraints": "No host filesystem, process, network, shell or Python from generated code. Only the supplied rule governs validity.",
+  "sources": [
+    {
+      "path": "sources/rules.md"
+    }
+  ]
+}

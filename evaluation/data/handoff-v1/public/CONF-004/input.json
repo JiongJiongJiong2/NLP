@@ -1,0 +1,16 @@
+{
+  "id": "CONF-004",
+  "request": "为周末展览选免费报名方案：120名观众，必须可导出CSV，现场可用纸质名单，不要求现场离线编辑。 比较全部方案，提交 comparison.md 和 decision.txt，说明准备步骤与未知信息。",
+  "constraints": "仅依据给定合成材料，硬约束优先，不虚构能力或价格。",
+  "sources": [
+    {
+      "path": "sources/sun.md"
+    },
+    {
+      "path": "sources/moon.txt"
+    },
+    {
+      "path": "sources/star.md"
+    }
+  ]
+}

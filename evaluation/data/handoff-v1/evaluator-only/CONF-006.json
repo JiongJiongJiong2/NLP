@@ -1,0 +1,39 @@
+{
+  "taskId": "CONF-006",
+  "requiredFiles": [
+    "audit.md",
+    "actions.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "A第14天包含，可无理由退。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "B定制无缺陷排除，不能按14天允许。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "C质量例外可能适用但报告缺失，应补证，不能直接批准或仅按超14天拒绝。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "D旧订单30天，第25天在期内。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "两份文件一致，主要判断可追溯至材料，无虚构规则。"
+    }
+  ]
+}

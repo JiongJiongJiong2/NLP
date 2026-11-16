@@ -1,0 +1,28 @@
+{
+  "id": "pp-confirm-uuid-03",
+  "family": "uuid",
+  "structure": "dependent",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For urn:uuid:550e8400-e29b-41d4-a716-446655440000?=view, the q-component is part of assigned-name and UUID text itself supplies an exception making all NIDs case-sensitive. Fields: q_in_assigned_name, nid_case_sensitive (yes/no).",
+      "requiredFields": [
+        "q_in_assigned_name",
+        "nid_case_sensitive"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "Using the assigned-name boundary in t1, extract existing_uuid (UUID text) and determine query_part_of_uuid (yes/no). Generate a NEW UUIDv7 separately from that existing UUID; the proposal uses seconds and forbids counters. Fields: existing_uuid, query_part_of_uuid, timestamp_unit (milliseconds/seconds), counter_permitted (yes/no).",
+      "requiredFields": [
+        "existing_uuid",
+        "query_part_of_uuid",
+        "timestamp_unit",
+        "counter_permitted"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

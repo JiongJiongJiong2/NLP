@@ -1,0 +1,39 @@
+{
+  "taskId": "CONF-008",
+  "requiredFiles": [
+    "audit.md",
+    "actions.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "A后通知周五20点，19点开放。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "B周四仍18点关闭，19点不满足。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "C维护例外两条件齐全，可进入。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "D陪同未知须确认，不凭工单直接允许。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "两份文件一致，主要判断可追溯至材料，无虚构规则。"
+    }
+  ]
+}

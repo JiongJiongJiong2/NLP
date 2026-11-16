@@ -45,6 +45,10 @@ function failure(task: Task, agentId: string, error: string, status: 'failed' | 
 
 export interface RunOptions {
   signal?: AbortSignal;
+  /** Opt-in concurrency requires a root resource account; default stays serial. */
+  maxInFlight?: number;
+  /** Calls unavailable to non-root units, retained for root finalization. */
+  reserveModelCalls?: number;
   strategy?: CollaborationStrategy;
   /** Supply the trace writer's ID so report and JSONL events share one identity. */
   runId?: string;
@@ -53,7 +57,7 @@ export interface RunOptions {
   resources?: { deadline: number; maxTools: number; initialUsage?: Usage; initialDispatches?: number; initialTools?: number };
 }
 
-/** Executes strategies through one bounded, sequential runtime gateway. */
+/** Executes strategies through a bounded runtime gateway; serial by default. */
 export async function runExperiment(
   config: RunConfig,
   tasks: Task[],
@@ -61,6 +65,13 @@ export async function runExperiment(
   emit: EmitEvent,
   options: RunOptions = {},
 ): Promise<RunReport> {
+  const width = options.maxInFlight ?? 1;
+  if (!Number.isSafeInteger(width) || width < 1 || width > 3) throw new Error('maxInFlight must be 1, 2 or 3');
+  const reserve = options.reserveModelCalls ?? 0;
+  if ((width > 1 || reserve > 0) && !options.resources) throw new Error('Concurrent execution/reserve requires root resources');
+  if (!Number.isSafeInteger(reserve) || reserve < 0 || reserve >= config.maxModelCalls) throw new Error('Invalid finalization reserve');
+  const controller = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
   const registry = new AgentRegistry(config.agents);
   orderTasks(tasks);
   if (tasks.length === 0) throw new Error('At least one task is required.');
@@ -82,6 +93,10 @@ export async function runExperiment(
   let runtimeFault = false;
   let budgetOverrun = false;
   let queue: Promise<void> = Promise.resolve();
+  let closed = false;
+  const pending: Array<{ task: Task; agent: AgentDefinition; resolve: (r: TaskResult) => void; reject: (e: unknown) => void }> = [];
+  const inFlight = new Set<Promise<void>>();
+  const busyActors = new Set<string>();
   const input = freezeDeep(structuredClone(tasks));
 
   emit('run.started', { runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model, strategy: strategy.id, taskCount: tasks.length });
@@ -94,7 +109,7 @@ export async function runExperiment(
     const scope = { taskId: task.id, agentId: agent.id };
     let result: TaskResult;
     const prerequisite = (task.dependsOn ?? []).find((id) => completed.get(id)?.status !== 'success');
-    if (options.signal?.aborted) {
+    if (signal.aborted || closed) {
       result = failure(task, agent.id, 'Run cancelled.', 'skipped');
     } else if (prerequisite) {
       result = failure(task, agent.id, `Dependency ${prerequisite} has not succeeded.`, 'skipped');
@@ -116,10 +131,12 @@ export async function runExperiment(
       // Each execution sees an immutable snapshot, never another agent's private transcript.
       Object.setPrototypeOf(shared, null);
       emit('task.started', { remainingModelCalls: remainingCalls }, scope);
+      const unitAccount = width > 1 || reserve > 0 ? ledger!.scope(task.id, { calls: remainingCalls,
+        tools: ledger!.snapshot().remainingTools, reserveCalls: input.some(t => t.id === task.id) ? 0 : reserve }) : undefined;
       try {
         const beforeCalls = ledger?.usage.modelCalls;
         result = await runtime.execute(agent, freezeDeep(structuredClone(task)), {
-          shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls, budget: ledger,
+          shared: freezeDeep(shared), emit, signal, maxModelCalls: remainingCalls, budget: unitAccount ?? ledger,
         });
         validateResult(result);
         if(result.workUnit&&(!options.workUnits?.verifyWorkUnit(result.workUnit,{rootTaskId:task.rootTaskId??task.id,workUnitId:task.id,actor:agent.id})
@@ -127,7 +144,7 @@ export async function runExperiment(
         if(result.completedBy==='work_unit_service'&&!result.workUnit)throw new Error('Missing work-unit receipt');
         if (task.outputKind === 'artifact' && result.status === 'success' && (!result.artifact || result.artifact.workUnitId !== task.id
           || !options.artifacts?.verify(result.artifact, { rootTaskId: task.rootTaskId ?? task.id, actor: agent.id }))) throw new Error('Artifact runtime success lacks a valid service receipt');
-        if (ledger && result.usage.modelCalls !== ledger.usage.modelCalls - beforeCalls!) throw new Error('Runtime bypassed the shared model resource account');
+        if (ledger && result.usage.modelCalls !== (unitAccount ? unitAccount.usage.modelCalls : ledger.usage.modelCalls - beforeCalls!)) throw new Error('Runtime bypassed the shared model resource account');
         if (result.taskId !== task.id || result.agentId !== agent.id) throw new Error('Runtime returned mismatched task/agent IDs.');
         if (!ledger) for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += result.usage[key];
         if (result.usage.modelCalls > remainingCalls) {
@@ -136,7 +153,9 @@ export async function runExperiment(
         }
       } catch (error) {
         runtimeFault = true;
+        if (width > 1) controller.abort();
         result = failure(task, agent.id, error instanceof Error ? error.message : 'Runtime failed.');
+        if (unitAccount) result.usage = unitAccount.usage;
       }
     }
     const saved = freezeDeep(structuredClone(result));
@@ -145,11 +164,33 @@ export async function runExperiment(
     return saved;
   }
 
-  // Serializing this boundary also keeps Promise.all-based plugins within one exact run budget.
+  function pump(): void {
+    while (inFlight.size < width) {
+      const index = pending.findIndex(item => !busyActors.has(item.agent.id));
+      if (index < 0) return;
+      const item = pending.splice(index, 1)[0]!;
+      busyActors.add(item.agent.id);
+      const work = executeOne(item.task, item.agent).then(item.resolve, item.reject).finally(() => {
+        inFlight.delete(work); busyActors.delete(item.agent.id); pump();
+      });
+      inFlight.add(work);
+    }
+  }
   function execute(task: Task, agent: AgentDefinition): Promise<TaskResult> {
-    const next = queue.then(() => executeOne(task, agent));
-    queue = next.then(() => undefined, () => undefined);
-    return next;
+    if (closed) return Promise.reject(new Error('Strategy execution gateway closed'));
+    if (width === 1) {
+      const next = queue.then(() => executeOne(task, agent));
+      queue = next.then(() => undefined, () => undefined);
+      return next;
+    }
+    return new Promise((resolve, reject) => { pending.push({ task, agent, resolve, reject }); pump(); });
+  }
+  async function closeAndDrain(): Promise<void> {
+    if (width === 1) { await queue; closed = true; return; }
+    closed = true;
+    if (pending.length || inFlight.size) controller.abort();
+    pump();
+    while (inFlight.size) await Promise.all([...inFlight]);
   }
 
   const completeArtifact = (rootTaskId: string, receipt: ArtifactReceipt): TaskResult => {
@@ -166,8 +207,8 @@ export async function runExperiment(
   };
   let results: TaskResult[];
   try {
-    results = await strategy.run({ tasks: input, agents: registry.list(), execute, emit, signal: options.signal, budget: ledger, completeArtifact });
-    await queue;
+    results = await strategy.run({ tasks: input, agents: registry.list(), execute, emit, signal, budget: ledger, completeArtifact });
+    await closeAndDrain();
     const ids = new Set<string>();
     for (const result of results) {
       validateResult(result);
@@ -183,7 +224,7 @@ export async function runExperiment(
     const byId = new Map(results.map((result) => [result.taskId, result]));
     results = tasks.map((task) => structuredClone(byId.get(task.id)!));
   } catch (error) {
-    await queue;
+    await closeAndDrain();
     const message = error instanceof Error ? error.message : 'Strategy failed.';
     emit('strategy.failed', { error: message });
     results = tasks.map((task) => failure(task, completed.get(task.id)?.agentId ?? task.agentId ?? '', message));

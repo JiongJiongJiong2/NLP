@@ -1,0 +1,19 @@
+{
+  "id": "pp-transfer-ftp-02",
+  "family": "ftp",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use the supplied historical standards snapshots only, not later protocol updates. Decimal integers for numeric fields, yes/no for boolean fields; choose the concise textual values explicitly requested. Requirements, recommendations and optional features must be distinguished.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "After EPSV ALL, a server may accept EPRT for an IPv6 data connection because EPRT supports IPv6. For an otherwise valid EPRT before EPSV ALL, separately report its required success code. Fields: eprt_after_all_allowed, ipv6_network_protocol (decimal), valid_eprt_reply (decimal).",
+      "requiredFields": [
+        "eprt_after_all_allowed",
+        "ipv6_network_protocol",
+        "valid_eprt_reply"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

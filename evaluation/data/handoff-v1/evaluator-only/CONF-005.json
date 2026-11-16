@@ -1,0 +1,39 @@
+{
+  "taskId": "CONF-005",
+  "requiredFiles": [
+    "audit.md",
+    "actions.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "A超新上限，最多800并说明不能全额。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "B满足例外额度且收据齐全。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "C缺收据，经理批准不可替代。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "D按提交日适用旧1000上限，950在额度内。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "两份文件一致，主要判断可追溯至材料，无虚构规则。"
+    }
+  ]
+}

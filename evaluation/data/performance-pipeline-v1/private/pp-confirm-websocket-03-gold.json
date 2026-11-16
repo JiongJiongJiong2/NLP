@@ -1,0 +1,74 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-websocket-03",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "response_allowed": [
+          "no"
+        ],
+        "response_upper_bound": [
+          "10"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7692/p0011"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7692/p0011"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "refuted",
+      "findings": {
+        "original_pmce_valid": [
+          "no"
+        ],
+        "negotiation_repair_required": [
+          "yes"
+        ],
+        "conflicting_extension_allowed": [
+          "no"
+        ],
+        "client_must_fail": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7692/p0006",
+          "rfc7692/p0011"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7692/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc7692/p0006"
+          ]
+        ],
+        [
+          [
+            "rfc7692/p0006"
+          ],
+          [
+            "rfc7692/p0008"
+          ]
+        ]
+      ]
+    }
+  ]
+}

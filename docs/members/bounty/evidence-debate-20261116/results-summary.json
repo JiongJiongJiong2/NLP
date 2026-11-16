@@ -1,0 +1,312 @@
+{
+  "date": "2026-11-16",
+  "scope": "Repository summary of sealed round-two results; original scores unchanged",
+  "development": {
+    "unique_tasks": 58,
+    "repeats": 3,
+    "selected_control": "H_J",
+    "no_candidate_passed_adoption_gate": true
+  },
+  "confirmation": {
+    "unique_tasks": 280,
+    "repeats": 2,
+    "methods": 12,
+    "prediction_rows": 6720,
+    "requests": 23141,
+    "known_tokens": 46038502,
+    "unknown_usage": 327,
+    "groups": {
+      "mmlu": {
+        "C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.8321428571428572,
+          "answer_f1": 0.8321428571428572,
+          "status_counts": {
+            "completed": 253,
+            "skipped": 27
+          },
+          "strict_root_incomplete": 27
+        },
+        "C3": {
+          "n": 280,
+          "answer_em": 0.8321428571428572,
+          "answer_f1": 0.8321428571428572,
+          "status_counts": {
+            "completed": 252,
+            "failed": 28
+          },
+          "strict_root_incomplete": 28
+        },
+        "C3_C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.8392857142857143,
+          "answer_f1": 0.8392857142857143,
+          "status_counts": {
+            "completed": 252,
+            "skipped": 27,
+            "failed": 1
+          },
+          "strict_root_incomplete": 28
+        },
+        "E6": {
+          "n": 280,
+          "answer_em": 0.8821428571428571,
+          "answer_f1": 0.8821428571428571,
+          "status_counts": {
+            "completed": 262,
+            "failed": 18
+          },
+          "strict_root_incomplete": 18
+        },
+        "F0_C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.8607142857142858,
+          "answer_f1": 0.8607142857142858,
+          "status_counts": {
+            "completed": 261,
+            "skipped": 13,
+            "failed": 6
+          },
+          "strict_root_incomplete": 19
+        },
+        "F0_C3_C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.8607142857142858,
+          "answer_f1": 0.8607142857142858,
+          "status_counts": {
+            "completed": 262,
+            "failed": 2,
+            "skipped": 16
+          },
+          "strict_root_incomplete": 18
+        },
+        "F0_C3_FIXED": {
+          "n": 280,
+          "answer_em": 0.85,
+          "answer_f1": 0.85,
+          "status_counts": {
+            "completed": 258,
+            "skipped": 16,
+            "failed": 6
+          },
+          "strict_root_incomplete": 22
+        },
+        "F0_HJ_FIXED": {
+          "n": 280,
+          "answer_em": 0.8714285714285714,
+          "answer_f1": 0.8714285714285714,
+          "status_counts": {
+            "completed": 264,
+            "skipped": 13,
+            "failed": 3
+          },
+          "strict_root_incomplete": 16
+        },
+        "H_J": {
+          "n": 280,
+          "answer_em": 0.8392857142857143,
+          "answer_f1": 0.8392857142857143,
+          "status_counts": {
+            "completed": 253,
+            "failed": 27
+          },
+          "strict_root_incomplete": 27
+        },
+        "N_J": {
+          "n": 280,
+          "answer_em": 0.8428571428571429,
+          "answer_f1": 0.8428571428571429,
+          "status_counts": {
+            "completed": 255,
+            "failed": 25
+          },
+          "strict_root_incomplete": 25
+        },
+        "S1": {
+          "n": 280,
+          "answer_em": 0.9178571428571428,
+          "answer_f1": 0.9178571428571428,
+          "status_counts": {
+            "completed": 276,
+            "failed": 4
+          },
+          "strict_root_incomplete": 4
+        },
+        "S7": {
+          "n": 280,
+          "answer_em": 0.875,
+          "answer_f1": 0.875,
+          "status_counts": {
+            "completed": 264,
+            "failed": 16
+          },
+          "strict_root_incomplete": 16
+        }
+      },
+      "hotpot": {
+        "C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.6392857142857142,
+          "answer_f1": 0.8024371263656979,
+          "status_counts": {
+            "completed": 266,
+            "skipped": 12,
+            "failed": 2
+          },
+          "strict_root_incomplete": 32
+        },
+        "C3": {
+          "n": 280,
+          "answer_em": 0.6392857142857142,
+          "answer_f1": 0.7951020408163265,
+          "status_counts": {
+            "completed": 263,
+            "failed": 17
+          },
+          "strict_root_incomplete": 27
+        },
+        "C3_C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.6357142857142857,
+          "answer_f1": 0.792991651205937,
+          "status_counts": {
+            "completed": 264,
+            "skipped": 14,
+            "failed": 2
+          },
+          "strict_root_incomplete": 38
+        },
+        "E6": {
+          "n": 280,
+          "answer_em": 0.6392857142857142,
+          "answer_f1": 0.8028403355477087,
+          "status_counts": {
+            "completed": 268,
+            "failed": 12
+          },
+          "strict_root_incomplete": 12
+        },
+        "F0_C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.6464285714285715,
+          "answer_f1": 0.8144124922696351,
+          "status_counts": {
+            "completed": 273,
+            "skipped": 4,
+            "failed": 3
+          },
+          "strict_root_incomplete": 30
+        },
+        "F0_C3_C2_FIXED": {
+          "n": 280,
+          "answer_em": 0.6535714285714286,
+          "answer_f1": 0.8108487940630799,
+          "status_counts": {
+            "completed": 269,
+            "skipped": 10,
+            "failed": 1
+          },
+          "strict_root_incomplete": 32
+        },
+        "F0_C3_FIXED": {
+          "n": 280,
+          "answer_em": 0.65,
+          "answer_f1": 0.8076855287569574,
+          "status_counts": {
+            "completed": 268,
+            "skipped": 10,
+            "failed": 2
+          },
+          "strict_root_incomplete": 25
+        },
+        "F0_HJ_FIXED": {
+          "n": 280,
+          "answer_em": 0.6571428571428571,
+          "answer_f1": 0.8219124922696353,
+          "status_counts": {
+            "completed": 274,
+            "skipped": 4,
+            "failed": 2
+          },
+          "strict_root_incomplete": 23
+        },
+        "H_J": {
+          "n": 280,
+          "answer_em": 0.6392857142857142,
+          "answer_f1": 0.8001159554730984,
+          "status_counts": {
+            "completed": 267,
+            "failed": 13
+          },
+          "strict_root_incomplete": 23
+        },
+        "N_J": {
+          "n": 280,
+          "answer_em": 0.65,
+          "answer_f1": 0.8066311069882499,
+          "status_counts": {
+            "completed": 267,
+            "failed": 13
+          },
+          "strict_root_incomplete": 13
+        },
+        "S1": {
+          "n": 280,
+          "answer_em": 0.6607142857142857,
+          "answer_f1": 0.8264270253555968,
+          "status_counts": {
+            "completed": 276,
+            "failed": 4
+          },
+          "strict_root_incomplete": 4
+        },
+        "S7": {
+          "n": 280,
+          "answer_em": 0.6642857142857143,
+          "answer_f1": 0.8232125017839304,
+          "status_counts": {
+            "completed": 272,
+            "failed": 8
+          },
+          "strict_root_incomplete": 8
+        }
+      }
+    }
+  },
+  "course": {
+    "tasks": 18,
+    "repeats": 2,
+    "planned_cells": 108,
+    "status_by_arm": {
+      "single": {
+        "pass": 29,
+        "fail": 7
+      },
+      "team-control": {
+        "pass": 20,
+        "fail": 16
+      },
+      "team-static": {
+        "fail": 5,
+        "pass": 7
+      },
+      "team-learned": {
+        "pass": 6,
+        "fail": 6
+      },
+      "team-feedback": {
+        "fail": 5,
+        "pass": 7
+      }
+    },
+    "requests": 1315,
+    "known_tokens": 7180365,
+    "unknown_usage": 26
+  },
+  "interpretation": [
+    "No stable quality improvement was established for C3, C2 or their combination.",
+    "End-to-end delivery scores retain transport and dependency failures.",
+    "One successful V7 delegation probe demonstrates execution, not a benchmark improvement.",
+    "Real human interaction and teacher closed-set evaluation remain externally pending."
+  ]
+}

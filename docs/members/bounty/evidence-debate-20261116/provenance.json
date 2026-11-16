@@ -1,0 +1,59 @@
+{
+  "kind": "Source provenance for repository summary; raw experiments remain local",
+  "sources": [
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/RESULTS.md",
+      "bytes": 5193,
+      "sha256": "f150d572d56a4811d01fcd513b83f1281aab5f982b83beae51fea75370c07b6a",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/COURSE.md",
+      "bytes": 7344,
+      "sha256": "f7e500e9df005955cc28f03b077329f9e85f0068fe8773a9a0c6b33bc1d6e7a3",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/DECISIONS.md",
+      "bytes": 6469,
+      "sha256": "80243bece81debbdfe6a833d8d47dca2dd1b7aa71785576637c808aedea0e5a3",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/selection-frozen.json",
+      "bytes": 7224,
+      "sha256": "e1f6d34984875879911ac4eb51978922da2ab74d460a686136be762547cd1dcc",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/reports-development/report.json",
+      "bytes": 184605,
+      "sha256": "e2e004b2d03af6c7d5dec15dd39a4a526e2dbf213bdad85ba6f62580346f56e2",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/reports-confirmation/report.json",
+      "bytes": 281401,
+      "sha256": "f039938c613b0ee1b28668164c25da4c9621fcd21d5e77da87fae09f2cb48907",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/reports-confirmation/scores.jsonl",
+      "bytes": 4268689,
+      "sha256": "c6c176eee05e4d4b075599aec41f5033af83e204ae576f7ed0af93f6e86a3e18",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/verification/course-acceptance-scored.json",
+      "bytes": 141427,
+      "sha256": "54feffdc7d4aba4730a9a7a42ca95fbe2a1250cfe283a792f9d020dfdaddd701",
+      "included_in_git": false
+    },
+    {
+      "original_workspace_relative_path": "upstream-experiments/evidence-debate-round2-20261115/verification/course-collaboration-provenance-v7-audit.json",
+      "bytes": 557,
+      "sha256": "cbc44b1a2d899612ae7b40adb017455cdfa244d3ec09168afc66c182c2ba2c08",
+      "included_in_git": false
+    }
+  ]
+}

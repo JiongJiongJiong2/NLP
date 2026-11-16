@@ -1,0 +1,16 @@
+{
+  "id": "DEV-004",
+  "request": "审阅四次部署，区分已满足上线条件、证据不足和明确不满足条件，列出后续行动与时限。解释旧票据是否沿用旧规则。提交 audit.md 和 actions.txt。",
+  "constraints": "以实际执行日期判断版本；未记录不等于已完成，也不要把尚未到期的复盘视为已逾期。仅依据提供的合成材料。",
+  "sources": [
+    {
+      "path": "sources/v1.md"
+    },
+    {
+      "path": "sources/v2.md"
+    },
+    {
+      "path": "sources/tickets.txt"
+    }
+  ]
+}

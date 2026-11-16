@@ -1,0 +1,141 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-uuid-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "v4_random_bits": [
+          "122"
+        ],
+        "version_bits": [
+          "4"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc9562/p0008",
+          "rfc9562/p0010"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc9562/p0010"
+          ]
+        ],
+        [
+          [
+            "rfc9562/p0008"
+          ],
+          [
+            "rfc9562/p0010"
+          ],
+          [
+            "rfc9562/p0011"
+          ],
+          [
+            "rfc9562/p0012"
+          ],
+          [
+            "rfc9562/p0013"
+          ],
+          [
+            "rfc9562/p0014"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "supported",
+      "findings": {
+        "timestamp_bits": [
+          "48"
+        ],
+        "timestamp_unit": [
+          "milliseconds"
+        ],
+        "leap_seconds_included": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc9562/p0012"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc9562/p0012"
+          ]
+        ],
+        [
+          [
+            "rfc9562/p0012"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t3",
+      "verdict": "refuted",
+      "findings": {
+        "fraction_required": [
+          "no"
+        ],
+        "counter_permitted": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc9562/p0013"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc9562/p0013"
+          ]
+        ],
+        [
+          [
+            "rfc9562/p0013"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t4",
+      "verdict": "refuted",
+      "findings": {
+        "nid_case_sensitive": [
+          "no"
+        ],
+        "q_in_assigned_name": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc8141/p0007"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc8141/p0007"
+          ]
+        ],
+        [
+          [
+            "rfc8141/p0007"
+          ]
+        ]
+      ]
+    }
+  ]
+}

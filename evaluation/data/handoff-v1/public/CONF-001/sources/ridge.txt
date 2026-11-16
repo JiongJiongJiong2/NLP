@@ -1,0 +1,2 @@
+# Synthetic confirmation source
+Ridge免费支持5台设备，下载地区内地名搜索和路线查看均可无限期离线使用；出发前必须下载索引与地图，更新需手动联网。

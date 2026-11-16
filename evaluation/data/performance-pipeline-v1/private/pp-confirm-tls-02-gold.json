@@ -1,0 +1,110 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-tls-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "early_forward_secret": [
+          "no"
+        ],
+        "early_cross_connection_replay_guarantee": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc8446/p0011"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc8446/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc8446/p0011"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "refuted",
+      "findings": {
+        "compression_vector_bytes": [
+          "1"
+        ],
+        "compression_byte_value": [
+          "0"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc8446/p0017"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc8446/p0017"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t3",
+      "verdict": "refuted",
+      "findings": {
+        "support_13_level": [
+          "should"
+        ],
+        "universal_12_service_ban": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc9325/p0004",
+          "rfc9325/p0005"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc9325/p0005"
+          ]
+        ],
+        [
+          [
+            "rfc9325/p0004"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t4",
+      "verdict": "supported",
+      "findings": {
+        "ordinary_data_before_own_finished": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc8446/p0009"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc8446/p0009"
+          ]
+        ]
+      ]
+    }
+  ]
+}

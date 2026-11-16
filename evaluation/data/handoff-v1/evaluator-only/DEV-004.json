@@ -1,0 +1,39 @@
+{
+  "taskId": "DEV-004",
+  "requiredFiles": [
+    "audit.md",
+    "actions.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "R1满足常规上线条件，两名不同批准者。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "R2满足紧急上线前提；复盘仍待完成且尚未超过24小时，不能称已逾期或已复盘。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "R3指挥官指定证据缺失，不能仅凭紧急标签确认满足例外，应补查。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "R4按执行日适用v2，两批准要求未满足，旧票据不构成豁免。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "两个文件行动及结论一致，列明复盘时限并追溯来源，不捏造批准。"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-websocket-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "tls_exempts_masking": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6455/p0020"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6455/p0020"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "supported",
+      "findings": {
+        "mid_message_control_required": [
+          "yes"
+        ],
+        "control_fragmentation_allowed": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6455/p0025"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6455/p0025"
+          ]
+        ],
+        [
+          [
+            "rfc6455/p0025"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t3",
+      "verdict": "refuted",
+      "findings": {
+        "maximum_response_bits": [
+          "12"
+        ],
+        "permitted_min_bits": [
+          "8"
+        ],
+        "permitted_max_bits": [
+          "15"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7692/p0011"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7692/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc7692/p0011"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t4",
+      "verdict": "refuted",
+      "findings": {
+        "server_context_takeover_allowed": [
+          "no"
+        ],
+        "parameter_has_value": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7692/p0010"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7692/p0010"
+          ]
+        ],
+        [
+          [
+            "rfc7692/p0010"
+          ],
+          [
+            "rfc7692/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc7692/p0010"
+          ]
+        ]
+      ]
+    }
+  ]
+}

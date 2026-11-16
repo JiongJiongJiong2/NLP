@@ -42,6 +42,8 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
     wireFacts.set(message, facts);
     void (async () => {
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+      let httpStarted: number | undefined, httpHeadersMs: number | null = null, firstBodyMs: number | null = null;
+      const responseModels = new Set<string>();
       try {
         const messages=convertMessages(model, context, model.compat as Parameters<typeof convertMessages>[2]);
         const tools=context.tools?.map((tool)=>({type:'function',function:{name:tool.name,description:tool.description,parameters:tool.parameters}}));
@@ -60,11 +62,13 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
           sentMaxTokens:effective,configuredContextBudget:model.contextWindow,inputEstimate:inputUpperBound,inputEstimateMethod:'UTF-8 serialized messages/tools byte bound; not model tokenization',
           contextReserveTokens:policy.contextReserveTokens??null,estimatedOutputHeadroom:headroom,temperature:options?.temperature??null,
           omittedParameters:['reasoning_effort','chat_template_kwargs','thinking','top_p'],note:'No provider thinking-disable parameter is sent; Pi thinkingLevel does not establish server thinking mode.'});
+        httpStarted = performance.now();
         emit('pi.http_request.started', { attempt: 1, transport: 'compatible-sse-v2' });
-        const response = await fetch(`${model.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST',
+        const response = await fetch(`${model.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST', redirect: 'manual',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options?.apiKey ?? ''}` },
           body, signal: options?.signal });
-        emit('pi.http_response', { status: response.status });
+        httpHeadersMs = performance.now() - httpStarted;
+        emit('pi.http_response', { status: response.status, httpHeadersMs });
         const deploymentError=(value:unknown)=>{
           if(isExplicitDeploymentError(value))emit('pi.deployment_error',{status:response.status,requestedModel:model.id,reason:'explicit_model_or_deployment_error'});
         };
@@ -81,6 +85,7 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         const accept = (data: string) => {
           if (data.trim() === '[DONE]') { facts.doneMarker = true; return; }
           const chunk = JSON.parse(data);
+          if (typeof chunk.model === 'string' && chunk.model.length <= 256) responseModels.add(options?.apiKey ? chunk.model.replaceAll(options.apiKey, '[REDACTED]') : chunk.model);
           if (chunk.error) {
             deploymentError(chunk.error);
             throw new Error(`Provider stream error: ${JSON.stringify(chunk.error).slice(0, 1200)}`);
@@ -135,7 +140,9 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
           }
         };
         while (!facts.doneMarker) {
-          const next = await reader.read(); buffer += decoder.decode(next.value, { stream: !next.done });
+          const next = await reader.read();
+          if (next.value?.length && firstBodyMs === null) { firstBodyMs = performance.now() - httpStarted; emit('pi.http_first_body', { firstBodyMs }); }
+          buffer += decoder.decode(next.value, { stream: !next.done });
           buffer = buffer.replace(/\r\n/g, '\n'); let boundary: number;
           while ((boundary = buffer.indexOf('\n\n')) !== -1) {
             const frame = buffer.slice(0, boundary); buffer = buffer.slice(boundary + 2);
@@ -163,7 +170,7 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         message.errorMessage = error instanceof Error ? error.message : String(error);
         stream.push({ type: 'error', reason: message.stopReason, error: message });
       } finally {
-        emit('pi.wire_response',{channels:facts.channels,channelSha256:Object.fromEntries([...hashes].map(([k,h])=>[k,h.digest('hex')])),
+        emit('pi.wire_response',{responseModels:[...responseModels],httpHeadersMs,firstBodyMs,channels:facts.channels,channelSha256:Object.fromEntries([...hashes].map(([k,h])=>[k,h.digest('hex')])),
           selectedReasoningFields:facts.selectedReasoningFields,wireFinishReason:facts.finishReason,doneMarker:facts.doneMarker,
           stopReason:message.stopReason,usageAvailability:facts.usageAvailable?'available':'unavailable',providerUsage:facts.usageDetails,
           tokenAttribution:typeof (facts.usageDetails?.completion_tokens_details as any)?.reasoning_tokens==='number'?'provider-reported reasoning_tokens; other channel counts unavailable':'per-channel token counts unavailable; character/byte lengths are not tokens'});

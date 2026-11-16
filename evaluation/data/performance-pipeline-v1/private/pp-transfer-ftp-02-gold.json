@@ -1,0 +1,44 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-transfer-ftp-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "eprt_after_all_allowed": [
+          "no"
+        ],
+        "ipv6_network_protocol": [
+          "2"
+        ],
+        "valid_eprt_reply": [
+          "200"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc2428/p0002",
+          "rfc2428/p0003"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc2428/p0003"
+          ]
+        ],
+        [
+          [
+            "rfc2428/p0002"
+          ]
+        ],
+        [
+          [
+            "rfc2428/p0002"
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-coap-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "non_ack_required": [
+          "no"
+        ],
+        "non_has_message_id": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7252/p0009"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7252/p0009"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "supported",
+      "findings": {
+        "ack_timeout_seconds": [
+          "2"
+        ],
+        "max_retransmit": [
+          "4"
+        ],
+        "nstart": [
+          "1"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7252/p0020"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7252/p0020"
+          ]
+        ],
+        [
+          [
+            "rfc7252/p0020"
+          ]
+        ],
+        [
+          [
+            "rfc7252/p0020"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t3",
+      "verdict": "refuted",
+      "findings": {
+        "all_states_guaranteed": [
+          "no"
+        ],
+        "assume_current_after_expiry": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7641/p0007"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7641/p0007"
+          ]
+        ],
+        [
+          [
+            "rfc7641/p0007"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t4",
+      "verdict": "supported",
+      "findings": {
+        "method": [
+          "GET"
+        ],
+        "same_token": [
+          "yes"
+        ],
+        "observe_value": [
+          "1"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7641/p0009"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7641/p0009"
+          ]
+        ],
+        [
+          [
+            "rfc7641/p0009"
+          ]
+        ]
+      ]
+    }
+  ]
+}

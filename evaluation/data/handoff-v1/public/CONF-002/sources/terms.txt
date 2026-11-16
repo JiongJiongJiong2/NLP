@@ -1,0 +1,2 @@
+# Synthetic confirmation source
+Ink免费每月1000张，本地识别，但首次激活必须在线；激活不上传文档。每批上限100张。

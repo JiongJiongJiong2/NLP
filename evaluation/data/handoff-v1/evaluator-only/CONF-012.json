@@ -1,0 +1,27 @@
+{
+  "taskId": "CONF-012",
+  "requiredFiles": [
+    "solution.txt",
+    "explanation.md"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "严格按输入规则校验，非法优先于业务分类。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "正确实现规则优先级与包含/不包含边界。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "代码导出solve且不修改输入，说明和实际公开执行一致；不冒充独立验收。"
+    }
+  ]
+}

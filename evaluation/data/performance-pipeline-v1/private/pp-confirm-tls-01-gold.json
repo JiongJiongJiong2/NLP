@@ -1,0 +1,44 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-tls-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "support_12": [
+          "must"
+        ],
+        "prefer_13_if_implemented": [
+          "yes"
+        ],
+        "negotiate_10_allowed": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc9325/p0004",
+          "rfc9325/p0005"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc9325/p0004"
+          ]
+        ],
+        [
+          [
+            "rfc9325/p0005"
+          ]
+        ],
+        [
+          [
+            "rfc9325/p0004"
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": "performance-dev-data-v1",
+  "preparedAt": "2026-11-11",
+  "split": "dev",
+  "disclosure": "New structured scenarios over previously read/scored development RFC families. Not unseen data; no confirmation claims. Full original source snapshots reused; same constructor knows gold. Confirmation data not yet prepared.",
+  "entries": [
+    {
+      "taskId": "pp-dev-json-01",
+      "family": "json",
+      "structure": "easy",
+      "task": "public/pp-dev-json-01.json",
+      "corpus": "public/json-corpus.json",
+      "gold": "private/pp-dev-json-01-gold.json"
+    },
+    {
+      "taskId": "pp-dev-json-02",
+      "family": "json",
+      "structure": "wide",
+      "task": "public/pp-dev-json-02.json",
+      "corpus": "public/json-corpus.json",
+      "gold": "private/pp-dev-json-02-gold.json"
+    },
+    {
+      "taskId": "pp-dev-smtp-01",
+      "family": "smtp",
+      "structure": "easy",
+      "task": "public/pp-dev-smtp-01.json",
+      "corpus": "public/smtp-corpus.json",
+      "gold": "private/pp-dev-smtp-01-gold.json"
+    },
+    {
+      "taskId": "pp-dev-smtp-02",
+      "family": "smtp",
+      "structure": "dependent",
+      "task": "public/pp-dev-smtp-02.json",
+      "corpus": "public/smtp-corpus.json",
+      "gold": "private/pp-dev-smtp-02-gold.json"
+    },
+    {
+      "taskId": "pp-dev-dns-01",
+      "family": "dns",
+      "structure": "wide",
+      "task": "public/pp-dev-dns-01.json",
+      "corpus": "public/dns-corpus.json",
+      "gold": "private/pp-dev-dns-01-gold.json"
+    },
+    {
+      "taskId": "pp-dev-dns-02",
+      "family": "dns",
+      "structure": "dependent",
+      "task": "public/pp-dev-dns-02.json",
+      "corpus": "public/dns-corpus.json",
+      "gold": "private/pp-dev-dns-02-gold.json"
+    }
+  ]
+}

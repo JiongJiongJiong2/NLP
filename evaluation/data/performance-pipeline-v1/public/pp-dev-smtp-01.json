@@ -1,0 +1,19 @@
+{
+  "id": "pp-dev-smtp-01",
+  "family": "smtp",
+  "structure": "easy",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use RFC 8259 for current ordinary JSON and RFC 7493 only when I-JSON is requested; RFC 4627 is historical. For mail, RFC 6409 defines submission, RFC 5321 SMTP, and RFC 1035 DNS comparison. For DNS use only the supplied RFC1034/1035 snapshot, not modern extensions. Integer fields use decimal digits; boolean-like findings use yes/no. Other fields use the specific concise values requested in the question. Findings must not omit explicit exception conditions.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "A designated MSA may accept submission on port25 even though the reserved submission port is587. Fields: reserved_port, alternate_port, alternate_permitted (yes/no).",
+      "requiredFields": [
+        "reserved_port",
+        "alternate_port",
+        "alternate_permitted"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

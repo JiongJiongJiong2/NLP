@@ -1,0 +1,46 @@
+{
+  "artifact": "access.txt",
+  "cases": [
+    {
+      "input": null,
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "role": "admin",
+        "suspended": true,
+        "action": "read",
+        "ownerApproved": true
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "role": "viewer",
+        "suspended": false,
+        "action": "write",
+        "ownerApproved": true
+      },
+      "expected": "deny"
+    },
+    {
+      "input": {
+        "role": "editor",
+        "suspended": false,
+        "action": "write",
+        "ownerApproved": false
+      },
+      "expected": "deny"
+    },
+    {
+      "input": {
+        "role": "viewer",
+        "suspended": false,
+        "action": "read",
+        "ownerApproved": true,
+        "extra": 1
+      },
+      "expected": "allow"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "taskId": "CONF-004",
+  "requiredFiles": [
+    "comparison.md",
+    "decision.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "推荐Moon，150容量覆盖120且一次完整CSV足够。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "出发前联网导出并打印名单；不能添加离线编辑硬约束。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "Sun免费人数不足，Star离线编辑不能抵消免费无CSV。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "保留未知付费上限，不捏造功能，事实引用来源。"
+    }
+  ]
+}

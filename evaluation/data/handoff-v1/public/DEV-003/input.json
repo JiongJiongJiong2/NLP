@@ -1,0 +1,16 @@
+{
+  "id": "DEV-003",
+  "request": "根据版本和案例材料，为A至D逐一写出适用保留期限或无法确定的原因，并解释版本边界、事故例外及法律保留的优先级。提交 retention.md。",
+  "constraints": "仅依据材料，不把旧规则自动迁移到新版本，也不自行决定未说明的迁移规则。",
+  "sources": [
+    {
+      "path": "sources/old.md"
+    },
+    {
+      "path": "sources/new.md"
+    },
+    {
+      "path": "sources/cases.txt"
+    }
+  ]
+}

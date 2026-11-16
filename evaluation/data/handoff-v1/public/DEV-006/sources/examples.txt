@@ -1,0 +1,4 @@
+Public examples:
+{"role":"editor","suspended":true,"action":"read","ownerApproved":true} => deny
+{"role":"viewer","suspended":false,"action":"read","ownerApproved":false} => allow
+{"role":"editor","suspended":false,"action":"write","ownerApproved":true} => allow

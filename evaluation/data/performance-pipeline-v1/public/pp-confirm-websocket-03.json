@@ -1,0 +1,28 @@
+{
+  "id": "pp-confirm-websocket-03",
+  "family": "websocket",
+  "structure": "dependent",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "A client offers server_max_window_bits=10 and the server accepts11. This negotiation is within the allowed8–15 range and therefore valid. Fields: response_allowed, response_upper_bound (decimal).",
+      "requiredFields": [
+        "response_allowed",
+        "response_upper_bound"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "Using t1, determine original_pmce_valid and negotiation_repair_required (yes/no). Repair means replace11 with10 before enabling PMCE. After that repair the client receives a response also accepting another extension that conflicts in RSV1. The proposal accepts this conflicting extension because both were negotiated. Fields: original_pmce_valid, negotiation_repair_required, conflicting_extension_allowed, client_must_fail (yes/no).",
+      "requiredFields": [
+        "original_pmce_valid",
+        "negotiation_repair_required",
+        "conflicting_extension_allowed",
+        "client_must_fail"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

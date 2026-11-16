@@ -1,0 +1,41 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-transfer-webdav-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "success_status": [
+          "201"
+        ],
+        "initially_empty_level": [
+          "should"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc4918/p0031",
+          "rfc4918/p0032"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc4918/p0032"
+          ]
+        ],
+        [
+          [
+            "rfc4918/p0031"
+          ]
+        ],
+        [
+          [
+            "rfc4918/p0031"
+          ]
+        ]
+      ]
+    }
+  ]
+}

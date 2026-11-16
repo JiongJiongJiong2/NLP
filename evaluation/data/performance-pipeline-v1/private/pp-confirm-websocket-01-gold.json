@@ -1,0 +1,40 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-websocket-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "client_mask_required": [
+          "yes"
+        ],
+        "server_mask_allowed": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6455/p0020"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6455/p0020"
+          ]
+        ],
+        [
+          [
+            "rfc6455/p0020"
+          ]
+        ],
+        [
+          [
+            "rfc6455/p0020"
+          ]
+        ]
+      ]
+    }
+  ]
+}

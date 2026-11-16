@@ -1,0 +1,51 @@
+{
+  "artifact": "solution.txt",
+  "cases": [
+    {
+      "input": null,
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "minutes": 90,
+        "permit": false
+      },
+      "expected": 5
+    },
+    {
+      "input": {
+        "minutes": 91,
+        "permit": false
+      },
+      "expected": 10
+    },
+    {
+      "input": {
+        "minutes": 1440,
+        "permit": false
+      },
+      "expected": 40
+    },
+    {
+      "input": {
+        "minutes": 1441,
+        "permit": true
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "minutes": 1,
+        "permit": true
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "minutes": "30",
+        "permit": false
+      },
+      "expected": "invalid"
+    }
+  ]
+}

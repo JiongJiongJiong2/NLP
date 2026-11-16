@@ -1,0 +1,2 @@
+# East backup plan — synthetic specification
+Free tier supports 20 GB total across 2 devices. Encrypted local archives can be restored indefinitely offline using a recovery key exported before departure. No account login is required for local restore. The recovery key cannot be recreated offline if lost. Cloud synchronization is optional. Device count includes both active laptops and archive-producing desktop computers; removable disks do not count as devices.

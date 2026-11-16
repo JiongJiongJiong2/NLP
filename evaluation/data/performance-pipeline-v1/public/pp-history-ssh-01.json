@@ -1,0 +1,19 @@
+{
+  "id": "pp-history-ssh-01",
+  "family": "ssh",
+  "structure": "easy",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use the supplied historical standards snapshots only, not later protocol updates. Decimal integers for numeric fields, yes/no for boolean fields; choose the concise textual values explicitly requested. Requirements, recommendations and optional features must be distinguished.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "RFC4252 requires the publickey method, makes password optional and does not recommend none. Fields: publickey_level, password_level (required/optional), none_level (recommended/not_recommended).",
+      "requiredFields": [
+        "publickey_level",
+        "password_level",
+        "none_level"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

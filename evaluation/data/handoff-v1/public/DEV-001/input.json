@@ -1,0 +1,10 @@
+{
+  "id": "DEV-001",
+  "request": "我需要给一个连续14天无法联网的小团队选择离线笔记方案。请阅读三份方案说明，比较免费与付费条件，推荐一个方案，并写出选择的依据和仍无法确认的信息。产出 comparison.md 和 decision.txt。",
+  "constraints": "连续14天内必须能新建和编辑笔记；允许恢复联网后人工合并冲突；优先选择明确不需付费的可用方案。不能把只读离线当成可编辑，也不能把付费版能力视为免费能力。只依据提供的材料。",
+  "sources": [
+    {"path": "sources/alpha.md"},
+    {"path": "sources/beta.md"},
+    {"path": "sources/gamma.md"}
+  ]
+}

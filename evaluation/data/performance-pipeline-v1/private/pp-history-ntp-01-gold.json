@@ -1,0 +1,35 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-history-ntp-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "port": [
+          "123"
+        ],
+        "version": [
+          "4"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc5905/p0013"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc5905/p0013"
+          ]
+        ],
+        [
+          [
+            "rfc5905/p0013"
+          ]
+        ]
+      ]
+    }
+  ]
+}

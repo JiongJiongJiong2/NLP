@@ -204,3 +204,47 @@ test('subtasks consume maxTasks and duplicate executions are rejected', async ()
   assert.equal(duplicateReport.status, 'failed');
   assert.match(duplicateReport.results[0]!.error!, /already executed/);
 });
+
+test('opt-in concurrent gateway isolates usage and snapshots with actual root execution', async () => {
+  let started = 0;
+  let open!: () => void;
+  const barrier = new Promise<void>(resolve => { open = resolve; });
+  const snapshots: string[][] = [];
+  const runtime = fakeRuntime(async (agent, input, context) => {
+    context.budget!.consumeModelCall();
+    context.budget!.recordTokens(2, 1, 3);
+    snapshots.push(Object.keys(context.shared));
+    if (input.id !== 'root') { if (++started === 2) open(); await barrier; }
+    return successful(agent, input);
+  });
+  const strategy: CollaborationStrategy = { id: 'two-branches', async run(c) {
+    await Promise.all([c.execute(task('a'), alpha), c.execute(task('b'), beta)]);
+    return [await c.execute(c.tasks[0]!, alpha)];
+  } };
+  const report = await runExperiment(config({ maxModelCalls: 3 }), [task('root')], runtime, noTrace,
+    { strategy, maxInFlight: 2, reserveModelCalls: 1, resources: { deadline: performance.now() + 10000, maxTools: 10 } });
+  assert.equal(report.status, 'success');
+  assert.equal(report.usage.modelCalls, 3);
+  assert.equal(report.usage.totalTokens, 9);
+  assert.deepEqual(snapshots.slice(0, 2), [[], []]);
+  assert.deepEqual(snapshots[2]!.sort(), ['a', 'b']);
+  assert.equal(report.results[0]!.answer, 'Answer root');
+});
+
+test('concurrent strategy early return aborts and drains unfinished calls', async () => {
+  let stopped = false;
+  const runtime = fakeRuntime(async (agent, input, context) => {
+    context.budget!.consumeModelCall();
+    await new Promise<void>(resolve => { context.signal!.addEventListener('abort', () => { stopped = true; resolve(); }, { once: true }); });
+    return { ...successful(agent, input), status: 'failed', error: 'cancelled' };
+  });
+  const strategy: CollaborationStrategy = { id: 'early', async run(c) {
+    void c.execute(task('branch'), beta);
+    return [{ ...successful(alpha, c.tasks[0]!), status: 'failed', error: 'ended early' }];
+  } };
+  const report = await runExperiment(config(), [task('root')], runtime, noTrace,
+    { strategy, maxInFlight: 2, resources: { deadline: performance.now() + 10000, maxTools: 10 } });
+  assert.equal(stopped, true);
+  assert.equal(report.usage.modelCalls, 1);
+  assert.equal(report.status, 'failed');
+});

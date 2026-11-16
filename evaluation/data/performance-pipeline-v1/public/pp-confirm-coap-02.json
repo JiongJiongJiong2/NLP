@@ -1,0 +1,44 @@
+{
+  "id": "pp-confirm-coap-02",
+  "family": "coap",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For CoAP, NON messages do not require ACK yet still contain a Message ID for duplicate detection. Fields: non_ack_required, non_has_message_id (yes/no).",
+      "requiredFields": [
+        "non_ack_required",
+        "non_has_message_id"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "Default retransmission settings are ACK_TIMEOUT2 seconds, MAX_RETRANSMIT4, and NSTART1. Fields: ack_timeout_seconds, max_retransmit, nstart (decimal).",
+      "requiredFields": [
+        "ack_timeout_seconds",
+        "max_retransmit",
+        "nstart"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "Observe notifies every intermediate state reliably and expiry of Max-Age can be ignored if no newer message arrives. Fields: all_states_guaranteed, assume_current_after_expiry (yes/no).",
+      "requiredFields": [
+        "all_states_guaranteed",
+        "assume_current_after_expiry"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "Explicit deregistration uses a GET with the original observation token and Observe value1. Fields: method, same_token, observe_value.",
+      "requiredFields": [
+        "method",
+        "same_token",
+        "observe_value"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

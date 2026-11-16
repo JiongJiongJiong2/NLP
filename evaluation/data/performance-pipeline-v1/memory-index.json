@@ -1,0 +1,109 @@
+{
+  "version": "performance-memory-data-v1",
+  "disclosure": "4history tasks on SSH/NTP,6transfer tasks on FTP/OAuth/WebDAV; distinct task IDs, source families and RFCs. All disjoint from development/confirmation. Earlier raw snapshots and concepts may have been read in older work; no clean-room or blind claim. No new model trials.",
+  "protocol": {
+    "historyRoots": 4,
+    "transferTasks": 6,
+    "conditions": [
+      "cold",
+      "warm"
+    ],
+    "transferRoots": 12,
+    "totalRoots": 16,
+    "reset": "Every transfer condition starts in a fresh workspace from the identical specified empty/warm snapshot; memoryUpdates=false. No cumulative transfer learning.",
+    "order": "History fixed index order; transfer paired cold/warm order alternates by task index.",
+    "cost": "History costs separately reported; both transfer conditions share selected organization, width, model, tools and root budgets."
+  },
+  "entries": [
+    {
+      "split": "history",
+      "taskId": "pp-history-ssh-01",
+      "family": "ssh",
+      "structure": "easy",
+      "task": "public/pp-history-ssh-01.json",
+      "corpus": "public/memory-ssh-corpus.json",
+      "gold": "private/pp-history-ssh-01-gold.json"
+    },
+    {
+      "split": "history",
+      "taskId": "pp-history-ssh-02",
+      "family": "ssh",
+      "structure": "wide",
+      "task": "public/pp-history-ssh-02.json",
+      "corpus": "public/memory-ssh-corpus.json",
+      "gold": "private/pp-history-ssh-02-gold.json"
+    },
+    {
+      "split": "history",
+      "taskId": "pp-history-ntp-01",
+      "family": "ntp",
+      "structure": "easy",
+      "task": "public/pp-history-ntp-01.json",
+      "corpus": "public/memory-ntp-corpus.json",
+      "gold": "private/pp-history-ntp-01-gold.json"
+    },
+    {
+      "split": "history",
+      "taskId": "pp-history-ntp-02",
+      "family": "ntp",
+      "structure": "wide",
+      "task": "public/pp-history-ntp-02.json",
+      "corpus": "public/memory-ntp-corpus.json",
+      "gold": "private/pp-history-ntp-02-gold.json"
+    },
+    {
+      "split": "transfer",
+      "taskId": "pp-transfer-ftp-01",
+      "family": "ftp",
+      "structure": "easy",
+      "task": "public/pp-transfer-ftp-01.json",
+      "corpus": "public/memory-ftp-corpus.json",
+      "gold": "private/pp-transfer-ftp-01-gold.json"
+    },
+    {
+      "split": "transfer",
+      "taskId": "pp-transfer-ftp-02",
+      "family": "ftp",
+      "structure": "wide",
+      "task": "public/pp-transfer-ftp-02.json",
+      "corpus": "public/memory-ftp-corpus.json",
+      "gold": "private/pp-transfer-ftp-02-gold.json"
+    },
+    {
+      "split": "transfer",
+      "taskId": "pp-transfer-oauth-01",
+      "family": "oauth",
+      "structure": "easy",
+      "task": "public/pp-transfer-oauth-01.json",
+      "corpus": "public/memory-oauth-corpus.json",
+      "gold": "private/pp-transfer-oauth-01-gold.json"
+    },
+    {
+      "split": "transfer",
+      "taskId": "pp-transfer-oauth-02",
+      "family": "oauth",
+      "structure": "wide",
+      "task": "public/pp-transfer-oauth-02.json",
+      "corpus": "public/memory-oauth-corpus.json",
+      "gold": "private/pp-transfer-oauth-02-gold.json"
+    },
+    {
+      "split": "transfer",
+      "taskId": "pp-transfer-webdav-01",
+      "family": "webdav",
+      "structure": "easy",
+      "task": "public/pp-transfer-webdav-01.json",
+      "corpus": "public/memory-webdav-corpus.json",
+      "gold": "private/pp-transfer-webdav-01-gold.json"
+    },
+    {
+      "split": "transfer",
+      "taskId": "pp-transfer-webdav-02",
+      "family": "webdav",
+      "structure": "wide",
+      "task": "public/pp-transfer-webdav-02.json",
+      "corpus": "public/memory-webdav-corpus.json",
+      "gold": "private/pp-transfer-webdav-02-gold.json"
+    }
+  ]
+}

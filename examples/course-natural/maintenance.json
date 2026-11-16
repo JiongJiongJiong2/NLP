@@ -1,0 +1,6 @@
+{
+  "id": "course-maintenance",
+  "request": "Our field technicians may be offline for 14 days and can manually review conflicts after reconnection. Compare the three maintenance notes for offline work, recovery and warranty exceptions. Recommend a conditional choice rather than claiming one product always wins. Write comparison.md and decision.txt, with source references for material facts.",
+  "constraints": "Use only supplied fictional notes. Do not purchase or contact any vendor. State unknown coverage as unknown.",
+  "sources": [{"path":"sources/alpha.md"},{"path":"sources/beta.md"},{"path":"sources/gamma.md"}]
+}

@@ -1,0 +1,43 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-history-ssh-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "publickey_level": [
+          "required"
+        ],
+        "password_level": [
+          "optional"
+        ],
+        "none_level": [
+          "not_recommended"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc4252/p0004"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc4252/p0004"
+          ]
+        ],
+        [
+          [
+            "rfc4252/p0004"
+          ]
+        ],
+        [
+          [
+            "rfc4252/p0004"
+          ]
+        ]
+      ]
+    }
+  ]
+}

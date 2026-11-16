@@ -1,0 +1,2 @@
+# Synthetic confirmation material
+A普通访客周五19点。B普通访客周四19点。C技术员周六10点，有工单且陪同确认。D技术员周六10点，有工单，陪同情况未说明。

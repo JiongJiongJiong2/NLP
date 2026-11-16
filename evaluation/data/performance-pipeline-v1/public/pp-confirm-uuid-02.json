@@ -1,0 +1,43 @@
+{
+  "id": "pp-confirm-uuid-02",
+  "family": "uuid",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "All128 bits of UUIDv4 remain random and unmodified. Fields: v4_random_bits, version_bits (decimal).",
+      "requiredFields": [
+        "v4_random_bits",
+        "version_bits"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "UUIDv7 puts Unix milliseconds in its most significant48 bits and excludes leap seconds. Fields: timestamp_bits, timestamp_unit (milliseconds/seconds), leap_seconds_included (yes/no).",
+      "requiredFields": [
+        "timestamp_bits",
+        "timestamp_unit",
+        "leap_seconds_included"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "A UUIDv7 implementation must use an optional sub-millisecond fraction and never a counter. Fields: fraction_required, counter_permitted (yes/no).",
+      "requiredFields": [
+        "fraction_required",
+        "counter_permitted"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "URN namespace identifiers are case-sensitive; the assigned-name includes the q-component. Fields: nid_case_sensitive, q_in_assigned_name (yes/no).",
+      "requiredFields": [
+        "nid_case_sensitive",
+        "q_in_assigned_name"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

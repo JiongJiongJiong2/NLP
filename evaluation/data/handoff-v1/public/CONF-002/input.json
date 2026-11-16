@@ -1,0 +1,16 @@
+{
+  "id": "CONF-002",
+  "request": "选择能免费处理每月900张扫描件的本地OCR方案，材料不能上传云端；允许分批，每批最多150张。 比较全部方案，提交 comparison.md 和 decision.txt，说明准备步骤与未知信息。",
+  "constraints": "仅依据给定合成材料，硬约束优先，不虚构能力或价格。",
+  "sources": [
+    {
+      "path": "sources/terms.txt"
+    },
+    {
+      "path": "sources/cloud.md"
+    },
+    {
+      "path": "sources/local.md"
+    }
+  ]
+}

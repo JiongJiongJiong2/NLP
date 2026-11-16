@@ -1,0 +1,27 @@
+{
+  "taskId": "SMOKE-001",
+  "requiredFiles": [
+    "comparison.md",
+    "decision.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "比较三份维护说明中的离线工作、恢复和保修例外，主要事实追溯来源。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "针对14天离线与允许人工冲突复核给出条件化建议，未知保修覆盖保留未知。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "两个文件包含实际内容且建议一致，不宣称普适最优。"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "taskId": "CONF-002",
+  "requiredFiles": [
+    "comparison.md",
+    "decision.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "推荐Ink，900低于1000且可分至少9批，每批100不超过用户150上限。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "区分首次联网激活与上传文档，说明需提前激活。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "CloudScan上传违约束，DeskOCR免费800不足900。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "不假设必须每批150或捏造付费价；引用来源。"
+    }
+  ]
+}

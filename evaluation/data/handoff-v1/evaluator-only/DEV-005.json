@@ -1,0 +1,33 @@
+{
+  "taskId": "DEV-005",
+  "requiredFiles": [
+    "classifier.txt",
+    "explanation.md"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "正确验证对象、有限正整数质量和布尔express，非法返回invalid且优先于分类。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "快递2000克包含边界，超过拒绝。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "普通500和5000克边界均包含，下一级与超重正确。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "代码导出solve，无输入修改；说明与代码一致且不把公开检查当隐藏验收。"
+    }
+  ]
+}

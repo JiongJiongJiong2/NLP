@@ -1,0 +1,16 @@
+{
+  "id": "DEV-002",
+  "request": "为两台笔记本选择免费备份方案：共18 GB数据，出差45天不能联网，期间必须能恢复文件。比较三份说明，给出建议、出发前准备和未知信息。提交 comparison.md 与 preparation.txt。",
+  "constraints": "只有两台笔记本产生归档，没有其他电脑；允许提前导出并安全保管恢复密钥。不能把校验归档当作恢复，不能假设付费能解决所有限制。仅依据给定合成材料。",
+  "sources": [
+    {
+      "path": "sources/north.md"
+    },
+    {
+      "path": "sources/east.md"
+    },
+    {
+      "path": "sources/west.md"
+    }
+  ]
+}

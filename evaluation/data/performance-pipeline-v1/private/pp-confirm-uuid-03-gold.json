@@ -1,0 +1,77 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-uuid-03",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "q_in_assigned_name": [
+          "no"
+        ],
+        "nid_case_sensitive": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc8141/p0007"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc8141/p0007"
+          ]
+        ],
+        [
+          [
+            "rfc8141/p0007"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "refuted",
+      "findings": {
+        "existing_uuid": [
+          "550e8400-e29b-41d4-a716-446655440000"
+        ],
+        "query_part_of_uuid": [
+          "no"
+        ],
+        "timestamp_unit": [
+          "milliseconds"
+        ],
+        "counter_permitted": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc8141/p0007",
+          "rfc9562/p0012",
+          "rfc9562/p0013"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc8141/p0007"
+          ]
+        ],
+        [
+          [
+            "rfc9562/p0012"
+          ]
+        ],
+        [
+          [
+            "rfc9562/p0013"
+          ]
+        ]
+      ]
+    }
+  ]
+}

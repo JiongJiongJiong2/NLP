@@ -1,0 +1,49 @@
+{
+  "artifact": "solution.txt",
+  "cases": [
+    {
+      "input": null,
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "impact": "low",
+        "security": false,
+        "ageHours": 24
+      },
+      "expected": "P2"
+    },
+    {
+      "input": {
+        "impact": "low",
+        "security": false,
+        "ageHours": 23.9
+      },
+      "expected": "P3"
+    },
+    {
+      "input": {
+        "impact": "high",
+        "security": false,
+        "ageHours": 3.9
+      },
+      "expected": "P2"
+    },
+    {
+      "input": {
+        "impact": "unknown",
+        "security": true,
+        "ageHours": 1
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "impact": "high",
+        "security": true,
+        "ageHours": -1
+      },
+      "expected": "invalid"
+    }
+  ]
+}

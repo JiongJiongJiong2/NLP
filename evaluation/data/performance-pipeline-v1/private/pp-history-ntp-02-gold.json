@@ -1,0 +1,51 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-history-ntp-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "timestamp_seconds_bits": [
+          "32"
+        ],
+        "timestamp_fraction_bits": [
+          "32"
+        ],
+        "short_seconds_bits": [
+          "16"
+        ],
+        "short_fraction_bits": [
+          "16"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc5905/p0011"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc5905/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc5905/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc5905/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc5905/p0011"
+          ]
+        ]
+      ]
+    }
+  ]
+}

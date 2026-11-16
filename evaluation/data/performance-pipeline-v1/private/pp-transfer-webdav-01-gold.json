@@ -1,0 +1,52 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-transfer-webdav-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "mapped_url_status": [
+          "405"
+        ],
+        "missing_parent_status": [
+          "409"
+        ],
+        "autocreate_parents": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc4918/p0032"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc4918/p0032"
+          ]
+        ],
+        [
+          [
+            "rfc4918/p0032"
+          ]
+        ],
+        [
+          [
+            "rfc4918/p0032"
+          ],
+          [
+            "rfc4918/p0037"
+          ],
+          [
+            "rfc4918/p0040"
+          ],
+          [
+            "rfc4918/p0042"
+          ]
+        ]
+      ]
+    }
+  ]
+}

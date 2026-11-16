@@ -1,0 +1,482 @@
+[
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0001",
+    "startUnicode": 0,
+    "endUnicode": 3500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "377be315adca17b80415312aab4abe82fbfec0b1347b468c19ce24c57ea26358"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0002",
+    "startUnicode": 3500,
+    "endUnicode": 7000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "a1a84e9d669816bff05f515743c27c0dbbc22c8973119a5122c50a09e64b4dd9"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0003",
+    "startUnicode": 7000,
+    "endUnicode": 10500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "78eecd2ae4fcace67a3db53e77657746d42be771c3b75ffc49505f5a29d07763"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0004",
+    "startUnicode": 10500,
+    "endUnicode": 14000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "10d400c23bcd990666f074bbe2aff9e7dc0458783f589d20e00019be49489798"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0005",
+    "startUnicode": 14000,
+    "endUnicode": 17500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "b6215cb763f1cd05807ffb22cf44cb1fcd52915b02eca693e8722f8d5cd62fa8"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0006",
+    "startUnicode": 17500,
+    "endUnicode": 21000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "3a1132089fe79f335c1f7bbcf84f8401f6c2ddc9e4c242a789ef111787f346ae"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0007",
+    "startUnicode": 21000,
+    "endUnicode": 24500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "bb6f9609cbafddfeee664899f335e02361eebb4c873d3c364b59427ef3234f05"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0008",
+    "startUnicode": 24500,
+    "endUnicode": 28000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "2fe5e4afed4ed96fbf4cb3906afa805541110058ddf3552aa5cad41b80f26ead"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0009",
+    "startUnicode": 28000,
+    "endUnicode": 31500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "653ec5e90f2a38c10ece1275a643992375492bc1e12f6f014126172461ecf6b2"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0010",
+    "startUnicode": 31500,
+    "endUnicode": 35000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "b28c5a984580e8119b6336797a5e379c380fdbdb330151111c1a724464ec7d65"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0011",
+    "startUnicode": 35000,
+    "endUnicode": 38500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "c0a22752e54e3994d785d8937241bb50f607955cac537c93564182f786989ddd"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0012",
+    "startUnicode": 38500,
+    "endUnicode": 42000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "a5ba37f4189bd0cb986f1650299ea5df3ad54c845f5414d30ebc3cb9e66c6a71"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0013",
+    "startUnicode": 42000,
+    "endUnicode": 45500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "f38e37b27faa3a27e952497d6a2aa943aaeb75f68a97af710327f5eca117094c"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0014",
+    "startUnicode": 45500,
+    "endUnicode": 49000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "d71cad90c7b1e9623ff49323c4475955cf653283f96e9745f19a7379d4a34efc"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0015",
+    "startUnicode": 49000,
+    "endUnicode": 52500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "cf28307ab21a2dfd82283932ec5ad4ccbfeb255eb05bfdbcd1f57063e627e179"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0016",
+    "startUnicode": 52500,
+    "endUnicode": 56000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "d12ed1c74dfc5cdaa19ef95eb96143f45eddf686e292e92a6f0a3de0ab6eb973"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0017",
+    "startUnicode": 56000,
+    "endUnicode": 59500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "2861df91fdae1225490036d251112b6359a8000bf8f1bc4390309da70486ca69"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0018",
+    "startUnicode": 59500,
+    "endUnicode": 63000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "33f92d5ce4bb822cdd6b3a4ff2f3f30bf38eefed86e5539b480e6907145cb612"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0019",
+    "startUnicode": 63000,
+    "endUnicode": 66500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "1d56c4c92b58344ad0fdc94690a4a2f8493e0714ff350174da35fe6b7360d2cf"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0020",
+    "startUnicode": 66500,
+    "endUnicode": 70000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "cd92c031943a419d14b1c4a48b3e4a7efbf7ab442c91a5181e8878dbe061bf24"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0021",
+    "startUnicode": 70000,
+    "endUnicode": 73500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "efe906785c7717c1a529924b816724711ce2dd9f19020e947fcbaa962c1a8a07"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0022",
+    "startUnicode": 73500,
+    "endUnicode": 77000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "5da062f7006ea8b94b8d5c331bb5c0fded19fd6fb627e32e849f8b84d4810dab"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0023",
+    "startUnicode": 77000,
+    "endUnicode": 80500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "f8f51789720ecf9e9db28c33df26aa52f38f7b7f031bfe215d73a28e7908032b"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0024",
+    "startUnicode": 80500,
+    "endUnicode": 84000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "18fd06f0312780185716cbc635577c170bd18aea2eb7a273848345d730d28ec4"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0025",
+    "startUnicode": 84000,
+    "endUnicode": 87500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "5b55b80e993c51701457144fbe2875284d26d8bd5b7a427bee7d637f5d3f7060"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0026",
+    "startUnicode": 87500,
+    "endUnicode": 91000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "6aace7ef4e39ba4f3d130f2756e43bfcc43ec3cd82aa04adbd9706af89cc0649"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0027",
+    "startUnicode": 91000,
+    "endUnicode": 94500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "c586f55b8a1a04b7ab8e745e23ddec58edad11fafc227b3718b9257dd4457f1f"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0028",
+    "startUnicode": 94500,
+    "endUnicode": 98000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "47dce5049e24323dc9d904dc7c9aceae580c4b7670d9d4ab56780063b2c6e382"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0029",
+    "startUnicode": 98000,
+    "endUnicode": 101500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "2642b91ea0e4e684ec67d62761f7e499f2efec4b346c477098b4143d8eadf7a9"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0030",
+    "startUnicode": 101500,
+    "endUnicode": 105000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "a5ff5ae0471684297c659623617741351194e999dd5d55d319df89141ec07af9"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0031",
+    "startUnicode": 105000,
+    "endUnicode": 108500,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "d521e76ea0b414bd170947627561978b6a9a0896f265acdb0ba51abc32f32a69"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0032",
+    "startUnicode": 108500,
+    "endUnicode": 112000,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "625916630a086bd25531ee3624ee4f17165f940a8fab66ef4107f8515663d3e8"
+  },
+  {
+    "sourceId": "rfc9562",
+    "passageId": "p0033",
+    "startUnicode": 112000,
+    "endUnicode": 114635,
+    "originalSha256": "041870106b8701d9fa9261dcbc1679a6b7ab18cb179b37b69d7232431eac8042",
+    "passageSha256": "faba2eb64edbd7fbc11fdadf3de908246887f453432fdaabaf16ff06bbe55f95"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0001",
+    "startUnicode": 0,
+    "endUnicode": 3500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "918235dcd2cb9dafa92be4074ed176d7f34ea3b13483706b52422929862fb0f3"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0002",
+    "startUnicode": 3500,
+    "endUnicode": 7000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "83bcda4cfcf8132f91dd18c645c4fbeda0493c197f1974f5f6bbc9ad0a5fcc12"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0003",
+    "startUnicode": 7000,
+    "endUnicode": 10500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "6ad306ffae0d8ab2767db533f1260b0f399fe4a781ab4022b900c2427be3c9cb"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0004",
+    "startUnicode": 10500,
+    "endUnicode": 14000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "0a3729d615500541dad629e51b043b4bcbe1505f3151248e80621fec6e9c0f8e"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0005",
+    "startUnicode": 14000,
+    "endUnicode": 17500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "e3408f5146a59a49da435d21f4538426c42a77d7a7aa4432285809ca4b23ea8e"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0006",
+    "startUnicode": 17500,
+    "endUnicode": 21000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "9ecdf0c9c4af147a916ea711dd9de6ec794155b2fde68a6f085d1a88ee43a275"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0007",
+    "startUnicode": 21000,
+    "endUnicode": 24500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "ef12ef7787eac511eee364b0c8411ed39858f4a6aec82fe9095e61449913fb40"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0008",
+    "startUnicode": 24500,
+    "endUnicode": 28000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "9af03569e6739a3dbcd65d37b0375a9311b8b72d81287d549a2f36d0cf1b3289"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0009",
+    "startUnicode": 28000,
+    "endUnicode": 31500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "95b8a2fc0d669d9e7d9f94fb061854a89b43ea8fafafd969d7226dcf0c082f00"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0010",
+    "startUnicode": 31500,
+    "endUnicode": 35000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "a19256456bddf9ead3d2dde3256484aab296a765d951dadcd52afde41e160dfe"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0011",
+    "startUnicode": 35000,
+    "endUnicode": 38500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "f8747ff802f719ebab7d65ca32a1b79e4f284938d7ccf42da1e58451ccf740b8"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0012",
+    "startUnicode": 38500,
+    "endUnicode": 42000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "1d2aebfd451c79f73815945fba80771b3437288c9c8cdaae58030c493dc10fae"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0013",
+    "startUnicode": 42000,
+    "endUnicode": 45500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "38ddca3cce37f1af923c95cb4d98e7db48ea60091d1174d5e51fe140494ffd63"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0014",
+    "startUnicode": 45500,
+    "endUnicode": 49000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "7db4363d216b591c0d26ea122d2e08d0500b7679f66170eebc8780e45218aa73"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0015",
+    "startUnicode": 49000,
+    "endUnicode": 52500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "2ed222a570dc57856c11788cf6a0e0a742799044b4777045476e48bf1fc8fff6"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0016",
+    "startUnicode": 52500,
+    "endUnicode": 56000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "53559caef02774a57b2f92713a7bb500d292175aaad155a9bd1e61eb0ef02279"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0017",
+    "startUnicode": 56000,
+    "endUnicode": 59500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "aee90f130f20ef27e6775a02327efc7a797f1f1a7e998e125c767969572b7980"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0018",
+    "startUnicode": 59500,
+    "endUnicode": 63000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "4186b0908fbb049b6ae1ef7dbd6f58cbbb258f2c16cd275095721bd54e1e78f2"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0019",
+    "startUnicode": 63000,
+    "endUnicode": 66500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "d51d7cf2b2a146d1990c1744a0f9dec49d79ea9f197b416f7ad97657e062d5a3"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0020",
+    "startUnicode": 66500,
+    "endUnicode": 70000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "214dde4e610b2885346354dcbd88e6f01503eb9d053b55fc9e04669a22f2e417"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0021",
+    "startUnicode": 70000,
+    "endUnicode": 73500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "d826d1c008e7bfdca21d64d10a3b42091f9cac2db33080f2b8e8c494cc5b8e9b"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0022",
+    "startUnicode": 73500,
+    "endUnicode": 77000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "f4bb4f4632c872052db604545b0fee5b0ebdb7f733183dfa9d58f01b04f408b1"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0023",
+    "startUnicode": 77000,
+    "endUnicode": 80500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "0ebae12701e6ee46f1753ad9d14d889c3b54b576b288022cf5cb188d2224cac7"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0024",
+    "startUnicode": 80500,
+    "endUnicode": 84000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "76b60b01a3980879208922751cd96b082a17dd423f2a04867c6f85545fdb670c"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0025",
+    "startUnicode": 84000,
+    "endUnicode": 87500,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "fa45d346f3117dabec3ee703780fe44051eeb688227fe3deb4036072e9bfd678"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0026",
+    "startUnicode": 87500,
+    "endUnicode": 91000,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "0885fdf5b01d5ed01f1ee454e402504603820fcb3614dfe53d17b1810d2135fd"
+  },
+  {
+    "sourceId": "rfc8141",
+    "passageId": "p0027",
+    "startUnicode": 91000,
+    "endUnicode": 92807,
+    "originalSha256": "9e3296eaac5641d356f580696894878dddc525124436d1da7005f0748035d41e",
+    "passageSha256": "a9cc6bc6699f97fa6c37f5e88e832913d6b52ebdcdc00f164a0b09eff792c794"
+  }
+]

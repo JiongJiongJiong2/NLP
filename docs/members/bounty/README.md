@@ -1,5 +1,7 @@
 # 三 Agent 最小代码修复闭环
 
+最新成员交付见[2026-11-16固定多Agent与课程验收](evidence-debate-20261116/README.md)。以下保留历次实现与实验记录，旧额度和待运行状态按对应日期理解。
+
 2026-11-05 后续三项修复已离线完成：工具错误诊断/有界恢复、候选哈希绑定整合、不提交的run_checks。最终121/121测试通过，三方法夹具各3/3，真实provider请求0。[新离线验收](foundation-repair-validation-2026-11-05.md)、[待授权G1计划](foundation-repair-g1-plan-2026-11-05.md)、[后续交接](foundation-repair-g0-handoff-2026-11-05.md)。当前profile为artifact-foundation-repair-v3；原十二次计划不复用，本轮无新真实结果。
 
 共享底座修复已按新任务书完成：严格响应完整性、增量版本编辑、签发提交、统一根预算及无额外文字的产物完成，三方法共用。离线106/106通过；冻结新底座的12次真实校准中single独立4/6，六次历史合同快照helper提交/接受3/6、owner整合1/6、根独立0/6。详见[真实结果](foundation-results-2026-11-05.md)、[公共契约](../../artifact-foundation-v2.md)、[工程验证](foundation-validation.md)与[下一位Agent交接](foundation-next-handoff.md)。快照不代表本轮自主求助；以下v1/v2历史记录和旧预算不应当作新底座配置。

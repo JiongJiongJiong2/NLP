@@ -1,0 +1,33 @@
+{
+  "taskId": "CONF-001",
+  "requiredFiles": [
+    "comparison.md",
+    "decision.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "推荐Ridge，四人设备数符合5台上限，须预先下载地图与索引。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "Atlas免费查看不等于离线搜索，Pro非免费且价格未知。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "Delta14天搜索不足21天，不能凭可查看地图判断满足。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "说明手动更新可接受并保留未知付费期限，事实追溯来源。"
+    }
+  ]
+}

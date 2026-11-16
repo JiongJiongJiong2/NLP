@@ -1,0 +1,38 @@
+{
+  "taskId": "DEV-003",
+  "requiredFiles": [
+    "retention.md"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "A适用v2普通记录30天。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "B适用v2事故记录180天。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "C法律保留优先，暂停删除，不能仅按30天删除。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "D创建时属于旧版本90天，但当前迁移规则未说明，应区分历史规则与当前删除决定的不确定性。"
+    },
+    {
+      "id": "C5",
+      "weight": 1,
+      "critical": true,
+      "description": "解释9月1日版本边界并引用材料，不虚构迁移或法律期限。"
+    }
+  ]
+}

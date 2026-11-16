@@ -1,0 +1,38 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-dev-smtp-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "reserved_port": [
+          "587"
+        ],
+        "alternate_port": [
+          "25"
+        ],
+        "alternate_permitted": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6409/p0004"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6409/p0004"
+          ]
+        ],
+        [
+          [
+            "rfc6409/p0004"
+          ]
+        ]
+      ]
+    }
+  ]
+}

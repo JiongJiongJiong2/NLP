@@ -1,0 +1,5 @@
+Public examples:
+{"massGrams":500,"express":false} => "letter"
+{"massGrams":501,"express":false} => "parcel"
+{"massGrams":2001,"express":true} => "reject"
+{"massGrams":0,"express":false} => "invalid"

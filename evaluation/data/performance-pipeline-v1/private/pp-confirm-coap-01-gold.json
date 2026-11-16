@@ -1,0 +1,38 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-coap-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "empty_code": [
+          "0.00"
+        ],
+        "empty_message_bytes": [
+          "4"
+        ],
+        "empty_is_response": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7252/p0007"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7252/p0007"
+          ]
+        ],
+        [
+          [
+            "rfc7252/p0007"
+          ]
+        ]
+      ]
+    }
+  ]
+}

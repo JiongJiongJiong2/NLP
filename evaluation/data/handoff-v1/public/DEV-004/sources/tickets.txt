@@ -1,0 +1,5 @@
+Synthetic deployment records, all executed 2026-10-03:
+R1: routine; two distinct approvals recorded.
+R2: emergency; one approval, commander designation recorded, rollback attached. Retrospective review not yet recorded; deployment occurred two hours ago.
+R3: emergency; one approval, rollback attached; commander designation not stated.
+R4: routine; ticket created in September; one approval.

@@ -1,0 +1,41 @@
+{
+  "id": "pp-confirm-tls-02",
+  "family": "tls",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "TLS1.3 0-RTT provides forward secrecy and prevents replay across different connections. Fields: early_forward_secret, early_cross_connection_replay_guarantee (yes/no).",
+      "requiredFields": [
+        "early_forward_secret",
+        "early_cross_connection_replay_guarantee"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "A TLS1.3 ClientHello may offer several compression methods if its first entry is null. Fields: compression_vector_bytes, compression_byte_value (decimal).",
+      "requiredFields": [
+        "compression_vector_bytes",
+        "compression_byte_value"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "RFC9325 requires support for TLS1.3 at MUST level and bans all TLS1.2-only services. Fields: support_13_level (must/should/may), universal_12_service_ban (yes/no).",
+      "requiredFields": [
+        "support_13_level",
+        "universal_12_service_ban"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "In the ordinary non-early-data path, Application Data must wait until the sender has sent Finished. Fields: ordinary_data_before_own_finished (yes/no).",
+      "requiredFields": [
+        "ordinary_data_before_own_finished"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

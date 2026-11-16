@@ -24,7 +24,7 @@
 
 可以创建唯一 ID 的子任务，子任务同样计入预算。同一次运行不能以同一任务 ID 重复执行；重试使用唯一工作单元 ID。文本任务成功根结果必须与实际根 runtime 返回值一致。产物任务可显式选择 outputKind=artifact，以真实服务凭据通过 completeArtifact 确定性完成；不能把子任务改名或伪造模型调用。新增类型、资源和凭据的兼容边界见[产物底座 v2](artifact-foundation-v2.md)。
 
-`context.execute()` 当前会串行执行调用，策略中使用 `Promise.all()` 也不会产生并发模型请求。研究并发收益前，需要先改造公共预算预留、结果可见性及运行测试。此限制应写进受影响实验的记录。
+`context.execute()` 默认串行。2026-11-11 新增 opt-in `RunOptions.maxInFlight=2/3`，要求提供 `resources`，同角色仍串行；并发单元使用独立作用域记账、共享根同步预留和启动时不可变快照。`reserveModelCalls` 保留给输入根收尾，非根不可消费。策略返回/抛错后关闭派发、取消并 drain 在途单元。未遵守取消信号的第三方 runtime 仍可能阻塞 drain；本地 SSE 完整覆盖与学校并发收益尚待验证。
 
 ## 任务、结果与共享状态
 
@@ -103,3 +103,9 @@ Need Evidence v2增加可选研究prompt/gapGate，默认仍旧v2策略；GapAcc
 新pilot可在4次总前缀调用/120秒内跟随continue_self；不额外支付extractor决策轮。PrefixEnvelope的可选protocolId标明新协议并允许1–4个owner研究单元，全部dispatch/model/tool/time计入共享根；默认v2仍单单元。导入校验protocolId与当前protocol一致，不能把新多单元前缀混入旧协议。
 
 新试点评审对typed unknown提供可选配对证据上下文：只有同题同目标的合法C已复核判断/解释失败（非仅格式/漏引用）、合法V成功，再加正式解释/来源/owner使用链，才允许将已读事实的正确重释登记为解决不确定性；不声称owner之前已有错误。inspectContributionV2省略上下文时保持旧严格判断，旧封存不回写。根判分器不变，新的贡献解释在新r2计划哈希前冻结。
+
+## 2026-11-11 作用域账户准备增量
+
+`ResourceLedger.scope(id, {calls, tools, reserveCalls?})` 是可选的工作单元账户。调用和工具在异步等待前同步扣根额度，再记本单元用量；失败不退款，`reserveCalls` 为其他单元保留根调用。ID 不可重复；单元 `usage` 返回副本。作用域工具准入失败不扣根额度；原根账户对拒绝尝试的历史计数语义保持不变。runner 的 opt-in 并发路径已接入该账户；默认串行不变。局部屏障测试验证双分支重叠、独立计量及提前结束取消收束，不构成新三人 pipeline 或学校并发收益证据。
+
+2026-11-11成员实验补充：新performance-pipeline的RequestGate可在同一PiRuntime的beforeModelCall/onWireRequest组合钩子上绑定unit/actor及持久逻辑/HTTP预留，不改变默认调用或另开客户端。compatible-sse-v2的fetch现显式redirect=manual，3xx作为一次失败HTTP返回，不自动跟随，从而与“每逻辑调用至多一次HTTP尝试”一致。其他预算、事件版本与历史记录不改。成员的规范Markdown准备工具只格式化已提交字段，文本根仍要求一次真实root runtime返回，不能由worker凭据完成。

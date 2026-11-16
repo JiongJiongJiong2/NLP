@@ -1,0 +1,41 @@
+{
+  "id": "pp-dev-json-02",
+  "family": "json",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use RFC 8259 for current ordinary JSON and RFC 7493 only when I-JSON is requested; RFC 4627 is historical. For mail, RFC 6409 defines submission, RFC 5321 SMTP, and RFC 1035 DNS comparison. For DNS use only the supplied RFC1034/1035 snapshot, not modern extensions. Integer fields use decimal digits; boolean-like findings use yes/no. Other fields use the specific concise values requested in the question. Findings must not omit explicit exception conditions.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "Under RFC8259, ordinary JSON numeric scalar 17 is forbidden because historical RFC4627 only admitted objects/arrays. Fields: current_scalar_allowed, historical_scalar_allowed (yes/no).",
+      "requiredFields": [
+        "current_scalar_allowed",
+        "historical_scalar_allowed"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "An interoperable ordinary JSON network sender must use UTF-8 and must not add a leading BOM. Fields: encoding, sender_adds_bom (yes/no).",
+      "requiredFields": [
+        "encoding",
+        "sender_adds_bom"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "I-JSON permits duplicate object member names if one name uses escapes and the other spells the same Unicode sequence literally. Fields: duplicate_names_allowed (yes/no).",
+      "requiredFields": [
+        "duplicate_names_allowed"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "An I-JSON sender may expect integer 9007199254740992 to survive as an exact receiving numeric value; string encoding is unnecessary for exact interchange. Fields: exact_numeric_guarantee (yes/no), recommended_representation (number/string).",
+      "requiredFields": [
+        "exact_numeric_guarantee",
+        "recommended_representation"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

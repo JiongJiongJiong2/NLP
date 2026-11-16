@@ -1,0 +1,2 @@
+# Synthetic confirmation source
+Moon免费150名，浏览器离线只能查看缓存；免费CSV导出一次，每次包含所有报名信息。需展览前联网导出。

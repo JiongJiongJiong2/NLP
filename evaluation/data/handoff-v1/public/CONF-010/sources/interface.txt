@@ -1,0 +1,1 @@
+Export synchronous JavaScript solve(input). Save executable ES module in solution.txt and explanation plus actual public test outcomes in explanation.md. No host IO; do not mutate input.

@@ -1,0 +1,68 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-dev-dns-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "follow_alias": [
+          "no"
+        ],
+        "include_target_a": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc1034/p0011"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc1034/p0011"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "refuted",
+      "findings": {
+        "answer_record_types": [
+          "CNAME"
+        ],
+        "rdata_length_basis": [
+          "compressed"
+        ],
+        "generate_pointer_required": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc1034/p0011",
+          "rfc1035/p0020"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc1034/p0011"
+          ]
+        ],
+        [
+          [
+            "rfc1035/p0020"
+          ]
+        ],
+        [
+          [
+            "rfc1035/p0020"
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Performance pipeline development data v1
+
+Prepared 2026-11-11. Six new structured scenarios across JSON, SMTP and DNS: two easy, two wide, two dependent. These are development data over previously read and scored development source families. They are **not unseen confirmation data**, not an external benchmark, and not evidence of model performance. No system has been run on them through the school API.
+
+The preparation script reuses complete RFC Editor raw snapshots from `../text-evidence-v1/raw/`: RFC8259/7493/4627, RFC5321/6409/1035, RFC1034/1035. Original copyright statements remain in those raw files. Public corpora contain all normalized source text, split into contiguous 3,500 Unicode character passages. The private source manifest records exact source offsets, original byte hashes and passage hashes. Passage joins in the search corpus add separators; the exact slices can be reconstructed against raw text through the manifest. RetrievedAt explicitly says local-snapshot reuse, not a new network acquisition.
+
+Public targets declare required findings keys. The private rubric gives allowed structured values and necessary evidence packages; those values and source anchors were fixed during data preparation, without model trials. A full-source literal-anchor check found every required statement. Tests construct synthetic outputs from private gold only in the evaluation process to verify rubric execution and rejection of missing findings. This is a data plumbing check, not independent semantic validation. The same implementation agent constructed and inspected annotations; no human reviewer or blind study is claimed.
+
+All methods get the same complete corpus. Case, limits, version applicability and exception conditions must be integrated into a single memo. Fulltext may still allow strong single-agent answers quickly; the source length is not evidence of difficulty or of multi-agent benefit. Source overlap within development is disclosed. The required-field scorer and a hash-bound full explanation/Markdown review together define root acceptance; fields alone cannot prove free-text inference.
+
+`public/` contains tasks and corpora. `private/prepare-dev.py` and gold are evaluation-only; the runtime loader `evaluation/performance-pipeline/data.ts` accepts explicitly supplied public task/corpus paths and imports no scorer. `dev-index.json` is an operator-side index, including private gold paths; never pass that entire index to models. Confirmation and memory-transfer datasets remain to be prepared before the live plan can be frozen.
+
+阶段O增量：`confirmation-index.json`现已准备12道确认题（TLS、WebSocket、CoAP、UUID四家族，各容易/宽/依赖一题）。RFC源与开发集不重叠；既有公开快照已由构题者检查。2026-11-11按家族ID搜索本地历史output.json未检出匹配，但此检查不证明不存在其他暴露或污染。新题未用于模型试跑。私有源锚与全量切片可执行审计已通过，语义标注仍属同一开发者核验，不能称独立人工/盲测。记忆迁移数据仍待准备。
+
+M数据增量：memory-index.json固定4history（SSH/NTP）与6transfer（FTP/OAuth/WebDAV），history/transfer来源互不重叠，并与D/C全部RFC来源不重叠。每个transfer题跑cold/warm，共12transfer根，连history总16。每题条件重置快照且关闭更新；历史成本单列。所有来源锚及合成gold往返校验通过，不代表模型性能。旧快照/概念可能有作者暴露，已披露；无本次模型试跑。

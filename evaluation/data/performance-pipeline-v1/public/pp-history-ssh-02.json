@@ -1,0 +1,26 @@
+{
+  "id": "pp-history-ssh-02",
+  "family": "ssh",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use the supplied historical standards snapshots only, not later protocol updates. Decimal integers for numeric fields, yes/no for boolean fields; choose the concise textual values explicitly requested. Requirements, recommendations and optional features must be distinguished.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "After success, SSH authentication success may be sent repeatedly and later authentication requests must always cause a new authentication exchange. Fields: success_repetition_allowed, later_auth_ignored (yes/no), ignore_level (must/should/may).",
+      "requiredFields": [
+        "success_repetition_allowed",
+        "later_auth_ignored",
+        "ignore_level"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "Client non-authentication messages sent after the successful request must be passed to the upper service. Fields: pass_to_upper_service (yes/no).",
+      "requiredFields": [
+        "pass_to_upper_service"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

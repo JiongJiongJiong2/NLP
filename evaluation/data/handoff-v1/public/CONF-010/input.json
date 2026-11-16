@@ -1,0 +1,16 @@
+{
+  "id": "CONF-010",
+  "request": "实现预约冲突规则并运行公开样例，提交 solution.txt 与 explanation.md。说明边界和优先级。",
+  "constraints": "仅依据给定合成规则；公开自测不等于独立验收，代码保存在TXT中。",
+  "sources": [
+    {
+      "path": "sources/rules.md"
+    },
+    {
+      "path": "sources/interface.txt"
+    },
+    {
+      "path": "sources/examples.txt"
+    }
+  ]
+}

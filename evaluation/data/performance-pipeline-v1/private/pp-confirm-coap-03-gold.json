@@ -1,0 +1,76 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-confirm-coap-03",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "arriving_fresher": [
+          "yes"
+        ],
+        "serial_bits": [
+          "24"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7641/p0008"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7641/p0008"
+          ]
+        ],
+        [
+          [
+            "rfc7641/p0008"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "refuted",
+      "findings": {
+        "selected_observe_value": [
+          "1"
+        ],
+        "fallback_to_older_allowed": [
+          "no"
+        ],
+        "assume_current_after_expiry": [
+          "no"
+        ],
+        "new_get_allowed": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc7641/p0007",
+          "rfc7641/p0008"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc7641/p0008"
+          ]
+        ],
+        [
+          [
+            "rfc7641/p0007"
+          ]
+        ],
+        [
+          [
+            "rfc7641/p0007"
+          ]
+        ]
+      ]
+    }
+  ]
+}

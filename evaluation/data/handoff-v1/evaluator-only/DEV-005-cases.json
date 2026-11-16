@@ -1,0 +1,50 @@
+{
+  "artifact": "classifier.txt",
+  "cases": [
+    {
+      "input": null,
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "massGrams": "500",
+        "express": false
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "massGrams": 500.5,
+        "express": false
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "massGrams": 2000,
+        "express": true
+      },
+      "expected": "express"
+    },
+    {
+      "input": {
+        "massGrams": 5000,
+        "express": false
+      },
+      "expected": "parcel"
+    },
+    {
+      "input": {
+        "massGrams": 5001,
+        "express": false
+      },
+      "expected": "reject"
+    },
+    {
+      "input": {
+        "massGrams": 1
+      },
+      "expected": "invalid"
+    }
+  ]
+}

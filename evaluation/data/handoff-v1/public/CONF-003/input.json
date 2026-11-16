@@ -1,0 +1,16 @@
+{
+  "id": "CONF-003",
+  "request": "为三台电脑选择免费同步方案：总数据8GB，至少一台Linux，允许手工解决冲突；必须端到端加密。 比较全部方案，提交 comparison.md 和 decision.txt，说明准备步骤与未知信息。",
+  "constraints": "仅依据给定合成材料，硬约束优先，不虚构能力或价格。",
+  "sources": [
+    {
+      "path": "sources/p.md"
+    },
+    {
+      "path": "sources/q.txt"
+    },
+    {
+      "path": "sources/r.md"
+    }
+  ]
+}

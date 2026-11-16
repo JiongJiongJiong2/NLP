@@ -28,7 +28,15 @@
     "evaluation:hkgai-execution": "tsx evaluation/hkgai-execution-calibration.ts",
     "evaluation:hkgai-tools": "tsx evaluation/hkgai-tool-calibration.ts",
     "evaluation:evidence-help": "tsx evaluation/evidence-help.ts",
-    "evaluation:text-evidence": "tsx evaluation/text-evidence.ts"
+    "evaluation:text-evidence": "tsx evaluation/text-evidence.ts",
+    "demo:performance-pipeline": "tsx examples/performance-pipeline.ts",
+    "demo:performance-memory": "tsx examples/performance-pipeline-memory.ts",
+    "demo:performance-chat": "tsx examples/performance-pipeline-chat.ts",
+    "demo:performance-tools": "tsx examples/performance-pipeline-tools.ts",
+    "evaluation:performance-pipeline": "tsx evaluation/performance-pipeline.ts",
+    "demo:performance-batch": "tsx examples/performance-pipeline-batch.ts",
+    "demo:performance-controller": "tsx examples/performance-pipeline-controller.ts",
+    "course:natural": "tsx examples/course-natural.ts"
   },
   "dependencies": {
     "@mariozechner/pi-agent-core": "0.57.1",

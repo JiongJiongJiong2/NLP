@@ -1,0 +1,2 @@
+# Synthetic confirmation rules: 库存补货
+输入对象stock和reserved为非负整数且reserved<=stock；reorderPoint为非负整数，discontinued为布尔。非法返回invalid。合法discontinued=true返回stop。否则可用量stock-reserved严格小于reorderPoint返回order；等于或大于返回hold。

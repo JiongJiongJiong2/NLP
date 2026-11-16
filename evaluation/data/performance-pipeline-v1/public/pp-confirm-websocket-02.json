@@ -1,0 +1,42 @@
+{
+  "id": "pp-confirm-websocket-02",
+  "family": "websocket",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "A TLS-protected WebSocket client can omit frame masking. Fields: tls_exempts_masking (yes/no).",
+      "requiredFields": [
+        "tls_exempts_masking"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "An endpoint must process control frames that arrive mid-fragmented message, but control frames themselves cannot be fragmented. Fields: mid_message_control_required, control_fragmentation_allowed (yes/no).",
+      "requiredFields": [
+        "mid_message_control_required",
+        "control_fragmentation_allowed"
+      ]
+    },
+    {
+      "id": "t3",
+      "question": "An offer server_max_window_bits=12 can be accepted using13; the decimal range also permits16. Fields: maximum_response_bits, permitted_min_bits, permitted_max_bits (decimal).",
+      "requiredFields": [
+        "maximum_response_bits",
+        "permitted_min_bits",
+        "permitted_max_bits"
+      ]
+    },
+    {
+      "id": "t4",
+      "question": "If server_no_context_takeover is accepted in the response, the server may keep its LZ77 context between messages anyway. Fields: server_context_takeover_allowed, parameter_has_value (yes/no).",
+      "requiredFields": [
+        "server_context_takeover_allowed",
+        "parameter_has_value"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

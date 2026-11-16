@@ -1,0 +1,2 @@
+{"impact": "high", "security": false, "ageHours": 4} => "P1"
+{"impact": "low", "security": true, "ageHours": 0} => "P0"

@@ -1,0 +1,103 @@
+{
+  "version": "performance-confirmation-data-v1",
+  "split": "confirmation",
+  "disclosure": "Four source families disjoint from dev RFCs. Existing public snapshots inspected by the same constructor; no blind annotation claim. No matching historical output.json found in local runs by family IDs on2026-11-11; this search is not proof against all external exposure. New tasks fixed before any model trial.",
+  "entries": [
+    {
+      "taskId": "pp-confirm-tls-01",
+      "family": "tls",
+      "structure": "easy",
+      "task": "public/pp-confirm-tls-01.json",
+      "corpus": "public/confirm-tls-corpus.json",
+      "gold": "private/pp-confirm-tls-01-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-tls-02",
+      "family": "tls",
+      "structure": "wide",
+      "task": "public/pp-confirm-tls-02.json",
+      "corpus": "public/confirm-tls-corpus.json",
+      "gold": "private/pp-confirm-tls-02-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-tls-03",
+      "family": "tls",
+      "structure": "dependent",
+      "task": "public/pp-confirm-tls-03.json",
+      "corpus": "public/confirm-tls-corpus.json",
+      "gold": "private/pp-confirm-tls-03-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-websocket-01",
+      "family": "websocket",
+      "structure": "easy",
+      "task": "public/pp-confirm-websocket-01.json",
+      "corpus": "public/confirm-websocket-corpus.json",
+      "gold": "private/pp-confirm-websocket-01-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-websocket-02",
+      "family": "websocket",
+      "structure": "wide",
+      "task": "public/pp-confirm-websocket-02.json",
+      "corpus": "public/confirm-websocket-corpus.json",
+      "gold": "private/pp-confirm-websocket-02-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-websocket-03",
+      "family": "websocket",
+      "structure": "dependent",
+      "task": "public/pp-confirm-websocket-03.json",
+      "corpus": "public/confirm-websocket-corpus.json",
+      "gold": "private/pp-confirm-websocket-03-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-coap-01",
+      "family": "coap",
+      "structure": "easy",
+      "task": "public/pp-confirm-coap-01.json",
+      "corpus": "public/confirm-coap-corpus.json",
+      "gold": "private/pp-confirm-coap-01-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-coap-02",
+      "family": "coap",
+      "structure": "wide",
+      "task": "public/pp-confirm-coap-02.json",
+      "corpus": "public/confirm-coap-corpus.json",
+      "gold": "private/pp-confirm-coap-02-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-coap-03",
+      "family": "coap",
+      "structure": "dependent",
+      "task": "public/pp-confirm-coap-03.json",
+      "corpus": "public/confirm-coap-corpus.json",
+      "gold": "private/pp-confirm-coap-03-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-uuid-01",
+      "family": "uuid",
+      "structure": "easy",
+      "task": "public/pp-confirm-uuid-01.json",
+      "corpus": "public/confirm-uuid-corpus.json",
+      "gold": "private/pp-confirm-uuid-01-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-uuid-02",
+      "family": "uuid",
+      "structure": "wide",
+      "task": "public/pp-confirm-uuid-02.json",
+      "corpus": "public/confirm-uuid-corpus.json",
+      "gold": "private/pp-confirm-uuid-02-gold.json"
+    },
+    {
+      "taskId": "pp-confirm-uuid-03",
+      "family": "uuid",
+      "structure": "dependent",
+      "task": "public/pp-confirm-uuid-03.json",
+      "corpus": "public/confirm-uuid-corpus.json",
+      "gold": "private/pp-confirm-uuid-03-gold.json"
+    }
+  ]
+}

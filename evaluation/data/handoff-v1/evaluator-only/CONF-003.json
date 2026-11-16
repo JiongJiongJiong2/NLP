@@ -1,0 +1,33 @@
+{
+  "taskId": "CONF-003",
+  "requiredFiles": [
+    "comparison.md",
+    "decision.txt"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "推荐Quartz，8GB包含边界且3台正好符合。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "人工冲突合并被用户允许，不应据此排除。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "Pine免费不含端到端加密，Reed缺Linux。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "不能将付费功能当免费，两个文件结论一致且引用来源。"
+    }
+  ]
+}

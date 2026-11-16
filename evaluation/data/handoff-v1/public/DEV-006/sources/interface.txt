@@ -1,0 +1,1 @@
+Export synchronous JavaScript solve(input), returning exactly invalid, deny, or allow. Save the executable module as access.txt and explain precedence and tests in explanation.md. No host IO or input mutation.

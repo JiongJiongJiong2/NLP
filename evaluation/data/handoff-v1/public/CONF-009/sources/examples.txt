@@ -1,0 +1,2 @@
+{"minutes": 30, "permit": false} => 0
+{"minutes": 31, "permit": false} => 5

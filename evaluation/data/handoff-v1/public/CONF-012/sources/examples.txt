@@ -1,0 +1,2 @@
+{"stock": 10, "reserved": 3, "reorderPoint": 7, "discontinued": false} => "hold"
+{"stock": 10, "reserved": 4, "reorderPoint": 7, "discontinued": false} => "order"

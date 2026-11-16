@@ -1,0 +1,53 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-transfer-oauth-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "token_type_level": [
+          "required"
+        ],
+        "expires_level": [
+          "recommended"
+        ],
+        "expiry_unit": [
+          "seconds"
+        ],
+        "refresh_level": [
+          "optional"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6749/p0023",
+          "rfc6749/p0028"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6749/p0023"
+          ],
+          [
+            "rfc6749/p0028"
+          ]
+        ],
+        [
+          [
+            "rfc6749/p0023"
+          ],
+          [
+            "rfc6749/p0028"
+          ]
+        ],
+        [
+          [
+            "rfc6749/p0028"
+          ]
+        ]
+      ]
+    }
+  ]
+}

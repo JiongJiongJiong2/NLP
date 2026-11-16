@@ -1,0 +1,39 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-transfer-ftp-01",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "supported",
+      "findings": {
+        "active_command": [
+          "EPRT"
+        ],
+        "passive_command": [
+          "EPSV"
+        ],
+        "epsv_includes_ip": [
+          "no"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc2428/p0001",
+          "rfc2428/p0003"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc2428/p0001"
+          ]
+        ],
+        [
+          [
+            "rfc2428/p0003"
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "DEV-006",
+  "request": "按访问规则实现solve(input)，检查公开样例并解释校验、暂停和批准之间的优先级。提交 access.txt 与 explanation.md。",
+  "constraints": "仅依据合成规则；代码为TXT中的可执行JS模块，说明与代码必须一致。",
+  "sources": [
+    {
+      "path": "sources/rules.md"
+    },
+    {
+      "path": "sources/interface.txt"
+    },
+    {
+      "path": "sources/examples.txt"
+    }
+  ]
+}

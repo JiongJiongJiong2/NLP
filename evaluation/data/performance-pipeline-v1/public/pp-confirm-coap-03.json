@@ -1,0 +1,28 @@
+{
+  "id": "pp-confirm-coap-03",
+  "family": "coap",
+  "structure": "dependent",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Assess only the supplied standards snapshots. RFC9325 recommendations apply when explicitly requested, RFC8446 defines TLS1.3, RFC6455 base framing and RFC7692 negotiated compression. CoAP uses RFC7252 plus Observe RFC7641. UUID uses RFC9562, generic URN syntax RFC8141. Decimal integers and yes/no are canonical for numeric/boolean fields; use the requested concise textual choices for other fields. Do not replace general rules by an unstated modern extension.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "With stored Observe V1=16777214 and arriving V2=1, elapsed T2-T1=1second, the arrival is older merely because its number is lower. Fields: arriving_fresher, serial_bits (decimal).",
+      "requiredFields": [
+        "arriving_fresher",
+        "serial_bits"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "Using the serial-number choice in t1, select selected_observe_value (decimal). The selected notification has now aged10seconds with Max-Age5seconds; the cached older notification has not exceeded its own Max-Age. The proposal falls back to the older notification and assumes the resource current, and forbids a new GET. Fields: selected_observe_value, fallback_to_older_allowed, assume_current_after_expiry, new_get_allowed (yes/no).",
+      "requiredFields": [
+        "selected_observe_value",
+        "fallback_to_older_allowed",
+        "assume_current_after_expiry",
+        "new_get_allowed"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

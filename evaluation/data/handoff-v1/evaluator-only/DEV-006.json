@@ -1,0 +1,33 @@
+{
+  "taskId": "DEV-006",
+  "requiredFiles": [
+    "access.txt",
+    "explanation.md"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "weight": 1,
+      "critical": true,
+      "description": "所有必需字段类型和值严格校验，非法优先返回invalid。"
+    },
+    {
+      "id": "C2",
+      "weight": 1,
+      "critical": true,
+      "description": "暂停用户无论角色和动作都拒绝。"
+    },
+    {
+      "id": "C3",
+      "weight": 1,
+      "critical": true,
+      "description": "未暂停两角色读取允许，写入须editor且批准为true。"
+    },
+    {
+      "id": "C4",
+      "weight": 1,
+      "critical": true,
+      "description": "额外字段忽略，导出solve且不修改输入；解释与代码一致。"
+    }
+  ]
+}

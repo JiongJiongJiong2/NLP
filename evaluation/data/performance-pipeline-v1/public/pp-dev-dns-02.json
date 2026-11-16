@@ -1,0 +1,27 @@
+{
+  "id": "pp-dev-dns-02",
+  "family": "dns",
+  "structure": "dependent",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use RFC 8259 for current ordinary JSON and RFC 7493 only when I-JSON is requested; RFC 4627 is historical. For mail, RFC 6409 defines submission, RFC 5321 SMTP, and RFC 1035 DNS comparison. For DNS use only the supplied RFC1034/1035 snapshot, not modern extensions. Integer fields use decimal digits; boolean-like findings use yes/no. Other fields use the specific concise values requested in the question. Findings must not omit explicit exception conditions.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "For a type CNAME query in the example alias configuration, return just the CNAME rather than following it to return the A RR. Fields: follow_alias, include_target_a (yes/no).",
+      "requiredFields": [
+        "follow_alias",
+        "include_target_a"
+      ]
+    },
+    {
+      "id": "t2",
+      "question": "Using t1, select answer_record_types (CNAME/CNAME+A), then encode the returned CNAME RDATA. The proposal includes the target A RR, uses expanded-name length in compressed RDATA and requires generated pointers. Fields: answer_record_types, rdata_length_basis (compressed/expanded), generate_pointer_required (yes/no).",
+      "requiredFields": [
+        "answer_record_types",
+        "rdata_length_basis",
+        "generate_pointer_required"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

@@ -1,0 +1,97 @@
+{
+  "version": "performance-structured-gold-v1",
+  "taskId": "pp-dev-smtp-02",
+  "targets": [
+    {
+      "targetId": "t1",
+      "verdict": "refuted",
+      "findings": {
+        "mail_rejection_required": [
+          "no"
+        ],
+        "exception_basis": [
+          "authorization"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6409/p0005"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6409/p0005"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t2",
+      "verdict": "supported",
+      "findings": {
+        "next_action": [
+          "check_domains"
+        ],
+        "envelope_fqdn": [
+          "yes"
+        ],
+        "changed_headers_fqdn": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc6409/p0005"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc6409/p0005"
+          ]
+        ],
+        [
+          [
+            "rfc6409/p0005"
+          ]
+        ],
+        [
+          [
+            "rfc6409/p0005"
+          ]
+        ]
+      ]
+    },
+    {
+      "targetId": "t3",
+      "verdict": "refuted",
+      "findings": {
+        "preserve_local_part_case": [
+          "yes"
+        ],
+        "dns_case_insensitive": [
+          "yes"
+        ]
+      },
+      "evidencePackages": [
+        [
+          "rfc1035/p0007",
+          "rfc5321/p0012"
+        ]
+      ],
+      "evidenceRequirements": [
+        [
+          [
+            "rfc5321/p0012"
+          ]
+        ],
+        [
+          [
+            "rfc1035/p0007"
+          ]
+        ]
+      ]
+    }
+  ]
+}

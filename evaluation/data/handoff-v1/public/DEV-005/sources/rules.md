@@ -1,0 +1,2 @@
+# Synthetic parcel classification
+Input object has massGrams and express. massGrams must be a finite positive integer; express must be a boolean. Any invalid input returns "invalid". Valid express parcels above 2000 grams return "reject". Other express parcels return "express". Non-express parcels up to and including 500 grams return "letter"; above 500 through 5000 return "parcel"; above 5000 return "reject". Invalid-input checks take precedence over all classification.

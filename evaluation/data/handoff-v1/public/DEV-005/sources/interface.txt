@@ -1,0 +1,1 @@
+Implement a synchronous JavaScript ES module exporting solve(input). Return only the category string. No filesystem, network, or process access. Deliver the module as classifier.txt and explain boundaries in explanation.md. Do not mutate input.

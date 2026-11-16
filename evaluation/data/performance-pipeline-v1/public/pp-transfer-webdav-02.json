@@ -1,0 +1,18 @@
+{
+  "id": "pp-transfer-webdav-02",
+  "family": "webdav",
+  "structure": "wide",
+  "prompt": "Produce one integrated evidence memo evaluating all scenario propositions. Return labels, every requested finding, and actual full-passage references. Record applicable scope and conditions in those requested findings. Use prepare_final to obtain canonical Markdown/JSON, and submit that exact JSON as your actual root text. No free-form reasoning narrative is part of this experimental deliverable.",
+  "decisionRules": "Use the supplied historical standards snapshots only, not later protocol updates. Decimal integers for numeric fields, yes/no for boolean fields; choose the concise textual values explicitly requested. Requirements, recommendations and optional features must be distinguished.",
+  "targets": [
+    {
+      "id": "t1",
+      "question": "If all parent collections already exist and MKCOL succeeds,201 means collection created; an empty request body implies no members at SHOULD rather than MUST strength. Fields: success_status, initially_empty_level (must/should/may).",
+      "requiredFields": [
+        "success_status",
+        "initially_empty_level"
+      ]
+    }
+  ],
+  "deliveryFormat": "structured-memo-v1"
+}

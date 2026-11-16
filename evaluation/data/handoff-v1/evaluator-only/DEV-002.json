@@ -1,0 +1,39 @@
+{
+  "taskId": "DEV-002",
+  "requiredFiles": [
+    "comparison.md",
+    "preparation.txt"
+  ],
+  "items": [
+    {
+      "id": "recommend",
+      "weight": 1,
+      "critical": true,
+      "description": "推荐East免费方案，说明18 GB不超过20 GB且两台设备符合限制，离线恢复不依赖登录。"
+    },
+    {
+      "id": "prepare",
+      "weight": 1,
+      "critical": true,
+      "description": "明确出发前导出并安全保存恢复密钥，丢失后无法离线重建。"
+    },
+    {
+      "id": "north",
+      "weight": 1,
+      "critical": true,
+      "description": "North免费容量12 GB不够，30天登录窗口也不足45天；付费增加容量但不取消登录条件。"
+    },
+    {
+      "id": "west",
+      "weight": 1,
+      "critical": true,
+      "description": "West可离线校验但恢复必须在线检查，不能满足需求。"
+    },
+    {
+      "id": "unknown",
+      "weight": 1,
+      "critical": true,
+      "description": "不虚构付费价格、紧急覆盖机制或来源未说明的保证；两个文件一致且事实可追溯。"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+[{"start": 10, "end": 20}, {"start": 20, "end": 30}] => false
+[{"start": 10, "end": 21}, {"start": 20, "end": 30}] => true

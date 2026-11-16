@@ -1,0 +1,54 @@
+{
+  "artifact": "solution.txt",
+  "cases": [
+    {
+      "input": null,
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "stock": 0,
+        "reserved": 0,
+        "reorderPoint": 0,
+        "discontinued": false
+      },
+      "expected": "hold"
+    },
+    {
+      "input": {
+        "stock": 2,
+        "reserved": 3,
+        "reorderPoint": 1,
+        "discontinued": true
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "stock": 2,
+        "reserved": 1,
+        "reorderPoint": 5,
+        "discontinued": true
+      },
+      "expected": "stop"
+    },
+    {
+      "input": {
+        "stock": 2.5,
+        "reserved": 1,
+        "reorderPoint": 2,
+        "discontinued": false
+      },
+      "expected": "invalid"
+    },
+    {
+      "input": {
+        "stock": 2,
+        "reserved": 0,
+        "reorderPoint": 3,
+        "discontinued": false
+      },
+      "expected": "order"
+    }
+  ]
+}
