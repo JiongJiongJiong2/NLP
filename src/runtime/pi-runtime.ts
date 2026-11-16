@@ -99,6 +99,14 @@ export class PiRuntime implements AgentRuntime {
       try {
         return await transport(selectedModel, messages, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
+          ...(this.config.thinkingMode === 'disabled' ? {
+            onPayload: async (payload: unknown) => {
+              const replacement = await options?.onPayload?.(payload, selectedModel);
+              const body = replacement === undefined ? payload : replacement;
+              if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Provider payload must be an object');
+              return { ...body, thinking: { type: 'disabled' } };
+            },
+          } : {}),
         });
       } catch (error) {
         return failureStream(selectedModel, cleanError(error));

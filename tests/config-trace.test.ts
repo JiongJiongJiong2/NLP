@@ -25,6 +25,22 @@ test('invalid budgets and task identifiers are rejected', () => {
   assert.throws(() => parseConfig({ ...raw, runtime: { provider: 'mock', apiKey: 'bad' } }, {}), /credentials/);
 });
 
+test('thinking override is opt-in, validated and does not require credentials for offline configuration', () => {
+  const raw = readJson('configs/mock.json') as Record<string, unknown>;
+  const runtime = raw.runtime as Record<string, unknown>;
+  assert.ok(!Object.hasOwn(parseConfig(raw, {}).runtime, 'thinkingMode'));
+  const offline = parseConfig({ ...raw, runtime: { ...runtime, thinkingMode: 'disabled' } }, {});
+  assert.equal(offline.runtime.provider, 'mock');
+  assert.equal(offline.runtime.thinkingMode, 'disabled');
+  assert.equal(offline.runtime.apiKey, undefined);
+  for (const thinkingMode of ['enabled', 'off', false, null, {}, 0]) {
+    assert.throws(() => parseConfig({ ...raw, runtime: { ...runtime, thinkingMode } }, {}), /thinkingMode/);
+  }
+  const env = { UST_MODEL: 'test-model', UST_API_KEY: 'fake-secret', UST_BASE_URL: 'https://example.test/v1' };
+  const live = parseConfig({ ...raw, runtime: { ...runtime, provider: 'ust', thinkingMode: 'disabled' } }, env);
+  assert.equal(live.runtime.thinkingMode, 'disabled');
+});
+
 test('trace round-trip preserves ordering and removes configured secrets', () => {
   const dir = mkdtempSync(join(tmpdir(), 'nlp-trace-'));
   try {

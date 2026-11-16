@@ -79,6 +79,8 @@ export interface RuntimeConfig {
   temperature: number;
   contextWindow: number;
   supportsUsageInStreaming?: boolean;
+  /** Opt-in provider extension; the endpoint must accept thinking: { type: 'disabled' }. */
+  thinkingMode?: 'disabled';
 }
 
 export interface RunConfig {

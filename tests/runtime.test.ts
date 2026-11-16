@@ -30,6 +30,15 @@ test('mock uses the real Pi tool loop and records lifecycle without fabricated t
   assert.equal(events.at(-1)?.type, 'pi.agent_end');
 });
 
+test('an explicit thinking override keeps the default mock tool loop offline', async () => {
+  const result = await new PiRuntime({ ...config, thinkingMode: 'disabled' }).execute(definition, task, { shared: {}, emit: noOp });
+  assert.equal(result.status, 'success', result.error);
+  assert.match(result.answer, /MOCK/);
+  assert.equal(result.usage.modelCalls, 2);
+  assert.equal(result.usage.toolCalls, 1);
+  assert.equal(result.usage.totalTokens, 0);
+});
+
 test('a separate Pi agent can read a previous shared task result', async () => {
   const previous = {
     taskId: 'previous', agentId: 'other-worker', status: 'success' as const,
@@ -119,9 +128,37 @@ test('UST adapter sends configured endpoint, key, model and max_tokens to a loca
     assert.equal(requests[0]?.body.temperature, 0);
     assert.equal(requests[0]?.body.store, undefined);
     assert.equal(requests[0]?.body.reasoning_effort, undefined);
+    assert.equal(requests[0]?.body.thinking, undefined);
     assert.deepEqual(requests[0]?.body.stream_options, { include_usage: true });
     assert.ok(Array.isArray(requests[0]?.body.tools));
     assert.ok(!JSON.stringify(events).includes('local-test-secret'));
+  });
+});
+
+test('opt-in thinking override reaches the actual streaming HTTP payload without changing model or budgets', async () => {
+  const requests: Record<string, unknown>[] = [];
+  await withServer((request, response) => {
+    let body = '';
+    request.on('data', (part: Buffer) => { body += part.toString(); });
+    request.on('end', () => {
+      requests.push(JSON.parse(body) as Record<string, unknown>);
+      sendText(response, 'non-thinking local reply');
+    });
+  }, async (baseUrl) => {
+    const result = await new PiRuntime({
+      ...config, provider: 'ust', baseUrl, apiKey: 'local-test-secret', model: 'ust-model-test',
+      thinkingMode: 'disabled', supportsUsageInStreaming: true,
+    }).execute(definition, task, { shared: {}, emit: noOp, maxModelCalls: 1 });
+    assert.equal(result.status, 'success', result.error);
+    assert.equal(result.answer, 'non-thinking local reply');
+    assert.equal(requests.length, 1);
+    assert.deepEqual(requests[0]?.thinking, { type: 'disabled' });
+    assert.equal(requests[0]?.reasoning_effort, undefined);
+    assert.equal(requests[0]?.model, 'ust-model-test');
+    assert.equal(requests[0]?.max_tokens, config.maxOutputTokens);
+    assert.equal(requests[0]?.temperature, config.temperature);
+    assert.deepEqual(requests[0]?.stream_options, { include_usage: true });
+    assert.deepEqual(result.usage, { inputTokens: 10, outputTokens: 3, totalTokens: 13, modelCalls: 1, toolCalls: 0 });
   });
 });
 
@@ -170,6 +207,7 @@ test('UST streaming custom-tool arguments execute in Pi and return on the next m
     const result = await new PiRuntime({
       ...config, provider: 'ust', baseUrl, apiKey: 'local-test-secret', model: 'ust-model-test',
       maxTurns: 2, supportsUsageInStreaming: true,
+      thinkingMode: 'disabled',
     }, {
       createTools: (agent, currentTask, context) => {
         factoryCalls += 1;
@@ -193,6 +231,7 @@ test('UST streaming custom-tool arguments execute in Pi and return on the next m
     assert.equal(factoryCalls, 1);
     assert.equal(toolCalls, 1);
     assert.equal(requests.length, 2);
+    assert.ok(requests.every(request => (request.thinking as { type?: unknown })?.type === 'disabled'));
     assert.deepEqual(result.usage, { inputTokens: 22, outputTokens: 8, totalTokens: 30, modelCalls: 2, toolCalls: 1 });
     const messages = requests[1]?.messages as { role: string; content: unknown; tool_call_id?: string; tool_calls?: unknown[] }[];
     const toolResult = messages.find((message) => message.role === 'tool');

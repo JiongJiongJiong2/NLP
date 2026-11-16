@@ -59,6 +59,8 @@
 
 UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提示词、提交、日志和报告中不存放密钥。默认演示和 CI 保持离线；真实 API 的协议能力先用小样例确认，再开始实验。
 
+`runtime.thinkingMode` 是可选的 API 兼容字段，目前只接受 `"disabled"`。显式设置后，共享 Pi 通过 `onPayload` 在每次请求中加入 `thinking: { "type": "disabled" }`，其余模型、工具及预算沿用原配置；省略时不发送此扩展字段，保留旧行为。只有确认目标接口支持这一请求格式时才设置，不默认假设 HKGAI 支持。[DeepSeek 的 Chat Completions 文档](https://api-docs.deepseek.com/api/create-chat-completion/)说明 `thinking` 与 `reasoning_effort` 都省略时会启用 thinking；因此 Pi 内部的 `thinkingLevel: off` 不等于服务端已关闭思考。该字段不更改公共默认配置，实验需记录实际设置与兼容性验证。
+
 场景入口额外注册 `write_artifact`、`read_artifact`、`list_artifacts` 和 `ask_human`，同样不能与扩展重名。文件工具只在场景 workspace 中读写，不执行软件；本版没有内置搜索、shell 或浏览器验收。真人提问与回复可由 SDK 的 `HumanResponder` 接入，CLI 默认走终端真实问答。`controlled` 仅标注另行约定的受控协议，不自动提供模拟用户。
 
 ## 预算和计量

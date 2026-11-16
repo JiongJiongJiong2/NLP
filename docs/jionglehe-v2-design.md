@@ -50,6 +50,8 @@ npm run jionglehe:v2 -- --cutoff 2026-11-16 --scenario software --no-context
 npm run jionglehe:v2 -- --cutoff 2026-11-16 --scenario software --no-routing
 ```
 
+本地 `.env` 连接 DeepSeek 官方接口时，使用 `--config configs/jionglehe/deepseek.example.json` 显式关闭服务端 thinking。该预设经共享 Pi 请求钩子发送 `thinking: {type: "disabled"}`；这是 API 兼容设置，不是只在提示里要求简短。通用 UST/HKGAI 预设不发送该字段，未验证目标接口支持前不要套用。
+
 `--no-memory` 另关本人候选经验注入，不等于全部历史状态清零。真实运行支持 `--materials DIR` 和 `--config PATH`，沿用每场景 64 次执行/128 次逻辑调用的成员配置；这些是硬上限而非预计消耗。为控制变量，同组对照使用同一个配置，并保留全部失败、真人等待及额外规划/复核消耗。
 
 每阶段的 `jionglehe-v2/<stage>/board.json` 记录开关、图版本、待办/接受项、分配与选择；`memory.json` 是候选经验与合作记录，只有同阶段看板为 `peer-accepted` 才算完整提交。公共会话日志记录实际视图、预算、阶段快照和待评审质量。独立验收仍由公共人工评审或实际领域验证完成，默认工具尚无搜索、代码执行、Git 或操作系统隔离，本版没有宣称完整课程平台已经完成。
