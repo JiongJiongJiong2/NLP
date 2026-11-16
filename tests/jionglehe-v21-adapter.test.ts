@@ -212,3 +212,17 @@ test('release can finish a handoff in a new owned artifact without editing alrea
   assert.equal(f.workspace.list().find(file=>file.path==='booking-usage.md')!.sha256,usageHash);
   assert.equal(f.calls.filter(r=>r.mode==='work'&&r.order.owner==='release').length,2);
 });
+
+test('a recorded done-with-reason failure is repaired once using concrete action-specific diagnostics',async t=>{
+  const f=fixture(t);
+  await createJiongleHeV21Adapter({verify:f.verify}).runStage(f.context('task-1',r=>{
+    if(r.mode==='work'&&r.order.owner==='dev'){
+      if(!r.repairContext){f.workspace.write('booking-v1.mjs','// MOCK controller gate only');return{action:'done',summary:'Code exists',evidence:['booking-v1.mjs'],reason:'Wrong field from real failure'};}
+      assert.match(r.repairContext.validationError,/Remove unexpected fields for done: reason/);
+      assert.match(r.repairContext.validationError,/Allowed keys: action, summary, evidence, lesson/);
+      return{action:'done',summary:'Code exists; correct fields only',evidence:['booking-v1.mjs']};
+    }return undefined;
+  }));
+  assert.equal(f.calls.filter(r=>r.repairContext).length,1);
+  assert.equal(f.board('task-1').state,'validated');
+});
