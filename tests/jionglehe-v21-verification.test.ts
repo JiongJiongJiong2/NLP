@@ -124,7 +124,7 @@ test('four-digit early-year coverage rejects the Date.UTC 1900-offset defect wit
   const offsetDefect = "const n=Date.UTC(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)),Number(s.slice(11,13)),Number(s.slice(14,16)),Number(s.slice(17,19)),s.includes('.')?Number(s.slice(20,23)):0);";
   s.workspace.write('booking-v1.mjs', booking.replace('const n=Date.parse(s);', offsetDefect));
   const badBooking = await s.stage1();
-  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.3');
+  assert.equal(badBooking.verifierId, 'jionglehe-v21-software-core-1.0.4');
   assert.ok(badBooking.checks.some(check => check.id === 'booking.calendar' && !check.passed));
   assert.ok(badBooking.checks.filter(check => check.id.startsWith('booking.') && check.id !== 'booking.calendar').every(check => check.passed));
   s.workspace.write('booking-v1.mjs', booking);
@@ -155,7 +155,7 @@ test('canonical usage examples execute in code scope and reject the wrong out-of
   s.workspace.write('booking-usage.md', docs);
   s.workspace.write('usage.md', usageDocs.replace('result.byRoom.A.cancelledCount, 0', 'result.byRoom.A.cancelledCount, 1'));
   const wrong = await s.stage2('final-a', 'code');
-  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.3');
+  assert.equal(wrong.verifierId, 'jionglehe-v21-software-core-1.0.4');
   assert.equal(wrong.passed, false);
   assert.ok(wrong.checks.filter(check => check.id.startsWith('booking.') || check.id.startsWith('usage.')).every(check => check.passed));
   assert.ok(wrong.checks.some(check => check.id === 'documentation.usage.md.example-1.execution' && !check.passed));
@@ -164,6 +164,102 @@ test('canonical usage examples execute in code scope and reject the wrong out-of
   assert.ok(JSON.stringify(evidence.documentationDetails).includes('AssertionError'));
   s.workspace.write('usage.md', usageDocs);
   assert.equal((await s.stage2('final-a', 'code')).passed, true);
+});
+
+test('actor-authored assertion feedback locates the real clipping mistake and gives only observed scalar values', async t => {
+  const s = session(t); s.workspace.write('usage-v2.mjs', usage);
+  const statement = 'assert.equal(result.byRoom.A.reservedMinutes, 75);';
+  const content = `# Usage\n\nAn executable example for the public API.\n\n\`\`\`js
+import assert from 'node:assert/strict';
+import { createStore, book, listBookings } from './booking-v1.mjs';
+import { summarize } from './usage-v2.mjs';
+const store = createStore();
+book(store, 'A', '2024-05-01T09:00:00Z', '2024-05-01T10:00:00Z');
+book(store, 'A', '2024-05-01T10:00:00Z', '2024-05-01T11:00:00Z');
+const result = summarize(listBookings(store), '2024-05-01T09:15:00Z', '2024-05-01T10:45:00Z');
+${statement}
+\`\`\`\n`;
+  s.workspace.write('usage.md', content);
+  const result = await s.stage2('final-a');
+  const diagnostic = result.checks.find(check => check.id === 'documentation.usage.md.example-1.execution')!;
+  const line = content.split('\n').indexOf(statement) + 1;
+  assert.equal(result.passed, false); assert.equal(diagnostic.passed, false);
+  assert.ok(diagnostic.message.includes(`Actor-authored usage.md:${line} example 1`));
+  assert.ok(diagnostic.message.includes(statement));
+  assert.match(diagnostic.message, /Observed actual=90; assertion expected=75/);
+  assert.ok(!diagnostic.message.includes('AssertionError'));
+  assert.ok(!diagnostic.message.includes(s.root)); assert.ok(!diagnostic.message.includes('doc-example-'));
+  assert.ok(result.checks.filter(check => check.id.startsWith('booking.') || check.id.startsWith('usage.')).every(check => check.passed));
+});
+
+test('actor-authored assertion diagnostics map CRLF and a later fence with boolean and null values', async t => {
+  const s = session(t);
+  const statement = 'assert.equal(cancel(store, first.id), null);';
+  const content = (docs + '\nAnother standalone example.\n\n' + docs.replace('assert.equal(cancel(store, first.id), true);', statement)).replace(/\r?\n/g, '\r\n');
+  s.workspace.write('booking-usage.md', content);
+  const result = await s.stage1();
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-2.execution')!;
+  const line = content.split('\r\n').indexOf(statement) + 1;
+  assert.equal(diagnostic.passed, false);
+  assert.ok(diagnostic.message.includes(`booking-usage.md:${line} example 2`));
+  assert.match(diagnostic.message, /Observed actual=true; assertion expected=null/);
+  assert.equal(result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')?.passed, true);
+});
+
+test('actor-authored assertion excerpts are bounded and redact credentials paths and display controls', async t => {
+  const s = session(t);
+  const syntheticToken = 'sk-' + 'fakecredential'.repeat(4);
+  const privatePath = 'C:\\private\\operator\\example.txt';
+  const note = `\u202e\u200f ${privatePath} ${syntheticToken} Bearer private-access-token \u001b[31m ${'long-context '.repeat(100)}`;
+  const statement = `assert.equal(cancel(store, first.id), null, ${JSON.stringify(note)});`;
+  s.workspace.write('booking-usage.md', docs.replace('assert.equal(cancel(store, first.id), true);', statement));
+  const result = await s.stage1();
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!;
+  assert.equal(diagnostic.passed, false); assert.ok(diagnostic.message.length <= 700);
+  assert.ok(diagnostic.message.includes('[REDACTED]')); assert.ok(diagnostic.message.includes('[PATH]'));
+  assert.ok(!diagnostic.message.includes(syntheticToken)); assert.ok(!diagnostic.message.includes('private-access-token'));
+  assert.ok(!diagnostic.message.includes('operator')); assert.ok(!diagnostic.message.includes(s.root));
+  assert.ok(!/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(diagnostic.message));
+});
+
+test('actor-authored assertion feedback omits string object and nonfinite value representations', async t => {
+  const s = session(t);
+  for (const statement of [
+    "assert.equal(cancel(store, first.id), 'private-expected-text');",
+    'assert.deepEqual(listBookings(store), null);',
+    'assert.equal(listBookings(store).length, Infinity);',
+  ]) {
+    s.workspace.write('booking-usage.md', docs.replace('assert.equal(cancel(store, first.id), true);', statement));
+    const result = await s.stage1();
+    const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!;
+    assert.equal(diagnostic.passed, false);
+    assert.match(diagnostic.message, /booking-usage\.md:\d+ example 1 assertion failed/);
+    assert.ok(!diagnostic.message.includes('Observed actual=')); assert.ok(!diagnostic.message.includes('assertion expected='));
+  }
+});
+
+test('unknown example exceptions never relay stderr stdout commands or invented assertion values', async t => {
+  const s = session(t);
+  const privateMessage = 'private-runtime-message /operator/local-file';
+  s.workspace.write('booking-usage.md', docs.replace('const store = createStore();', `console.log('private-stdout');\nthrow new Error(${JSON.stringify(privateMessage)});\nconst store = createStore();`));
+  const result = await s.stage1();
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!;
+  assert.equal(diagnostic.passed, false);
+  assert.match(diagnostic.message, /Actor-authored booking-usage.md example 1 failed execution; no safe assertion location/);
+  for (const forbidden of [privateMessage, 'private-stdout', 'Command failed', s.root, 'actual=', 'expected=']) assert.ok(!diagnostic.message.includes(forbidden));
+});
+
+test('import rewriting that changes line counts degrades assertion feedback to the example number', async t => {
+  const s = session(t);
+  const continuedImport = "'./booking-" + '\\' + "\nv1.mjs'";
+  const content = docs.replace("'./booking-v1.mjs'", continuedImport).replace('assert.equal(cancel(store, first.id), true);', 'assert.equal(cancel(store, first.id), null);');
+  s.workspace.write('booking-usage.md', content);
+  const result = await s.stage1();
+  assert.equal(result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.static')?.passed, true);
+  const diagnostic = result.checks.find(check => check.id === 'documentation.booking-usage.md.example-1.execution')!;
+  assert.equal(diagnostic.passed, false);
+  assert.match(diagnostic.message, /Actor-authored booking-usage.md example 1 failed execution; no safe assertion location/);
+  assert.ok(!/booking-usage\.md:\d/u.test(diagnostic.message)); assert.ok(!diagnostic.message.includes('actual='));
 });
 
 test('documentation must contain real module assertions and no unchecked numeric prose or comments', async t => {

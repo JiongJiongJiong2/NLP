@@ -47,7 +47,10 @@ function numericComment(source: string): { lineOffset: number } | undefined {
   return undefined;
 }
 
-interface InspectedExample { safe: boolean; asserted: boolean; source: string; imports: string[] }
+interface InspectedExample {
+  safe: boolean; asserted: boolean; source: string; imports: string[];
+  assertionLines: Set<number>; lineMappingPreserved: boolean;
+}
 
 function inspectExample(source: string, name: string, workspace: string): InspectedExample {
   const file = ts.createSourceFile(name, source, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
@@ -99,6 +102,7 @@ function inspectExample(source: string, name: string, workspace: string): Inspec
     const before = producedBindings.size; visit(file); if (producedBindings.size === before) break;
   }
   let asserted = false;
+  const assertionLines = new Set<number>();
   const visit = (node: ts.Node): void => {
     if (ts.isImportEqualsDeclaration(node) || ts.isExportDeclaration(node) || node.kind === ts.SyntaxKind.ImportKeyword ||
         (ts.isIdentifier(node) && forbidden.has(node.text)) ||
@@ -108,6 +112,7 @@ function inspectExample(source: string, name: string, workspace: string): Inspec
       const callee = node.expression;
       const assertion = (ts.isIdentifier(callee) && assertBindings.has(callee.text)) ||
         (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && assertBindings.has(callee.expression.text));
+      if (assertion) assertionLines.add(file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1);
       if (assertion && node.arguments.some(argument => produced(argument))) asserted = true;
     }
     ts.forEachChild(node, visit);
@@ -116,7 +121,48 @@ function inspectExample(source: string, name: string, workspace: string): Inspec
   let rewritten = source;
   for (const replacement of replacements.sort((a, b) => b.start - a.start)) rewritten = rewritten.slice(0, replacement.start) + replacement.text + rewritten.slice(replacement.end);
   const relevant = name.startsWith('booking-usage.md') ? './booking-v1.mjs' : './usage-v2.mjs';
-  return { safe, asserted: asserted && assertBindings.size > 0 && imports.includes(relevant), source: rewritten, imports };
+  const lineMappingPreserved = !/\r(?!\n)|[\u2028\u2029]/u.test(source) && replacements.every(replacement =>
+    !/[\r\n]/u.test(source.slice(replacement.start, replacement.end)));
+  return { safe, asserted: asserted && assertBindings.size > 0 && imports.includes(relevant), source: rewritten, imports,
+    assertionLines, lineMappingPreserved };
+}
+
+function assertionExcerpt(line: string): string {
+  const sanitized = line
+    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/gu, '')
+    .replace(/\u001b\[[0-?]*[ -/]*[@-~]/gu, '')
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, '[REDACTED]')
+    .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [REDACTED]')
+    .replace(/file:\/\/\/[^\s"'`<>]+/gi, '[PATH]')
+    .replace(/\b[A-Za-z]:[\\/][^\s"'`<>]*/g, '[PATH]')
+    .replace(/(^|[\s"'`(=,:])\/(?:[^\s"'`<>\\)]*)/g, '$1[PATH]')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim();
+  return sanitized.length > 160 ? sanitized.slice(0, 160) + '…' : sanitized;
+}
+
+/** Only actor-authored example output is considered here; domain fixtures never enter this path. */
+function exampleFailure(name: string, index: number, match: RegExpMatchArray, text: string,
+  original: string, example: InspectedExample, script: string, stderr: string): string {
+  const fallback = `Actor-authored ${name} example ${index + 1} failed execution; no safe assertion location was available. Inspect your standalone example; timeouts and abnormal exits also fail.`;
+  if (!example.lineMappingPreserved || !/^AssertionError \[ERR_ASSERTION\]:/m.test(stderr)) return fallback;
+  const url = pathToFileURL(script).href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const frame = new RegExp(`^[ \\t]*at (?:[^\\r\\n]+ \\()?${url}:(\\d+):\\d+\\)?[ \\t]*$`, 'm').exec(stderr);
+  const sourceLine = Number(frame?.[1]);
+  const sourceLines = original.split(/\r?\n/);
+  if (!Number.isSafeInteger(sourceLine) || sourceLine < 1 || sourceLine > sourceLines.length || !example.assertionLines.has(sourceLine)) return fallback;
+  const start = match.index! + (match[0]!.startsWith('\n') ? 1 : 0);
+  const contentStart = text.indexOf('\n', start) + 1;
+  const documentLine = text.slice(0, contentStart).split(/\r?\n/).length + sourceLine - 1;
+  const scalar = (field: 'actual' | 'expected'): string | undefined => {
+    const values = [...stderr.matchAll(new RegExp(`^  ${field}: ([^\\r\\n]{1,80})$`, 'gm'))];
+    if (values.length !== 1) return undefined;
+    const value = values[0]![1]!.replace(/,$/, '');
+    if (/^(?:true|false|null)$/.test(value)) return value;
+    return /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(Number(value)) ? value : undefined;
+  };
+  const actual = scalar('actual'); const expected = scalar('expected');
+  const values = actual === undefined || expected === undefined ? '' : ` Observed actual=${actual}; assertion expected=${expected}.`;
+  return `Actor-authored ${name}:${documentLine} example ${index + 1} assertion failed: ${JSON.stringify(assertionExcerpt(sourceLines[sourceLine - 1]!))}.${values} These observations concern your example only; check the public contract before changing code or expected results.`.slice(0, 700);
 }
 
 export async function verifyDocumentation(name: string, text: string, workspace: string, outputDirectory: string,
@@ -179,7 +225,9 @@ export async function verifyDocumentation(name: string, text: string, workspace:
         (error, stdout, stderr) => done({ error, stdout, stderr }));
     });
     checks.push({ id: `${id}.execution`, passed: outcome.error === null,
-      message: 'Every usage example assertion must pass in an isolated credential-free read-only process; incorrect claimed outputs, timeouts and abnormal exits fail.' });
+      message: outcome.error === null
+        ? 'Every usage example assertion must pass in an isolated credential-free read-only process; incorrect claimed outputs, timeouts and abnormal exits fail.'
+        : exampleFailure(name, index, match, text, original, example, script, outcome.stderr) });
     details.push({ id, script, originalSource: original, executionSource: example.source, stdout: outcome.stdout, stderr: outcome.stderr,
       error: outcome.error?.message, timeoutMs: remainingMs });
   }

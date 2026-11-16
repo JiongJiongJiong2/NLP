@@ -8,7 +8,7 @@ import { ArtifactWorkspace, assertArtifactPathNoLinks } from '../../../../scenar
 import type { VerificationCheck, VerificationRequest, VerificationResult } from '../contracts.js';
 import { verifyDocumentation } from './documentation.js';
 
-export const VERIFIER_ID = 'jionglehe-v21-software-core-1.0.3';
+export const VERIFIER_ID = 'jionglehe-v21-software-core-1.0.4';
 const TIMEOUT_MS = 15000;
 const forbidden = new Set(['require', 'process', 'global', 'globalThis', 'fetch', 'WebSocket', 'XMLHttpRequest',
   'Worker', 'SharedWorker', 'Function', 'eval', 'Deno', 'Bun', 'module', 'exports', 'console',

@@ -9,6 +9,7 @@ import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
 import type { WorkOrder } from '../src/strategies/jionglehe/protocol.js';
 import { createJiongleHeV21Adapter } from '../src/strategies/jionglehe/v21/adapter.js';
 import type { ArtifactVerifier } from '../src/strategies/jionglehe/v21/contracts.js';
+import { verifyArtifacts } from '../src/strategies/jionglehe/v21/verification/index.js';
 
 const ids = ['lead', 'dev', 'qa', 'release'];
 const orderOwners = ['dev', 'qa', 'lead', 'release'];
@@ -18,7 +19,7 @@ const orders: WorkOrder[] = orderOwners.map((owner, i) => ({ id: `work-${owner}`
 interface Request {
   mode: string; stageId: string; agents: {id:string}[]; agent: string; order: WorkOrder; attempt: number;
   feedback: string; recoveryContext?: {error:string}; repairContext?: {validationError:string};
-  flags: {dynamicPlan:boolean;scopedContext:boolean}; pending: WorkOrder[]; protectedPaths:string[];
+  flags: {dynamicPlan:boolean;scopedContext:boolean}; pending: WorkOrder[]; protectedPaths:string[]; editableDraftPaths:string[];
   memory: unknown[]; assistance: {helper:string}[]; view?: ExecutionView;
   evidence: {path:string}[];
   observations: {path:string;content:string;truncated:boolean;omitted?:boolean}[];
@@ -295,4 +296,61 @@ test('a recorded done-with-reason failure is repaired once using concrete action
   }));
   assert.equal(f.calls.filter(r=>r.repairContext).length,1);
   assert.equal(f.board('task-1').state,'validated');
+});
+
+test('a rejected owner-written usage draft remains editable until a real independent gate accepts its correction',async t=>{
+  const f=fixture(t);
+  const reference=(name:string)=>readFileSync(`examples/jionglehe-v21-offline-fixtures/${name}`,'utf8');
+  const booking=reference('booking-reference.mjs'), usage=reference('usage-reference.mjs');
+  const bookingDocs=reference('booking-usage-reference.md'), usageDocs=reference('usage-reference.md');
+  const badUsageDocs=usageDocs.replace('reservedMinutes: 120','reservedMinutes: 135');
+  assert.notEqual(badUsageDocs,usageDocs);
+  const gates:{stage:string;scope:string;passed:boolean;failed:string[]}[]=[];
+  const verify:ArtifactVerifier=async request=>{
+    const result=await verifyArtifacts(request);
+    gates.push({stage:request.stageId,scope:request.scope!,passed:result.passed,failed:result.checks.filter(check=>!check.passed).map(check=>check.id)});
+    return result;
+  };
+  const adapter=createJiongleHeV21Adapter({verify});
+  const hook=(r:Request):unknown=>{
+    if(r.mode==='review')assert.deepEqual(r.editableDraftPaths,[],'Review mode never grants editable paths');
+    if(r.mode!=='work')return undefined;
+    if(r.stageId==='task-2'){
+      for(const path of ['booking-v1.mjs','booking-usage.md']){
+        assert.ok(r.protectedPaths.includes(path));assert.ok(!r.editableDraftPaths.includes(path));
+      }
+    }
+    if(r.order.owner==='dev'){
+      const path=r.stageId==='task-1'?'booking-v1.mjs':'usage-v2.mjs';
+      f.workspace.write(path,r.stageId==='task-1'?booking:usage);
+      return{action:'done',summary:'Synthetic offline reference module, not a live model result',evidence:[path]};
+    }
+    if(r.order.owner==='release'){
+      const path=r.stageId==='task-1'?'booking-usage.md':'usage.md';
+      if(r.stageId==='task-2'&&r.attempt===2){
+        assert.ok(r.editableDraftPaths.includes(path),'Existing failed own draft must stay editable');
+        assert.ok(!r.protectedPaths.includes(path),'Rejected canonical usage must not be declared accepted');
+        assert.ok(r.protectedPaths.includes('usage-v2.mjs'),'Previously accepted statistics code stays protected');
+        const feedback=JSON.parse(r.feedback);
+        assert.equal(feedback.acceptanceState,'not-accepted');
+        assert.ok(feedback.editableDraftPaths.includes(path));
+        assert.ok(!feedback.protectedPaths.includes(path));
+        assert.match(feedback.nextAction,/Use write_artifact to correct/);
+        assert.ok(feedback.failures.some((failure:{id:string})=>failure.id.startsWith('documentation.usage.md')));
+      }
+      const content=r.stageId==='task-1'?bookingDocs:r.attempt===1?badUsageDocs:usageDocs;
+      f.workspace.write(path,content);
+      return{action:'done',summary:'Synthetic standalone usage assertions; controller independently executes them',evidence:[path]};
+    }
+    return undefined;
+  };
+  await adapter.runStage(f.context('task-1',hook));
+  const stageOne=f.workspace.list().filter(file=>['booking-v1.mjs','booking-usage.md'].includes(file.path));
+  await adapter.runStage(f.context('task-2',hook));
+  assert.equal(f.board('task-2').state,'validated');
+  assert.equal(f.calls.filter(r=>r.stageId==='task-2'&&r.mode==='work'&&r.order.owner==='release').length,2);
+  assert.ok(gates.some(gate=>gate.stage==='task-2'&&gate.scope==='stage'&&!gate.passed&&gate.failed.some(id=>id.startsWith('documentation.usage.md'))));
+  assert.ok(gates.filter(gate=>gate.stage==='task-2'&&gate.scope==='stage'&&gate.passed).length>=1);
+  assert.equal(f.workspace.read('usage.md'),usageDocs);
+  for(const baseline of stageOne)assert.equal(f.workspace.list().find(file=>file.path===baseline.path)?.sha256,baseline.sha256);
 });
