@@ -8,7 +8,7 @@
 
 v2.2 已完成[计划](docs/jionglehe-v2.2-plan.md)限定的软件核心验收，具备停滞时同伴诊断、原作者局部修复和基于验收记录的交接。[设计与运行说明](docs/jionglehe-v2.2.md)提供离线入口，`npm run jionglehe:v22:demo` 使用脚本角色演示恢复流程。230项离线回归通过，C/D两次全新完整运行均通过，真实调用127/184次。D的lead笔记仍有三处覆盖描述错误，四个修复对照也未证明同伴比原作者更好，详见[完整实测与审计](docs/jionglehe-v2.2-results.md)。
 
-后续目标为老师原版Mid_Test全部三个场景、六项任务，详见[完整题包开发与验收计划](docs/jionglehe-teacher-full-plan.md)。该计划覆盖完整预约应用、交互仪表盘、两项新闻调查、模拟投资方案及HTML演示，目前尚未开始执行。
+正在实现老师原版Mid_Test三个场景、六项任务，详见[完整计划](docs/jionglehe-teacher-full-plan.md)和[运行说明](docs/jionglehe-teacher-full-runtime.md)。已加入每Agent私有Docker、实际研究与浏览器工具、真人问答、调用账本及证据验收入口，`npm run jionglehe:teacher -- --help` 默认离线。测试必须由系统Agent执行；工具预检和MOCK不计成绩。目前真实老师任务仍为0/6，整套实跑与交付尚未完成。
 
 基于 Pi Agent 的本地 TypeScript 公共平台，提供统一的运行入口、任务与结果接口、模型配置、工具扩展、预算和日志，供各成员独立开发与测试自己的项目。会议中讨论的想法属于各成员的探索，不构成本平台的功能需求或开发计划。
 

@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { AgentTool, StreamFn } from '@mariozechner/pi-agent-core';
+import type { RuntimeConfig } from '../../../core/contracts.js';
+import { PiRuntime } from '../../../runtime/pi-runtime.js';
+import { redact } from '../../../trace.js';
+import type { AgentSandbox } from './sandbox.js';
+import { createSandboxTools } from './sandbox-tools.js';
+import type { ResearchBroker } from './research.js';
+import type { BrowserBroker } from './browser.js';
+import type { ArtifactFile } from '../../../scenarios/workspace.js';
+import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
+
+export interface TeacherRequest {
+  mode: 'plan' | 'work' | 'review' | 'help';
+  stageId: string;
+  order?: { id: string; owner: string };
+}
+export interface AgentToolReceipt {
+  id: string; agentId: string; taskId: string; stageId: string;
+  orderId?: string; mode: TeacherRequest['mode']; toolName: string;
+  arguments: unknown; result?: unknown; error?: string; observedAt: string;
+  publishedBefore?: readonly ArtifactFile[];
+  privateFilesBefore?: readonly ArtifactFile[];
+  contextWarning?: string;
+}
+export class AgentToolEvidence {
+  private readonly receipts: AgentToolReceipt[] = [];
+  constructor(private readonly directory: string, private readonly secrets: readonly string[] = []) {}
+  records(): AgentToolReceipt[] { return structuredClone(this.receipts); }
+  get(id: string): AgentToolReceipt | undefined {
+    const value = this.receipts.find(receipt => receipt.id === id);
+    return value ? structuredClone(value) : undefined;
+  }
+  add(value: Omit<AgentToolReceipt, 'id' | 'observedAt'>): AgentToolReceipt {
+    const receipt = redact({ ...value, id: 'tool-' + randomUUID(), observedAt: new Date().toISOString() }, [...this.secrets]) as AgentToolReceipt;
+    mkdirSync(this.directory, { recursive: true });
+    writeFileSync(join(this.directory, receipt.id + '.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+    this.receipts.push(receipt);
+    return structuredClone(receipt);
+  }
+}
+export interface TeacherRuntimeTools {
+  sandboxes: ReadonlyMap<string, AgentSandbox>;
+  research: ResearchBroker;
+  browser: BrowserBroker;
+  collaboration: { tools(agentId: string): AgentTool[]; view?(agentId: string): { artifacts: readonly ArtifactFile[] } };
+  evidence: AgentToolEvidence;
+  delivery?: { tools(agentId: string, scope: { stageId: string; taskId: string; orderId: string }): AgentTool[] };
+  drainErrorFile?: string;
+}
+function requestFrom(prompt: string, agentId: string): TeacherRequest {
+  const encoded = /(?:^|\n)TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST(?:\n|$)/u.exec(prompt)?.[1];
+  if (!encoded) throw new Error('Full teacher runtime requires a controller request');
+  const request = JSON.parse(encoded) as TeacherRequest;
+  if (!['plan', 'work', 'review', 'help'].includes(request.mode) || !['task-1', 'task-2'].includes(request.stageId)
+      || (request.mode !== 'plan' && (!request.order || typeof request.order.id !== 'string'
+        || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/u.test(request.order.id)))
+      || (request.mode === 'work' && (!request.order || request.order.owner !== agentId))) {
+    throw new Error('Full teacher request has an invalid mode, stage or work owner');
+  }
+  return request;
+}
+function permitted(request: TeacherRequest, tools: readonly AgentTool[]): string[] {
+  if (request.mode === 'plan') return tools.filter(tool =>
+    ['list_team_artifacts', 'read_messages', 'memory_get', 'memory_read'].includes(tool.name)).map(tool => tool.name);
+  if (request.mode === 'work') return tools.map(tool => tool.name);
+  return tools.filter(tool => !['publish_artifacts', 'handover_artifact', 'sandbox_git_commit', 'request_github_delivery'].includes(tool.name)).map(tool => tool.name);
+}
+
+/** Tool receipts are generated only after a system Agent actually invokes a Pi tool. */
+export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: TeacherRuntimeTools, stream?: StreamFn): PiRuntime {
+  const drain = new TeacherToolDrain({ ...(dependencies.drainErrorFile ? { errorFile: dependencies.drainErrorFile } : {}) });
+  const buildTools = (agentId: string, request: TeacherRequest, taskId: string) => {
+    const sandbox = dependencies.sandboxes.get(agentId);
+    if (!sandbox) throw new Error('Private execution sandbox has not been initialized for this Agent');
+    return [...createSandboxTools(sandbox), ...dependencies.research.tools(agentId),
+      ...dependencies.browser.tools(agentId), ...dependencies.collaboration.tools(agentId),
+      ...(request.mode === 'work' && request.order ? dependencies.delivery?.tools(agentId, {
+        stageId: request.stageId, taskId, orderId: request.order.id }) ?? [] : [])];
+  };
+  const runtime = new PiRuntime(config, {
+    captureMessages: true,
+    policyForTask: (agent, task) => {
+      const request = requestFrom(task.prompt, agent.id);
+      return { allowedToolNames: permitted(request, buildTools(agent.id, request, task.id)),
+        maxModelCalls: request.mode === 'plan' ? 2 : 6, maxToolCalls: 30,
+        maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
+    },
+    createTools: (agent, task) => {
+      const request = requestFrom(task.prompt, agent.id);
+      return buildTools(agent.id, request, task.id).map(tool => ({
+        ...tool,
+        execute: async (id, args, signal, onUpdate) => drain.track({ agentId: agent.id, taskId: task.id, toolName: tool.name }, async () => {
+          const scope: Omit<AgentToolReceipt, 'id' | 'observedAt'> = {
+            agentId: agent.id, taskId: task.id, stageId: request.stageId, mode: request.mode,
+            ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args };
+          try {
+            signal?.throwIfAborted();
+            const published = dependencies.collaboration.view?.(agent.id).artifacts;
+            if (published) scope.publishedBefore = structuredClone(published);
+            if (['sandbox_exec', 'sandbox_start_service'].includes(tool.name)) {
+              try { scope.privateFilesBefore = await dependencies.sandboxes.get(agent.id)!.listFiles(signal); }
+              catch (cause) {
+                signal?.throwIfAborted();
+                scope.contextWarning = 'Private source inventory unavailable: ' + String(cause).slice(0, 300);
+              }
+            }
+            const result = await tool.execute(id, args, signal, onUpdate);
+            signal?.throwIfAborted();
+            const receipt = dependencies.evidence.add({ ...scope, result });
+            return { ...result, content: [...result.content, { type: 'text' as const,
+              text: `System Agent execution evidence receipt: ${receipt.id}. Reference as receipt:${receipt.id}.` }] };
+          } catch (cause) {
+            dependencies.evidence.add({ ...scope, error: cause instanceof Error ? cause.message : String(cause) });
+            throw cause;
+          }
+        }),
+      }));
+    },
+    ...(stream ? { stream } : {}),
+  });
+  const execute = runtime.execute.bind(runtime);
+  runtime.execute = (agent, task, context) => drainTeacherTools(drain, { agentId: agent.id, taskId: task.id }, () => execute(agent, task, context));
+  return runtime;
+}

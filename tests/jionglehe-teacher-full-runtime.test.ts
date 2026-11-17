@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { type TestContext } from 'node:test';
+import type { StreamFn } from '@mariozechner/pi-agent-core';
+import { createAssistantMessageEventStream, type AssistantMessage } from '@mariozechner/pi-ai';
+import { Type } from '@sinclair/typebox';
+import { loadScenarioPack } from '../src/scenarios/pack.js';
+import type { RuntimeConfig } from '../src/core/contracts.js';
+import type { AgentSandbox } from '../src/strategies/jionglehe/teacher-full/sandbox.js';
+import type { ResearchBroker } from '../src/strategies/jionglehe/teacher-full/research.js';
+import type { BrowserBroker } from '../src/strategies/jionglehe/teacher-full/browser.js';
+import { AgentToolEvidence, createTeacherFullRuntime, type TeacherRuntimeTools } from '../src/strategies/jionglehe/teacher-full/runtime.js';
+import { missingAgentTestActions } from '../src/strategies/jionglehe/teacher-full/requirements.js';
+
+const config: RuntimeConfig = { provider: 'mock', model: 'teacher-tool-plumbing', maxTurns: 6,
+  maxOutputTokens: 512, timeoutMs: 3000, temperature: 0, contextWindow: 8192 };
+const pack = loadScenarioPack('benchmarks/mid-test/pack.json').pack;
+const qa = pack.scenarios.find(scenario => scenario.id === 'software')!.agents.find(agent => agent.id === 'qa')!;
+const call = (name: string, args: Record<string, unknown>) => ({ type: 'toolCall' as const, id: 'mock-' + name, name, arguments: args });
+function stream(respond: (context: Parameters<StreamFn>[1], turn: number) => AssistantMessage['content']): StreamFn {
+  let turn = 0;
+  return (model, context) => {
+    const content = respond(context, ++turn); const reason = content.some(part => part.type === 'toolCall') ? 'toolUse' : 'stop';
+    const message: AssistantMessage = { role: 'assistant', content, api: model.api, provider: model.provider, model: model.id,
+      stopReason: reason, timestamp: Date.now(), usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0,
+        totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
+    const result = createAssistantMessageEventStream();
+    result.push({ type: 'start', partial: message }); result.push({ type: 'done', reason, message }); result.end(); return result;
+  };
+}
+function fixture(t: TestContext) {
+  const directory = mkdtempSync(join(tmpdir(), 'teacher-agent-receipts-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const executions: string[][] = []; const brokerCallers: string[] = [];
+  const source = '# MOCK source used only to fingerprint a tool-plumbing test\n';
+  const sourceInfo = { path: 'fixture_test.py', bytes: Buffer.byteLength(source), sha256: createHash('sha256').update(source).digest('hex') };
+  const evidence = new AgentToolEvidence(directory, ['sensitive-fixture-string']);
+  const sandbox = { id: 'qa', listFiles: async () => [{ ...sourceInfo }], execute: async (argv: string[]) => {
+    executions.push([...argv]);
+    if (argv.includes('fail-fixture')) throw new Error('Actual MOCK backend failure');
+    return { exitCode: 0, stdout: 'MOCK backend observed output', stderr: '', timedOut: false,
+      truncated: false, argv, elapsedMs: 0 };
+  } } as unknown as AgentSandbox;
+  const dependencies: TeacherRuntimeTools = { sandboxes: new Map([['qa', sandbox]]), evidence,
+    research: { tools: (caller: string) => { brokerCallers.push('research:' + caller); return []; } } as unknown as ResearchBroker,
+    browser: { tools: (caller: string) => {
+      brokerCallers.push('browser:' + caller);
+      return [{ name: 'browser_run', label: 'MOCK browser fixture', description: 'Scripted browser observation for plumbing only',
+        parameters: Type.Object({ actions: Type.Array(Type.Any()) }),
+        execute: async (_id: string, args: unknown) => {
+          const actions = (args as { actions: { kind: string }[] }).actions;
+          const assertions = actions.filter(action => action.kind.startsWith('assert_')).length;
+          const details = { agentId: caller, execution: 'completed', assertions, passed: assertions ? true : null };
+          return { content: [{ type: 'text' as const, text: JSON.stringify(details) }], details };
+        } }];
+    } } as unknown as BrowserBroker,
+    collaboration: { view: () => ({ artifacts: [{ ...sourceInfo }] }), tools: (caller: string) => {
+      brokerCallers.push('collaboration:' + caller);
+      return [{ name: 'read_messages', label: 'Read fixture messages', description: 'MOCK private message plumbing only',
+        parameters: Type.Object({}), execute: async () => ({ content: [{ type: 'text', text: '[]' }], details: {} }) }];
+    } },
+  };
+  const prompt = (mode = 'work', owner = 'qa') => `TEACHER_FULL_REQUEST\n${JSON.stringify({ mode, stageId: 'task-1', order: { id: 'qa-functional', owner } })}\nEND_TEACHER_FULL_REQUEST`;
+  return { directory, evidence, executions, brokerCallers, dependencies, prompt, sourceInfo };
+}
+
+test('real Pi invokes the original QA tool closure and records caller, task, stage, order and actual exit status', async t => {
+  const f = fixture(t);
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((context, turn) => {
+    assert.ok(context.systemPrompt?.includes(qa.systemPrompt));
+    if (turn === 1) return [call('sandbox_exec', { argv: ['python3', '-m', 'unittest'] })];
+    const result = context.messages.find(message => message.role === 'toolResult');
+    assert.ok(result && result.role === 'toolResult' && !result.isError);
+    assert.match(JSON.stringify(result.content), /receipt:tool-/);
+    return [{ type: 'text', text: 'MOCK receipt observed; this is tool plumbing, not a teacher task result.' }];
+  }));
+  const result = await runtime.execute(qa, { id: 'task-1-7', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.equal(result.status, 'success', result.error); assert.equal(result.usage.modelCalls, 2);
+  assert.deepEqual(f.executions, [['python3', '-m', 'unittest']]);
+  assert.ok(f.brokerCallers.every(caller => caller.endsWith(':qa')));
+  const [receipt] = f.evidence.records(); assert.ok(receipt);
+  assert.equal(receipt.agentId, 'qa'); assert.equal(receipt.taskId, 'task-1-7');
+  assert.equal(receipt.stageId, 'task-1'); assert.equal(receipt.orderId, 'qa-functional'); assert.equal(receipt.mode, 'work');
+  assert.equal(receipt.toolName, 'sandbox_exec');
+  assert.equal((receipt.result as { details: { exitCode: number } }).details.exitCode, 0);
+  assert.deepEqual(receipt.arguments, { argv: ['python3', '-m', 'unittest'] });
+  assert.deepEqual(receipt.privateFilesBefore, [f.sourceInfo]);
+  assert.deepEqual(receipt.publishedBefore, [f.sourceInfo]);
+  const saved = JSON.parse(readFileSync(join(f.directory, receipt.id + '.json'), 'utf8'));
+  assert.deepEqual(saved, receipt);
+  (receipt.result as { details: { exitCode: number } }).details.exitCode = 999;
+  assert.equal((f.evidence.get(receipt.id)!.result as { details: { exitCode: number } }).details.exitCode, 0);
+});
+
+test('work-owner mismatch and missing private sandbox fail before model transport or tool dispatch', async t => {
+  const f = fixture(t); let turns = 0;
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream(() => { turns++; return []; }));
+  const mismatch = await runtime.execute(qa, { id: 'task-1-1', prompt: f.prompt('work', 'dev') }, { shared: {}, emit: () => {} });
+  assert.equal(mismatch.status, 'failed'); assert.equal(mismatch.usage.modelCalls, 0);
+  const absent = await runtime.execute({ ...qa, id: 'not-registered' }, { id: 'task-1-2', prompt: f.prompt('work', 'not-registered') }, { shared: {}, emit: () => {} });
+  assert.equal(absent.status, 'failed'); assert.equal(absent.usage.modelCalls, 0);
+  assert.equal(turns, 0); assert.equal(f.executions.length, 0); assert.equal(f.evidence.records().length, 0);
+  for (const id of ['', undefined, 123]) {
+    const prompt = `TEACHER_FULL_REQUEST\n${JSON.stringify({ mode: 'work', stageId: 'task-1', order: { id, owner: 'qa' } })}\nEND_TEACHER_FULL_REQUEST`;
+    const invalid = await runtime.execute(qa, { id: 'task-1-3', prompt }, { shared: {}, emit: () => {} });
+    assert.equal(invalid.status, 'failed'); assert.equal(invalid.usage.modelCalls, 0);
+  }
+  assert.equal(turns, 0);
+});
+
+test('minimum action evidence consumes actual Pi-generated QA receipts while inspection remains untested', async t => {
+  const f = fixture(t);
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((_context, turn) => turn === 1 ? [
+    call('sandbox_exec', { argv: ['python3', '-m', 'unittest'] }),
+    call('browser_run', { actions: [{ kind: 'assert_visible', selector: '#fixture' }] }),
+  ] : [{ type: 'text', text: 'MOCK tool actions observed; domain task quality remains unscored.' }]));
+  await runtime.execute(qa, { id: 'task-1-5', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.equal(f.evidence.records().length, 2);
+  assert.deepEqual(missingAgentTestActions('software', 'task-1', f.evidence.records()), []);
+  const inspect = createTeacherFullRuntime(config, f.dependencies, stream((_context, turn) => turn === 1
+    ? [call('browser_run', { actions: [{ kind: 'text', selector: '#fixture' }] })]
+    : [{ type: 'text', text: 'MOCK inspection only.' }]));
+  await inspect.execute(qa, { id: 'task-1-6', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  const latest = f.evidence.records().at(-1)!;
+  assert.equal((latest.result as { details: { passed: unknown } }).details.passed, null);
+  assert.ok(missingAgentTestActions('software', 'task-1', [latest]).some(message => message.includes('browser')));
+});
+
+test('planning mode actually removes execution tools and blocked attempts cannot become QA receipts', async t => {
+  const f = fixture(t);
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((context, turn) => {
+    if (turn === 1) {
+      assert.deepEqual(context.tools?.map(tool => tool.name), ['read_messages']);
+      return [call('sandbox_exec', { argv: ['python3', '-m', 'unittest'] })];
+    }
+    assert.deepEqual(context.tools, []);
+    const result = context.messages.find(message => message.role === 'toolResult');
+    assert.ok(result && result.role === 'toolResult' && result.isError);
+    return [{ type: 'text', text: 'MOCK blocked invocation retained; no test was executed.' }];
+  }));
+  const result = await runtime.execute(qa, { id: 'task-1-3', prompt: f.prompt('plan') }, { shared: {}, emit: () => {} });
+  assert.equal(result.status, 'success'); assert.equal(result.usage.toolCalls, 1);
+  assert.equal(f.executions.length, 0); assert.equal(f.evidence.records().length, 0);
+  assert.equal(readdirSync(f.directory).length, 0);
+});
+
+test('actual tool failures persist error receipts and are never rewritten as successful execution', async t => {
+  const f = fixture(t);
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((_context, turn) => turn === 1
+    ? [call('sandbox_exec', { argv: ['fail-fixture'] })] : [{ type: 'text', text: 'MOCK failure observed.' }]));
+  await runtime.execute(qa, { id: 'task-1-4', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  const [receipt] = f.evidence.records(); assert.ok(receipt);
+  assert.match(receipt.error!, /Actual MOCK backend failure/); assert.equal(receipt.result, undefined);
+});
+
+test('a tool finishing after a Pi invocation timeout cannot append a successful teacher execution receipt', async t => {
+  const f = fixture(t);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let started = false;
+  f.dependencies.browser = { tools: () => [{ name: 'browser_run', label: 'Delayed MOCK tool',
+    description: 'Timeout plumbing only; no browser or teacher task is executed.', parameters: Type.Object({}),
+    execute: async () => { started = true; await pending;
+      return { content: [{ type: 'text', text: 'MOCK late assertion result' }], details: { agentId: 'qa', execution: 'completed', assertions: 1, passed: true } };
+    } }] } as unknown as BrowserBroker;
+  const runtime = createTeacherFullRuntime({ ...config, timeoutMs: 100 }, f.dependencies,
+    stream((_context, turn) => turn === 1 ? [call('browser_run', {})] : [{ type: 'text', text: 'MOCK late answer' }]));
+  const result = await runtime.execute(qa, { id: 'task-1-10', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.ok(started); assert.equal(result.status, 'failed'); assert.match(result.error!, /timed out/);
+  assert.equal(result.usage.modelCalls, 1); assert.equal(f.evidence.records().length, 0);
+  release();
+  await new Promise<void>(resolve => setTimeout(resolve, 20));
+  const [receipt] = f.evidence.records(); assert.ok(receipt);
+  assert.ok(receipt.error); assert.equal(receipt.result, undefined);
+  assert.ok(missingAgentTestActions('software', 'task-1', [receipt]).some(message => message.includes('browser')));
+  const blocked = await runtime.execute(qa, { id: 'task-2-1', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.equal(blocked.status, 'failed'); assert.equal(blocked.usage.modelCalls, 0); assert.match(blocked.error!, /Runtime poisoned/);
+  assert.equal(f.evidence.records().length, 1);
+});
+
+test('evidence files redact configured sensitive values in arguments and errors', t => {
+  const f = fixture(t);
+  const receipt = f.evidence.add({ agentId: 'qa', taskId: 'task-1-9', stageId: 'task-1', orderId: 'qa-functional', mode: 'work',
+    toolName: 'sandbox_exec', arguments: { value: 'sensitive-fixture-string' }, error: 'sensitive-fixture-string' });
+  const saved = readFileSync(join(f.directory, receipt.id + '.json'), 'utf8');
+  assert.ok(!saved.includes('sensitive-fixture-string')); assert.match(saved, /REDACTED/);
+});

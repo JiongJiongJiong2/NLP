@@ -1,0 +1,18 @@
+{
+  "name": "jionglehe-original-teacher-full",
+  "runtime": {
+    "provider": "ust",
+    "thinkingMode": "disabled",
+    "maxTurns": 6,
+    "maxOutputTokens": 8192,
+    "timeoutMs": 240000,
+    "temperature": 0,
+    "contextWindow": 32768,
+    "supportsUsageInStreaming": false
+  },
+  "strategy": "round-robin",
+  "agents": [{ "id": "placeholder", "systemPrompt": "The original teacher scenario replaces this placeholder.", "capabilities": [] }],
+  "maxTasks": 128,
+  "maxModelCalls": 128,
+  "outputDir": "runs"
+}

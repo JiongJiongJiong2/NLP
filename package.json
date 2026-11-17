@@ -4,7 +4,9 @@
   "private": true,
   "description": "Shared Pi-based foundation for the NLP course multi-agent project",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
@@ -23,6 +25,7 @@
     "jionglehe:v21:live": "tsx examples/jionglehe-v21-run.ts",
     "jionglehe:v22:demo": "tsx examples/jionglehe-v22-demo.ts",
     "jionglehe:v22:live": "tsx examples/jionglehe-v22-run.ts",
+    "jionglehe:teacher": "tsx examples/jionglehe-teacher-full-run.ts",
     "jionglehe:v21:verify": "tsx examples/jionglehe-v21-run.ts --verify",
     "start": "tsx src/cli.ts",
     "replay": "tsx src/cli.ts replay"
@@ -33,6 +36,7 @@
     "@sinclair/typebox": "0.34.48"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "22.15.30",
     "tsx": "4.20.3",
     "typescript": "5.8.3"

@@ -1,0 +1,47 @@
+# JiongleHe 原版老师题包运行说明
+
+2026-11-18，开发中。当前真实老师任务0/6，新增模型调用0。本文说明个人分支的实际工具与执行入口，不是成绩报告。原文和完成条件见[完整计划](jionglehe-teacher-full-plan.md)。
+
+## 执行归属与边界
+
+必须由系统中的原四角色完成任务：QA自己运行测试、操作浏览器；事实核查和风控角色自己读取来源、执行计算，发现问题后由系统负责人修复复测。宿主Codex只实现工具、转发原样工具请求和真人答复、审查已经存在的执行证据。缺失测试退回Agent，不能由宿主补做后记为Agent成绩。
+
+`src/strategies/jionglehe/teacher-full/` 是成员实现，不改变共享平台事件v1或现有策略。原题与角色来自 `benchmarks/mid-test/pack.json`；同场景两题依次发送，下一题不提前放入角色上下文。模型全部经过固定0.57.1版共享Pi。新的浏览器依赖为精确版本 `@playwright/test@1.65.1`，默认测试和演示仍离线。
+
+每角色使用独立Docker卷。命令容器禁用网络，不挂载宿主仓库、密钥或Docker socket。应用服务容器使用各角色自己的bridge并发布到宿主loopback，bridge具备出网能力，不能宣称服务容器完全禁网。浏览器仅能请求本次运行已注册的应用来源。网页搜索与读取通过宿主broker提供，不暴露凭据。
+
+发布、导入和转交按真实内容SHA和版本记录；未经显式交接不能覆盖其他角色成果。私有消息和经验按角色过滤；经验只有相关验证通过才升为已验收成功记录。该实现尚未证明跨任务学习带来性能提升。
+
+## 入口与人工响应
+
+默认入口只显示帮助，不加载 `.env` 或调用模型：
+
+```powershell
+node --import tsx examples/jionglehe-teacher-full-run.ts --help
+```
+
+API配置只存忽略的 `.env`，变量为 `UST_API_KEY`、`UST_BASE_URL`、`UST_MODEL`。配置模板 `configs/jionglehe/teacher-full.example.json` 无密钥。显式初始化新增1024次账本后才可运行；已有账本不能重新清零，旧v2.1/v2.2账本保留。开发阶段始终预留完整最终套题额度，初始按每场景128次，共384次。
+
+```powershell
+node --import tsx examples/jionglehe-teacher-full-run.ts --show-budget
+node --import tsx examples/jionglehe-teacher-full-run.ts --live --phase dev --scenario software --attempt dev-software-01
+node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-01
+```
+
+每次运行状态保存在 `.cache/jionglehe-teacher-full/attempts/<attempt>/`，子目录 `human`、`search`、`audit` 分别保存真人问题、搜索服务转发和独立证据审计。等待不调用模型。真人答复用 `--answer-human REQUEST_ID --attempt ATTEMPT --answer-file TXT` 原样写入；不得自动伪造真人回复。当前进程可以等待后恢复；崩溃后的完整场景自动续跑尚未实现，入口拒绝覆盖既有attempt，不能声称已支持任意断点恢复。
+
+搜索由系统Agent选择检索词。宿主转发完全相同的词给已安装搜索工具，将未经改写的响应存入JSON封装 `{query,toolName,result}`，通过 `--answer-search REQUEST_ID --attempt ATTEMPT --raw-file JSON` 回传；程序按返回顺序复制标题、URL和摘要。Agent继续选择并读取原网页、形成判断。搜索摘要不能代替原文核查。
+
+## 证据与验收
+
+运行收据记录真实角色、阶段、工单、工具参数、结果及源文件快照。最少动作检查只证明Agent确实执行过某类操作，不证明完整任务正确。正式检查还要覆盖原题每条要求、实际内容与当前版本。
+
+系统验收角色须在工具检查之后发布 `acceptance/task-1.json` 或 `acceptance/task-2.json`，逐条列出ID、passed/failed/unverified、实际收据与产物路径。系统未提供矩阵、没有实际测试、证据错误或仍含未核实要求时，退回系统Agent。独立审计只读冻结产物和既有收据，可否决错误结论，不能代执行缺失操作。审计回复通过 `--answer-audit REQUEST_ID --attempt ATTEMPT --answer-file JSON` 提交，并绑定冻结快照SHA。
+
+最终套题要求先提交干净候选，再用 `--begin-suite SUITE_ID` 冻结源码、配置、题包、验收模块、模型配置和实际Docker镜像；三场景分别用 `--live --phase final --suite SUITE_ID ...`。候选变化须明确关闭旧套题并重新完整运行，旧消耗和失败保留。原始报告的execution与quality分开，不能把completed或MOCK通过当作成绩。
+
+私有沙箱支持真实Git提交。Agent的 `request_github_delivery` 将已发布的真实文件提交到私有Git，并排队请求，准确返回pending-not-pushed。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实Agent交付请求，校验原始文件字节、收据与当前Git目标后，导出到 `deliverables/teacher-mid/` 并提交推送现有origin/JiongleHe。失败重试复用已有导出及提交，不重新生成Agent内容。当前仅有离线验证，尚未发生正式成品推送。
+
+工具超时取消后禁止登记迟到的成功收据；每次模型执行返回前最长等待3秒收尾，仍有工具未结束时永久阻止该运行时后续角色调用，保留实际用量和错误。搜索完整返回对象限制为24,000字符，原始内容另存归档，分页和截断显式标注。
+
+真实三场景、六任务、最终指标和推送交付尚未完成。现有平台与工具检查结果在完整回归结束后记录，未来官方Final Test Set未提供，不作通过声明。

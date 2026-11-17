@@ -1,0 +1,244 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { AgentRuntime, RunConfig } from '../../../core/contracts.js';
+import type { Scenario, ScenarioAdapter, SessionMessage, SessionReport } from '../../../scenarios/contracts.js';
+import { runScenario } from '../../../scenarios/runner.js';
+import { ArtifactWorkspace, assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
+import { redact } from '../../../trace.js';
+import { TeacherAcceptanceBroker, type AcceptanceStatus, type TeacherAcceptanceOptions, type TeacherAcceptanceResult } from './acceptance.js';
+import { createTeacherFullAdapter, type TeacherFullAdapterOptions } from './adapter.js';
+import type { TeacherFullAttempt, TeacherFullBudgetLedger, TeacherFullFreeze, TeacherPhase, TeacherScenario } from './budget.js';
+import { BrowserBroker, type BrowserBrokerOptions } from './browser.js';
+import { createTeacherCollaboration } from './collaboration.js';
+import { HumanInbox, type HumanRecord } from './human.js';
+import { ResearchBroker, type ResearchOptions } from './research.js';
+import { AgentToolEvidence, createTeacherFullRuntime, type TeacherRuntimeTools } from './runtime.js';
+import { DockerSandboxManager, type AgentSandbox, type SandboxOptions } from './sandbox.js';
+import { FileSearchRelay, type SearchRelayRequest } from './search-relay.js';
+import { createGitDeliveryBroker } from './delivery.js';
+
+export interface TeacherSessionProgress {
+  type: 'preparing' | 'ready' | 'message' | 'human-pending' | 'search-pending' | 'audit-pending' | 'settled';
+  detail: unknown;
+}
+export interface TeacherSessionQuality {
+  passed: boolean;
+  status: AcceptanceStatus;
+  stages: (TeacherAcceptanceResult & { stageId: string })[];
+}
+export interface TeacherFullSessionOptions {
+  config: RunConfig;
+  scenario: Scenario;
+  pack: { id: string; version: string; hash: string };
+  attemptId: string;
+  phase: TeacherPhase;
+  ledger: TeacherFullBudgetLedger;
+  maxCalls: number;
+  suiteId?: string;
+  freeze?: TeacherFullFreeze;
+  /** Attempt-owned directory; the durable human/search/audit inboxes are direct children. */
+  stateRoot: string;
+  informationCutoff: string;
+  signal?: AbortSignal;
+  onProgress?: (event: Readonly<TeacherSessionProgress>) => void;
+}
+type SessionManager = Pick<DockerSandboxManager, 'ensureReady' | 'createAgent' | 'listServices' | 'destroy'>;
+type SessionBrowser = Pick<BrowserBroker, 'tools' | 'close'>;
+type SessionResearch = Pick<ResearchBroker, 'tools'>;
+type SessionAcceptance = Pick<TeacherAcceptanceBroker, 'verifyStage'>;
+
+/** Dependency injection is for explicitly labelled offline plumbing tests, never a teacher scorer. */
+export interface TeacherFullSessionDependencies {
+  createManager?: (options: SandboxOptions) => SessionManager;
+  createBrowser?: (options: BrowserBrokerOptions) => SessionBrowser;
+  createResearch?: (options: ResearchOptions) => SessionResearch;
+  createAcceptance?: (root: string, options: TeacherAcceptanceOptions) => SessionAcceptance;
+  createRuntime?: (config: RunConfig['runtime'], tools: TeacherRuntimeTools) => AgentRuntime;
+  createAdapter?: (options: TeacherFullAdapterOptions) => ScenarioAdapter;
+  run?: typeof runScenario;
+}
+export interface TeacherFullSessionResult {
+  directory: string;
+  stateDirectory: string;
+  report: SessionReport;
+  quality: TeacherSessionQuality;
+  budget: TeacherFullAttempt;
+  cleanupErrors: string[];
+}
+export class TeacherFullSessionError extends Error {
+  constructor(message: string, readonly stateDirectory: string, readonly budget?: TeacherFullAttempt) {
+    super(message); this.name = 'TeacherFullSessionError';
+  }
+}
+const roles: Record<TeacherScenario, readonly string[]> = {
+  software: ['lead', 'dev', 'qa', 'release'],
+  newsroom: ['chief_editor', 'reporter', 'fact_checker', 'editor'],
+  fund: ['fund_manager', 'research', 'risk', 'marketing'],
+};
+function validate(options: TeacherFullSessionOptions): TeacherScenario {
+  const scenarioId = options.scenario.id as TeacherScenario;
+  const expected = roles[scenarioId];
+  if (!expected || options.scenario.agents.length !== 4 || new Set(options.scenario.agents.map(agent => agent.id)).size !== 4
+      || options.scenario.agents.some(agent => !expected.includes(agent.id))) throw new Error('A complete original four-role teacher scenario is required');
+  if (options.scenario.stages.length !== 2 || options.scenario.stages[0]?.id !== 'task-1' || options.scenario.stages[1]?.id !== 'task-2') {
+    throw new Error('Both original teacher stages must run in their original order');
+  }
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/u.test(options.attemptId)) throw new Error('A safe attempt ID is required');
+  if (!Number.isSafeInteger(options.maxCalls) || options.maxCalls < 1 || options.maxCalls > 1024) throw new Error('Invalid scenario call reservation');
+  if (!options.pack.id || !options.pack.version || !/^[a-f0-9]{64}$/u.test(options.pack.hash)) throw new Error('Original pack identity and SHA-256 are required');
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(options.informationCutoff) || !Number.isFinite(Date.parse(options.informationCutoff))
+      || new Date(options.informationCutoff).toISOString().slice(0, 10) !== options.informationCutoff) throw new Error('Information cutoff requires a real YYYY-MM-DD date');
+  if (options.phase === 'final' && (!options.suiteId || !options.freeze)) throw new Error('Final sessions require an immutable final-suite freeze');
+  options.signal?.throwIfAborted();
+  return scenarioId;
+}
+
+/**
+ * One original scenario, two stages, four private Docker workspaces. The host wires
+ * tools and waits for actual human/search/audit replies; only Pi Agents do task work.
+ */
+export async function runTeacherFullSession(options: TeacherFullSessionOptions, dependencies: TeacherFullSessionDependencies = {}): Promise<TeacherFullSessionResult> {
+  options = { ...options, config: structuredClone(options.config), scenario: structuredClone(options.scenario), pack: { ...options.pack },
+    ...(options.freeze ? { freeze: structuredClone(options.freeze) } : {}) };
+  const scenarioId = validate(options);
+  if (options.config.runtime.provider !== 'mock' && Object.values(dependencies).some(value => value !== undefined)) {
+    throw new Error('Dependency injection is restricted to explicit mock-plumbing sessions');
+  }
+  const stateDirectory = resolve(options.stateRoot);
+  assertArtifactPathNoLinks(stateDirectory);
+  const stateFile = join(stateDirectory, 'session-state.json');
+  if (existsSync(stateFile)) throw new Error('Attempt state already exists; replacement and automatic resume refused');
+  mkdirSync(stateDirectory, { recursive: true });
+  const secrets = [options.config.runtime.apiKey ?? ''];
+  const clean = <T>(value: T) => redact(value, secrets) as T;
+  const save = (value: unknown) => {
+    assertArtifactPathNoLinks(stateFile);
+    const temporary = stateFile + '.' + randomUUID() + '.tmp';
+    try {
+      writeFileSync(temporary, JSON.stringify(clean(value), null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+      renameSync(temporary, stateFile);
+    } finally { if (existsSync(temporary)) unlinkSync(temporary); }
+  };
+  const progress = (type: TeacherSessionProgress['type'], detail: unknown) => {
+    try { options.onProgress?.(Object.freeze(clean({ type, detail }))); } catch { /* An observer cannot change execution or accounting. */ }
+  };
+  const reservation = options.ledger.reserve({ attemptId: options.attemptId, phase: options.phase, scenarioId, maxCalls: options.maxCalls,
+    ...(options.suiteId ? { suiteId: options.suiteId } : {}), ...(options.freeze ? { freeze: options.freeze } : {}) });
+  let manager: SessionManager | undefined;
+  let browser: SessionBrowser | undefined;
+  let directory: string | undefined;
+  let report: SessionReport | undefined;
+  let runtimeCalls = 0;
+  let usageComplete = true;
+  let failure: unknown;
+  const cleanupErrors: string[] = [];
+  const stages = new Map<string, TeacherAcceptanceResult & { stageId: string }>();
+  const metadata = { schemaVersion: 1, kind: 'original-teacher-full-session', attemptId: options.attemptId, phase: options.phase,
+    scenarioId, pack: options.pack, maxCalls: options.maxCalls, protocol: options.config.runtime.provider === 'mock' ? 'mock-plumbing' : 'live-human',
+    informationCutoff: options.informationCutoff, startedAt: new Date().toISOString(),
+    ...(options.suiteId ? { suiteId: options.suiteId } : {}), ...(options.freeze ? { freeze: options.freeze } : {}) };
+  try {
+    save({ ...metadata, state: 'preparing', reservation });
+    progress('preparing', { stateDirectory, scenarioId });
+    manager = (dependencies.createManager ?? (settings => new DockerSandboxManager(settings)))({ runId: options.attemptId });
+    const environment = await manager.ensureReady();
+    if (options.freeze?.dockerImageSha256 && environment.imageId !== 'sha256:' + options.freeze.dockerImageSha256) {
+      throw new Error('Docker image differs from the immutable final-suite freeze');
+    }
+    options.signal?.throwIfAborted();
+    const sandboxes = new Map<string, AgentSandbox>();
+    // Keep admission and resource ownership deterministic if creation fails partway through.
+    for (const agent of options.scenario.agents) sandboxes.set(agent.id, await manager.createAgent(agent.id));
+    const human = new HumanInbox(join(stateDirectory, 'human'), {
+      onPending: (record: HumanRecord) => progress('human-pending', record),
+    });
+    const relay = new FileSearchRelay(join(stateDirectory, 'search'), {
+      onPending: (request: Readonly<SearchRelayRequest>) => progress('search-pending', request),
+    });
+    const research = (dependencies.createResearch ?? (settings => new ResearchBroker(settings)))({
+      evidenceRoot: join(stateDirectory, 'research'), searchProvider: relay.asProvider(), maxTextChars: 5000,
+    });
+    browser = (dependencies.createBrowser ?? (settings => new BrowserBroker(settings)))({
+      evidenceRoot: join(stateDirectory, 'browser'), services: () => manager!.listServices(),
+    });
+    const acceptance = (dependencies.createAcceptance ?? ((root, settings) => new TeacherAcceptanceBroker(root, settings)))(join(stateDirectory, 'audit'), {
+      onPending: request => progress('audit-pending', request),
+    });
+    const evidence = new AgentToolEvidence(join(stateDirectory, 'evidence'), secrets);
+    let adapter: ScenarioAdapter | undefined;
+    let runtime: AgentRuntime | undefined;
+    let workspaceRoot: string | undefined;
+    const lazyAdapter: ScenarioAdapter = {
+      id: 'jionglehe-original-teacher-full',
+      async runStage(context) {
+        if (workspaceRoot && workspaceRoot !== context.workspace.root) throw new Error('Session workspace changed');
+        if (!adapter) {
+          workspaceRoot = context.workspace.root;
+          // StageContext.workspace is a stage-scoped proxy. The collaboration broker
+          // needs the same bounded artifact root through both stages, not a closed proxy.
+          const publicWorkspace = new ArtifactWorkspace(context.workspace.root, secrets);
+          const collaboration = createTeacherCollaboration({ root: join(stateDirectory, 'collaboration'), workspace: publicWorkspace,
+            manager: manager!, agentIds: options.scenario.agents.map(agent => agent.id) });
+          const delivery = createGitDeliveryBroker({ root: join(stateDirectory, 'delivery'), workspace: publicWorkspace, manager: manager!,
+            agentIds: options.scenario.agents.map(agent => agent.id), scenarioId, attemptId: options.attemptId, phase: options.phase,
+            ...(options.suiteId ? { suiteId: options.suiteId } : {}), secrets });
+          // The factory never receives shared host filesystem tools. All model tools bind to the actual original Agent.
+          runtime = (dependencies.createRuntime ?? createTeacherFullRuntime)(options.config.runtime, {
+            sandboxes, research: research as ResearchBroker, browser: browser as BrowserBroker, collaboration, evidence, delivery,
+            drainErrorFile: join(stateDirectory, 'evidence', 'tool-drain-error.json'),
+          });
+          adapter = (dependencies.createAdapter ?? createTeacherFullAdapter)({ scenarioId, collaboration, evidence,
+            services: () => manager!.listServices(), stateDirectory: join(stateDirectory, 'controller'), maxModelCalls: options.maxCalls,
+            requireGitDelivery: options.config.runtime.provider !== 'mock',
+            verifyStage: async input => {
+              const result = await acceptance.verifyStage(input);
+              stages.set(input.stageId, { ...result, stageId: input.stageId });
+              return { checks: result.checks, evidenceFile: result.evidenceFile };
+            },
+          });
+        }
+        return adapter.runStage(context);
+      },
+    };
+    save({ ...metadata, state: 'running', reservation, environment });
+    progress('ready', { stateDirectory, environment, agentIds: [...sandboxes.keys()] });
+    const outcome = await (dependencies.run ?? runScenario)({ ...options.config, maxModelCalls: options.maxCalls,
+      outputDir: join(stateDirectory, 'runs') }, structuredClone(options.scenario), lazyAdapter, {
+      systemId: 'jionglehe-teacher-full', packId: options.pack.id, packVersion: options.pack.version, packSha256: options.pack.hash,
+      informationCutoff: options.informationCutoff, protocol: metadata.protocol as SessionReport['protocol'],
+      human: human.asResponder({ attemptId: options.attemptId, scenarioId }), signal: options.signal,
+      provenance: { originalTeacherFull: true, attemptId: options.attemptId, phase: options.phase, dockerImageId: environment.imageId },
+      onMessage: (message: Readonly<SessionMessage>) => progress('message', message),
+      runtimeFactory: () => ({ execute: async (agent, task, context) => {
+        if (!runtime) throw new Error('Original teacher runtime is not initialized');
+        try {
+          const result = await runtime.execute(agent, task, context);
+          if (!Number.isSafeInteger(result.usage.modelCalls) || result.usage.modelCalls < 0) throw new Error('Invalid observed model call count');
+          runtimeCalls += result.usage.modelCalls;
+          return result;
+        } catch (error) { usageComplete = false; throw error; }
+      } }),
+    });
+    directory = outcome.directory; report = outcome.report;
+    if (report.usage.modelCalls !== runtimeCalls || report.usageComplete !== usageComplete) usageComplete = false;
+  } catch (error) { failure = error; }
+  finally {
+    if (browser) try { await browser.close(); } catch (error) { cleanupErrors.push(clean('Browser cleanup: ' + String(error))); }
+    if (manager) try { await manager.destroy(); } catch (error) { cleanupErrors.push(clean('Docker cleanup: ' + String(error))); }
+  }
+  const acceptedStages = [...stages.values()];
+  const passed = options.config.runtime.provider !== 'mock' && !failure && report?.execution === 'completed' && usageComplete && cleanupErrors.length === 0
+    && options.scenario.stages.every(stage => stages.get(stage.id)?.passed === true && stages.get(stage.id)?.status === 'passed');
+  const status: AcceptanceStatus = passed ? 'passed' : failure || report?.execution === 'failed' || cleanupErrors.length
+    || acceptedStages.some(stage => stage.status === 'failed') ? 'failed' : 'unverified';
+  const quality: TeacherSessionQuality = { passed, status, stages: acceptedStages };
+  // A thrown/unknown runtime retains its full reservation; no guessed refund or retry.
+  const budget = options.ledger.settle(options.attemptId, { modelCalls: Math.min(runtimeCalls, options.maxCalls),
+    usageComplete: usageComplete && runtimeCalls <= options.maxCalls, passed, ...(directory ? { runDirectory: directory } : {}) });
+  save({ ...metadata, state: failure ? 'failed' : 'settled', directory, quality, budget, cleanupErrors,
+    ...(failure ? { error: clean(failure instanceof Error ? failure.message : String(failure)) } : {}) });
+  progress('settled', { stateDirectory, directory, quality, budget, cleanupErrors });
+  if (failure || !report || !directory) throw new TeacherFullSessionError(clean(failure instanceof Error ? failure.message : String(failure ?? 'Session produced no report')), stateDirectory, budget);
+  return { directory, stateDirectory, report, quality, budget, cleanupErrors };
+}
