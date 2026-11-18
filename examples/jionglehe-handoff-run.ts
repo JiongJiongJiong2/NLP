@@ -8,24 +8,27 @@ import { safeId } from '../src/scenarios/pack.js';
 import { assertArtifactPathNoLinks } from '../src/scenarios/workspace.js';
 import { redact } from '../src/trace.js';
 import { HANDOFF_FIXTURE, HANDOFF_PACK_ID, handoffScenario } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
-import { HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 import { publicConfiguration, teacherInformationCutoff } from '../src/strategies/jionglehe/teacher-full/manifest.js';
 import { loadAcceptedHandoffCheckpoint, auditRecoveredHandoffDelivery } from '../src/strategies/jionglehe/teacher-full/handoff-checkpoint.js';
 import { runHandoffDeliveryRecovery } from '../src/strategies/jionglehe/teacher-full/handoff-recovery.js';
 import { runTeacherFullSession } from '../src/strategies/jionglehe/teacher-full/session.js';
+import { buildWorkContractMetrics } from '../src/strategies/jionglehe/teacher-full/work-contract-metrics.js';
 
 export const HANDOFF_STATE = '.cache/jionglehe-handoff-development-64';
 export const HANDOFF_LEDGER = HANDOFF_STATE + '/handoff-development-64.json';
 
 export async function main(args = process.argv.slice(2)) {
-  const { values } = parseArgs({ args, options: { vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
-  const statePath = values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE;
-  const ledgerPath = values.vnext ? statePath + '/handoff-vnext-48.json' : HANDOFF_LEDGER;
+  const { values } = parseArgs({ args, options: { 'work-contracts': { type: 'boolean' }, vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
+  const workContracts = values['work-contracts'];
+  if (workContracts && (values.vnext || values['resume-delivery'] || values['authorize-additional-48'])) throw new Error('Work contracts requires a fresh full scenario and fixed separate 64-call allowance');
+  const statePath = workContracts ? '.cache/jionglehe-handoff-work-contracts-64' : values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE;
+  const ledgerPath = workContracts ? statePath + '/handoff-work-contracts-64.json' : values.vnext ? statePath + '/handoff-vnext-48.json' : HANDOFF_LEDGER;
   if (values.vnext && (values['resume-delivery'] || values['authorize-additional-48'])) throw new Error('Vnext requires a fresh full scenario and fixed 48-call allowance');
   if (values['initialize-budget'] || values['show-budget'] || values['authorize-additional-48']) {
     if (values.live || values.attempt || values['max-calls'] || values.config || values.help || values['resume-delivery']) throw new Error('Budget operations cannot be combined with run options');
     assertArtifactPathNoLinks(resolve(ledgerPath));
-    if (values['initialize-budget'] && !existsSync(ledgerPath)) HandoffDevelopmentBudgetLedger.initialize(ledgerPath, values.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
+    if (values['initialize-budget'] && !existsSync(ledgerPath)) HandoffDevelopmentBudgetLedger.initialize(ledgerPath, workContracts ? HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF : values.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
     const ledger = new HandoffDevelopmentBudgetLedger(ledgerPath);
     if (values['authorize-additional-48']) ledger.authorizeAdditional48(HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF);
     console.log(JSON.stringify({ ledger: ledgerPath, remaining: ledger.remaining(), budget: ledger.snapshot() }));
@@ -34,6 +37,7 @@ export async function main(args = process.argv.slice(2)) {
   if (values.help || !values.live) {
     if (!values.help && Object.keys(values).length) throw new Error('An explicit --live operation is required');
     console.log('Offline help. Synthetic bounded development; no Mid_Test score. Uses an independent persistent original 64-call development allowance (112 only after explicit one-time additional-48 grant); no original teacher ledger access.');
+    console.log('--work-contracts selects the separate fixed 64-call work-contracts release: fresh full handoff scenario, delivery reconciliation, no recovery or additional grant.');
     console.log('--vnext selects a separate fixed 48-call fresh full scenario allowance.');
     console.log('--initialize-budget | --show-budget | --authorize-additional-48 (explicit one-time additional 48 after settled 64; development only)');
     console.log('--resume-delivery SOURCE_ATTEMPT --live --attempt NEW_UNIQUE --max-calls N (linked owner-only delivery recovery)');
@@ -87,9 +91,23 @@ export async function main(args = process.argv.slice(2)) {
       console.log(JSON.stringify(report)); if(!verified)process.exitCode=1;
       return;
     }
-    const result = await runTeacherFullSession({ config, scenario, pack, attemptId, developmentProfile: 'bounded-handoff-v1', ...(values.vnext ? {vnextDeliveryReconciliation:true} : {}), phase: 'dev', ledger, maxCalls, stateRoot: root, informationCutoff: teacherInformationCutoff(), signal: controller.signal,
-      onProgress: event => console.log(JSON.stringify(redact(event, secrets))) });
-    const report = redact({ kind: 'bounded-development-handoff-result', originalTeacherFull: false, directory: result.directory, quality: result.quality, budget: result.budget }, secrets);
+    const saveMetrics = () => {
+      const metrics = redact(buildWorkContractMetrics(root), secrets);
+      writeFileSync(join(root, 'work-contract-metrics.json'), JSON.stringify(metrics, null, 2), { flag: 'wx' });
+      return metrics;
+    };
+    const result = await runTeacherFullSession({ config, scenario, pack, attemptId, developmentProfile: 'bounded-handoff-v1', ...(values.vnext || workContracts ? {vnextDeliveryReconciliation:true} : {}), ...(workContracts ? {workContracts:true} : {}), phase: 'dev', ledger, maxCalls, stateRoot: root, informationCutoff: teacherInformationCutoff(), signal: controller.signal,
+      onProgress: event => console.log(JSON.stringify(redact(event, secrets))) }).catch(error => {
+        if (workContracts) {
+          const report = redact({ kind: 'bounded-development-handoff-result', originalTeacherFull: false,
+            error: String(error), workContractMetrics: saveMetrics() }, secrets);
+          writeFileSync(join(root, 'handoff-result.json'), JSON.stringify(report, null, 2), { flag: 'wx' });
+          console.log(JSON.stringify(report));
+        }
+        throw error;
+      });
+    const report = redact({ kind: 'bounded-development-handoff-result', originalTeacherFull: false, directory: result.directory, quality: result.quality, budget: result.budget,
+      ...(workContracts ? { workContractMetrics: saveMetrics() } : {}) }, secrets);
     writeFileSync(join(root, 'handoff-result.json'), JSON.stringify(report, null, 2), { flag: 'wx' });
     console.log(JSON.stringify(report)); if (!result.quality.passed) process.exitCode = 1;
   } finally { process.removeListener('SIGINT', cancel); process.removeListener('SIGTERM', cancel); }

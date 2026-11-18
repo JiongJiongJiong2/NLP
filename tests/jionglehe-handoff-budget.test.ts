@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 test('independent 64 allowance preserves cap across attempts and unknown usage',()=>{
  const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
  try {
@@ -72,3 +72,27 @@ test('recovery source admission is serialized and safe known no-queue attempts c
  assert.equal(ledger.remaining(),0);assert.equal(original.remaining(),64);
  }finally{rmSync(root,{recursive:true,force:true});}
  });
+
+
+test('work contracts fixed 64 allowance rejects mixing, recovery and grants across attempts',()=>{
+ mkdirSync('.cache',{recursive:true});
+ const root=mkdtempSync(join(process.cwd(),'.cache','work-contracts-budget-test-'));
+ try {
+ const file=join(root,'handoff-work-contracts-64.json');
+ assert.throws(()=>Ledger.initialize(file,source));
+ assert.throws(()=>Ledger.initialize(file,vnextSource));
+ const ledger=Ledger.initialize(file,workSource);
+ assert.equal(ledger.remaining(),64);
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ assert.throws(()=>ledger.reserve({attemptId:'recovery',phase:'dev',scenarioId:'software',maxCalls:1,recoverySourceAttemptId:'prior'}));
+ ledger.reserve({attemptId:'first',phase:'dev',scenarioId:'software',maxCalls:40});
+ assert.throws(()=>new Ledger(file).reserve({attemptId:'parallel',phase:'dev',scenarioId:'software',maxCalls:1}));
+ ledger.settle('first',{modelCalls:30,usageComplete:true});
+ assert.equal(new Ledger(file).remaining(),34);
+ assert.throws(()=>ledger.reserve({attemptId:'overflow',phase:'dev',scenarioId:'software',maxCalls:35}));
+ ledger.reserve({attemptId:'second',phase:'dev',scenarioId:'software',maxCalls:34});
+ ledger.settle('second',{modelCalls:1,usageComplete:false});
+ assert.equal(new Ledger(file).remaining(),0);
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ } finally {rmSync(root,{recursive:true,force:true});}
+});

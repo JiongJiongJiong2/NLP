@@ -25,7 +25,7 @@ const good = (receipt: AgentToolReceipt) => !receipt.error && receipt.result !==
 const hash = (content: string) => createHash('sha256').update(content).digest('hex');
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
-function executesTrackedTest(args: ObjectValue, testPath: string): boolean {
+export function executesTrackedTest(args: ObjectValue, testPath: string): boolean {
   const argv = args.argv;
   if (!Array.isArray(argv) || argv[0] !== 'node') return false;
   const script = argv.length === 2 ? argv[1] : argv.length === 3 && argv[1] === '--test' ? argv[2] : undefined;

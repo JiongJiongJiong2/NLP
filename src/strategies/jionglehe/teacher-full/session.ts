@@ -35,6 +35,7 @@ export interface TeacherFullSessionOptions {
   developmentProfile?: 'bounded-handoff-v1';
   /** Explicit isolated vnext execution only. */
   vnextDeliveryReconciliation?: boolean;
+  workContracts?: boolean;
   scenario: Scenario;
   pack: { id: string; version: string; hash: string };
   attemptId: string;
@@ -90,6 +91,7 @@ function validate(options: TeacherFullSessionOptions): TeacherScenario {
   const development = options.developmentProfile === 'bounded-handoff-v1';
   if (options.developmentProfile && (!development || options.phase !== 'dev' || scenarioId !== 'software' || options.pack.id !== HANDOFF_PACK_ID || options.suiteId || options.freeze
       || options.scenario.stages.length !== 1 || options.scenario.stages[0]?.id !== 'task-1')) throw new Error('Bounded development requires its separate pack, dev software and one task-1');
+  if (options.workContracts && (!development || !options.vnextDeliveryReconciliation)) throw new Error('Work contracts requires bounded development with delivery reconciliation');
   if (options.vnextDeliveryReconciliation && !development) throw new Error('Vnext reconciliation requires bounded development');
   if (!development && (options.scenario.stages.length !== 2 || options.scenario.stages[0]?.id !== 'task-1' || options.scenario.stages[1]?.id !== 'task-2')) {
     throw new Error('Both original teacher stages must run in their original order');
@@ -216,6 +218,8 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
             drainErrorFile: join(stateDirectory, 'evidence', 'tool-drain-error.json'),
           });
           adapter = (dependencies.createAdapter ?? createTeacherFullAdapter)({ scenarioId, collaboration, evidence,
+            ...(options.workContracts ? { workContracts: true, workContractAudit: { candidatePath: HANDOFF_FIXTURE.path,
+              testPath: 'qa/range-total.test.mjs', candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex') } } : {}),
             ...(options.vnextDeliveryReconciliation ? { deliveryReconcile: delivery.reconcile } : {}),
             services: () => manager!.listServices(), stateDirectory: join(stateDirectory, 'controller'), maxModelCalls: options.maxCalls,
             requireGitDelivery: options.config.runtime.provider !== 'mock' && (options.phase === 'final' || Boolean(options.developmentProfile)),

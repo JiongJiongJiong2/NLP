@@ -703,6 +703,79 @@ test('MOCK actual controller normalizes A reject, owner repair, exact B QA accep
 
 
 
+test('MOCK opt-in work contracts authenticate prior reviews, reject historical submissions and repair current QA evidence', async t => {
+  // Synthetic receipts exercise controller plumbing only. No course-task test is executed.
+  const f=fixture(t); f.boundedPlan();
+  const candidatePath='src/mock-candidate.mjs',testPath='qa/mock.test.mjs',testBytes='MOCK PRIVATE TEST; NEVER EXECUTED';
+  f.options.developmentProfile='bounded-handoff-v1';f.options.requireGitDelivery=true;f.options.workContracts=true;
+  f.options.workContractAudit={candidatePath,testPath,candidateASha256:digest('MOCK A')};
+  f.options.requirements=()=>[{id:'private-qa-repair-retest',description:'MOCK infrastructure provenance only'}];
+  f.options.missingAgentTestActions=()=>[];
+  let version=0,qaTurns=0,currentCheck:AgentToolReceipt|undefined;
+  const add=(agentId:string,request:MockRequest,taskId:string,toolName:string,details:unknown,args:unknown={},privateFilesBefore:{path:string;bytes:number;sha256:string}[]=[])=>f.evidence.add({
+    agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:request.mode,toolName,arguments:args,
+    result:{details},publishedBefore:f.collaboration.view(agentId).artifacts,privateFilesBefore,
+  });
+  f.work(async(agentId,request,taskId)=>{
+    if(request.acceptedDelivery){
+      add(agentId,request,taskId,'request_github_delivery',{status:'pending-not-pushed',requestId:'mock-'+taskId,artifacts:request.acceptedDelivery.artifacts});
+      return {action:'done',summary:'MOCK queued',evidence:request.acceptedDelivery.artifacts.map(file=>file.path)};
+    }
+    const peer=f.peers.get(agentId)!;
+    if(agentId==='qa'){
+      qaTurns++;
+      const context=request as MockRequest & {priorQaReview:{status:string;historyOnly:{id:string;historyOnly:boolean}[]};recentOwnReceipts:{id:string}[]};
+      assert.equal(context.priorQaReview.status,'verified');
+      assert.equal(context.priorQaReview.historyOnly.length,5);
+      assert.ok(context.priorQaReview.historyOnly.every(receipt=>receipt.historyOnly));
+      const prior=f.evidence.records().find(receipt=>receipt.mode==='review'&&receipt.agentId==='qa'&&receipt.toolName==='sandbox_exec'&&(receipt.result as any).details.exitCode===0)!;
+      assert.ok(!context.recentOwnReceipts.some(receipt=>receipt.id===prior.id));
+      if(qaTurns===1)return {action:'done',summary:'MOCK invalid historical claim',evidence:['receipt:'+prior.id]};
+      if(qaTurns===2)currentCheck=add(agentId,request,taskId,'sandbox_exec',{exitCode:0,timedOut:false},{argv:['node','--test',testPath]},await peer.listFiles());
+      const reportPath=`acceptance/${request.stageId}.json`;
+      const matrix={schemaVersion:1,scenarioId:'software',stageId:request.stageId,author:'qa',
+        checks:[{id:'private-qa-repair-retest',status:'passed',evidence:['receipt:'+(qaTurns===2?prior.id:currentCheck!.id)],message:'MOCK observation'}],
+        history:[{evidence:['receipt:'+prior.id],message:'MOCK historical accepted review only'}]};
+      const content=JSON.stringify(matrix);peer.files.set(reportPath,content);
+      add(agentId,request,taskId,'sandbox_write',{path:reportPath,sha256:digest(content),bytes:Buffer.byteLength(content)},{path:reportPath,content});
+      const published=await f.collaboration.publish(agentId,[reportPath]);
+      add(agentId,request,taskId,'publish_artifacts',published);
+      return {action:'done',summary:'MOCK current QA submission',evidence:[reportPath,'receipt:'+currentCheck!.id]};
+    }
+    const path=agentId==='dev'?candidatePath:agentId+'-mock.md';
+    const content=agentId==='dev'?(++version===1?'MOCK A':'MOCK B'):'MOCK artifact';
+    peer.files.set(path,content);const published=await f.collaboration.publish(agentId,[path]);
+    add(agentId,request,taskId,'publish_artifacts',published);
+    return {action:'done',summary:'MOCK published',evidence:[path]};
+  });
+  f.review(async(agentId,request,taskId)=>{
+    if(request.order!.owner!=='dev')return {verdict:'accept',reason:'MOCK ancillary review'};
+    const artifact=f.collaboration.view(agentId).artifacts.find(file=>file.path===candidatePath)!;
+    add(agentId,request,taskId,'import_artifacts',await f.collaboration.import(agentId,[{path:candidatePath,version:artifact.version}]));
+    const peer=f.peers.get(agentId)!;
+    if(!peer.files.has(testPath)){
+      peer.files.set(testPath,testBytes);
+      add(agentId,request,taskId,'sandbox_write',{path:testPath,sha256:digest(testBytes),bytes:Buffer.byteLength(testBytes)},{path:testPath,content:testBytes});
+    }
+    add(agentId,request,taskId,'sandbox_exec',{exitCode:version===1?1:0,timedOut:false},{argv:['node','--test',testPath]},await peer.listFiles());
+    return {verdict:version===1?'revise':'accept',reason:'MOCK observed result'};
+  });
+  f.options.verifyStage=async()=>[{id:'private-qa-repair-retest',status:'passed',evidence:[candidatePath],message:'MOCK infrastructure verification only'}];
+  await createTeacherFullAdapter(f.options).runStage(f.context());
+  assert.equal(qaTurns,3);assert.equal(version,2);assert.equal(f.board().state,'validated');
+  const rejects=f.board().decisions.filter((event:any)=>event.type==='work.evidence-rejected'&&event.detail.orderId==='w1-3');
+  assert.equal(rejects.length,2);
+  assert.match(rejects[0].detail.reason,/Rejected evidence/);
+  assert.match(rejects[1].detail.reason,/submitted current QA execution/);
+  assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-verified').length,1);
+});
+
+test('MOCK work contracts fail closed without trusted scope before executing an agent',t=>{
+  const f=fixture(t);
+  assert.throws(()=>createTeacherFullAdapter({...f.options,workContracts:true}),/trusted candidate\/test audit scope/);
+  assert.equal(f.calls.length,0);
+});
+
 test('MOCK identical bytes republished while reviewer operates cannot inherit acceptance',async t=>{
   const f=fixture(t);
   f.review(async(_agent,request)=>{
