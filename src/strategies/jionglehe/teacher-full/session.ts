@@ -1,5 +1,7 @@
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { auditSavedQaReceipts, type QaReviewDecision } from './qa-receipt-audit.js';
+import { HANDOFF_FIXTURE, HANDOFF_PACK_ID, HANDOFF_REQUIREMENTS } from './handoff-fixture.js';
+import { randomUUID, createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { AgentRuntime, RunConfig } from '../../../core/contracts.js';
 import type { Scenario, ScenarioAdapter, SessionMessage, SessionReport } from '../../../scenarios/contracts.js';
@@ -29,6 +31,8 @@ export interface TeacherSessionQuality {
 }
 export interface TeacherFullSessionOptions {
   config: RunConfig;
+  /** Explicit synthetic development mode; never a Mid_Test outcome. */
+  developmentProfile?: 'bounded-handoff-v1';
   scenario: Scenario;
   pack: { id: string; version: string; hash: string };
   attemptId: string;
@@ -81,7 +85,10 @@ function validate(options: TeacherFullSessionOptions): TeacherScenario {
   const expected = roles[scenarioId];
   if (!expected || options.scenario.agents.length !== 4 || new Set(options.scenario.agents.map(agent => agent.id)).size !== 4
       || options.scenario.agents.some(agent => !expected.includes(agent.id))) throw new Error('A complete original four-role teacher scenario is required');
-  if (options.scenario.stages.length !== 2 || options.scenario.stages[0]?.id !== 'task-1' || options.scenario.stages[1]?.id !== 'task-2') {
+  const development = options.developmentProfile === 'bounded-handoff-v1';
+  if (options.developmentProfile && (!development || options.phase !== 'dev' || scenarioId !== 'software' || options.pack.id !== HANDOFF_PACK_ID || options.suiteId || options.freeze
+      || options.scenario.stages.length !== 1 || options.scenario.stages[0]?.id !== 'task-1')) throw new Error('Bounded development requires its separate pack, dev software and one task-1');
+  if (!development && (options.scenario.stages.length !== 2 || options.scenario.stages[0]?.id !== 'task-1' || options.scenario.stages[1]?.id !== 'task-2')) {
     throw new Error('Both original teacher stages must run in their original order');
   }
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/u.test(options.attemptId)) throw new Error('A safe attempt ID is required');
@@ -134,7 +141,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
   let failure: unknown;
   const cleanupErrors: string[] = [];
   const stages = new Map<string, TeacherAcceptanceResult & { stageId: string }>();
-  const metadata = { schemaVersion: 1, kind: 'original-teacher-full-session', attemptId: options.attemptId, phase: options.phase,
+  const metadata = { schemaVersion: 1, kind: options.developmentProfile ? 'bounded-development-handoff-session' : 'original-teacher-full-session', attemptId: options.attemptId, phase: options.phase,
     scenarioId, pack: options.pack, maxCalls: options.maxCalls, protocol: options.config.runtime.provider === 'mock' ? 'mock-plumbing' : 'live-human',
     informationCutoff: options.informationCutoff, startedAt: new Date().toISOString(),
     ...(options.suiteId ? { suiteId: options.suiteId } : {}), ...(options.freeze ? { freeze: options.freeze } : {}) };
@@ -150,6 +157,10 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
     const sandboxes = new Map<string, AgentSandbox>();
     // Keep admission and resource ownership deterministic if creation fails partway through.
     for (const agent of options.scenario.agents) sandboxes.set(agent.id, await manager.createAgent(agent.id));
+    if (options.developmentProfile) {
+      const seeded = await sandboxes.get('dev')!.writeFile(HANDOFF_FIXTURE.path, HANDOFF_FIXTURE.content, options.signal);
+      writeFileSync(join(stateDirectory, 'fixture-provenance.json'), JSON.stringify({ kind: 'controlled-preexisting-input', version: 'A', agentId: 'dev', ...seeded }, null, 2), { flag: 'wx' });
+    }
     const human = new HumanInbox(join(stateDirectory, 'human'), {
       onPending: (record: HumanRecord) => progress('human-pending', record),
     });
@@ -186,12 +197,24 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
           // The factory never receives shared host filesystem tools. All model tools bind to the actual original Agent.
           runtime = (dependencies.createRuntime ?? createTeacherFullRuntime)(options.config.runtime, {
             sandboxes, research: research as ResearchBroker, browser: browser as BrowserBroker, collaboration, evidence, delivery,
+            requirePeerAcceptedDelivery: options.phase === 'final' || Boolean(options.developmentProfile),
             drainErrorFile: join(stateDirectory, 'evidence', 'tool-drain-error.json'),
           });
           adapter = (dependencies.createAdapter ?? createTeacherFullAdapter)({ scenarioId, collaboration, evidence,
             services: () => manager!.listServices(), stateDirectory: join(stateDirectory, 'controller'), maxModelCalls: options.maxCalls,
-            requireGitDelivery: options.config.runtime.provider !== 'mock' && options.phase === 'final',
+            requireGitDelivery: options.config.runtime.provider !== 'mock' && (options.phase === 'final' || Boolean(options.developmentProfile)),
+            ...(options.developmentProfile ? { developmentProfile: options.developmentProfile, requirements: () => HANDOFF_REQUIREMENTS, missingAgentTestActions: () => [] } : {}),
             verifyStage: async input => {
+              if (options.developmentProfile) {
+                const board = JSON.parse(readFileSync(join(stateDirectory, 'controller', input.stageId, 'board.json'), 'utf8')) as { decisions: { sequence: number; type: string; detail: QaReviewDecision }[] };
+                const audited = auditSavedQaReceipts({ receipts: input.receipts, boardEvents: board.decisions, decisions: board.decisions.filter(item => item.type === 'review.decision').map(item => item.detail), candidatePath: HANDOFF_FIXTURE.path, testPath: 'qa/range-total.test.mjs', candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex'), currentArtifacts: collaboration.view('qa').artifacts }, join(stateDirectory, 'evidence'));
+                const evidenceFile = join(stateDirectory, 'handoff-audit.json');
+                writeFileSync(evidenceFile, JSON.stringify(clean({ kind: 'bounded-development-protocol-audit', protocol: metadata.protocol, originalTeacherFull: false, taskCorrectness: 'unscored', ...audited }), null, 2));
+                const passed = audited.status === 'verified';
+                const result: TeacherAcceptanceResult = { passed, status: passed ? 'passed' : 'unverified', checks: audited.checks.map(check => ({ ...check, evidence: passed ? [HANDOFF_FIXTURE.path] : [] })), artifacts: [], missingAgentTestActions: passed ? [] : [audited.message], evidenceFile, source: 'agent-prerequisites', auditWaitMs: 0 };
+                stages.set(input.stageId, { ...result, stageId: input.stageId });
+                return { checks: result.checks, evidenceFile };
+              }
               const result = await acceptance.verifyStage({...input,requireDeliveryManifest:options.phase==='final'});
               stages.set(input.stageId, { ...result, stageId: input.stageId });
               return { checks: result.checks, evidenceFile: result.evidenceFile };
@@ -208,7 +231,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
       systemId: 'jionglehe-teacher-full', packId: options.pack.id, packVersion: options.pack.version, packSha256: options.pack.hash,
       informationCutoff: options.informationCutoff, protocol: metadata.protocol as SessionReport['protocol'],
       human: human.asResponder({ attemptId: options.attemptId, scenarioId }), signal: options.signal,
-      provenance: { originalTeacherFull: true, attemptId: options.attemptId, phase: options.phase, dockerImageId: environment.imageId },
+      provenance: { originalTeacherFull: !options.developmentProfile, boundedDevelopment: Boolean(options.developmentProfile), attemptId: options.attemptId, phase: options.phase, dockerImageId: environment.imageId },
       onMessage: (message: Readonly<SessionMessage>) => progress('message', message),
       runtimeFactory: () => ({ execute: async (agent, task, context) => {
         if (!runtime) throw new Error('Original teacher runtime is not initialized');

@@ -244,3 +244,19 @@ test('native submission performs only explicit handoff operations and retains pa
   assert.equal(receipts.filter(receipt => receipt.toolName === 'submit_work' && !receipt.error).length, 1);
   assert.match(receipts.find(receipt => receipt.toolName === 'request_github_delivery')!.error!, /MOCK Git failure/);
 });
+
+test('controlled delivery rejects unreviewed and stale queues, allowing the accepted exact owner version', async t => {
+  for(const variant of ['unreviewed','stale','republished','accepted'] as const){
+    const f=fixture(t);let queued=0;
+    f.dependencies.requirePeerAcceptedDelivery=true;
+    f.dependencies.collaboration.view=()=>({artifacts:[{...f.sourceInfo,owner:'qa',version:2,publicationId:'new-publication'}]});
+    f.dependencies.delivery={tools:()=>[{name:'request_github_delivery',label:'Queue fixture',description:'Offline queue fixture',parameters:Type.Object({paths:Type.Array(Type.String()),message:Type.String()}),execute:async()=>{queued++;return {content:[{type:'text',text:'pending-not-pushed'}],details:{status:'pending-not-pushed',artifacts:[f.sourceInfo]}};}}]};
+    const request={mode:'work',stageId:'task-1',order:{id:'qa-functional',owner:'qa'},...(variant==='unreviewed'?{}:{acceptedDelivery:{orderId:'qa-functional',artifacts:[{...f.sourceInfo,...(variant==='stale'?{sha256:'stale'}:{}),...(variant==='republished'?{owner:'qa',version:1,publicationId:'old-publication'}:{})}]}})};
+    const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>turn===1?[call('request_github_delivery',{paths:[f.sourceInfo.path],message:'fixture'})]:[{type:'text',text:'fixture complete'}]));
+    await runtime.execute(qa,{id:'queue-'+variant,prompt:`TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`},{shared:{},emit:()=>{}});
+    assert.equal(queued,variant==='accepted'?1:0);
+    const receipt=f.evidence.records().find(item=>item.toolName==='request_github_delivery');
+    if(variant==='unreviewed')assert.equal(receipt,undefined);
+    else {assert.ok(receipt);assert.equal(Boolean(receipt.error),variant!=='accepted');}
+  }
+});

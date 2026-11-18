@@ -20,6 +20,7 @@ export interface TeacherRequest {
   stageId: string;
   order?: { id: string; owner: string };
   repair?: { error: string; previousReply: string };
+  acceptedDelivery?: { orderId: string; artifacts: (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] };
 }
 export interface AgentToolReceipt {
   id: string; agentId: string; taskId: string; stageId: string;
@@ -50,10 +51,11 @@ export interface TeacherRuntimeTools {
   sandboxes: ReadonlyMap<string, AgentSandbox>;
   research: ResearchBroker;
   browser: BrowserBroker;
-  collaboration: { tools(agentId: string): AgentTool[]; view?(agentId: string): { artifacts: readonly ArtifactFile[] } };
+  collaboration: { tools(agentId: string): AgentTool[]; view?(agentId: string): { artifacts: readonly (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] } };
   evidence: AgentToolEvidence;
   delivery?: { tools(agentId: string, scope: { stageId: string; taskId: string; orderId: string }): AgentTool[] };
   drainErrorFile?: string;
+  requirePeerAcceptedDelivery?: boolean;
 }
 function requestFrom(prompt: string, agentId: string): TeacherRequest {
   const encoded = /(?:^|\n)TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST(?:\n|$)/u.exec(prompt)?.[1];
@@ -70,6 +72,7 @@ function requestFrom(prompt: string, agentId: string): TeacherRequest {
 function permitted(request: TeacherRequest, tools: readonly AgentTool[]): string[] {
   if (request.mode === 'plan') return tools.filter(tool =>
     ['list_team_artifacts', 'read_messages', 'memory_get', 'memory_read'].includes(tool.name)).map(tool => tool.name);
+  if(request.acceptedDelivery) return ['request_github_delivery','submit_work'];
   if (request.mode === 'work') return [...tools.map(tool => tool.name), ...(!request.repair ? ['submit_work'] : [])];
   return tools.filter(tool => !['publish_artifacts', 'handover_artifact', 'sandbox_git_commit', 'request_github_delivery'].includes(tool.name)).map(tool => tool.name);
 }
@@ -92,7 +95,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
       const request = requestFrom(task.prompt, agent.id);
       const nativeTerminal = config.provider === 'ust' && config.thinkingMode === 'disabled' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com') && request.mode === 'work';
       const planOrRepair = config.provider === 'ust' && (request.mode === 'plan' || request.repair !== undefined);
-      return { ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)),
+      return { ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
         maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? 3 : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
     },
@@ -148,6 +151,16 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
             ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args, ...(parentToolCallId ? { parentToolCallId } : {}) };
           try {
             signal?.throwIfAborted();
+            if(request.acceptedDelivery && !['request_github_delivery','submit_work'].includes(tool.name)) throw new Error('Accepted delivery permits only queueing and structured submission');
+            if(tool.name==='sandbox_git_commit' && dependencies.requirePeerAcceptedDelivery) throw new Error('Controlled delivery requires the peer-accepted queue');
+            if(tool.name==='request_github_delivery' && dependencies.requirePeerAcceptedDelivery){
+              const accepted=request.acceptedDelivery;
+              if(!accepted || request.mode!=='work' || request.order?.owner!==agent.id || accepted.orderId!==request.order.id) throw new Error('Git delivery requires this owner’s peer-accepted version');
+              const paths=(args as {paths?:unknown}).paths;
+              if(!Array.isArray(paths)||!paths.length||paths.some(path=>typeof path!=='string'||!accepted.artifacts.some(file=>file.path===path))) throw new Error('Delivery paths must be explicitly peer-accepted');
+              const current=dependencies.collaboration.view?.(agent.id).artifacts??[];
+              if(paths.some(path=>!accepted.artifacts.some(file=>file.path===path&&current.some(now=>now.path===file.path&&now.sha256===file.sha256&&now.bytes===file.bytes&&(!file.publicationId||now.publicationId===file.publicationId&&now.version===file.version&&now.owner===file.owner))))) throw new Error('Peer-accepted delivery version is stale');
+            }
             if (submitted) throw new Error('Work action already submitted; further tool execution is closed');
             const published = dependencies.collaboration.view?.(agent.id).artifacts;
             if (published) scope.publishedBefore = structuredClone(published);

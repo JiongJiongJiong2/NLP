@@ -25,6 +25,7 @@
     "jionglehe:v21:live": "tsx examples/jionglehe-v21-run.ts",
     "jionglehe:v22:demo": "tsx examples/jionglehe-v22-demo.ts",
     "jionglehe:v22:live": "tsx examples/jionglehe-v22-run.ts",
+    "jionglehe:handoff": "tsx examples/jionglehe-handoff-run.ts",
     "jionglehe:teacher": "tsx examples/jionglehe-teacher-full-run.ts",
     "jionglehe:v21:verify": "tsx examples/jionglehe-v21-run.ts --verify",
     "start": "tsx src/cli.ts",

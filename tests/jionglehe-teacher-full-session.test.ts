@@ -1,6 +1,7 @@
+import { handoffScenario, HANDOFF_PACK_ID, HANDOFF_FIXTURE } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -169,4 +170,38 @@ test('frozen Docker image mismatch admits no model work and records a known zero
   await assert.rejects(runTeacherFullSession(f.options, f.dependencies), /Docker image differs/);
   assert.equal(f.peers.size, 0); assert.equal(f.ledger.snapshot().attempts[0]!.modelCalls, 0);
   assert.deepEqual(f.events, ['docker-cleanup']);
+});
+
+
+test('offline bounded development routes trusted audit and seeds only dev without a teacher pass', async t => {
+  const f = fixture(t);
+  f.options.developmentProfile = 'bounded-handoff-v1';
+  f.options.scenario = handoffScenario();
+  f.options.pack.id = HANDOFF_PACK_ID;
+  let gateCalled = false;
+  f.dependencies.createRuntime = (_config, tools) => {
+    assert.equal(tools.requirePeerAcceptedDelivery, true);
+    return { execute: async () => { throw new Error('No model calls in route smoke'); } };
+  };
+  f.dependencies.createAcceptance = () => ({ verifyStage: async () => { throw new Error('Must not invoke original teacher acceptance'); } });
+  f.dependencies.createAdapter = settings => ({ id: 'mock bounded route; no controller proof', runStage: async context => {
+    assert.deepEqual(settings.requirements?.('task-1').map(item => item.id), ['private-qa-repair-retest']);
+    assert.deepEqual(settings.missingAgentTestActions?.([], 'task-1'), []);
+    const boardRoot = join(settings.stateDirectory, context.stage.id);
+    mkdirSync(boardRoot, { recursive: true });
+    writeFileSync(join(boardRoot, 'board.json'), JSON.stringify({ decisions: [] }));
+    const result = await settings.verifyStage({ workspace: context.workspace, scenarioId: 'software', stageId: 'task-1', requirements: settings.requirements!('task-1'), receipts: [], accepted: [] });
+    assert.ok('checks' in result && result.checks.every(item => item.status === 'unverified' && !item.evidence.length));
+    gateCalled = true;
+    return { answer: 'MOCK route only; no scenario success claim' };
+  } });
+  const result = await runTeacherFullSession(f.options, f.dependencies);
+  assert.equal(gateCalled, true);
+  assert.equal(f.files.get('dev')!.get(HANDOFF_FIXTURE.path), HANDOFF_FIXTURE.content);
+  for (const role of ['lead', 'qa', 'release']) assert.equal(f.files.get(role)!.size, 0);
+  assert.equal(result.quality.passed, false);
+  const audit = JSON.parse(readFileSync(join(f.stateRoot, 'handoff-audit.json'), 'utf8'));
+  assert.equal(audit.originalTeacherFull, false);
+  assert.equal(audit.taskCorrectness, 'unscored');
+  assert.equal(audit.status, 'unverified');
 });

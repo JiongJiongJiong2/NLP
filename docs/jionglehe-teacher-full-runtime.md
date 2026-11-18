@@ -40,9 +40,9 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 
 工作角色可在实际操作后通过原生 `submit_work({workAction})` 工具提交现有动作协议。工具严格校验动作并登记原始调用收据；成功提交后拒绝重复提交和后续工具操作。控制器只从同角色、任务、阶段、工单的成功收据恢复结构化动作，再执行原有证据与验收检查；即使随后模型返回空白或文本，也不会把伪调用解析为执行。该提交只是角色动作，不是验收通过，工作格式修复轮也可原生提交。成功工具调用后的Pi结束消息只是本地原始参数回显，由pi.policy.terminal_handoff标记，不是提供方文本、不增加模型调用；真正动作来源仍是匹配的工具收据。
 
-提交工具还接受Agent显式提供的可选参数：`submit_work({workAction,publishPaths?,githubDelivery?})`，其中 `publishPaths` 为1至200个确切路径，`githubDelivery` 为 `{paths:[确切路径],message:"提交说明"}`。工具先校验完整参数、动作与所需工具是否可用，再按顺序调用当前角色已有的 `publish_artifacts` 和 `request_github_delivery`。省略参数就不执行对应操作，不推断私有输出路径、不生成任务内容、不自动添加动作证据；Agent仍须在workAction中明确列出自己的实际证据。Git操作只创建私有提交与pending-not-pushed请求，不远程推送。
+作者可用 `publish_artifacts`，也可在 `submit_work` 中显式提供 `publishPaths`，发布自己选定的文件。作者在工作动作中引用文件路径或本工单的发布收据。发布后，同伴可以按版本导入私有沙箱检查。退回意见送到原工单作者，作者可重新发布并请求复核。
 
-每个实际发布或Git操作继续产生普通工具收据，保留同角色、任务、阶段和工单，并用 `parentToolCallId` 关联外层提交调用。若发布成功但Git失败，成功发布收据保留，外层submit_work记为失败，不能作为已提交动作恢复；角色可根据真实错误重试，成功提交前不会关闭后续工具。该显式交接扩展目前仅通过离线工具回归验证，未经过新的真实老师套题运行，不改变正式独立验收0/6或首轮报告结论。
+在正式最终运行和下述专项开发运行中，只有同伴接受后，控制器才向作者开放该工单的交付轮。作者通过 `request_github_delivery` 单独排队，或在这一轮调用 `submit_work({workAction,githubDelivery:{paths,message}})`。运行时核对已接受文件与当前发布记录。每个实际工具操作独立保存收据，组合调用通过 `parentToolCallId` 关联子操作。排队成功记录为 `pending-not-pushed`。普通开发运行仍可按需申请 Git 交付。
 
 同一工单的同伴诊断只请求一次。证据再次被拒时，若负责人已有新工具观察，控制器保留具体的拒绝原因并允许负责人继续修复。重复同一提交且没有新观察时仍会停止。修复后仍须以实际发布和验收证据确认任务结果。
 
@@ -54,7 +54,13 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 
 最终套题要求先提交干净候选，再用 `--begin-suite SUITE_ID` 冻结源码、配置、题包、验收模块、模型配置和实际Docker镜像；三场景分别用 `--live --phase final --suite SUITE_ID ...`。候选变化须明确关闭旧套题并重新完整运行，旧消耗和失败保留。原始报告的execution与quality分开，不能把completed或MOCK通过当作成绩。
 
-开发运行的Git交付排队是可选动作；最终运行必须由Agent为当前发布版本发起交付请求后才能提交完成。私有沙箱支持真实Git提交。Agent的 `request_github_delivery` 将已发布的真实文件提交到私有Git，并排队请求，准确返回pending-not-pushed。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实Agent交付请求，校验原始文件字节、收据与当前Git目标后，导出到 `deliverables/teacher-mid/` 并提交推送现有origin/JiongleHe。失败重试复用已有导出及提交，不重新生成Agent内容。当前仅有离线验证，尚未发生正式成品推送。 报告与交付共用按账本预约顺序选择的每场景最新已结束运行；较新失败不能回退到旧通过。交付在读取已有导出或接触Docker/Git前，要求套题所有运行均已结算且用量完整，并要求所选三个运行通过。已有导出元数据绑定所选attempt ID；选择变更或缺少该绑定的旧元数据均拒绝重试，须先独立核实来源。
+正式成品的远端推送另有入口。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实 Agent 交付请求。它校验原始文件字节、收据与 Git 目标，将结果导出到 `deliverables/teacher-mid/` 并推送至现有 origin/JiongleHe。失败重试复用已有导出及提交。报告与交付按账本预约顺序选择每个场景最新已结束的运行。交付要求所有运行均已结算、用量完整且所选三个运行通过。导出元数据与所选 attempt ID 绑定。当前尚未发生正式成品推送。
+
+## 私有 QA 交接专项
+
+运行 `npm run jionglehe:handoff -- --help` 可离线查看入口。专项使用独立的开发题包和一次性 attempt ID。只有开发角色初始持有 `src/range-total.mjs`，需求规定函数对半开区间求和。QA 需要按开发角色的发布记录导入文件，自行编写 `qa/range-total.test.mjs` 并执行。发现失败后，QA 退回同一工单；开发角色修复并发布第二版，QA 再导入、执行同一条命令、核对结果并复核。
+
+后续如有已获准且实际可用的开发调用额度，可使用 `npm run jionglehe:handoff -- --live --attempt <唯一ID> --max-calls <开发上限>`。入口检查现有开发账本。本轮保留剩余 170 次。运行目录下的 `controller/task-1/board.json`、工具收据、`handoff-audit.json` 和 `handoff-result.json` 可用于核对角色、版本、执行顺序和数据来源。审计文件在进入阶段核验时写出；提前中断时应查阅已有运行记录。判断断言是否覆盖需求，要阅读 QA 自己写的脚本和实际输出。专项结果与老师六题分别报告。详细验收条件见[本版计划与 Goal](jionglehe-review-first-plan.md)。
 
 成员示例配置的单次角色执行超时为420,000毫秒，以容纳真实搜索转发、网页读取和模型轮次；模型轮数与调用额度不变，每条搜索请求仍最长120秒。工具超时取消后禁止登记迟到的成功收据；每次模型执行返回前最长等待3秒收尾，仍有工具未结束时永久阻止该运行时后续角色调用，保留实际用量和错误。搜索完整返回对象限制为24,000字符，原始内容另存归档，分页和截断显式标注。
 
