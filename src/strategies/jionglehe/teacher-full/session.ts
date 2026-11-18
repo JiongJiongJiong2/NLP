@@ -95,7 +95,7 @@ function currentContractWork(input: TeacherStageVerification, publications: read
     if(works.length!==1){missing.push(`Missing one current peer-accepted ${owner} order`);continue;}
     const work=works[0]!;
     if(!work.review.agentId || work.review.agentId!==work.order.reviewer || work.review.agentId===owner || !work.summary.trim())missing.push(`Missing independent ${owner} review or summary`);
-    const owned=work.evidence.filter(file=>publications.some(p=>p.owner===owner&&same(p as unknown as Record<string,unknown>,file as unknown as Record<string,unknown>)));
+    const owned=work.evidence.filter(file=>file.bytes>0&&publications.some(p=>p.owner===owner&&same(p as unknown as Record<string,unknown>,file as unknown as Record<string,unknown>)));
     const ownReceipts=input.receipts.filter(receipt=>work.receiptIds.includes(receipt.id)&&receipt.stageId===input.stageId&&receipt.orderId===work.order.id&&receipt.agentId===owner&&receipt.mode==='work'
       && !receipt.error&&receipt.result!==undefined&&(receipt.result as {isError?:boolean}).isError!==true);
     const summaryOnly=owner==='lead'&&work.summary.trim().length>0&&ownReceipts.some(receipt=>{

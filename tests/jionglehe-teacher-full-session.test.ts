@@ -268,7 +268,21 @@ test('offline work-contract session keeps historical protocol success separate f
       return 'checks' in result?result.checks:result;
     };
     assert.ok((await verify(accepted)).every(check=>check.status==='passed'));
+    const leadMessage=add('send_message','lead','lead-summary',{from:'lead',to:'group',text:'MOCK checked the current dependencies and supplied final review summary'},{to:'group',text:'MOCK checked the current dependencies and supplied final review summary'},undefined,'lead-order','work');
+    const summaryOnly=structuredClone(accepted);
+    const lead=summaryOnly.find(work=>work.order.owner==='lead')!;
+    lead.evidence=[...devFiles,...releaseFiles,...qaFiles];lead.receiptIds=[leadMessage.id];
+    lead.summary='MOCK substantive agent-authored peer-reviewed final submission describing observed coverage and limitations';
+    assert.ok((await verify(summaryOnly)).every(check=>check.status==='passed'));
+    const idle=add('submit_work','lead','lead-idle',{workAction:{action:'done'}},{},undefined,'lead-order','work');
+    lead.receiptIds=[idle.id];
+    assert.ok((await verify(summaryOnly)).every(check=>check.status==='unverified'));
+    const stalePrior=structuredClone(accepted.find(work=>work.order.owner==='qa')!);
+    (stalePrior.evidence[0] as typeof qaFiles[number]).publicationId='superseded-MOCK-publication';
+    assert.ok((await verify([...accepted,stalePrior])).every(check=>check.status==='passed'));
     for(const owner of ['dev','release','qa','lead'])assert.ok((await verify(accepted.filter(work=>work.order.owner!==owner))).every(check=>check.status==='unverified'));
+    const missingMatrix=structuredClone(accepted);missingMatrix.find(work=>work.order.owner==='qa')!.evidence=[];
+    assert.ok((await verify(missingMatrix)).every(check=>check.status==='unverified'));
     // A new QA publication with identical bytes supersedes the actual accepted matrix version.
     await publish('qa',matrixPath,matrix,'qa-later','qa-order');
     assert.ok((await verify(accepted)).every(check=>check.status==='unverified'));
