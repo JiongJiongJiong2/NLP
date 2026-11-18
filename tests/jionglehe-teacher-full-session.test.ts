@@ -14,6 +14,7 @@ import { HumanInbox, type HumanRecord } from '../src/strategies/jionglehe/teache
 import { currentRequirements } from '../src/strategies/jionglehe/teacher-full/requirements.js';
 import { createTeacherFullRuntime } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { AgentSandbox } from '../src/strategies/jionglehe/teacher-full/sandbox.js';
+import type { TeacherAcceptedWork } from '../src/strategies/jionglehe/teacher-full/adapter.js';
 import { runTeacherFullSession, TeacherFullSessionError, type TeacherFullSessionDependencies, type TeacherFullSessionOptions } from '../src/strategies/jionglehe/teacher-full/session.js';
 
 const loaded = loadScenarioPack('benchmarks/mid-test/pack.json');
@@ -218,4 +219,65 @@ test('bounded early controller failure retains read-only unverified protocol aud
   assert.equal(audit.taskCorrectness, 'unscored');
   assert.equal(audit.sessionOutcome.quality.passed, false);
   assert.deepEqual(audit.evidenceIds, []);
+});
+
+test('offline work-contract session keeps historical protocol success separate from current accepted four-role completion',async t=>{
+  const f=fixture(t);f.options.developmentProfile='bounded-handoff-v1';f.options.scenario=handoffScenario();f.options.pack.id=HANDOFF_PACK_ID;
+  f.options.workContracts=true;f.options.vnextDeliveryReconciliation=true;
+  let gateCalled=false;
+  f.dependencies.createAdapter=settings=>({id:'MOCK current-contract validation branch',runStage:async context=>{
+    const candidatePath=HANDOFF_FIXTURE.path,testPath='qa/range-total.test.mjs',testBytes='MOCK PRIVATE TEST; NEVER EXECUTED';
+    const snapshot=()=>settings.collaboration.view('qa').artifacts;
+    const privateFiles=(content:string)=>[info(candidatePath,content),info(testPath,testBytes)];
+    const add=(toolName:string,agentId:string,taskId:string,details:unknown,args:unknown={},source?:string,orderId='dev-order',mode=agentId==='qa'?'review':'work')=>settings.evidence.add({
+      stageId:'task-1',orderId,mode:mode as 'work'|'review',toolName,agentId,taskId,arguments:args,result:{details},
+      publishedBefore:snapshot(),...(source?{privateFilesBefore:privateFiles(source)}:{}),
+    });
+    const publish=async(owner:string,path:string,content:string,taskId:string,orderId:string)=>{
+      f.files.get(owner)!.set(path,content);const files=await settings.collaboration.publish(owner,[path]);
+      add('publish_artifacts',owner,taskId,files,{paths:[path]},undefined,orderId,'work');return files;
+    };
+    await publish('dev',candidatePath,HANDOFF_FIXTURE.content,'dev-a','dev-order');
+    const importA=add('import_artifacts','qa','qa-a',await settings.collaboration.import('qa',[{path:candidatePath,version:snapshot().find(p=>p.path===candidatePath)!.version}]));
+    add('sandbox_write','qa','qa-a',info(testPath,testBytes),{path:testPath,content:testBytes});
+    const fail=add('sandbox_exec','qa','qa-a',{exitCode:1,timedOut:false},{argv:['node','--test',testPath]},HANDOFF_FIXTURE.content);
+    const candidateB='MOCK REPAIRED B; NEVER EXECUTED';
+    const devFiles=await publish('dev',candidatePath,candidateB,'dev-b','dev-order');
+    add('import_artifacts','qa','qa-b',await settings.collaboration.import('qa',[{path:candidatePath,version:devFiles[0]!.version}]));
+    const pass=add('sandbox_exec','qa','qa-b',{exitCode:0,timedOut:false},{argv:['node','--test',testPath]},candidateB);
+    const delivery=add('request_github_delivery','dev','delivery',{status:'pending-not-pushed',requestId:'MOCK-delivery',artifacts:devFiles});
+    const decision=(taskId:string,verdict:string)=>({taskId,verdict,receiptIds:settings.evidence.records().filter(r=>r.taskId===taskId).map(r=>r.id),orderId:'dev-order',stageId:'task-1',owner:'dev',reviewer:'qa'});
+    const events=[{sequence:1,type:'review.decision',detail:decision('qa-a','revise')},
+      {sequence:2,type:'model.returned',detail:{taskId:'dev-b',agentId:'dev',mode:'work'}},
+      {sequence:3,type:'review.decision',detail:decision('qa-b','accept')},
+      {sequence:4,type:'work.accepted',detail:{orderId:'dev-order'}},
+      {sequence:5,type:'model.returned',detail:{taskId:'delivery',agentId:'dev',mode:'work'}},
+      {sequence:6,type:'work.delivery-queued',detail:{orderId:'dev-order',status:'pending-not-pushed',artifacts:devFiles}}];
+    const boardRoot=join(settings.stateDirectory,'task-1');mkdirSync(boardRoot,{recursive:true});writeFileSync(join(boardRoot,'board.json'),JSON.stringify({decisions:events}));
+    const qaCheck=add('sandbox_exec','qa','qa-final',{exitCode:0,timedOut:false},{argv:['node','--test',testPath]},candidateB,'qa-order','work');
+    const matrixPath='acceptance/task-1.json',matrix=JSON.stringify({schemaVersion:1,scenarioId:'software',stageId:'task-1',author:'qa',checks:[{id:'private-qa-repair-retest',status:'passed',evidence:['receipt:'+qaCheck.id],message:'MOCK only'}]});
+    const qaFiles=await publish('qa',matrixPath,matrix,'qa-final','qa-order');
+    const releaseFiles=await publish('release','agent-selected/release-notes.txt','MOCK notes','release-final','release-order');
+    const leadFiles=await publish('lead','agent-selected/final_summary.md','MOCK agent-authored final summary','lead-final','lead-order');
+    const accepted:TeacherAcceptedWork[]=[['dev',devFiles],['release',releaseFiles],['qa',qaFiles],['lead',leadFiles]].map(([owner,files])=>{
+      const id=owner as string,reviewer=id==='dev'?'qa':'dev';
+      return {order:{id:id+'-order',owner:id,reviewer,goal:'MOCK',acceptance:'MOCK',dependsOn:[]},summary:'MOCK peer-reviewed '+id,evidence:files as typeof devFiles,receiptIds:id==='qa'?[qaCheck.id]:[],review:{agentId:reviewer,reason:'MOCK peer acceptance'}};
+    });
+    const verify=async(work:TeacherAcceptedWork[])=>{
+      const result=await settings.verifyStage({workspace:context.workspace,scenarioId:'software',stageId:'task-1',requirements:settings.requirements!('task-1'),receipts:settings.evidence.records(),accepted:work});
+      return 'checks' in result?result.checks:result;
+    };
+    assert.ok((await verify(accepted)).every(check=>check.status==='passed'));
+    for(const owner of ['dev','release','qa','lead'])assert.ok((await verify(accepted.filter(work=>work.order.owner!==owner))).every(check=>check.status==='unverified'));
+    // A new QA publication with identical bytes supersedes the actual accepted matrix version.
+    await publish('qa',matrixPath,matrix,'qa-later','qa-order');
+    assert.ok((await verify(accepted)).every(check=>check.status==='unverified'));
+    assert.ok((await verify(accepted.filter(work=>work.order.owner!=='qa'))).every(check=>check.status==='unverified'));
+    assert.equal(importA.agentId,'qa');assert.equal(fail.toolName,'sandbox_exec');assert.equal(pass.mode,'review');assert.equal(delivery.agentId,'dev');
+    gateCalled=true;return {answer:'MOCK branch verification only'};
+  }});
+  const result=await runTeacherFullSession(f.options,f.dependencies);assert.equal(gateCalled,true);assert.equal(result.quality.passed,false);
+  const audit=JSON.parse(readFileSync(join(f.stateRoot,'handoff-audit.json'),'utf8'));
+  assert.equal(audit.status,'verified');assert.equal(audit.sessionOutcome.quality.stages[0].passed,false);
+  assert.equal(audit.taskCorrectness,'unscored');
 });

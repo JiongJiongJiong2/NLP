@@ -9,10 +9,10 @@ import { runScenario } from '../../../scenarios/runner.js';
 import { ArtifactWorkspace, assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 import { redact } from '../../../trace.js';
 import { TeacherAcceptanceBroker, type AcceptanceStatus, type TeacherAcceptanceOptions, type TeacherAcceptanceResult } from './acceptance.js';
-import { createTeacherFullAdapter, type TeacherFullAdapterOptions } from './adapter.js';
+import { createTeacherFullAdapter, type TeacherFullAdapterOptions, type TeacherStageVerification } from './adapter.js';
 import type { TeacherFullAttempt, TeacherFullBudgetLedger, TeacherFullFreeze, TeacherPhase, TeacherScenario } from './budget.js';
 import { BrowserBroker, type BrowserBrokerOptions } from './browser.js';
-import { createTeacherCollaboration } from './collaboration.js';
+import { createTeacherCollaboration, type PublishedArtifact } from './collaboration.js';
 import { HumanInbox, type HumanRecord } from './human.js';
 import { ResearchBroker, type ResearchOptions } from './research.js';
 import { AgentToolEvidence, createTeacherFullRuntime, type TeacherRuntimeTools } from './runtime.js';
@@ -83,6 +83,36 @@ const roles: Record<TeacherScenario, readonly string[]> = {
   newsroom: ['chief_editor', 'reporter', 'fact_checker', 'editor'],
   fund: ['fund_manager', 'research', 'risk', 'marketing'],
 };
+/** Final work remains current independently of the historical A/B protocol audit. */
+function currentContractWork(input: TeacherStageVerification, publications: readonly PublishedArtifact[]): string[] {
+  const missing: string[]=[];
+  const files=input.workspace.list();
+  const same=(a:Record<string,unknown>,b:Record<string,unknown>)=>['path','sha256','bytes','version','publicationId','owner'].every(key=>a[key]!==undefined&&a[key]===b[key]);
+  const current=(work:TeacherStageVerification['accepted'][number])=>work.evidence.every(file=>files.some(f=>f.path===file.path&&f.sha256===file.sha256&&f.bytes===file.bytes)
+    && publications.some(p=>same(p as unknown as Record<string,unknown>,file as unknown as Record<string,unknown>)));
+  for(const owner of ['dev','release','qa','lead']) {
+    const works=input.accepted.filter(work=>work.order.owner===owner&&current(work));
+    if(works.length!==1){missing.push(`Missing one current peer-accepted ${owner} order`);continue;}
+    const work=works[0]!;
+    if(!work.review.agentId || work.review.agentId!==work.order.reviewer || work.review.agentId===owner || !work.summary.trim())missing.push(`Missing independent ${owner} review or summary`);
+    const owned=work.evidence.filter(file=>publications.some(p=>p.owner===owner&&same(p as unknown as Record<string,unknown>,file as unknown as Record<string,unknown>)));
+    const ownReceipts=input.receipts.filter(receipt=>work.receiptIds.includes(receipt.id)&&receipt.stageId===input.stageId&&receipt.orderId===work.order.id&&receipt.agentId===owner&&receipt.mode==='work'
+      && !receipt.error&&receipt.result!==undefined&&(receipt.result as {isError?:boolean}).isError!==true);
+    const summaryOnly=owner==='lead'&&work.summary.trim().length>0&&ownReceipts.some(receipt=>{
+      const result=(receipt.result as {details?:{exitCode?:number;timedOut?:boolean;passed?:boolean;ok?:boolean;execution?:string}}).details;
+      return ['publish_artifacts','sandbox_exec','browser_run','fetch_source','search_web','send_message'].includes(receipt.toolName)
+        && result?.timedOut!==true&&result?.passed!==false&&result?.ok!==false&&result?.execution!=='failed'&&(result?.exitCode===undefined||result.exitCode===0);
+    });
+    if(!owned.length&&!summaryOnly)missing.push(`Missing current ${owner}-authored deliverable or substantive reviewed lead submission`);
+    if(owner==='qa'&&!owned.some(file=>file.path===`acceptance/${input.stageId}.json`))missing.push('Missing current QA-authored acceptance matrix');
+    if(owner==='dev'&&!owned.some(file=>file.path===HANDOFF_FIXTURE.path))missing.push('Missing current accepted developer candidate');
+    if(!summaryOnly&&!input.receipts.some(receipt=>receipt.stageId===input.stageId&&receipt.orderId===work.order.id&&receipt.agentId===owner&&receipt.mode==='work'&&receipt.toolName==='publish_artifacts'
+      && !receipt.error&&receipt.result!==undefined&&(receipt.result as {isError?:boolean}).isError!==true
+      && Array.isArray((receipt.result as {details?:unknown}).details)
+      && ((receipt.result as {details:Record<string,unknown>[]}).details).some(p=>owned.some(file=>same(p,file as unknown as Record<string,unknown>)))))missing.push(`Missing actual ${owner} publication for this accepted order`);
+  }
+  return missing;
+}
 function validate(options: TeacherFullSessionOptions): TeacherScenario {
   const scenarioId = options.scenario.id as TeacherScenario;
   const expected = roles[scenarioId];
@@ -228,8 +258,11 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
               if (options.developmentProfile) {
                 const audited = handoffAudit!();
                 const evidenceFile = join(stateDirectory, 'handoff-audit.json');
-                const passed = audited.status === 'verified';
-                const result: TeacherAcceptanceResult = { passed, status: passed ? 'passed' : 'unverified', checks: audited.checks.map(check => ({ ...check, evidence: passed ? [HANDOFF_FIXTURE.path] : [] })), artifacts: [], missingAgentTestActions: passed ? [] : [audited.message], evidenceFile, source: 'agent-prerequisites', auditWaitMs: 0 };
+                const missing=options.workContracts?currentContractWork(input,collaboration.view('qa').artifacts):[];
+                const passed = audited.status === 'verified' && missing.length===0;
+                const result: TeacherAcceptanceResult = { passed, status: passed ? 'passed' : 'unverified', checks: audited.checks.map(check => ({ ...check,
+                  status:passed?'passed':'unverified', message:missing.length?audited.message+'; final work: '+missing.join('; '):check.message,
+                  evidence: passed ? [HANDOFF_FIXTURE.path] : [] })), artifacts: [], missingAgentTestActions: passed ? [] : [...(audited.status==='verified'?[]:[audited.message]),...missing], evidenceFile, source: 'agent-prerequisites', auditWaitMs: 0 };
                 stages.set(input.stageId, { ...result, stageId: input.stageId });
                 return { checks: result.checks, evidenceFile };
               }

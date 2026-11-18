@@ -2,12 +2,28 @@ import { createHash } from 'node:crypto';
 import type { Plan, WorkOrder } from '../protocol.js';
 import type { AgentToolReceipt } from './runtime.js';
 import { executesTrackedTest } from './qa-receipt-audit.js';
+import type { QaReviewDecision } from './qa-receipt-audit.js';
 
 const obj = (v: unknown): Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {};
 const rows = (v: unknown) => Array.isArray(v) ? v.map(obj) : [];
 const identity = (a: Record<string, unknown>, b: Record<string, unknown>) => ['path', 'sha256', 'bytes', 'version', 'publicationId', 'owner'].every(k => a[k] !== undefined && a[k] === b[k]);
 const good = (r: AgentToolReceipt) => !r.error && r.result !== undefined && obj(r.result).isError !== true;
 const details = (r: AgentToolReceipt) => obj(obj(r.result).details);
+/** Extend an already authenticated chain only with actual QA-to-dev messages from its matching review decisions. */
+export function authenticatedQaHistoryReceiptIds(receipts: readonly AgentToolReceipt[], decisions: readonly QaReviewDecision[], chainIds: readonly string[]): string[] {
+  const failure = receipts.find(r => r.id === chainIds[3]), pass = receipts.find(r => r.id === chainIds[6]);
+  if (!failure || !pass) return [...chainIds];
+  const matched = decisions.filter(d => d.owner === 'dev' && d.reviewer === 'qa' && d.stageId === pass.stageId && d.orderId === pass.orderId
+    && d.receiptIds.includes(d.verdict === 'revise' ? failure.id : pass.id)
+    && (d.taskIds ?? [d.taskId]).includes(d.verdict === 'revise' ? failure.taskId : pass.taskId));
+  if (!matched.some(d=>d.verdict==='revise') || !matched.some(d=>d.verdict==='accept')) return [...chainIds];
+  const messages = receipts.filter(r => good(r) && r.agentId === 'qa' && r.stageId === pass.stageId && r.orderId === pass.orderId
+    && r.mode === 'review' && r.toolName === 'send_message' && matched.some(d => d.receiptIds.includes(r.id) && (d.taskIds ?? [d.taskId]).includes(r.taskId))
+    && obj(r.arguments).to === 'dev' && typeof obj(r.arguments).text === 'string' && !!(obj(r.arguments).text as string).trim()
+    && details(r).from === 'qa' && details(r).to === 'dev' && details(r).text === obj(r.arguments).text
+    && Number.isInteger(details(r).sequence) && (details(r).sequence as number) > 0);
+  return [...new Set([...chainIds, ...messages.map(r => r.id)])];
+}
 export interface QaFollowupInput {
   receipts: readonly AgentToolReceipt[]; stageId: string; orderId: string; qaAgentId: string;
   acceptedReceiptId: string; candidatePath: string; testPath: string;
@@ -63,18 +79,22 @@ export function auditQaFollowup(input: QaFollowupInput) {
       && rows(obj(r.result).details).some(f => f.path === input.reportPath && f.owner === input.qaAgentId && f.sha256 === sha256 && f.bytes === bytes
         && input.currentArtifacts.map(obj).some(current => identity(current, f))));
     if (!report) return fail('Missing exact current QA-published matrix after execution');
-    const history = matrix.history === undefined ? [] : rows(matrix.history);
-    if (matrix.history !== undefined && (!Array.isArray(matrix.history) || history.some(h => !Array.isArray(h.evidence)
-      || typeof h.message !== 'string' || !h.message.trim()))) return fail('Malformed labelled QA history');
+    if (matrix.history !== undefined && !Array.isArray(matrix.history)) return fail('matrix.history must be an array of labelled entries. Edit and republish the changed QA matrix; preserve accepted source and current execution receipts.');
+    const history: (Record<string, unknown> & {index:number})[] = rows(matrix.history).map((h, index) => ({ ...h, evidence: typeof h.evidence === 'string' ? [h.evidence] : h.evidence, index }));
+    for (const h of history) {
+      if (!Array.isArray(h.evidence) || h.evidence.length === 0 || h.evidence.some(e => typeof e !== 'string' || !e.startsWith('receipt:'))) return fail(`matrix.history[${h.index}].evidence must be a receipt:ID string or a nonempty array of receipt:ID strings. Edit and republish the changed QA matrix; preserve accepted source and current execution receipts.`);
+      if (typeof h.message !== 'string' || !h.message.trim()) return fail(`matrix.history[${h.index}].message must be nonempty text describing historical observations. Edit and republish the changed QA matrix; preserve accepted source and current execution receipts.`);
+    }
     for (const row of [...checks, ...history]) {
       for (const evidence of row.evidence as unknown[]) {
         if (typeof evidence !== 'string') return fail('Invalid evidence reference');
         if (!evidence.startsWith('receipt:')) continue;
         const referenced = input.receipts.find(r => r.id === evidence.slice(8));
         if (!referenced || referenced.stageId !== input.stageId || input.receipts.indexOf(referenced) >= input.receipts.indexOf(report)) return fail('Unknown, cross-stage or future receipt reference');
-        if (history.includes(row) && (!(input.allowedHistoricalReceiptIds ?? [input.acceptedReceiptId]).includes(referenced.id)
-          || input.receipts.indexOf(referenced) > input.receipts.indexOf(accepted))) return fail('History must cite authenticated original QA chain receipts');
-        if (!history.includes(row) && (!scoped(referenced) || input.receipts.indexOf(referenced) <= input.receipts.indexOf(accepted))) return fail('Historical receipts must be labelled separately from current checks');
+        const historical = history.some(h=>h === row);
+        if (historical && (!(input.allowedHistoricalReceiptIds ?? [input.acceptedReceiptId]).includes(referenced.id)
+          || input.receipts.indexOf(referenced) >= input.receipts.indexOf(check))) return fail(`matrix.history[${obj(row).index}].evidence references ${evidence}, which is not an authenticated earlier chain receipt or matched QA-to-dev review message. Use actual allowed IDs, edit and republish the changed QA matrix; preserve accepted source and execution receipts.`);
+        if (!historical && (!scoped(referenced) || input.receipts.indexOf(referenced) <= input.receipts.indexOf(accepted))) return fail('Historical receipts must be labelled separately from current checks');
       }
     }
     return { status: 'verified' as const, message: 'Current QA execution and report publication observed', evidenceIds: [check.id, report.id] };
@@ -82,8 +102,36 @@ export function auditQaFollowup(input: QaFollowupInput) {
   return { status: 'verified' as const, message: 'Current QA execution observed', evidenceIds: [check.id] };
 }
 
+export type WorkContractMode = 'plan' | 'work' | 'review' | 'help';
+export interface FinalQaRoleContract {
+  kind: 'final-qa-current-candidate';
+  candidate: 'accepted-current-B';
+  evidenceScope: 'current-order-work';
+  reportPath: string;
+  historyScope: 'authenticated-earlier-chain-only';
+}
+/** The recorded plan is provenance; this typed role contract defines the current final-QA duty. */
+export function renderWorkContractOrder(order: WorkOrder, mode: WorkContractMode, stageId: string) {
+  const original = { ...order, dependsOn: [...order.dependsOn] };
+  if (order.owner !== 'qa' || mode === 'plan') return { order: original };
+  const roleContract: FinalQaRoleContract = {kind:'final-qa-current-candidate',candidate:'accepted-current-B',
+    evidenceScope:'current-order-work',reportPath:`acceptance/${stageId}.json`,historyScope:'authenticated-earlier-chain-only'};
+  return {
+    roleContract,
+    sourcePlanOrder: {purpose:'original-plan-provenance-only' as const, operative:false as const, orderId:original.id},
+    order: { ...original,
+      goal: `Verify the accepted current B publication after producer and release work using QA's own current-order tools; publish ${roleContract.reportPath} with observed results. Choose additional relevant final checks independently.`,
+      acceptance: `A successful current-order QA sandbox_exec observes the exact accepted B private source with the accepted review's unchanged independently authored test script, identical argv and cwd. QA publishes the exact current ${roleContract.reportPath} with correct scenario, stage and author; the passed private-qa-repair-retest requirement cites that submitted current execution. Submit its receipt and matrix path. Earlier authenticated review observations belong only in matrix.history. Preserve accepted source bytes.`,
+    },
+  };
+}
+
 export function workContractContext(order: WorkOrder, mode: string, context: {stageId?: string; acceptedReceipt?: AgentToolReceipt} = {}) {
-  const duties = mode === 'review'
+  const duties = order.owner === 'qa' && mode === 'review'
+    ? 'Independently review the submitted final QA current-B execution and exact QA-published matrix against this operative order. Verify current tool, source/test/command, publication and report provenance. Earlier repair-chain receipts are historical references, not unfinished QA work. Request revisions only for concrete current-order deficiencies.'
+    : order.owner === 'qa' && mode === 'help'
+      ? 'Advise on the current final-QA B execution or matrix publication deficiency. Preserve owner and evidence scope. Earlier repair-chain observations are historical references; advice cannot complete QA work.'
+    : mode === 'review'
     ? 'Review this owner\'s submitted current artifacts independently. For dev, author your own private test, execute it on the current candidate and return a concrete verdict. After an actual revise, retest the repaired publication using the identical script, argv and cwd. Review never substitutes for a later work order.'
     : mode === 'help'
       ? 'Provide advisory diagnosis only; assistance cannot complete another owner\'s work or inherit its receipt provenance.'
@@ -122,5 +170,5 @@ export function attachWorkContracts(plan: Plan, acceptedOrders: readonly WorkOrd
   if (!ancestors(release.id).has(dev.id)) throw new Error('Work contracts require release documentation to follow accepted dev work');
   if (!all.filter(o => ['dev', 'release'].includes(o.owner)).every(o => ancestors(qa.id).has(o.id))
     || !ancestors(lead.id).has(qa.id)) throw new Error('Work contracts require producers and release before final qa, and final qa before lead');
-  return { ...plan, orders: plan.orders.map(order => ({ ...order, dependsOn: [...order.dependsOn], acceptance: ['dev', 'qa', 'lead'].includes(order.owner) ? order.acceptance + '\nCurrent-order tools must establish completion; reference receipts cannot replace current work.' : order.acceptance })) };
+  return { ...plan, orders: plan.orders.map(order => ({ ...order, dependsOn: [...order.dependsOn] })) };
 }

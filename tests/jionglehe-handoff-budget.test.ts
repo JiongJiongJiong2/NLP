@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF as workAdditional, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 test('independent 64 allowance preserves cap across attempts and unknown usage',()=>{
  const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
  try {
@@ -94,5 +94,69 @@ test('work contracts fixed 64 allowance rejects mixing, recovery and grants acro
  ledger.settle('second',{modelCalls:1,usageComplete:false});
  assert.equal(new Ledger(file).remaining(),0);
  assert.throws(()=>ledger.authorizeAdditional48(additional));
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('explicit work-contracts supplementary 48 preserves identity and permits exactly one final fresh run',()=>{
+ mkdirSync('.cache',{recursive:true});
+ const root=mkdtempSync(join(process.cwd(),'.cache','work-contracts-supplement-test-'));
+ try {
+ const file=join(root,'handoff-work-contracts-64.json');
+ const ledger=Ledger.initialize(file,workSource);
+ assert.throws(()=>ledger.authorizeAdditional48(workAdditional));
+ ledger.reserve({attemptId:'first',phase:'dev',scenarioId:'software',maxCalls:48});
+ assert.throws(()=>ledger.authorizeAdditional48(workAdditional));
+ ledger.settle('first',{modelCalls:48,usageComplete:true});
+ const before=ledger.snapshot();
+ assert.equal(ledger.remaining(),16);
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ ledger.authorizeAdditional48(workAdditional);
+ const after=new Ledger(file).snapshot();
+ assert.equal(after.instanceId,before.instanceId);
+ assert.deepEqual(after.authorization,before.authorization);
+ assert.deepEqual(after.attempts,before.attempts);
+ assert.equal(after.additionalGrant,undefined);
+ assert.equal(after.totalLimit,112);
+ assert.equal(ledger.remaining(),64);
+ assert.equal(after.workContractsGrant?.priorRemaining,16);
+ assert.equal(after.workContractsGrant?.firstAttemptId,'first');
+ assert.deepEqual(ledger.authorizeAdditional48(workAdditional),after.workContractsGrant);
+ assert.throws(()=>ledger.reserve({attemptId:'overflow',phase:'dev',scenarioId:'software',maxCalls:65}));
+ assert.throws(()=>ledger.reserve({attemptId:'recovery',phase:'dev',scenarioId:'software',maxCalls:64,recoverySourceAttemptId:'first'}));
+ ledger.reserve({attemptId:'final',phase:'dev',scenarioId:'software',maxCalls:64});
+ assert.equal(ledger.remaining(),0);
+ assert.throws(()=>ledger.reserve({attemptId:'parallel',phase:'dev',scenarioId:'software',maxCalls:1}));
+ ledger.settle('final',{modelCalls:60,usageComplete:true});
+ assert.equal(new Ledger(file).remaining(),4);
+ assert.deepEqual(ledger.authorizeAdditional48(workAdditional),after.workContractsGrant);
+ assert.equal(ledger.remaining(),4);
+ assert.throws(()=>ledger.reserve({attemptId:'third',phase:'dev',scenarioId:'software',maxCalls:4}));
+ assert.equal(ledger.snapshot().attempts.length,2);
+ assert.throws(()=>Ledger.initialize(file,workSource));
+ const original=Ledger.initialize(join(root,'handoff-development-64.json'),source);
+ assert.throws(()=>original.authorizeAdditional48(workAdditional));
+ const vnext=Ledger.initialize(join(root,'handoff-vnext-48.json'),vnextSource);
+ assert.throws(()=>vnext.authorizeAdditional48(workAdditional));
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('work-contracts supplementary grant rejects wrong first usage, unknown accounting and multiple prior attempts',()=>{
+ mkdirSync('.cache',{recursive:true});
+ const root=mkdtempSync(join(process.cwd(),'.cache','work-contracts-grant-admission-test-'));
+ try {
+ for(const [name,calls,complete] of [['short',47,true],['unknown',48,false]] as const){
+ const ledger=Ledger.initialize(join(root,name,'handoff-work-contracts-64.json'),workSource);
+ ledger.reserve({attemptId:'first',phase:'dev',scenarioId:'software',maxCalls:48});
+ ledger.settle('first',{modelCalls:calls,usageComplete:complete});
+ assert.throws(()=>ledger.authorizeAdditional48(workAdditional));
+ assert.equal(ledger.snapshot().totalLimit,64);
+ }
+ const ledger=Ledger.initialize(join(root,'multiple','handoff-work-contracts-64.json'),workSource);
+ ledger.reserve({attemptId:'one',phase:'dev',scenarioId:'software',maxCalls:24});
+ ledger.settle('one',{modelCalls:24,usageComplete:true});
+ ledger.reserve({attemptId:'two',phase:'dev',scenarioId:'software',maxCalls:24});
+ ledger.settle('two',{modelCalls:24,usageComplete:true});
+ assert.throws(()=>ledger.authorizeAdditional48(workAdditional));
+ assert.equal(ledger.remaining(),16);
  } finally {rmSync(root,{recursive:true,force:true});}
 });

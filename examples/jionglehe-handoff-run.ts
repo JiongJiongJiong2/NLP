@@ -8,7 +8,7 @@ import { safeId } from '../src/scenarios/pack.js';
 import { assertArtifactPathNoLinks } from '../src/scenarios/workspace.js';
 import { redact } from '../src/trace.js';
 import { HANDOFF_FIXTURE, HANDOFF_PACK_ID, handoffScenario } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
-import { HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 import { publicConfiguration, teacherInformationCutoff } from '../src/strategies/jionglehe/teacher-full/manifest.js';
 import { loadAcceptedHandoffCheckpoint, auditRecoveredHandoffDelivery } from '../src/strategies/jionglehe/teacher-full/handoff-checkpoint.js';
 import { runHandoffDeliveryRecovery } from '../src/strategies/jionglehe/teacher-full/handoff-recovery.js';
@@ -21,7 +21,7 @@ export const HANDOFF_LEDGER = HANDOFF_STATE + '/handoff-development-64.json';
 export async function main(args = process.argv.slice(2)) {
   const { values } = parseArgs({ args, options: { 'work-contracts': { type: 'boolean' }, vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
   const workContracts = values['work-contracts'];
-  if (workContracts && (values.vnext || values['resume-delivery'] || values['authorize-additional-48'])) throw new Error('Work contracts requires a fresh full scenario and fixed separate 64-call allowance');
+  if (workContracts && (values.vnext || values['resume-delivery'])) throw new Error('Work contracts requires its separate allowance and a fresh full scenario');
   const statePath = workContracts ? '.cache/jionglehe-handoff-work-contracts-64' : values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE;
   const ledgerPath = workContracts ? statePath + '/handoff-work-contracts-64.json' : values.vnext ? statePath + '/handoff-vnext-48.json' : HANDOFF_LEDGER;
   if (values.vnext && (values['resume-delivery'] || values['authorize-additional-48'])) throw new Error('Vnext requires a fresh full scenario and fixed 48-call allowance');
@@ -30,14 +30,18 @@ export async function main(args = process.argv.slice(2)) {
     assertArtifactPathNoLinks(resolve(ledgerPath));
     if (values['initialize-budget'] && !existsSync(ledgerPath)) HandoffDevelopmentBudgetLedger.initialize(ledgerPath, workContracts ? HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF : values.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
     const ledger = new HandoffDevelopmentBudgetLedger(ledgerPath);
-    if (values['authorize-additional-48']) ledger.authorizeAdditional48(HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF);
+    if (values['authorize-additional-48']) {
+      const grantSource = workContracts ? HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF : HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF;
+      ledger.authorizeAdditional48(grantSource);
+    }
     console.log(JSON.stringify({ ledger: ledgerPath, remaining: ledger.remaining(), budget: ledger.snapshot() }));
     return;
   }
   if (values.help || !values.live) {
     if (!values.help && Object.keys(values).length) throw new Error('An explicit --live operation is required');
     console.log('Offline help. Synthetic bounded development; no Mid_Test score. Uses an independent persistent original 64-call development allowance (112 only after explicit one-time additional-48 grant); no original teacher ledger access.');
-    console.log('--work-contracts selects the separate fixed 64-call work-contracts release: fresh full handoff scenario, delivery reconciliation, no recovery or additional grant.');
+    console.log('--work-contracts selects the separate 64-call work-contracts release: fresh full handoff scenario, delivery reconciliation, no recovery.');
+    console.log('--work-contracts --authorize-additional-48 explicitly grants supplementary 48 only after exactly one fresh settled 48-call run; preserves its 16 remaining, cumulative cap 112, one final fresh run capped at 64, no further run.');
     console.log('--vnext selects a separate fixed 48-call fresh full scenario allowance.');
     console.log('--initialize-budget | --show-budget | --authorize-additional-48 (explicit one-time additional 48 after settled 64; development only)');
     console.log('--resume-delivery SOURCE_ATTEMPT --live --attempt NEW_UNIQUE --max-calls N (linked owner-only delivery recovery)');

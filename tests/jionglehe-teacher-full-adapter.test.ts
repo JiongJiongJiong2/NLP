@@ -766,7 +766,7 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
   const rejects=f.board().decisions.filter((event:any)=>event.type==='work.evidence-rejected'&&event.detail.orderId==='w1-3');
   assert.equal(rejects.length,2);
   assert.match(rejects[0].detail.reason,/Rejected evidence/);
-  assert.match(rejects[1].detail.reason,/submitted current QA execution/);
+  assert.match(rejects[1].detail.reason,/submitted current QA/);
   assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-verified').length,1);
 });
 

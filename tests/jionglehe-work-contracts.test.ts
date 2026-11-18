@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { attachWorkContracts, auditQaFollowup, type QaFollowupInput } from '../src/strategies/jionglehe/teacher-full/work-contracts.js';
+import { attachWorkContracts, auditQaFollowup, authenticatedQaHistoryReceiptIds, renderWorkContractOrder, workContractContext, type QaFollowupInput } from '../src/strategies/jionglehe/teacher-full/work-contracts.js';
+import type { QaReviewDecision } from '../src/strategies/jionglehe/teacher-full/qa-receipt-audit.js';
 import type { AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { Plan } from '../src/strategies/jionglehe/protocol.js';
 
@@ -116,6 +117,60 @@ test('history may cite actual earlier intentional failures but unknown and cross
   const unrelated=fixture();unrelated.input.allowedHistoricalReceiptIds=['accepted'];assert.equal(auditQaFollowup(unrelated.input).status,'unverified');
 });
 
+test('real-history scalar evidence shape and labelled arrays are compatible without relaxing current checks',()=>{
+  const f=fixture();
+  (f.matrix.history as unknown[])[0]={evidence:'receipt:original-failure',message:'Historical intentional failure'};
+  f.publish();assert.equal(auditQaFollowup(f.input).status,'verified');
+  for(const bad of [42,null,[],['receipt:accepted',42],{id:'accepted'}]) {
+    const g=fixture();(g.matrix.history as unknown[])[0]={evidence:bad,message:'Earlier observations'};g.publish();
+    const result=auditQaFollowup(g.input);assert.equal(result.status,'unverified');
+    assert.match(result.message,/matrix\.history\[0\]\.evidence.*string.*array.*republish/);
+  }
+  const g=fixture();(g.matrix.checks[0] as any).evidence='receipt:current';g.publish();
+  assert.equal(auditQaFollowup(g.input).status,'unverified');
+});
+
+function messageHistoryFixture() {
+  const f=fixture(), receipts=f.input.receipts as AgentToolReceipt[];
+  const failure=receipts[0]!,pass=receipts[1]!;
+  const message=(id:string,taskId:string):AgentToolReceipt=>({id,taskId,agentId:'qa',stageId:'task-1',orderId:'producer',mode:'review',
+    toolName:'send_message',arguments:{to:'dev',text:'Synthetic observed review decision'},observedAt:'2026-11-19T00:00:00Z',
+    result:{details:{from:'qa',to:'dev',text:'Synthetic observed review decision',sequence:1}}});
+  const reviseMessage=message('revise-message',failure.taskId),acceptMessage=message('accept-message',pass.taskId);
+  receipts.splice(1,0,reviseMessage);receipts.splice(3,0,acceptMessage);
+  const decisions:QaReviewDecision[]=[{taskId:failure.taskId,orderId:'producer',stageId:'task-1',owner:'dev',reviewer:'qa',verdict:'revise',receiptIds:[failure.id,reviseMessage.id]},
+    {taskId:pass.taskId,orderId:'producer',stageId:'task-1',owner:'dev',reviewer:'qa',verdict:'accept',receiptIds:[pass.id,acceptMessage.id]}];
+  const chain=['publication-a','import-a','script',failure.id,'publication-b','import-b',pass.id,'delivery'];
+  (f.matrix.history as unknown[]).push({evidence:'receipt:revise-message',message:'Historical revise message'}, {evidence:'receipt:accept-message',message:'Historical accept message after retest'});
+  f.publish();
+  f.input.allowedHistoricalReceiptIds=authenticatedQaHistoryReceiptIds(receipts,decisions,chain);
+  return {...f,decisions,chain,reviseMessage,acceptMessage};
+}
+test('matched native QA review messages extend authenticated history, including accept message after passing retest',()=>{
+  const f=messageHistoryFixture();
+  assert.ok(f.input.allowedHistoricalReceiptIds!.includes('revise-message'));
+  assert.ok(f.input.allowedHistoricalReceiptIds!.includes('accept-message'));
+  assert.equal(auditQaFollowup(f.input).status,'verified');
+});
+test('fabricated, unrelated, failed, wrong-recipient or unmatched QA messages cannot become historical evidence',()=>{
+  for(const mutate of [
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.acceptMessage.orderId='unrelated';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.acceptMessage.stageId='task-2';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.acceptMessage.taskId='another-turn';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.acceptMessage.mode='work';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.acceptMessage.agentId='lead';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.acceptMessage.error='send failed';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{(f.acceptMessage.arguments as any).to='group';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{(f.acceptMessage.result as any).details.text='different';},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.decisions[1]!.receiptIds=['accepted'];},
+    (f:ReturnType<typeof messageHistoryFixture>)=>{f.decisions[0]!.receiptIds=[];},
+  ]) {
+    const f=messageHistoryFixture();mutate(f);
+    f.input.allowedHistoricalReceiptIds=authenticatedQaHistoryReceiptIds(f.input.receipts,f.decisions,f.chain);
+    assert.equal(auditQaFollowup(f.input).status,'unverified');
+  }
+});
+
 test('matrix can cite a later matching execution among several valid submitted checks',()=>{
   const f=fixture();
   const later=structuredClone(f.input.receipts[2]!);later.id='later-current';
@@ -137,8 +192,38 @@ function plan():Plan {
 test('contract graph preserves model-authored tasks and supports transitive producer dependencies without mutating input',()=>{
   const input=plan(),before=structuredClone(input),output=attachWorkContracts(input);
   assert.deepEqual(input,before);
+  assert.deepEqual(output,before);
   assert.deepEqual(output.orders.map(o=>[o.id,o.goal,o.dependsOn]),input.orders.map(o=>[o.id,o.goal,o.dependsOn]));
   output.orders[0]!.dependsOn.push('changed');assert.deepEqual(input,before);
+});
+
+test('duplicate historical A/B plan goal remains board provenance while QA work, reviewer and helper receive final-B duty',()=>{
+  const original=plan();
+  const qa=original.orders[2]!;
+  qa.goal='Privately import exact A, author qa/range-total.test.mjs, execute with fixed argv/cwd, return revise on observed failure without editing production source; on review turn import exact B and rerun the identical unmodified test; publish acceptance/task-1.json with current-order evidence for every requirement.';
+  qa.acceptance='Recorded import versions/receipts for A and B, identical argv/cwd and unchanged test contents across both runs, revise decision on A failure, pass on B, and published acceptance/task-1.json with actual check evidence.';
+  const recorded=structuredClone(original);
+  const validated=attachWorkContracts(original);
+  for(const mode of ['work','review','help'] as const) {
+    const rendered=renderWorkContractOrder(validated.orders[2]!,mode,'task-1');
+    assert.equal(rendered.roleContract?.kind,'final-qa-current-candidate');
+    assert.equal(rendered.roleContract?.reportPath,'acceptance/task-1.json');
+    assert.match(rendered.order.goal,/accepted current B/);
+    assert.match(rendered.order.acceptance,/successful current-order QA sandbox_exec/);
+    assert.match(rendered.order.acceptance,/unchanged independently authored test script, identical argv and cwd/);
+    assert.ok(!JSON.stringify(rendered).includes('Privately import exact A'));
+    assert.ok(!JSON.stringify(rendered).includes('return revise on observed failure'));
+    assert.deepEqual(rendered.sourcePlanOrder,{purpose:'original-plan-provenance-only',operative:false,orderId:qa.id});
+    assert.deepEqual([rendered.order.id,rendered.order.owner,rendered.order.reviewer,rendered.order.dependsOn],[qa.id,qa.owner,qa.reviewer,qa.dependsOn]);
+    const context=workContractContext(rendered.order,mode,{stageId:'task-1'});
+    assert.ok(!('acceptedExecution' in context) || context.acceptedExecution===undefined);
+    assert.ok(!JSON.stringify(context).includes('qa/range-total.test.mjs'));
+  }
+  assert.deepEqual(original,recorded);
+  assert.deepEqual(validated,recorded);
+  for(const order of original.orders.filter(o=>o.owner!=='qa')) {
+    for(const mode of ['work','review','help'] as const) assert.deepEqual(renderWorkContractOrder(order,mode,'task-1').order,order);
+  }
 });
 test('graph rejects duplicated responsibilities, early QA/lead, invalid reviewers and invalid dependencies',()=>{
   for(const mutate of [
