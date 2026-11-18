@@ -7,7 +7,7 @@ import test, { type TestContext } from 'node:test';
 import type { ExecutionView, StageContext } from '../src/scenarios/contracts.js';
 import type { WorkOrder } from '../src/strategies/jionglehe/protocol.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { createTeacherFullAdapter, parseTeacherWorkReply, type TeacherFullAdapterOptions, type TeacherStageVerification } from '../src/strategies/jionglehe/teacher-full/adapter.js';
+import { createTeacherFullAdapter, parseTeacherReviewReply, parseTeacherWorkReply, type TeacherFullAdapterOptions, type TeacherStageVerification } from '../src/strategies/jionglehe/teacher-full/adapter.js';
 import { createTeacherCollaboration } from '../src/strategies/jionglehe/teacher-full/collaboration.js';
 import { AgentToolEvidence, type AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { TeacherScenarioId } from '../src/strategies/jionglehe/teacher-full/requirements.js';
@@ -62,6 +62,7 @@ function fixture(t: TestContext, scenarioId: TeacherScenarioId = 'software') {
   let returnedChecksMissing = false;
   let publishMockMatrix = false;
   let publishMockReport = false;
+  let customReview: ((agentId: string, request: MockRequest, taskId: string) => Promise<object>) | undefined;
   let customWork: ((agentId: string, request: MockRequest, taskId: string) => Promise<object | undefined>) | undefined;
   let answerHuman: (text: string) => Promise<string> = async () => { throw new Error('Unexpected MOCK human request'); };
   const add = (agentId: string, request: MockRequest, taskId: string, toolName: string, details: object) => evidence.add({
@@ -94,7 +95,7 @@ function fixture(t: TestContext, scenarioId: TeacherScenarioId = 'software') {
       let response: object;
       if (malformedStage1 && currentStage === 'task-1') response = { invalid: 'MOCK repeated parse failure' };
       else if (request.mode === 'plan') response = plan(request);
-      else if (request.mode === 'review') response = { verdict: 'accept', reason: 'MOCK review accepted; not a task grade', helpAssessments: [] };
+      else if (request.mode === 'review') response = customReview ? await customReview(agentId, request, taskId) : { verdict: 'accept', reason: 'MOCK review accepted; not a task grade', helpAssessments: [] };
       else if (request.mode === 'help') response = { advice: 'MOCK bounded diagnosis; run missing system checks.' };
       else if (humanEnabled && !humanAsked && agentId === roles.execution[0]) {
         humanAsked = true; response = { action: 'human', summary: 'MOCK waiting for actual reply', evidence: [], question: 'Which exact scope did the real requester choose?' };
@@ -161,6 +162,7 @@ function fixture(t: TestContext, scenarioId: TeacherScenarioId = 'software') {
     missingChecks() { returnedChecksMissing = true; },
     matrix() { publishMockMatrix = true; },
     report() { publishMockReport = true; },
+    review(fn: NonNullable<typeof customReview>) { customReview = fn; },
     work(fn: NonNullable<typeof customWork>) { customWork = fn; }, onHuman(fn: typeof answerHuman) { answerHuman = fn; },
     board(stage = currentStage) { return JSON.parse(readFileSync(join(root, 'controller', stage, 'board.json'), 'utf8')); },
   };
@@ -504,4 +506,59 @@ test('MOCK private evidence rejection names the path and exact publication step'
   assert.match(rejected.detail.reason,/private-report.md/);
   assert.match(rejected.detail.reason,/publish_artifacts/);
   assert.match(rejected.detail.reason,/request_github_delivery/);
+});
+
+
+test('MOCK reviewer continuation is strict and never inferred as acceptance', () => {
+  assert.equal(parseTeacherReviewReply('{"verdict":"continue","reason":"Inspect remaining file"}', ['qa']).verdict, 'continue');
+  assert.throws(()=>parseTeacherReviewReply('{"verdict":"continue","reason":"Inspect","accepted":true}', ['qa']));
+  assert.throws(()=>parseTeacherReviewReply('{"verdict":"continue","reason":""}', ['qa']));
+});
+
+test('MOCK reviewer continues its inspection without restarting owner; concrete revision restarts owner', async t => {
+  const f=fixture(t); let turns=0;
+  f.review(async (_agent, request)=> {
+    if(request.order!.id==='w1-1') {
+      turns++;
+      if(turns===1)return {verdict:'continue',reason:'Need own inspection'};
+      if(turns===2)return {verdict:'revise',reason:'Owner must repair concrete issue'};
+    }
+    return {verdict:'accept',reason:'MOCK directly inspected'};
+  });
+  await createTeacherFullAdapter(f.options).runStage(f.context());
+  const calls=f.calls.filter(c=>c.request.order?.id==='w1-1');
+  assert.deepEqual(calls.map(c=>c.request.mode),['work','review','review','work','review']);
+  assert.equal(f.verifications.length,1);
+});
+
+test('MOCK fresh UUIDs and changing prose do not sustain reviewer continuation', async t => {
+  const f=fixture(t); let turns=0;
+  f.review(async (agentId,request,taskId)=> {
+    turns++;
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'sandbox_read',
+      arguments:{path:'app.py'},result:{details:{content:'same bytes',sha256:digest('same bytes'),message:'new prose '+turns,timestamp:String(turns)}},publishedBefore:[],privateFilesBefore:[]});
+    return {verdict:'continue',reason:'Changing summary '+turns};
+  });
+  await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()),/Reviewer continuation made no new execution progress/);
+  assert.equal(turns,6);
+  assert.equal(f.calls.filter(c=>c.request.mode==='work').length,1);
+  assert.equal(f.verifications.length,0);
+  const final=f.calls.filter(c=>c.request.mode==='review').at(-1)!;
+  assert.match(final.prompt,/recentOwnReceipts/);
+  assert.match(final.prompt,/same bytes/);
+});
+
+test('MOCK genuinely novel reviewer observations permit longer inspection', async t => {
+  const f=fixture(t); let turns=0;
+  f.review(async (agentId,request,taskId)=> {
+    if(request.order!.id!=='w1-1')return {verdict:'accept',reason:'MOCK reviewed'};
+    turns++;
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'sandbox_read',
+      arguments:{path:'part-'+turns},result:{details:{content:'observed part '+turns}},publishedBefore:[],privateFilesBefore:[]});
+    return {verdict:turns<7?'continue':'accept',reason:'MOCK inspection'};
+  });
+  await createTeacherFullAdapter(f.options).runStage(f.context());
+  assert.equal(turns,7);
+  assert.equal(f.calls.filter(c=>c.request.mode==='work'&&c.request.order?.id==='w1-1').length,1);
+  assert.equal(f.verifications.length,1);
 });

@@ -68,6 +68,27 @@ function conciseReceipt(receipt: AgentToolReceipt) {
     success: observedSuccess(receipt), observedAt: receipt.observedAt,
     result: text.length > 5000 ? text.slice(0, 5000) + ' [truncated; inspect the actual source/tool evidence]' : text };
 }
+/** Reviewer continuation is explicit; accept/revise retain the existing strict parser. */
+export function parseTeacherReviewReply(text: string, agentIds: readonly string[]) {
+  if(text.length>32000)return parseV2ReviewReply(text,agentIds);
+  let value: unknown;
+  try { value=JSON.parse(text.trim().replace(/^```json[ \t]*\r?\n([\s\S]*?)\r?\n```$/i,'$1')); }
+  catch { return parseV2ReviewReply(text,agentIds); }
+  if(value && typeof value==='object' && !Array.isArray(value)
+    && (value as Record<string,unknown>).verdict==='continue') {
+    const checked=parseV2ReviewReply(JSON.stringify({...value,verdict:'revise'}),agentIds);
+    return {...checked,verdict:'continue' as const};
+  }
+  return parseV2ReviewReply(text,agentIds);
+}
+// Preserve observations but exclude incidental receipt IDs, wall clock and prose metadata.
+function reviewObservation(value: unknown): unknown {
+  if(Array.isArray(value))return value.map(reviewObservation);
+  if(value && typeof value==='object')return Object.fromEntries(Object.entries(value)
+    .filter(([key])=>!['id','receiptId','observedAt','timestamp','durationMs','elapsedMs','summary','message'].includes(key))
+    .sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,reviewObservation(item)]));
+  return value;
+}
 function stageRoles(scenario: TeacherScenarioId) {
   return scenario === 'software' ? { coordinator: 'lead', tester: 'qa' }
     : scenario === 'newsroom' ? { coordinator: 'chief_editor', tester: 'fact_checker' }
@@ -224,7 +245,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         for(;;) {
           budget();
           const view=options.collaboration.view(agentId);
-          const receipts=stageReceipts().filter(receipt=>receipt.agentId===agentId).slice(-8).map(conciseReceipt);
+          const receipts=stageReceipts().filter(receipt=>receipt.agentId===agentId && (mode!=='review' || receipt.mode==='review' && receipt.orderId===(data.order as WorkOrder|undefined)?.id)).slice(-8).map(conciseReceipt);
           const request={mode,scenarioId:options.scenarioId,stageId:context.stage.id,...data,
             requirements:requirements(),team:view,currentServices:options.services(),recentOwnReceipts:receipts,
             originalRoles:context.agents.map(agent=>({id:agent.id,capabilities:agent.capabilities})),
@@ -248,7 +269,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             'Tool calls must use the actual runtime tool channel. Never serialize tool calls into answer text. If no tool is needed, return the action JSON; if another execution is needed, return continue with a concrete next step.',
             repair ? `Correct the rejected JSON. Validator feedback: ${repair.error}. Your own actual tool receipts and the current artifact registry are in this request. For a work action that needs another tool, return continue.` : '',
             mode==='work'?WORK_REPLY_SCHEMA+' When submit_work is available, invoke the real native tool as submit_work({"workAction": your action object}) after actual work. Its receipt preserves the action if the provider returns blank text. Do not serialize a tool call as answer text. If supported by its schema, you may explicitly request publishPaths:[actual paths] and githubDelivery:{paths:[actual paths],message:"actual commit message"} in submit_work for your actual private deliverables; include those actual paths in workAction.evidence; these are real tool operations and every failure must be repaired. Never assume a private path is published.':'',
-            mode==='review'?'Return {"verdict":"accept or revise","reason":"specific evidence and limitations","helpAssessments":[]}. Review only this current order and its acceptance criteria. Do not demand a future tester acceptance matrix or later coordinator deliverable before an initial producer handoff; those belong to their separately assigned orders. The separately assigned tester does the full domain checks on the final candidate. Do not duplicate that work during peer review. Check the submitted evidence and say what you directly verified.':'',
+            mode==='review'?'Return {"verdict":"accept or revise or continue","reason":"specific evidence and limitations","helpAssessments":[]}. Use continue when your own inspection is unfinished; revise only for concrete owner changes. Review only this current order and its acceptance criteria. Do not demand a future tester acceptance matrix or later coordinator deliverable before an initial producer handoff; those belong to their separately assigned orders. The separately assigned tester does the full domain checks on the final candidate. Do not duplicate that work during peer review. Check the submitted evidence and say what you directly verified.':'',
             mode==='help'?'Return {"advice":"one evidence-based diagnosis and a concrete next step; state uncertainty"}. Advisory mode retains original-owner responsibility.':'',
             `TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`,
           ].filter(Boolean).join('\n');
@@ -383,8 +404,25 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                 if(signatures.get(order.id)===signature)feedback+='\nPeer diagnosis: '+await helper(order,reason);
                 signatures.set(order.id,signature);log('work.evidence-rejected',{orderId:order.id,reason});continue;
               }
-              const review=await call(order.reviewer,'review',{order,summary:reply.summary,evidence,
-                explicitlySharedReceipts:evidence.receiptIds.map(id=>conciseReceipt(options.evidence.get(id)!))},text=>parseV2ReviewReply(text,ids));
+              const reviewFacts=()=>[...currentFiles().map(file=>fingerprint(['file',file.path,file.sha256,file.bytes])),
+                ...stageReceipts().filter(r=>r.agentId===order.reviewer&&r.orderId===order.id&&r.mode==='review'
+                  &&observedSuccess(r)&&['sandbox_read','sandbox_list','sandbox_exec','browser_run','fetch_source','search_web','import_artifacts','list_team_artifacts'].includes(r.toolName))
+                  .map(r=>fingerprint([r.toolName,r.arguments,reviewObservation(resultDetails(r)??r.result)]))];
+              const seenReviewFacts=new Set(reviewFacts());
+              let reviewStalled=0;
+              let reviewFeedback='';
+              let review;
+              for(;;){
+                review=await call(order.reviewer,'review',{order,summary:reply.summary,evidence,feedback:reviewFeedback,
+                  explicitlySharedReceipts:evidence.receiptIds.map(id=>conciseReceipt(options.evidence.get(id)!))},text=>parseTeacherReviewReply(text,ids));
+                if(review.verdict!=='continue')break;
+                const facts=reviewFacts();
+                reviewStalled=facts.some(fact=>!seenReviewFacts.has(fact))?0:reviewStalled+1;
+                facts.forEach(fact=>seenReviewFacts.add(fact));
+                log('review.continue',{orderId:order.id,reason:review.reason,stalled:reviewStalled});
+                if(reviewStalled>4)throw new Error('Reviewer continuation made no new execution progress');
+                reviewFeedback=review.reason;
+              }
               if(review.verdict==='revise'){
                 const signature=fingerprint([currentFiles(),'review.revise']);
                 feedback=review.reason;

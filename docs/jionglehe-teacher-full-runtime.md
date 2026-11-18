@@ -57,3 +57,5 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 成员示例配置的单次角色执行超时为420,000毫秒，以容纳真实搜索转发、网页读取和模型轮次；模型轮数与调用额度不变，每条搜索请求仍最长120秒。工具超时取消后禁止登记迟到的成功收据；每次模型执行返回前最长等待3秒收尾，仍有工具未结束时永久阻止该运行时后续角色调用，保留实际用量和错误。搜索完整返回对象限制为24,000字符，原始内容另存归档，分页和截断显式标注。
 
 真实三场景、六任务、最终指标和推送交付尚未完成。现有平台与工具检查结果在完整回归结束后记录，未来官方Final Test Set未提供，不作通过声明。
+
+Peer review supports an explicit, strictly parsed `verdict: "continue"` while the reviewer finishes its own inspection. The same reviewer receives the pending submission and at most eight recent receipts from that review order. Concrete `revise` still returns to the owner; only `accept` accepts work. Five consecutive continuations without novel file facts or tool observations terminate the review; changing receipt IDs, timestamps or summaries does not establish progress. This does not replace the original testing role or independent acceptance. Coverage currently consists of offline MOCK plumbing regressions.
