@@ -96,6 +96,25 @@ function checkLateCoverage(plan: Plan, scenarioId: TeacherScenarioId) {
   return plan;
 }
 
+/** Teacher tasks can publish a larger deliverable set; legacy reply limits remain unchanged. */
+export function parseTeacherWorkReply(text: string, agentIds: readonly string[]) {
+  if(text.length>32000) return parseV21WorkReply(text,agentIds);
+  let value: unknown;
+  try { value=JSON.parse(text.trim().replace(/^```json[ \t]*\r?\n([\s\S]*?)\r?\n```$/i,'$1')); }
+  catch { return parseV21WorkReply(text,agentIds); }
+  if(!value||typeof value!=='object'||Array.isArray(value))return parseV21WorkReply(text,agentIds);
+  const reply=value as Record<string,unknown>;
+  if(!Array.isArray(reply.evidence)||reply.evidence.length<=8)return parseV21WorkReply(text,agentIds);
+  if(reply.evidence.length>24)throw new Error('Teacher work evidence must contain at most 24 references');
+  // Validate every element and all action fields with the unchanged strict parser.
+  const validated=parseV21WorkReply(JSON.stringify({...reply,evidence:reply.evidence.slice(0,8)}),agentIds);
+  for(let offset=8;offset<reply.evidence.length;offset+=8)
+    parseV21WorkReply(JSON.stringify({...reply,evidence:reply.evidence.slice(offset,offset+8)}),agentIds);
+  const evidence=(reply.evidence as string[]).map(reference=>reference.trim());
+  if(new Set(evidence).size!==evidence.length)throw new Error('evidence contains duplicate entries');
+  return {...validated,evidence};
+}
+
 /** Original task prompts enter only through StageContext; domain acceptance is an explicit integration. */
 export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): ScenarioAdapter {
   if (typeof options.verifyStage !== 'function') throw new Error('An explicit stage verifier is required; no default teacher pass exists');
@@ -217,7 +236,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             'Use your private sandbox, actual research/browser tools, explicit publishing and exact-version imports. Other Agent files are private until published. Use handover or a new path when another role owns an artifact.',
             'When request_github_delivery is available, after publishing your actual deliverables queue those exact files for controlled GitHub delivery. This makes a real private Git commit and returns pending-not-pushed. Do not claim a push; the controller exports only after all six final stages are independently accepted.',
             'Every done action must cite actual published file paths and/or your own successful receipt:tool-ID values for this work order. Inspection and empty/failed tests cannot be called passed.',
-            'Return one JSON object without prefatory text. Keep evidence to at most 8 references. If several files were published or queued together, cite the successful receipt for that batch and name key deliverables in the summary.',
+            'Return one JSON object without prefatory text. Prefer at most 8 work evidence references; the maximum is 24. If several files were published or queued together, cite the successful receipt for that batch and name key deliverables in the summary.',
             'Use send_message for actual group/private collaboration. Save meaningful private experience with memory_note and actual evidence. A provisional lesson is not a validated result.',
             'For ambiguity affecting acceptance return a human action. The controller asks the real requester outside model execution. Never fabricate a reply or assume that a past user response applies to a changed question.',
             'The final testing role must follow actual producer deliverables; the coordinator final coverage work must depend on the remaining work. Any earlier coordinator design order is separate from its final coverage order. Do not describe future documents as already present or tested.',
@@ -227,7 +246,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             mode==='plan' ? `Return JSON {"summary":"brief plan","orders":[{"id":"${`w${wave}-example`}","owner":"original role","reviewer":"different original role","goal":"one concise string","acceptance":"one concise string","dependsOn":[]}]}. Use at most eight orders and preferably exactly four, one for each original role. Producer roles go first, then ${roles.tester} checks their work, then ${roles.coordinator} checks actual coverage. List dependency order IDs explicitly. Add repair orders only if needed later. The request already includes the team registry; directly return the plan JSON.` : '',
             'Tool calls must use the actual runtime tool channel. Never serialize tool calls into answer text. If no tool is needed, return the action JSON; if another execution is needed, return continue with a concrete next step.',
             repair ? `Correct the rejected JSON. Validator feedback: ${repair.error}. Your own actual tool receipts and the current artifact registry are in this request. For a work action that needs another tool, return continue.` : '',
-            mode==='work'?WORK_REPLY_SCHEMA:'',
+            mode==='work'?WORK_REPLY_SCHEMA+' When submit_work is available, invoke the real native tool as submit_work({"workAction": your action object}) after actual work. Its receipt preserves the action if the provider returns blank text. Do not serialize a tool call as answer text.':'',
             mode==='review'?'Return {"verdict":"accept or revise","reason":"specific evidence and limitations","helpAssessments":[]}. Review only this order. The separately assigned tester does the full domain checks on the final candidate. Do not duplicate that work during peer review. Check the submitted evidence and say what you directly verified.':'',
             mode==='help'?'Return {"advice":"one evidence-based diagnosis and a concrete next step; state uncertainty"}. Advisory mode retains original-owner responsibility.':'',
             `TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`,
@@ -237,6 +256,17 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             sharedTaskIds:[],artifactPaths:[]});
           modelCalls+=result.usage.modelCalls;
           log('model.returned',{agentId,mode,taskId:result.taskId,status:result.status,usage:result.usage});
+          if(mode==='work'){
+            const submitted=stageReceipts().filter(receipt=>receipt.agentId===agentId&&receipt.taskId===result.taskId
+              &&receipt.orderId===(data.order as WorkOrder|undefined)?.id&&receipt.mode==='work'
+              &&receipt.toolName==='submit_work'&&observedSuccess(receipt));
+            if(submitted.length){
+              const action=resultDetails(submitted[0]!)?.workAction;
+              const validated=parseTeacherWorkReply(JSON.stringify(action),ids);
+              log('work.native-submission',{agentId,taskId:result.taskId,receiptId:submitted[0]!.id});
+              return parse(JSON.stringify(validated));
+            }
+          }
           const emptyReply=result.status==='failed'&&result.error==='Agent produced no text answer';
           if(result.status!=='success'&&!emptyReply)throw new Error('System Agent execution failed: '+(result.error??'see runtime receipt'));
           try{
@@ -293,7 +323,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             let revisedPlan=false;
             for(;;) {
               budget();
-              const reply=await call(order.owner,'work',{order,feedback,dependencies:waveAccepted.filter(work=>order.dependsOn.includes(work.order.id))},text=>parseV21WorkReply(text,ids));
+              const reply=await call(order.owner,'work',{order,feedback,dependencies:waveAccepted.filter(work=>order.dependsOn.includes(work.order.id))},text=>parseTeacherWorkReply(text,ids));
               if(reply.action==='human'){
                 humanPending={requestId:randomUUID(),orderId:order.id,owner:order.owner,question:reply.question,askedAt:new Date().toISOString()};
                 state='waiting-human';save();

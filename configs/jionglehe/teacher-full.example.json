@@ -5,7 +5,7 @@
     "thinkingMode": "disabled",
     "maxTurns": 6,
     "maxOutputTokens": 8192,
-    "timeoutMs": 240000,
+    "timeoutMs": 420000,
     "temperature": 0,
     "contextWindow": 32768,
     "supportsUsageInStreaming": false

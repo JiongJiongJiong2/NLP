@@ -1,3 +1,5 @@
+import { Type } from '@sinclair/typebox';
+import { parseTeacherWorkReply } from './adapter.js';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -66,7 +68,7 @@ function requestFrom(prompt: string, agentId: string): TeacherRequest {
 function permitted(request: TeacherRequest, tools: readonly AgentTool[]): string[] {
   if (request.mode === 'plan') return tools.filter(tool =>
     ['list_team_artifacts', 'read_messages', 'memory_get', 'memory_read'].includes(tool.name)).map(tool => tool.name);
-  if (request.mode === 'work') return tools.map(tool => tool.name);
+  if (request.mode === 'work') return [...tools.map(tool => tool.name), ...(!request.repair ? ['submit_work'] : [])];
   return tools.filter(tool => !['publish_artifacts', 'handover_artifact', 'sandbox_git_commit', 'request_github_delivery'].includes(tool.name)).map(tool => tool.name);
 }
 
@@ -93,7 +95,28 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
     },
     createTools: (agent, task) => {
       const request = requestFrom(task.prompt, agent.id);
-      return buildTools(agent.id, request, task.id).map(tool => ({
+      let submitted = false;
+      const fields = { summary: Type.String({ minLength: 1, maxLength: 12000 }), evidence: Type.Array(Type.String({ minLength: 1 }), { maxItems: 24 }) };
+      const variants = [
+        Type.Object({ action: Type.Literal('done'), ...fields, lesson: Type.Optional(Type.String()) }, { additionalProperties: false }),
+        Type.Object({ action: Type.Literal('continue'), ...fields }, { additionalProperties: false }),
+        Type.Object({ action: Type.Literal('help'), ...fields, to: Type.String(), question: Type.String() }, { additionalProperties: false }),
+        Type.Object({ action: Type.Literal('human'), ...fields, question: Type.String() }, { additionalProperties: false }),
+        Type.Object({ action: Type.Literal('replan'), ...fields, reason: Type.String() }, { additionalProperties: false }),
+        Type.Object({ action: Type.Literal('context'), ...fields, query: Type.String() }, { additionalProperties: false }),
+      ];
+      const submission: AgentTool = {
+        name: 'submit_work', label: 'Submit structured work action',
+        description: 'Submit your actual work action once, after all necessary tools. This records your action, not task acceptance. No further tools are permitted after submission.',
+        parameters: Type.Object({ workAction: Type.Union(variants) }, { additionalProperties: false }),
+        execute: async (_id, args) => {
+          const workAction = parseTeacherWorkReply(JSON.stringify((args as { workAction: unknown }).workAction), [...dependencies.sandboxes.keys()]);
+          if (workAction.evidence.length > 24) throw new Error('Work action evidence exceeds 24 entries');
+          submitted = true;
+          return { content: [{ type: 'text', text: 'Structured work action recorded. Return the same action as JSON.' }], details: { workAction } };
+        },
+      };
+      return [...buildTools(agent.id, request, task.id), ...(request.mode === 'work' && !request.repair ? [submission] : [])].map(tool => ({
         ...tool,
         execute: async (id, args, signal, onUpdate) => drain.track({ agentId: agent.id, taskId: task.id, toolName: tool.name }, async () => {
           const scope: Omit<AgentToolReceipt, 'id' | 'observedAt'> = {
@@ -101,6 +124,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
             ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args };
           try {
             signal?.throwIfAborted();
+            if (submitted) throw new Error('Work action already submitted; further tool execution is closed');
             const published = dependencies.collaboration.view?.(agent.id).artifacts;
             if (published) scope.publishedBefore = structuredClone(published);
             if (['sandbox_exec', 'sandbox_start_service', 'browser_run'].includes(tool.name)) {

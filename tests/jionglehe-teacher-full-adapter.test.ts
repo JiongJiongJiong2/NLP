@@ -7,7 +7,7 @@ import test, { type TestContext } from 'node:test';
 import type { ExecutionView, StageContext } from '../src/scenarios/contracts.js';
 import type { WorkOrder } from '../src/strategies/jionglehe/protocol.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { createTeacherFullAdapter, type TeacherFullAdapterOptions, type TeacherStageVerification } from '../src/strategies/jionglehe/teacher-full/adapter.js';
+import { createTeacherFullAdapter, parseTeacherWorkReply, type TeacherFullAdapterOptions, type TeacherStageVerification } from '../src/strategies/jionglehe/teacher-full/adapter.js';
 import { createTeacherCollaboration } from '../src/strategies/jionglehe/teacher-full/collaboration.js';
 import { AgentToolEvidence, type AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { TeacherScenarioId } from '../src/strategies/jionglehe/teacher-full/requirements.js';
@@ -388,3 +388,46 @@ test('MOCK genuine new tool results reset continuation stagnation', async t => {
   assert.equal(attempts,8);
   assert.equal(f.board().state,'validated');
 });
+
+test('MOCK teacher work permits 24 references and validates every reference', () => {
+  const evidence=Array.from({length:24},(_,i)=>`file-${i}.md`);
+  assert.equal(parseTeacherWorkReply(JSON.stringify({action:'done',summary:'MOCK',evidence}),definitions.software.ids).evidence.length,24);
+  assert.throws(()=>parseTeacherWorkReply(JSON.stringify({action:'done',summary:'MOCK',evidence:[...evidence.slice(0,23),' file-0.md ']}),definitions.software.ids), /duplicate entries/);
+  assert.throws(()=>parseTeacherWorkReply(JSON.stringify({action:'done',summary:'MOCK',evidence:[...evidence,'extra']}),definitions.software.ids), /24 references/);
+  assert.throws(()=>parseTeacherWorkReply(JSON.stringify({action:'done',summary:'MOCK',evidence:[...evidence.slice(0,23),42]}),definitions.software.ids));
+});
+
+test('MOCK native submit_work receipt recovers a blank answer without fabricating work evidence', async t => {
+  const f=fixture(t); const context=f.context(); const execute=context.execute;
+  context.execute=async(agentId,prompt,view)=>{
+    const result=await execute(agentId,prompt,view);
+    if(agentId==='dev'&&prompt.includes('"mode":"work"')){
+      const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+      f.evidence.add({agentId,taskId:result.taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'submit_work',
+        arguments:JSON.parse(result.answer),result:{details:{workAction:JSON.parse(result.answer)}}});
+      return {...result,status:'failed',answer:'',error:'Agent produced no text answer'};
+    }
+    return result;
+  };
+  await createTeacherFullAdapter(f.options).runStage(context);
+  assert.equal(f.board().state,'validated');
+  assert.equal(f.board().decisions.filter((d:{type:string})=>d.type==='work.native-submission').length,1);
+});
+
+for(const mismatch of ['agentId','taskId','stageId','orderId','mode']){
+  test(`MOCK native submission rejects mismatched ${mismatch}`,async t=>{
+    const f=fixture(t);const context=f.context();const execute=context.execute;
+    context.execute=async(agentId,prompt,view)=>{
+      const result=await execute(agentId,prompt,view);
+      if(agentId==='dev'&&prompt.includes('"mode":"work"')){
+        const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+        const identity={agentId,taskId:result.taskId,stageId:request.stageId,orderId:request.order.id,mode:'work' as const};
+        f.evidence.add({...identity,[mismatch]:mismatch==='mode'?'review':mismatch==='agentId'?'qa':'wrong',toolName:'submit_work',arguments:{},result:{details:{workAction:JSON.parse(result.answer)}}});
+        return {...result,status:'failed',answer:'',error:'Agent produced no text answer'};
+      }
+      return result;
+    };
+    await assert.rejects(createTeacherFullAdapter(f.options).runStage(context),/Repeated identical structured-response failure/);
+    assert.equal(f.verifications.length,0);
+  });
+}

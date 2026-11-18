@@ -188,3 +188,38 @@ test('evidence files redact configured sensitive values in arguments and errors'
   const saved = readFileSync(join(f.directory, receipt.id + '.json'), 'utf8');
   assert.ok(!saved.includes('sensitive-fixture-string')); assert.match(saved, /REDACTED/);
 });
+
+test('native work submission records original action and closes later tools without synthesizing success', async t => {
+  const f = fixture(t);
+  const workAction = { action: 'continue', summary: 'MOCK plumbing progress', evidence: [] };
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((context, turn) => {
+    if (turn === 1) {
+      assert.ok(context.tools?.some(tool => tool.name === 'submit_work'));
+      return [call('submit_work', { workAction }), call('sandbox_exec', { argv: ['must-not-run'] })];
+    }
+    return [{ type: 'text', text: '' }];
+  }));
+  const result = await runtime.execute(qa, { id: 'native-submit', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.equal(result.status, 'failed');
+  assert.equal(result.error, 'Agent produced no text answer');
+  assert.deepEqual(f.executions, []);
+  const receipts = f.evidence.records();
+  const receipt = receipts.find(item => item.toolName === 'submit_work')!;
+  assert.equal(receipt.agentId, 'qa'); assert.equal(receipt.taskId, 'native-submit');
+  assert.equal(receipt.orderId, 'qa-functional'); assert.equal(receipt.mode, 'work');
+  assert.deepEqual(receipt.arguments, { workAction });
+  assert.deepEqual((receipt.result as { details: unknown }).details, { workAction });
+  assert.match(receipts.find(item => item.toolName === 'sandbox_exec')!.error!, /already submitted/);
+});
+
+test('malformed native work action is rejected and does not close valid tools', async t => {
+  const f = fixture(t);
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((_context, turn) => {
+    if (turn === 1) return [call('submit_work', { workAction: { action: 'done', summary: 'invalid', evidence: [], reason: 'forbidden' } }), call('sandbox_exec', { argv: ['fixture'] })];
+    return [{ type: 'text', text: 'MOCK only' }];
+  }));
+  const result = await runtime.execute(qa, { id: 'bad-submit', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.equal(result.status, 'success');
+  assert.deepEqual(f.executions, [['fixture']]);
+  assert.ok(!f.evidence.records().some(item => item.toolName === 'submit_work' && !item.error));
+});
