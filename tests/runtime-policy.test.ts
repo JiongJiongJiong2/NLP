@@ -256,3 +256,25 @@ test('HTTP terminal tool forces native submission once without a follow-up provi
     assert.deepEqual((requests[0]!.tools as {function:{name:string}}[]).map(t => t.function.name), ['submit_fixture']);
   });
 });
+
+
+for(const cap of [1,4])test(`HTTP first native tool is forced only on first open turn; terminal wins cap ${cap}`,async()=>{
+ const requests:Record<string,unknown>[]=[];
+ await withServer((request,response)=>{
+  let raw='';request.on('data',chunk=>{raw+=String(chunk);});request.on('end',()=>{
+   requests.push(JSON.parse(raw));
+   const name=cap===1||requests.length===3?'submit_fixture':'queue_fixture';
+   sse(response,{role:'assistant',tool_calls:[{index:0,id:`actual-${requests.length}`,type:'function',function:{name,arguments:'{}'}}]},'tool_calls');
+  });
+ },async baseUrl=>{
+  const result=await new PiRuntime({...config,provider:'ust',apiKey:'fixture',baseUrl,model:'local-policy-model',thinkingMode:'disabled',maxTurns:6},{
+   jsonOnResponseOnlyTurn:true,
+   createTools:()=>['queue_fixture','submit_fixture'].map(name=>({name,label:name,description:'MOCK policy fixture',parameters:Type.Object({}),execute:async()=>({content:[],details:{}})})),
+   policyForTask:()=>({allowedToolNames:['queue_fixture','submit_fixture'],maxModelCalls:cap,concludeBeforeLimit:true,terminalToolName:'submit_fixture',firstToolName:'queue_fixture'})
+  }).execute(definition,task,{shared:{},emit:noOp});
+  assert.equal(result.status,'success',result.error);
+  assert.deepEqual(requests[0]!.tool_choice,{type:'function',function:{name:cap===1?'submit_fixture':'queue_fixture'}});
+  if(cap===1){assert.deepEqual((requests[0]!.tools as {function:{name:string}}[]).map(t=>t.function.name),['submit_fixture']);assert.equal(requests[0]!.response_format,undefined);}
+  else {assert.equal(requests[1]!.tool_choice,undefined);assert.equal(requests[1]!.response_format,undefined);}
+ });
+});

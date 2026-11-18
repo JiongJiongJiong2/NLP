@@ -18,6 +18,7 @@ export interface RuntimeExecutionPolicy {
   maxIdenticalToolCalls?: number;
   concludeBeforeLimit?: boolean;
   terminalToolName?: string;
+  firstToolName?: string;
 }
 
 export interface PiRuntimeOptions {
@@ -34,7 +35,7 @@ export interface PiRuntimeOptions {
 }
 
 function checkedPolicy(value: RuntimeExecutionPolicy, toolNames: readonly string[]): RuntimeExecutionPolicy {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !['allowedToolNames', 'maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls', 'concludeBeforeLimit', 'terminalToolName'].includes(key))) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !['allowedToolNames', 'maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls', 'concludeBeforeLimit', 'terminalToolName', 'firstToolName'].includes(key))) {
     throw new Error('Invalid runtime execution policy');
   }
   for (const key of ['maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls'] as const) {
@@ -46,6 +47,7 @@ function checkedPolicy(value: RuntimeExecutionPolicy, toolNames: readonly string
     throw new Error('allowedToolNames must contain unique registered tool names');
   }
   if (value.terminalToolName !== undefined && (typeof value.terminalToolName !== 'string' || !toolNames.includes(value.terminalToolName) || value.allowedToolNames !== undefined && !value.allowedToolNames.includes(value.terminalToolName))) throw new Error('terminalToolName must be an allowed registered tool');
+  if(value.firstToolName!==undefined&&(!toolNames.includes(value.firstToolName)||value.allowedToolNames&&!value.allowedToolNames.includes(value.firstToolName)))throw new Error('firstToolName must be allowed');
   return { ...value, ...(value.allowedToolNames === undefined ? {} : { allowedToolNames: [...value.allowedToolNames] }) };
 }
 
@@ -186,17 +188,18 @@ export class PiRuntime implements AgentRuntime {
       if (policy) context.emit('pi.policy.turn', { modelCallsRemaining, toolCallsRemaining: toolCallsRemaining ?? null, responseOnly: toolsClosed }, scope);
       usage.modelCalls += 1;
       const terminalTool = toolsClosed ? policy?.terminalToolName : undefined;
+      const forcedTool=!toolsClosed&&usage.modelCalls===1?policy?.firstToolName:undefined;
       const jsonMode = !terminalTool && toolsClosed && this.config.provider === 'ust' && this.options.jsonOnResponseOnlyTurn;
       try {
         return await transport(selectedModel, turnContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
-          ...(this.config.thinkingMode === 'disabled' || jsonMode || terminalTool ? {
+          ...(this.config.thinkingMode === 'disabled' || jsonMode || terminalTool || forcedTool ? {
             onPayload: async (payload: unknown) => {
               const replacement = await options?.onPayload?.(payload, selectedModel);
               const body = replacement === undefined ? payload : replacement;
               if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Provider payload must be an object');
               return { ...body, ...(this.config.thinkingMode === 'disabled' ? { thinking: { type: 'disabled' } } : {}),
-                ...(terminalTool ? { tool_choice: { type: 'function', function: { name: terminalTool } } } : {}),
+                ...(forcedTool||terminalTool ? { tool_choice: { type: 'function', function: { name: forcedTool??terminalTool } } } : {}),
                 ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) };
             },
           } : {}),

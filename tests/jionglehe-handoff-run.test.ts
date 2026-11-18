@@ -6,8 +6,16 @@ import { runTeacherFullSession, type TeacherFullSessionOptions } from '../src/st
 
 test('bounded handoff help is offline and requires explicit bounded call cap', async () => {
   await main(['--help']);
+  await main([]);
+  await assert.rejects(main(['--resume-delivery', 'old']), /explicit --live/);
+  await assert.rejects(main(['--show-budget', '--resume-delivery', 'old']), /Budget operations cannot/);
+  await assert.rejects(main(['--resume-delivery', 'old', '--live', '--attempt', 'new']), /Explicit --max-calls/);
+  await assert.rejects(main(['--authorize-additional-48', '--live']), /Budget operations cannot/);
+  await assert.rejects(main(['--authorize-additional-48', '--max-calls', '48']), /Budget operations cannot/);
+  await assert.rejects(main(['--initialize-budget', '--live']), /Budget operations cannot/);
+  await assert.rejects(main(['--show-budget', '--max-calls', '1']), /Budget operations cannot/);
   await assert.rejects(main(['--live', '--attempt', 'offline-smoke']), /Explicit --max-calls/);
-  await assert.rejects(main(['--live', '--attempt', 'offline-smoke', '--max-calls', '129']), /Explicit --max-calls/);
+  await assert.rejects(main(['--live', '--attempt', 'offline-smoke', '--max-calls', '65']), /Explicit --max-calls/);
 });
 test('development profile cannot enter a final suite or use original pack before touching ledger', async () => {
   let admissions = 0;

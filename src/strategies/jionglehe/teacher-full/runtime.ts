@@ -16,9 +16,10 @@ import type { ArtifactFile } from '../../../scenarios/workspace.js';
 import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
 
 export interface TeacherRequest {
+  developmentProfile?: 'bounded-handoff-v1';
   mode: 'plan' | 'work' | 'review' | 'help';
   stageId: string;
-  order?: { id: string; owner: string };
+  order?: { id: string; owner: string; reviewer?: string };
   repair?: { error: string; previousReply: string };
   acceptedDelivery?: { orderId: string; artifacts: (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] };
 }
@@ -27,6 +28,7 @@ export interface AgentToolReceipt {
   orderId?: string; mode: TeacherRequest['mode']; toolName: string;
   arguments: unknown; result?: unknown; error?: string; observedAt: string;
   parentToolCallId?: string;
+  toolCallId?: string;
   publishedBefore?: readonly ArtifactFile[];
   privateFilesBefore?: readonly ArtifactFile[];
   contextWarning?: string;
@@ -95,8 +97,8 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
       const request = requestFrom(task.prompt, agent.id);
       const nativeTerminal = config.provider === 'ust' && config.thinkingMode === 'disabled' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com') && request.mode === 'work';
       const planOrRepair = config.provider === 'ust' && (request.mode === 'plan' || request.repair !== undefined);
-      return { ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
-        maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? 3 : 6, maxToolCalls: 30,
+      return { ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
+        maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? (request.developmentProfile==='bounded-handoff-v1' && agent.id==='qa' && request.order?.owner==='dev' && request.order.reviewer==='qa' ? 5 : 3) : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
     },
     createTools: (agent, task) => {
@@ -125,8 +127,26 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
           const selected = args as { workAction: unknown; publishPaths?: string[]; githubDelivery?: { paths: string[]; message: string } };
           const workAction = parseTeacherWorkReply(JSON.stringify((args as { workAction: unknown }).workAction), [...dependencies.sandboxes.keys()]);
           if (workAction.evidence.length > 24) throw new Error('Work action evidence exceeds 24 entries');
+          let publishPaths=selected.publishPaths;
+          if(publishPaths && request.developmentProfile==='bounded-handoff-v1' && agent.id==='dev' && request.mode==='work' && !request.acceptedDelivery){
+            const current=dependencies.collaboration.view?.(agent.id).artifacts??[];
+            const privateFiles=await dependencies.sandboxes.get(agent.id)!.listFiles(signal);
+            const earlier=dependencies.evidence.records().filter(r=>r.taskId===task.id&&r.agentId===agent.id&&r.stageId===request.stageId&&r.orderId===request.order?.id&&r.toolName==='publish_artifacts'&&!r.error&&!r.parentToolCallId);
+            publishPaths=publishPaths.filter(path=>!earlier.some(receipt=>{
+              const result=receipt.result as {isError?:boolean;details?:unknown};
+              if(result?.isError)return false;
+              const details=result?.details as {artifacts?:unknown[]}|unknown[]|undefined;
+              const items=Array.isArray(details)?details:details?.artifacts;
+              const latest=current.find(file=>file.path===path&&file.owner===agent.id);
+              const privateFile=privateFiles.find(file=>file.path===path);
+              return latest&&latest.publicationId&&privateFile&&privateFile.sha256===latest.sha256&&privateFile.bytes===latest.bytes&&Array.isArray(items)&&items.some(raw=>{
+                const file=raw as typeof latest;
+                return file.path===latest.path&&file.sha256===latest.sha256&&file.bytes===latest.bytes&&file.owner===latest.owner&&file.version===latest.version&&file.publicationId===latest.publicationId;
+              });
+            }));
+          }
           const operations = [
-            ...(selected.publishPaths ? [{ name: 'publish_artifacts', args: { paths: selected.publishPaths } }] : []),
+            ...(publishPaths?.length ? [{ name: 'publish_artifacts', args: { paths: publishPaths } }] : []),
             ...(selected.githubDelivery ? [{ name: 'request_github_delivery', args: selected.githubDelivery }] : []),
           ];
           for (const operation of operations) if (!wrapped.some(tool => tool.name === operation.name)) throw new Error('Requested submission tool is unavailable: ' + operation.name);
@@ -148,11 +168,12 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         execute: async (id, args, signal, onUpdate) => drain.track({ agentId: agent.id, taskId: task.id, toolName: tool.name }, async () => {
           const scope: Omit<AgentToolReceipt, 'id' | 'observedAt'> = {
             agentId: agent.id, taskId: task.id, stageId: request.stageId, mode: request.mode,
-            ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args, ...(parentToolCallId ? { parentToolCallId } : {}) };
+            ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args, toolCallId:id, ...(parentToolCallId ? { parentToolCallId } : {}) };
           try {
             signal?.throwIfAborted();
             if(request.acceptedDelivery && !['request_github_delivery','submit_work'].includes(tool.name)) throw new Error('Accepted delivery permits only queueing and structured submission');
             if(tool.name==='sandbox_git_commit' && dependencies.requirePeerAcceptedDelivery) throw new Error('Controlled delivery requires the peer-accepted queue');
+            if(tool.name==='request_github_delivery' && request.acceptedDelivery && dependencies.evidence.records().some(r=>r.taskId===task.id&&r.stageId===request.stageId&&r.agentId===agent.id&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&!(r.result as {isError?:boolean})?.isError))throw new Error('Accepted work already queued successfully in this task; submit_work without githubDelivery. Do not queue again.');
             if(tool.name==='request_github_delivery' && dependencies.requirePeerAcceptedDelivery){
               const accepted=request.acceptedDelivery;
               if(!accepted || request.mode!=='work' || request.order?.owner!==agent.id || accepted.orderId!==request.order.id) throw new Error('Git delivery requires this owner’s peer-accepted version');

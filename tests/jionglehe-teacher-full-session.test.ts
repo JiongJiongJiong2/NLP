@@ -205,3 +205,17 @@ test('offline bounded development routes trusted audit and seeds only dev withou
   assert.equal(audit.taskCorrectness, 'unscored');
   assert.equal(audit.status, 'unverified');
 });
+
+
+test('bounded early controller failure retains read-only unverified protocol audit', async t => {
+  const f = fixture(t);
+  f.options.developmentProfile = 'bounded-handoff-v1';
+  f.options.scenario = handoffScenario(); f.options.pack.id = HANDOFF_PACK_ID;
+  f.dependencies.createAdapter = () => ({ id: 'early-stop', runStage: async () => { throw new Error('controller stopped before verification'); } });
+  try { await runTeacherFullSession(f.options, f.dependencies); } catch { /* The session outcome remains independently failed. */ }
+  const audit = JSON.parse(readFileSync(join(f.stateRoot, 'handoff-audit.json'), 'utf8'));
+  assert.equal(audit.status, 'unverified');
+  assert.equal(audit.taskCorrectness, 'unscored');
+  assert.equal(audit.sessionOutcome.quality.passed, false);
+  assert.deepEqual(audit.evidenceIds, []);
+});

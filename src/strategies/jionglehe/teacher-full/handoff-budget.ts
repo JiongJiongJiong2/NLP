@@ -1,0 +1,85 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
+import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
+import type { TeacherFullAttempt, TeacherFullBudgetLedger } from './budget.js';
+export const HANDOFF_DEVELOPMENT_AUTHORIZATION_REF = 'user-authorization: standalone QA handoff development allowance; additional 64 calls; preserve teacher-full 1024';
+export const HANDOFF_DEVELOPMENT_BUDGET = 64;
+export const HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF = 'user-authorization: one-time additional 48 DeepSeek calls after settled 64; fresh standalone QA handoff development only; never Mid_Test';
+const goalId = 'jionglehe-handoff-development-64';
+interface RecoveryAttempt extends TeacherFullAttempt { recoverySourceAttemptId?: string; deliveryQueued?: boolean }
+interface State { schemaVersion: 1; goalId: string; instanceId: string; authorization: { source: string }; totalLimit: 64 | 112; additionalGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 64 }; attempts: RecoveryAttempt[] }
+const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+const encode = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
+const charge = (a: TeacherFullAttempt) => a.status === 'settled' ? a.modelCalls! : a.maxCalls;
+function target(file: string) {
+  const path = resolve(file);
+  if (basename(path) !== 'handoff-development-64.json') throw new Error('Independent allowance requires handoff-development-64.json');
+  assertArtifactPathNoLinks(path); assertArtifactPathNoLinks(path+'.identity'); assertArtifactPathNoLinks(path+'.lock');
+  return path;
+}
+function atomic(file: string, text: string) {
+  const temporary = file+'.'+randomUUID()+'.tmp'; const fd = openSync(temporary,'wx',0o600);
+  try { writeFileSync(fd,text); fsyncSync(fd); } finally { closeSync(fd); }
+  try { renameSync(temporary,file); } finally { if(existsSync(temporary)) unlinkSync(temporary); }
+}
+export class HandoffDevelopmentBudgetLedger {
+  readonly file: string;
+  constructor(file: string) { this.file=target(file); this.snapshot(); }
+  static initialize(file: string, source: string) {
+    if(source!==HANDOFF_DEVELOPMENT_AUTHORIZATION_REF) throw new Error('Explicit independent 64-call authorization required');
+    const path=target(file); mkdirSync(dirname(path),{recursive:true}); const fd=openSync(path+'.lock','wx',0o600);
+    try {
+      if(existsSync(path)||existsSync(path+'.identity'))throw new Error('Allowance exists; reset refused');
+      const state: State={schemaVersion:1,goalId,instanceId:randomUUID(),authorization:{source},totalLimit:64,attempts:[]};
+      const text=encode(state); atomic(path+'.identity',encode({goalId,instanceId:state.instanceId,stateSha256:hash(text)})); atomic(path,text);
+    } finally {closeSync(fd);unlinkSync(path+'.lock');}
+    return new HandoffDevelopmentBudgetLedger(path);
+  }
+  private transaction<T>(fn:(s:State)=>T,mutate=false):T {
+    target(this.file); const fd=openSync(this.file+'.lock','wx',0o600);
+    try {
+      const text=readFileSync(this.file,'utf8'); const identity=JSON.parse(readFileSync(this.file+'.identity','utf8'));
+      const s=JSON.parse(text) as State;
+      if(identity.stateSha256!==hash(text)||identity.goalId!==goalId||identity.instanceId!==s.instanceId||s.goalId!==goalId||s.schemaVersion!==1||(s.totalLimit!==64&&s.totalLimit!==112)||s.authorization.source!==HANDOFF_DEVELOPMENT_AUTHORIZATION_REF||!Array.isArray(s.attempts))throw new Error('Independent allowance identity mismatch; no refund');
+      if (s.totalLimit === 112 ? s.additionalGrant?.source !== HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF || s.additionalGrant.calls !== 48 || s.additionalGrant.priorCharged !== 64 || !Number.isFinite(Date.parse(s.additionalGrant.grantedAt)) : s.additionalGrant !== undefined) throw new Error('Invalid additional allowance audit');
+      const result=fn(s);
+      if(s.attempts.reduce((n,a)=>n+charge(a),0)>s.totalLimit)throw new Error('Independent allowance exhausted');
+      if(mutate){const next=encode(s);atomic(this.file,next);atomic(this.file+'.identity',encode({...identity,stateSha256:hash(next)}));}
+      return structuredClone(result);
+    }finally{closeSync(fd);unlinkSync(this.file+'.lock');}
+  }
+  /** Explicit, idempotent one-time grant; the original authorization and attempts remain intact. */
+  authorizeAdditional48(source: string) {
+    if (source !== HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF) throw new Error('Explicit additional 48-call authorization required');
+    return this.transaction(s => {
+      if (s.additionalGrant) return s.additionalGrant;
+      if (s.totalLimit !== 64 || s.attempts.some(a => a.status !== 'settled') || s.attempts.reduce((n,a) => n + charge(a), 0) !== 64) throw new Error('Additional grant requires all original 64 calls settled');
+      s.additionalGrant = {source, calls:48, grantedAt:new Date().toISOString(), priorCharged:64};
+      s.totalLimit = 112;
+      return s.additionalGrant;
+    }, true);
+  }
+  snapshot(){return this.transaction(s=>s);}
+  remaining(){return this.transaction(s=>s.totalLimit-s.attempts.reduce((n,a)=>n+charge(a),0));}
+  available(phase: string){if(phase!=='dev')throw new Error('Only handoff development authorized');return this.remaining();}
+  reserve(input: Parameters<TeacherFullBudgetLedger['reserve']>[0] & {recoverySourceAttemptId?:string}):TeacherFullAttempt {
+    return this.transaction(s=>{
+      if(input.phase!=='dev'||input.scenarioId!=='software'||input.suiteId||input.freeze||!Number.isSafeInteger(input.maxCalls)||input.maxCalls<1||input.maxCalls>64||!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(input.attemptId))throw new Error('Invalid independent handoff reservation');
+      if(s.attempts.some(a=>a.attemptId===input.attemptId||a.status!=='settled'))throw new Error('Duplicate or unresolved attempt blocks admission');
+      if (input.recoverySourceAttemptId) {
+        const source = s.attempts.find(a=>a.attemptId===input.recoverySourceAttemptId);
+        if (!source || source.status!=='settled' || !source.usageComplete || !source.runDirectory) throw new Error('Recovery source must be settled in this ledger');
+        if (s.attempts.some(a=>a.recoverySourceAttemptId===input.recoverySourceAttemptId && (a.status!=='settled' || a.deliveryQueued!==false))) throw new Error('Prior recovery queued delivery or has unresolved delivery outcome');
+      }
+      const attempt:RecoveryAttempt={...input,status:'reserved',reservedAt:new Date().toISOString()};s.attempts.push(attempt);return attempt;
+    },true);
+  }
+  settle(id:string,outcome:Parameters<TeacherFullBudgetLedger['settle']>[1] & {deliveryQueued?:boolean}):TeacherFullAttempt {
+    return this.transaction(s=>{
+      const a=s.attempts.find(a=>a.attemptId===id);
+      if(!a||a.status!=='reserved'||!Number.isSafeInteger(outcome.modelCalls)||outcome.modelCalls<0||outcome.modelCalls>a.maxCalls||typeof outcome.usageComplete!=='boolean')throw new Error('Invalid independent settlement');
+      Object.assign(a,outcome,{status:outcome.usageComplete?'settled':'unknown',passed:outcome.usageComplete&&outcome.passed===true,settledAt:new Date().toISOString()});return a;
+    },true);
+  }
+}

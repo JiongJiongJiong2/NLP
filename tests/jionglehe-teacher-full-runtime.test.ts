@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -259,4 +259,71 @@ test('controlled delivery rejects unreviewed and stale queues, allowing the acce
     if(variant==='unreviewed')assert.equal(receipt,undefined);
     else {assert.ok(receipt);assert.equal(Boolean(receipt.error),variant!=='accepted');}
   }
+});
+
+
+for(const changed of [false,true]) test(`MOCK bounded submit reuses exact explicit publication only while private bytes unchanged: ${changed}`,async t=>{
+  const f=fixture(t); let version=0; let privateFile={...f.sourceInfo};
+  let published={...privateFile,owner:'dev',version:0,publicationId:'none'};
+  f.dependencies.sandboxes=new Map([['dev',{listFiles:async()=>[privateFile]} as unknown as AgentSandbox]]);
+  f.dependencies.collaboration={view:()=>({artifacts:[published]}),tools:()=>[{
+    name:'publish_artifacts',label:'MOCK publish',description:'MOCK only',parameters:Type.Object({paths:Type.Array(Type.String())}),
+    execute:async()=>{published={...privateFile,owner:'dev',version:++version,publicationId:`publication-${version}`};return {content:[],details:{artifacts:[published]}};}
+  }]};
+  const action={action:'done',summary:'MOCK draft',evidence:[privateFile.path]};
+  const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>{
+    if(turn===1)return [call('publish_artifacts',{paths:[privateFile.path]})];
+    if(turn===2){
+      if(changed)privateFile={...privateFile,sha256:'f'.repeat(64),bytes:999};
+      return [call('submit_work',{workAction:action,publishPaths:[privateFile.path]})];
+    }
+    return [{type:'text',text:JSON.stringify(action)}];
+  }));
+  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',developmentProfile:'bounded-handoff-v1',order:{id:'dev-draft',owner:'dev'}})}\nEND_TEACHER_FULL_REQUEST`;
+  const result=await runtime.execute({...qa,id:'dev'},{id:'bounded-submit',prompt},{shared:{},emit:()=>{}});
+  assert.equal(result.status,'success',result.error);
+  assert.equal(version,changed?2:1);
+  assert.equal(published.publicationId,changed?'publication-2':'publication-1');
+  assert.equal(f.evidence.records().filter(r=>r.toolName==='publish_artifacts'&&!r.error).length,changed?2:1);
+});
+
+
+for(const bounded of [false,true])test(`MOCK only bounded dev QA review has five-call tool window: ${bounded}`,async t=>{
+  const f=fixture(t); let calls=0; let toolTurns=0;
+  const runtime=createTeacherFullRuntime({...config,maxTurns:8},f.dependencies,stream((context,turn)=>{
+    calls=turn;
+    if(context.tools?.some(tool=>tool.name==='read_messages')){
+      toolTurns++; return [call('read_messages',{})];
+    }
+    return [{type:'text',text:'MOCK observations complete'}];
+  }));
+  const request={mode:'review',stageId:'task-1',order:{id:'dev-review',owner:'dev',reviewer:'qa'},...(bounded?{developmentProfile:'bounded-handoff-v1'}:{})};
+  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`;
+  await runtime.execute(qa,{id:'review-window',prompt},{shared:{},emit:()=>{}});
+  assert.equal(calls,bounded?5:3);
+  assert.equal(toolTurns,bounded?4:2);
+});
+
+
+test('MOCK accepted native queue followed by redundant composite cannot create second durable request',async t=>{
+ const f=fixture(t);let queues=0;
+ f.dependencies.delivery={tools:()=>[{name:'request_github_delivery',label:'MOCK queue',description:'MOCK durable request',parameters:Type.Object({paths:Type.Array(Type.String()),message:Type.String()}),execute:async()=>{
+  queues++;requireWrite();return {content:[],details:{status:'pending-not-pushed'}};
+ }}]};
+ function requireWrite(){writeFileSync(join(f.directory,`mock-request-${queues}.json`),JSON.stringify({mock:true,queues}));}
+ const action={action:'done',summary:'MOCK queued',evidence:[f.sourceInfo.path]};
+ const delivery={paths:[f.sourceInfo.path],message:'MOCK supplied by Agent fixture'};
+ const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>{
+  if(turn===1)return [call('request_github_delivery',delivery)];
+  if(turn===2)return [call('submit_work',{workAction:action,githubDelivery:delivery})];
+  if(turn===3)return [call('submit_work',{workAction:action})];
+  return [{type:'text',text:JSON.stringify(action)}];
+ }));
+ const request={mode:'work',stageId:'task-1',order:{id:'qa-functional',owner:'qa'},acceptedDelivery:{orderId:'qa-functional',artifacts:[f.sourceInfo]}};
+ const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`;
+ const result=await runtime.execute(qa,{id:'duplicate-queue',prompt},{shared:{},emit:()=>{}});
+ assert.equal(result.status,'success',result.error);assert.equal(queues,1);
+ assert.equal(readdirSync(f.directory).filter(p=>p.startsWith('mock-request-')).length,1);
+ assert.equal(f.evidence.records().filter(r=>r.toolName==='request_github_delivery'&&!r.error).length,1);
+ assert.match(f.evidence.records().find(r=>r.toolName==='request_github_delivery'&&r.error)!.error!,/already queued/);
 });

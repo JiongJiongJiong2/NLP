@@ -37,7 +37,7 @@ export interface TeacherFullSessionOptions {
   pack: { id: string; version: string; hash: string };
   attemptId: string;
   phase: TeacherPhase;
-  ledger: TeacherFullBudgetLedger;
+  ledger: Pick<TeacherFullBudgetLedger, 'reserve' | 'settle'>;
   maxCalls: number;
   suiteId?: string;
   freeze?: TeacherFullFreeze;
@@ -136,6 +136,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
   let browser: SessionBrowser | undefined;
   let directory: string | undefined;
   let report: SessionReport | undefined;
+  let handoffAudit: (() => ReturnType<typeof auditSavedQaReceipts>) | undefined;
   let runtimeCalls = 0;
   let usageComplete = true;
   let failure: unknown;
@@ -191,6 +192,17 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
           const publicWorkspace = new ArtifactWorkspace(context.workspace.root, secrets);
           const collaboration = createTeacherCollaboration({ root: join(stateDirectory, 'collaboration'), workspace: publicWorkspace,
             manager: manager!, agentIds: options.scenario.agents.map(agent => agent.id) });
+          handoffAudit = () => {
+            const boardFile = join(stateDirectory, 'controller', 'task-1', 'board.json');
+            let decisions: { sequence: number; type: string; detail: QaReviewDecision }[] = [];
+            try { decisions = (JSON.parse(readFileSync(boardFile, 'utf8')) as { decisions: typeof decisions }).decisions; }
+            catch { /* Early termination has no authenticated board evidence. */ }
+            return auditSavedQaReceipts({ receipts: evidence.records(), boardEvents: decisions,
+              decisions: decisions.filter(item => item.type === 'review.decision').map(item => item.detail),
+              candidatePath: HANDOFF_FIXTURE.path, testPath: 'qa/range-total.test.mjs',
+              candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex'),
+              currentArtifacts: collaboration.view('qa').artifacts }, join(stateDirectory, 'evidence'));
+          };
           const delivery = createGitDeliveryBroker({ root: join(stateDirectory, 'delivery'), workspace: publicWorkspace, manager: manager!,
             agentIds: options.scenario.agents.map(agent => agent.id), scenarioId, attemptId: options.attemptId, phase: options.phase,
             ...(options.suiteId ? { suiteId: options.suiteId } : {}), secrets });
@@ -206,10 +218,8 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
             ...(options.developmentProfile ? { developmentProfile: options.developmentProfile, requirements: () => HANDOFF_REQUIREMENTS, missingAgentTestActions: () => [] } : {}),
             verifyStage: async input => {
               if (options.developmentProfile) {
-                const board = JSON.parse(readFileSync(join(stateDirectory, 'controller', input.stageId, 'board.json'), 'utf8')) as { decisions: { sequence: number; type: string; detail: QaReviewDecision }[] };
-                const audited = auditSavedQaReceipts({ receipts: input.receipts, boardEvents: board.decisions, decisions: board.decisions.filter(item => item.type === 'review.decision').map(item => item.detail), candidatePath: HANDOFF_FIXTURE.path, testPath: 'qa/range-total.test.mjs', candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex'), currentArtifacts: collaboration.view('qa').artifacts }, join(stateDirectory, 'evidence'));
+                const audited = handoffAudit!();
                 const evidenceFile = join(stateDirectory, 'handoff-audit.json');
-                writeFileSync(evidenceFile, JSON.stringify(clean({ kind: 'bounded-development-protocol-audit', protocol: metadata.protocol, originalTeacherFull: false, taskCorrectness: 'unscored', ...audited }), null, 2));
                 const passed = audited.status === 'verified';
                 const result: TeacherAcceptanceResult = { passed, status: passed ? 'passed' : 'unverified', checks: audited.checks.map(check => ({ ...check, evidence: passed ? [HANDOFF_FIXTURE.path] : [] })), artifacts: [], missingAgentTestActions: passed ? [] : [audited.message], evidenceFile, source: 'agent-prerequisites', auditWaitMs: 0 };
                 stages.set(input.stageId, { ...result, stageId: input.stageId });
@@ -256,9 +266,23 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
   const status: AcceptanceStatus = passed ? 'passed' : failure || report?.execution === 'failed' || cleanupErrors.length
     || acceptedStages.some(stage => stage.status === 'failed') ? 'failed' : 'unverified';
   const quality: TeacherSessionQuality = { passed, status, stages: acceptedStages };
+  if (options.developmentProfile) try {
+    const audited = handoffAudit?.() ?? auditSavedQaReceipts({ receipts: [], decisions: [], boardEvents: [],
+      candidatePath: HANDOFF_FIXTURE.path, testPath: 'qa/range-total.test.mjs',
+      candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex'), currentArtifacts: [] }, join(stateDirectory, 'evidence'));
+    writeFileSync(join(stateDirectory, 'handoff-audit.json'), JSON.stringify(clean({
+      kind: 'bounded-development-protocol-audit', protocol: metadata.protocol, originalTeacherFull: false,
+      taskCorrectness: 'unscored', ...audited, sessionOutcome: { execution: report?.execution ?? 'failed',
+        quality, usageComplete, cleanupErrors, ...(failure ? { error: String(failure) } : {}) },
+    }), null, 2));
+  } catch (error) {
+    cleanupErrors.push(clean('Handoff evidence audit: ' + String(error)));
+    quality.passed = false; quality.status = 'failed';
+  }
+
   // A thrown/unknown runtime retains its full reservation; no guessed refund or retry.
   const budget = options.ledger.settle(options.attemptId, { modelCalls: Math.min(runtimeCalls, options.maxCalls),
-    usageComplete: usageComplete && runtimeCalls <= options.maxCalls, passed, ...(directory ? { runDirectory: directory } : {}) });
+    usageComplete: usageComplete && runtimeCalls <= options.maxCalls, passed: quality.passed, ...(directory ? { runDirectory: directory } : {}) });
   save({ ...metadata, state: failure ? 'failed' : 'settled', directory, quality, budget, cleanupErrors,
     ...(failure ? { error: clean(failure instanceof Error ? failure.message : String(failure)) } : {}) });
   progress('settled', { stateDirectory, directory, quality, budget, cleanupErrors });

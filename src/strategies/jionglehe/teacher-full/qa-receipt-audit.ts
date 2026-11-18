@@ -57,6 +57,15 @@ export function auditSavedQaReceipts(input: QaReceiptAuditInput, directory: stri
 
 /** Runtime provenance check, not a test runner or task-correctness scorer. */
 export function auditQaReceipts(input: QaReceiptAuditInput) {
+  return auditQaChain(input, true);
+}
+
+/** Authenticates only the completed QA chain; never asserts queued delivery. */
+export function auditAcceptedQaReceipts(input: QaReceiptAuditInput) {
+  return auditQaChain(input, false);
+}
+
+function auditQaChain(input: QaReceiptAuditInput, requireDelivery: boolean) {
   const receipts = input.receipts;
   const events = input.boardEvents ?? [];
   const index = (receipt: AgentToolReceipt) => receipts.indexOf(receipt);
@@ -121,6 +130,12 @@ export function auditQaReceipts(input: QaReceiptAuditInput) {
     const deliveries = receipts.filter(receipt => receipt.stageId === revise.stageId && receipt.toolName === 'request_github_delivery' && good(receipt));
     // A must never have been queued, including through an unrelated order.
     if (deliveries.some(receipt => array(details(receipt).artifacts).some(file => file.path === input.candidatePath && file.sha256 === oldHash))) return;
+    if (!requireDelivery) {
+      if (deliveries.length) return;
+      const workAccepted = events.find(event => event.type === 'work.accepted' && object(event.detail).orderId === accept.orderId && event.sequence > accepted.sequence);
+      if (!workAccepted) return;
+      return [pubA.id, importA.id, authored.id, failure.id, pubB.id, importB.id, pass.id];
+    }
     const delivery = deliveries.find(receipt => scoped(receipt, accept, 'dev', 'work') && index(receipt) > index(pass)
       && details(receipt).status === 'pending-not-pushed' && typeof details(receipt).requestId === 'string'
       && array(details(receipt).artifacts).some(file => file.path === input.candidatePath && file.sha256 === newHash));
@@ -141,7 +156,7 @@ export function auditQaReceipts(input: QaReceiptAuditInput) {
       for (const failure of reviewChecks(revise)) {
         for (const pass of reviewChecks(accept)) {
           const ids = matchPair(revise, accept, failure, pass);
-          if (ids) return outcome(true, 'Observed seeded A private failure, unchanged-test repair retest, and postreview queued B only; no push or task correctness claimed', ids);
+          if (ids) return outcome(true, requireDelivery ? 'Observed seeded A private failure, unchanged-test repair retest, and postreview queued B only; no push or task correctness claimed' : 'Observed seeded A private failure, unchanged-test repair retest and actual peer acceptance; delivery remains unverified', ids);
         }
       }
     }

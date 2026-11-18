@@ -60,7 +60,11 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 
 运行 `npm run jionglehe:handoff -- --help` 可离线查看入口。专项使用独立的开发题包和一次性 attempt ID。只有开发角色初始持有 `src/range-total.mjs`，需求规定函数对半开区间求和。QA 需要按开发角色的发布记录导入文件，自行编写 `qa/range-total.test.mjs` 并执行。发现失败后，QA 退回同一工单；开发角色修复并发布第二版，QA 再导入、执行同一条命令、核对结果并复核。
 
-后续如有已获准且实际可用的开发调用额度，可使用 `npm run jionglehe:handoff -- --live --attempt <唯一ID> --max-calls <开发上限>`。入口检查现有开发账本。本轮保留剩余 170 次。运行目录下的 `controller/task-1/board.json`、工具收据、`handoff-audit.json` 和 `handoff-result.json` 可用于核对角色、版本、执行顺序和数据来源。审计文件在进入阶段核验时写出；提前中断时应查阅已有运行记录。判断断言是否覆盖需求，要阅读 QA 自己写的脚本和实际输出。专项结果与老师六题分别报告。详细验收条件见[本版计划与 Goal](jionglehe-review-first-plan.md)。
+2026-11-19 先获准单独使用 64 次 DeepSeek 开发调用，全部结算后，用户又为新一轮授权最多 48 次。专项累计上限为 112 次，Mid_Test 账本仍保留 170 次。专项账本位于 `.cache/jionglehe-handoff-development-64/handoff-development-64.json`。首次使用 `npm run jionglehe:handoff -- --initialize-budget` 初始化。显式操作 `--authorize-additional-48` 可在同一账本登记本次追加授权，重复执行会保留已有额度。用 `--show-budget` 查看合计余额。运行命令为 `npm run jionglehe:handoff -- --live --attempt <唯一ID> --max-calls <本次上限>`，本次上限须在专项可用余额内。
+
+同目录的 `attempts/<唯一ID>/` 保存每次运行的记录。`controller/task-1/board.json` 保存复核决定，`evidence/tool-*.json` 保存角色、命令、工作目录和观察结果。从第三次专项实跑所用版本起，会话收尾时也会审计已有收据，包括后续工单未完成的情况。`handoff-audit.json` 分开记录交接证据判定与整个会话的执行结果。`handoff-result.json` 保存会话结果和调用量。判断断言是否覆盖需求，要阅读 QA 自己写的脚本和实际输出。专项结果与老师六题分别报告。详细验收条件见[本版计划与 Goal](jionglehe-review-first-plan.md)。
+
+若本专项已结算的原工单具备完整的 A 失败、退回、B 复测通过及接受记录，而开发角色尚未成功排队，可以在同一账本余额内运行 `npm run jionglehe:handoff -- --live --resume-delivery <原运行ID> --attempt <新运行ID> --max-calls <上限>`。入口核对原始发布物和 QA 收据，在新的开发私有沙箱中恢复已接受的字节，由开发 Agent 提供路径和提交说明并调用交付工具。新运行单独保存来源摘要、恢复记录、真实工具请求及 `handoff-recovery-result.json`。已有成功排队或尚未结算的恢复尝试会阻止重复交付。[专项实跑与关联验收记录](jionglehe-private-qa-live.md)
 
 成员示例配置的单次角色执行超时为420,000毫秒，以容纳真实搜索转发、网页读取和模型轮次；模型轮数与调用额度不变，每条搜索请求仍最长120秒。工具超时取消后禁止登记迟到的成功收据；每次模型执行返回前最长等待3秒收尾，仍有工具未结束时永久阻止该运行时后续角色调用，保留实际用量和错误。搜索完整返回对象限制为24,000字符，原始内容另存归档，分页和截断显式标注。
 

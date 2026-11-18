@@ -39,6 +39,7 @@ const definitions: Record<TeacherScenarioId, { ids: string[]; execution: string[
 interface MockRequest {
   mode: 'plan' | 'work' | 'review' | 'help'; stageId: string; requiredOrderPrefix?: string;
   acceptedDelivery?: {orderId:string;artifacts:{path:string;sha256:string;bytes:number}[]};
+  developmentProfile?: string; devOrderPhase?: string;
   order?: WorkOrder; feedback?: string; repair?: unknown; previousStages?: unknown[];
 }
 function fixture(t: TestContext, scenarioId: TeacherScenarioId = 'software') {
@@ -726,4 +727,34 @@ test('MOCK stale publication receipt cannot relabel identical bytes as a newer r
   await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()));
   assert.ok(calls>0);assert.equal(f.board().accepted.length,0);
   assert.ok(f.board().decisions.some((item:{type:string;detail:{reason?:string}})=>item.type==='work.evidence-rejected'&&item.detail.reason?.includes('Publication receipt references stale')));
+});
+
+
+test('MOCK bounded published continuation delegates QA and requires fresh publication after revision', async t => {
+  const f=fixture(t); f.boundedPlan(); f.options.developmentProfile='bounded-handoff-v1';
+  let turns=0; let reviews=0;
+  f.work(async (agent,request,taskId)=>{
+    if(agent!=='dev')return;
+    turns++;
+    assert.equal(request.developmentProfile,'bounded-handoff-v1');
+    assert.equal(request.devOrderPhase,turns===1?'awaiting-initial-review':'repairing-after-qa-revise');
+    const path='app.py';
+    if(turns!==2){
+      f.peers.get(agent)!.files.set(path,`MOCK candidate ${turns}`);
+      const artifacts=await f.collaboration.publish(agent,[path]);
+      f.evidence.add({agentId:agent,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'publish_artifacts',arguments:{paths:[path]},result:{content:[],details:{artifacts}},publishedBefore:[],privateFilesBefore:[]});
+    }
+    f.evidence.add({agentId:agent,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'send_message',arguments:{to:'qa',text:`Please review ${path}`},result:{content:[],details:{ok:true}},publishedBefore:[],privateFilesBefore:[]});
+    return {action:'continue',summary:'Published draft for QA',evidence:[path]};
+  });
+  f.review(async (_agent,request)=>{
+    if(request.order!.owner==='dev'){
+      reviews++;
+      assert.equal(turns,reviews===1?1:3,'no stale candidate review and no polling before initial QA');
+      return {verdict:reviews===1?'revise':'accept',reason:'MOCK concrete revision',helpAssessments:[]};
+    }
+    return {verdict:'accept',reason:'MOCK',helpAssessments:[]};
+  });
+  await createTeacherFullAdapter(f.options).runStage(f.context());
+  assert.equal(reviews,2); assert.equal(turns,3);
 });

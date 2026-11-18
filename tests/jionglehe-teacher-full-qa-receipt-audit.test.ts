@@ -1,3 +1,10 @@
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { loadAcceptedHandoffCheckpoint, auditRecoveredHandoffDelivery } from '../src/strategies/jionglehe/teacher-full/handoff-checkpoint.js';
+import { HANDOFF_FIXTURE, HANDOFF_PACK_ID } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
+import { auditAcceptedQaReceipts } from '../src/strategies/jionglehe/teacher-full/qa-receipt-audit.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {auditQaReceipts} from '../src/strategies/jionglehe/teacher-full/qa-receipt-audit.js';
@@ -75,4 +82,55 @@ test('receipt audit cannot infer a pass from absent runtime evidence',()=>{
   const result=auditQaReceipts({receipts:[],decisions:[],candidatePath:'src/range-total.mjs',testPath:'qa/range-total.test.mjs',candidateASha256:'a'.repeat(64),currentArtifacts:[]});
   assert.equal(result.status,'unverified');
   assert.deepEqual(result.evidenceIds,[]);
+});
+
+
+test('accepted checkpoint matcher authenticates QA before queue without claiming complete handoff',()=>{
+  const input=fixture(); input.receipts=input.receipts.filter(r=>r.toolName!=='request_github_delivery');
+  const result=auditAcceptedQaReceipts(input);
+  assert.equal(result.status,'verified'); assert.equal(result.evidenceIds.length,7);
+  assert.equal(auditQaReceipts(input).status,'unverified');
+  input.boardEvents=input.boardEvents.filter(e=>e.type!=='work.accepted');
+  assert.equal(auditAcceptedQaReceipts(input).status,'unverified');
+});
+
+test('accepted checkpoint refuses an already queued prior chain and changed QA test',()=>{
+  assert.equal(auditAcceptedQaReceipts(fixture()).status,'unverified');
+  const input=fixture();input.receipts=input.receipts.filter(r=>r.toolName!=='request_github_delivery');
+  input.receipts[6]!.privateFilesBefore![1]!.sha256='f'.repeat(64);
+  assert.equal(auditAcceptedQaReceipts(input).status,'unverified');
+});
+
+
+test('read-only checkpoint authenticates saved synthetic chain and refuses changed source or ambiguous ordering',t=>{
+  const root=mkdtempSync(join(tmpdir(),'checkpoint-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const input=fixture();input.receipts=input.receipts.filter(r=>r.toolName!=='request_github_delivery');
+  const content='synthetic candidate B';const sha=createHash('sha256').update(content).digest('hex');
+  let encoded=JSON.stringify(input).replaceAll('a'.repeat(64),createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex')).replaceAll('b'.repeat(64),sha);
+  input.receipts.forEach(r=>encoded=encoded.replaceAll('"'+r.id+'"','"tool-'+randomUUID()+'"'));
+  const saved=JSON.parse(encoded) as ReturnType<typeof fixture>;
+  for(let i=0;i<saved.receipts.length;i++)saved.receipts[i]!.observedAt=new Date(Date.UTC(2026,0,1,0,0,i)).toISOString();
+  const artifact=(saved.receipts[4]!.result as {details:{bytes:number}[]}).details[0]!;artifact.bytes=Buffer.byteLength(content);
+  for(const r of saved.receipts)for(const f of r.publishedBefore??[])if(f.sha256===sha)f.bytes=artifact.bytes;
+  const current={...(saved.currentArtifacts[0]!),bytes:artifact.bytes};
+  saved.boardEvents=[
+    {sequence:1,type:'model.returned',detail:{taskId:'dev-a',agentId:'dev',mode:'work'}},
+    {sequence:2,type:'model.returned',detail:{taskId:'qa-a',agentId:'qa',mode:'review'}},
+    {sequence:3,type:'review.decision',detail:saved.decisions[0]},
+    {sequence:4,type:'model.returned',detail:{taskId:'dev-b',agentId:'dev',mode:'work'}},
+    {sequence:5,type:'model.returned',detail:{taskId:'qa-b',agentId:'qa',mode:'review'}},
+    {sequence:6,type:'review.decision',detail:saved.decisions[1]},
+    {sequence:7,type:'work.accepted',detail:{orderId:'order',evidence:{files:[current]}}},
+  ] as typeof saved.boardEvents;
+  const save=(path:string,value:unknown)=>writeFileSync(join(root,path),JSON.stringify(value));
+  for(const folder of ['evidence','controller/task-1','collaboration/versions'])mkdirSync(join(root,folder),{recursive:true});
+  save('session-state.json',{kind:'bounded-development-handoff-session',protocol:'live-human',phase:'dev',scenarioId:'software',pack:{id:HANDOFF_PACK_ID},state:'settled',attemptId:'synthetic',directory:root});
+  save('controller/task-1/board.json',{decisions:saved.boardEvents});save('collaboration/registry.json',{artifacts:[current]});
+  saved.receipts.forEach(r=>save('evidence/'+r.id+'.json',r));
+  writeFileSync(join(root,'collaboration/versions',sha+'.txt'),content);
+  const checkpoint=loadAcceptedHandoffCheckpoint(root);assert.equal(checkpoint.content,content);assert.equal(checkpoint.historicalReceiptIds.length,7);
+  assert.equal(auditRecoveredHandoffDelivery(checkpoint,root).verified,false);
+  writeFileSync(join(root,'collaboration/versions',sha+'.txt'),'tampered');assert.throws(()=>loadAcceptedHandoffCheckpoint(root),/source bytes changed/);
+  writeFileSync(join(root,'collaboration/versions',sha+'.txt'),content);
+  saved.receipts[1]!.observedAt=saved.receipts[0]!.observedAt;save('evidence/'+saved.receipts[1]!.id+'.json',saved.receipts[1]);assert.throws(()=>loadAcceptedHandoffCheckpoint(root),/Ambiguous receipt time/);
 });

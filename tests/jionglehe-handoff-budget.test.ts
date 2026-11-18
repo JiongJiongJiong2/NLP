@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+test('independent 64 allowance preserves cap across attempts and unknown usage',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
+ try {
+ const file=join(root,'handoff-development-64.json');const ledger=Ledger.initialize(file,source);
+ assert.throws(()=>Ledger.initialize(file,source));
+ ledger.reserve({attemptId:'first',phase:'dev',scenarioId:'software',maxCalls:40});
+ assert.throws(()=>new Ledger(file).reserve({attemptId:'parallel',phase:'dev',scenarioId:'software',maxCalls:1}));
+ ledger.settle('first',{modelCalls:30,usageComplete:true});assert.equal(new Ledger(file).remaining(),34);
+ assert.throws(()=>ledger.reserve({attemptId:'overflow',phase:'dev',scenarioId:'software',maxCalls:35}));
+ ledger.reserve({attemptId:'second',phase:'dev',scenarioId:'software',maxCalls:34});
+ ledger.settle('second',{modelCalls:1,usageComplete:false});assert.equal(ledger.remaining(),0);
+ assert.throws(()=>ledger.reserve({attemptId:'retry',phase:'dev',scenarioId:'software',maxCalls:1}));
+ assert.throws(()=>Ledger.initialize(join(root,'teacher-full.json'),source));
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('one-time explicit 48 grant preserves original attempts and cannot refund or repeat',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
+ try {
+ const file=join(root,'handoff-development-64.json'); const ledger=Ledger.initialize(file,source);
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ ledger.reserve({attemptId:'original',phase:'dev',scenarioId:'software',maxCalls:64});
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ ledger.settle('original',{modelCalls:64,usageComplete:true});
+ const before=ledger.snapshot(); assert.equal(ledger.remaining(),0);
+ assert.throws(()=>ledger.authorizeAdditional48('wrong'));
+ ledger.authorizeAdditional48(additional); const after=ledger.snapshot();
+ assert.equal(after.instanceId,before.instanceId);assert.deepEqual(after.attempts,before.attempts);assert.deepEqual(after.authorization,before.authorization);
+ assert.equal(after.totalLimit,112); assert.equal(ledger.remaining(),48);
+ assert.deepEqual(ledger.authorizeAdditional48(additional),after.additionalGrant);
+ ledger.reserve({attemptId:'fresh',phase:'dev',scenarioId:'software',maxCalls:48});
+ ledger.settle('fresh',{modelCalls:48,usageComplete:true});
+ ledger.authorizeAdditional48(additional); assert.equal(new Ledger(file).remaining(),0);
+ assert.throws(()=>ledger.reserve({attemptId:'excess',phase:'dev',scenarioId:'software',maxCalls:1}));
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('recovery source admission is serialized and safe known no-queue attempts can retry',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
+ try {
+ const file=join(root,'handoff-development-64.json'); const ledger=Ledger.initialize(file,source);
+ ledger.reserve({attemptId:'source',phase:'dev',scenarioId:'software',maxCalls:1});
+ ledger.settle('source',{modelCalls:1,usageComplete:true,runDirectory:join(root,'source-run')});
+ const reserve=(attemptId:string)=>ledger.reserve({attemptId,phase:'dev',scenarioId:'software',maxCalls:2,recoverySourceAttemptId:'source'});
+ reserve('recovery1'); assert.throws(()=>reserve('parallel'));
+ ledger.settle('recovery1',{modelCalls:1,usageComplete:true,deliveryQueued:false});
+ reserve('recovery2'); ledger.settle('recovery2',{modelCalls:1,usageComplete:true,deliveryQueued:true});
+ assert.throws(()=>reserve('duplicate'));
+ assert.equal(ledger.snapshot().attempts[0]!.attemptId,'source');
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
