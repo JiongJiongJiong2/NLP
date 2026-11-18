@@ -223,3 +223,24 @@ test('malformed native work action is rejected and does not close valid tools', 
   assert.deepEqual(f.executions, [['fixture']]);
   assert.ok(!f.evidence.records().some(item => item.toolName === 'submit_work' && !item.error));
 });
+
+test('native submission performs only explicit handoff operations and retains partial failure scope', async t => {
+  const f = fixture(t); const publications: unknown[] = []; const deliveries: unknown[] = []; let failGit = true;
+  const original = f.dependencies.collaboration.tools;
+  f.dependencies.collaboration.tools = agentId => [...original(agentId), { name: 'publish_artifacts', label: 'Publish fixture', description: 'Offline fixture', parameters: Type.Object({ paths: Type.Array(Type.String()) }), execute: async (_id, args) => { publications.push(args); return { content: [], details: {} }; } }];
+  f.dependencies.delivery = { tools: () => [{ name: 'request_github_delivery', label: 'Git fixture', description: 'Offline fixture', parameters: Type.Object({ paths: Type.Array(Type.String()), message: Type.String() }), execute: async (_id, args) => { deliveries.push(args); if (failGit) throw new Error('MOCK Git failure'); return { content: [], details: {} }; } }] };
+  const workAction = { action: 'continue', summary: 'MOCK handoff', evidence: [] };
+  const runtime = createTeacherFullRuntime(config, f.dependencies, stream((_context, turn) => {
+    if (turn === 1) return [call('submit_work', { workAction, publishPaths: ['exact.txt'], githubDelivery: { paths: ['exact.txt'], message: 'Explicit commit' } })];
+    if (turn === 2) { failGit = false; return [call('submit_work', { workAction, publishPaths: ['retry.txt'] })]; }
+    return [{ type: 'text', text: 'MOCK only' }];
+  }));
+  await runtime.execute(qa, { id: 'explicit-submit', prompt: f.prompt() }, { shared: {}, emit: () => {} });
+  assert.deepEqual(publications, [{ paths: ['exact.txt'] }, { paths: ['retry.txt'] }]);
+  assert.deepEqual(deliveries, [{ paths: ['exact.txt'], message: 'Explicit commit' }]);
+  const receipts = f.evidence.records();
+  assert.equal(receipts.filter(receipt => receipt.toolName === 'publish_artifacts' && !receipt.error).length, 2);
+  assert.ok(receipts.filter(receipt => receipt.toolName === 'publish_artifacts').every(receipt => receipt.parentToolCallId === 'mock-submit_work' && receipt.orderId === 'qa-functional'));
+  assert.equal(receipts.filter(receipt => receipt.toolName === 'submit_work' && !receipt.error).length, 1);
+  assert.match(receipts.find(receipt => receipt.toolName === 'request_github_delivery')!.error!, /MOCK Git failure/);
+});

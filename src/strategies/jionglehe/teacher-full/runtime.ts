@@ -1,3 +1,4 @@
+import { Value } from '@sinclair/typebox/value';
 import { Type } from '@sinclair/typebox';
 import { parseTeacherWorkReply } from './adapter.js';
 import { randomUUID } from 'node:crypto';
@@ -24,6 +25,7 @@ export interface AgentToolReceipt {
   id: string; agentId: string; taskId: string; stageId: string;
   orderId?: string; mode: TeacherRequest['mode']; toolName: string;
   arguments: unknown; result?: unknown; error?: string; observedAt: string;
+  parentToolCallId?: string;
   publishedBefore?: readonly ArtifactFile[];
   privateFilesBefore?: readonly ArtifactFile[];
   contextWarning?: string;
@@ -106,23 +108,44 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         Type.Object({ action: Type.Literal('replan'), ...fields, reason: Type.String() }, { additionalProperties: false }),
         Type.Object({ action: Type.Literal('context'), ...fields, query: Type.String() }, { additionalProperties: false }),
       ];
+      const paths = Type.Array(Type.String({ minLength: 1, maxLength: 1000 }), { minItems: 1, maxItems: 200 });
+      const submissionSchema = Type.Object({ workAction: Type.Union(variants), publishPaths: Type.Optional(paths),
+        githubDelivery: Type.Optional(Type.Object({ paths, message: Type.String({ minLength: 1, maxLength: 4000 }) }, { additionalProperties: false })) }, { additionalProperties: false });
+      let wrapped: AgentTool[];
+      let parentToolCallId: string | undefined;
       const submission: AgentTool = {
         name: 'submit_work', label: 'Submit structured work action',
         description: 'Submit your actual work action once, after all necessary tools. This records your action, not task acceptance. No further tools are permitted after submission.',
-        parameters: Type.Object({ workAction: Type.Union(variants) }, { additionalProperties: false }),
-        execute: async (_id, args) => {
+        parameters: submissionSchema,
+        execute: async (id, args, signal, onUpdate) => {
+          if (!Value.Check(submissionSchema, args)) throw new Error('Invalid structured submission request');
+          const selected = args as { workAction: unknown; publishPaths?: string[]; githubDelivery?: { paths: string[]; message: string } };
           const workAction = parseTeacherWorkReply(JSON.stringify((args as { workAction: unknown }).workAction), [...dependencies.sandboxes.keys()]);
           if (workAction.evidence.length > 24) throw new Error('Work action evidence exceeds 24 entries');
+          const operations = [
+            ...(selected.publishPaths ? [{ name: 'publish_artifacts', args: { paths: selected.publishPaths } }] : []),
+            ...(selected.githubDelivery ? [{ name: 'request_github_delivery', args: selected.githubDelivery }] : []),
+          ];
+          for (const operation of operations) if (!wrapped.some(tool => tool.name === operation.name)) throw new Error('Requested submission tool is unavailable: ' + operation.name);
+          parentToolCallId = id;
+          try {
+            for (const operation of operations) {
+              signal?.throwIfAborted();
+              const result = await wrapped.find(tool => tool.name === operation.name)!.execute(id + ':' + operation.name, operation.args, signal, onUpdate);
+              if ((result as { isError?: boolean }).isError) throw new Error('Submission operation failed: ' + operation.name);
+            }
+          } finally { parentToolCallId = undefined; }
+          signal?.throwIfAborted();
           submitted = true;
           return { content: [{ type: 'text', text: 'Structured work action recorded. Return the same action as JSON.' }], details: { workAction } };
         },
       };
-      return [...buildTools(agent.id, request, task.id), ...(request.mode === 'work' ? [submission] : [])].map(tool => ({
+      wrapped = [...buildTools(agent.id, request, task.id), ...(request.mode === 'work' ? [submission] : [])].map(tool => ({
         ...tool,
         execute: async (id, args, signal, onUpdate) => drain.track({ agentId: agent.id, taskId: task.id, toolName: tool.name }, async () => {
           const scope: Omit<AgentToolReceipt, 'id' | 'observedAt'> = {
             agentId: agent.id, taskId: task.id, stageId: request.stageId, mode: request.mode,
-            ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args };
+            ...(request.order ? { orderId: request.order.id } : {}), toolName: tool.name, arguments: args, ...(parentToolCallId ? { parentToolCallId } : {}) };
           try {
             signal?.throwIfAborted();
             if (submitted) throw new Error('Work action already submitted; further tool execution is closed');
@@ -146,6 +169,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
           }
         }),
       }));
+      return wrapped;
     },
     ...(stream ? { stream } : {}),
   });

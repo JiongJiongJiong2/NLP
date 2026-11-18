@@ -195,17 +195,18 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const artifactEvidence = (references:readonly string[],ownerId?:string,orderId?:string) => {
         const files:ArtifactFile[]=[];const receiptIds:string[]=[];
         for(const reference of references) {
-          if(reference.startsWith('receipt:')){
-            const id=reference.slice(8);const receipt=options.evidence.get(id);
+          const bareReceipt=options.evidence.get(reference);
+          if(reference.startsWith('receipt:')||bareReceipt){
+            const id=reference.startsWith('receipt:')?reference.slice(8):reference;const receipt=options.evidence.get(id);
             if(!receipt || receipt.stageId!==context.stage.id || !ids.includes(receipt.agentId)
               || ownerId && receipt.agentId!==ownerId || orderId && receipt.orderId!==orderId || !observedSuccess(receipt) || !receiptCurrent(receipt)) {
-              throw new Error('Evidence must identify a successful actual system-Agent tool action from this stage and work owner');
+              throw new Error(`Rejected evidence ${JSON.stringify(reference)}: identify a successful actual system-Agent tool action from this stage, current order and work owner using receipt:ID.`);
             }
             receiptIds.push(id);
           }else{
             const file=currentFiles().find(file=>file.path===reference);
             const published=options.collaboration.view(ownerId??roles.coordinator).artifacts.find(item=>item.path===reference);
-            if(!file || !published || file.sha256!==published.sha256)throw new Error('Artifact evidence must be an actual currently published file');
+            if(!file || !published || file.sha256!==published.sha256)throw new Error(`Rejected evidence ${JSON.stringify(reference)}: artifact evidence must be an actual currently published file. If this path is private, invoke publish_artifacts({"paths":${JSON.stringify([reference])}}) with the actual Agent tool, then cite the published path or successful receipt. When Git delivery is required, invoke request_github_delivery for those exact published paths before done.`);
             files.push(file);
           }
         }
@@ -246,8 +247,8 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             mode==='plan' ? `Return JSON {"summary":"brief plan","orders":[{"id":"${`w${wave}-example`}","owner":"original role","reviewer":"different original role","goal":"one concise string","acceptance":"one concise string","dependsOn":[]}]}. Use at most eight orders and preferably exactly four, one for each original role. Producer roles go first, then ${roles.tester} checks their work, then ${roles.coordinator} checks actual coverage. List dependency order IDs explicitly. Add repair orders only if needed later. The request already includes the team registry; directly return the plan JSON.` : '',
             'Tool calls must use the actual runtime tool channel. Never serialize tool calls into answer text. If no tool is needed, return the action JSON; if another execution is needed, return continue with a concrete next step.',
             repair ? `Correct the rejected JSON. Validator feedback: ${repair.error}. Your own actual tool receipts and the current artifact registry are in this request. For a work action that needs another tool, return continue.` : '',
-            mode==='work'?WORK_REPLY_SCHEMA+' When submit_work is available, invoke the real native tool as submit_work({"workAction": your action object}) after actual work. Its receipt preserves the action if the provider returns blank text. Do not serialize a tool call as answer text.':'',
-            mode==='review'?'Return {"verdict":"accept or revise","reason":"specific evidence and limitations","helpAssessments":[]}. Review only this order. The separately assigned tester does the full domain checks on the final candidate. Do not duplicate that work during peer review. Check the submitted evidence and say what you directly verified.':'',
+            mode==='work'?WORK_REPLY_SCHEMA+' When submit_work is available, invoke the real native tool as submit_work({"workAction": your action object}) after actual work. Its receipt preserves the action if the provider returns blank text. Do not serialize a tool call as answer text. If supported by its schema, you may explicitly request publishPaths:[actual paths] and githubDelivery:{paths:[actual paths],message:"actual commit message"} in submit_work for your actual private deliverables; include those actual paths in workAction.evidence; these are real tool operations and every failure must be repaired. Never assume a private path is published.':'',
+            mode==='review'?'Return {"verdict":"accept or revise","reason":"specific evidence and limitations","helpAssessments":[]}. Review only this current order and its acceptance criteria. Do not demand a future tester acceptance matrix or later coordinator deliverable before an initial producer handoff; those belong to their separately assigned orders. The separately assigned tester does the full domain checks on the final candidate. Do not duplicate that work during peer review. Check the submitted evidence and say what you directly verified.':'',
             mode==='help'?'Return {"advice":"one evidence-based diagnosis and a concrete next step; state uncertainty"}. Advisory mode retains original-owner responsibility.':'',
             `TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`,
           ].filter(Boolean).join('\n');

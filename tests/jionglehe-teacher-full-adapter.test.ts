@@ -311,10 +311,10 @@ test('MOCK a different actor receipt cannot stand in for the actual order owner 
       mode: 'work', toolName: 'send_message', arguments: {}, result: { details: { delivered: true } } });
     return { action: 'done', summary: 'MOCK improperly borrowed actor evidence', evidence: [`receipt:${receipt.id}`] };
   });
-  await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()), /Repeated unchanged failure after one diagnosis/);
+  await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()), /no new execution progress/);
   assert.equal(f.verifications.length, 0);
   assert.equal(f.board().accepted.length, 0);
-  assert.equal(f.calls.filter(call => call.request.mode === 'help').length, 1);
+  assert.equal(f.calls.filter(call => call.request.mode === 'help').length, 0);
 });
 
 for (const repeated of [false, true]) {
@@ -479,4 +479,29 @@ test('MOCK successive progressed work invocations each receive their own call-li
   };
   await createTeacherFullAdapter(f.options).runStage(context);
   assert.equal(execution,2);assert.equal(repairs,2);assert.equal(f.board().state,'validated');
+});
+
+test('MOCK bare genuine own receipt IDs retain strict order ownership validation',async t=>{
+  const f=fixture(t);const context=f.context();const execute=context.execute;
+  context.execute=async(agentId,prompt,view)=>{
+    const result=await execute(agentId,prompt,view);
+    if(agentId==='dev'&&prompt.includes('"mode":"work"')){
+      const receipt=f.evidence.records().find(r=>r.taskId===result.taskId&&r.agentId===agentId)!;
+      return {...result,answer:JSON.stringify({action:'done',summary:'MOCK bare receipt',evidence:[receipt.id]})};
+    }
+    return result;
+  };
+  await createTeacherFullAdapter(f.options).runStage(context);
+  assert.equal(f.board().state,'validated');
+  assert.equal(f.verifications[0]!.accepted.find(w=>w.order.owner==='dev')!.receiptIds.length,1);
+});
+
+test('MOCK private evidence rejection names the path and exact publication step',async t=>{
+  const f=fixture(t);
+  f.work(async()=>({action:'done',summary:'MOCK private file',evidence:['private-report.md']}));
+  await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()),/Repeated unchanged failure after one diagnosis/);
+  const rejected=f.board().decisions.find((d:{type:string})=>d.type==='work.evidence-rejected');
+  assert.match(rejected.detail.reason,/private-report.md/);
+  assert.match(rejected.detail.reason,/publish_artifacts/);
+  assert.match(rejected.detail.reason,/request_github_delivery/);
 });

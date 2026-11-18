@@ -1,6 +1,6 @@
 # JiongleHe 原版老师题包运行说明
 
-2026-11-18，开发中。当前正式独立验收0/6。本文说明个人分支的实际工具与执行入口，不是成绩报告。原文和完成条件见[完整计划](jionglehe-teacher-full-plan.md)。
+2026-11-18，开发中。当前正式独立验收0/6。本文说明个人分支的实际工具与执行入口，不是成绩报告。原文和完成条件见[完整计划](jionglehe-teacher-full-plan.md)，已结束套题的结果与限制见[首轮运行报告](jionglehe-teacher-mid-first-run.md)。
 
 ## 执行归属与边界
 
@@ -39,6 +39,10 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 `--report-suite SUITE_ID` 只读已有账本和该套题的私有attempt证据，不调用模型、不重跑测试，在忽略的 `.cache/jionglehe-teacher-full/reports/` 下新建目录写入 `report.json` 和 `report.md`。汇总区分执行状态、独立验证、实际与计费调用、等待时间和缺失证据；证据索引提供相对路径、SHA-256及角色/工具标识，包含已有来源和浏览器附件的索引，附件原文仍留在私有目录。输出按配置密钥脱敏，不能因此将私有任务材料视为可公开。相同候选和依赖可重新生成汇总并核对原文件哈希；这只是已有测量的索引，不是老师评分或重新验收。
 
 工作角色可在实际操作后通过原生 `submit_work({workAction})` 工具提交现有动作协议。工具严格校验动作并登记原始调用收据；成功提交后拒绝重复提交和后续工具操作。控制器只从同角色、任务、阶段、工单的成功收据恢复结构化动作，再执行原有证据与验收检查；即使随后模型返回空白或文本，也不会把伪调用解析为执行。该提交只是角色动作，不是验收通过，工作格式修复轮也可原生提交。成功工具调用后的Pi结束消息只是本地原始参数回显，由pi.policy.terminal_handoff标记，不是提供方文本、不增加模型调用；真正动作来源仍是匹配的工具收据。
+
+提交工具还接受Agent显式提供的可选参数：`submit_work({workAction,publishPaths?,githubDelivery?})`，其中 `publishPaths` 为1至200个确切路径，`githubDelivery` 为 `{paths:[确切路径],message:"提交说明"}`。工具先校验完整参数、动作与所需工具是否可用，再按顺序调用当前角色已有的 `publish_artifacts` 和 `request_github_delivery`。省略参数就不执行对应操作，不推断私有输出路径、不生成任务内容、不自动添加动作证据；Agent仍须在workAction中明确列出自己的实际证据。Git操作只创建私有提交与pending-not-pushed请求，不远程推送。
+
+每个实际发布或Git操作继续产生普通工具收据，保留同角色、任务、阶段和工单，并用 `parentToolCallId` 关联外层提交调用。若发布成功但Git失败，成功发布收据保留，外层submit_work记为失败，不能作为已提交动作恢复；角色可根据真实错误重试，成功提交前不会关闭后续工具。该显式交接扩展目前仅通过离线工具回归验证，未经过新的真实老师套题运行，不改变正式独立验收0/6或首轮报告结论。
 
 ## 证据与验收
 
