@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { AgentTool } from '@mariozechner/pi-agent-core';
 import { Type } from '@sinclair/typebox';
 import { ArtifactWorkspace, assertArtifactPathNoLinks, type ArtifactFile } from '../../../scenarios/workspace.js';
-import type { TeacherAcceptanceResult } from './acceptance.js';
+import type { AcceptanceAuditRequest, AcceptanceAuditReply, TeacherAcceptanceResult } from './acceptance.js';
 import type { TeacherFullFreeze, TeacherPhase } from './budget.js';
 import { currentRequirements, type TeacherScenarioId } from './requirements.js';
 import type { AgentToolReceipt } from './runtime.js';
@@ -212,14 +212,24 @@ export function exportTeacherDeliverables(options: ExportTeacherDeliverablesOpti
     const auditPath = resolve(dirname(acceptance.evidenceFile),'..','..','requests',acceptance.auditId+'.json');
     assertArtifactPathNoLinks(auditPath);
     const auditBytes = readFileSync(auditPath); const auditSha256 = readFileSync(auditPath+'.sha256','utf8').trim();
-    const audit = JSON.parse(auditBytes.toString('utf8')) as { scenarioId:string; stageId:string; snapshotSha256:string; receipts:AgentToolReceipt[]; receiptSha256:string };
+    const audit = JSON.parse(auditBytes.toString('utf8')) as AcceptanceAuditRequest;
     if (hash(auditBytes)!==auditSha256 || audit.scenarioId!==stage.scenarioId || audit.stageId!==stage.stageId
       || audit.snapshotSha256!==stage.snapshotSha256 || !Array.isArray(audit.receipts) || hash(encoded(audit.receipts))!==audit.receiptSha256)
       throw new Error('Independent frozen audit snapshot or Agent receipt set changed');
+    const replyPath = resolve(dirname(auditPath),'..','replies',acceptance.auditId+'.json');
+    assertArtifactPathNoLinks(replyPath);
+    const reply = JSON.parse(readFileSync(replyPath,'utf8')) as AcceptanceAuditReply;
+    const manifest = acceptance.requiredDeliveryPaths;
+    if (audit.schemaVersion !== 1 || audit.id !== acceptance.auditId || audit.requireDeliveryManifest !== true || !Array.isArray(manifest) || !manifest.length || manifest.some(path => typeof path !== 'string' || !path.length)
+      || new Set(manifest).size !== manifest.length || !same(reply.requiredDeliveryPaths,manifest)
+      || reply.schemaVersion!==1 || reply.id!==acceptance.auditId || reply.requestSha256!==auditSha256 || reply.snapshotSha256!==stage.snapshotSha256
+      || !Array.isArray(reply.checks) || reply.checks.some(check=>check.snapshotSha256!==stage.snapshotSha256)
+      || !same(reply.checks,acceptance.checks)) throw new Error('Independent final delivery manifest or reply changed');
     const workspace = new ArtifactWorkspace(stage.snapshotRoot);
     const artifacts = workspace.list();
     if (!sha(stage.snapshotSha256) || teacherSnapshotSha256(artifacts) !== stage.snapshotSha256
       || teacherSnapshotSha256(acceptance.artifacts) !== stage.snapshotSha256) throw new Error('Accepted frozen snapshot SHA changed');
+    if (!same(audit.artifacts, acceptance.artifacts) || manifest.some(path=>!artifacts.some(file=>file.path===path))) throw new Error('Required delivery manifest file is absent from frozen artifacts');
     const exported = new Set<string>();
     const requests: object[] = [];
     for (const reference of stage.requests) {
@@ -248,8 +258,9 @@ export function exportTeacherDeliverables(options: ExportTeacherDeliverablesOpti
       }
       requests.push({ requestId: request.id, requestSha256: queued.requestSha256, agentId: request.agentId, toolReceiptId: receipt.id, privateCommit: request.privateCommit });
     }
+    if (manifest.some(path=>!exported.has(path))) throw new Error('Required delivery manifest is not covered by actual queued Agent requests');
     proof.push({ scenarioId: stage.scenarioId, stageId: stage.stageId, snapshotSha256: stage.snapshotSha256, auditId: acceptance.auditId,
-      acceptanceSha256: hash(readFileSync(acceptance.evidenceFile)), requiredChecks: required.map(requirement => requirement.id), requests });
+      acceptanceSha256: hash(readFileSync(acceptance.evidenceFile)), requiredChecks: required.map(requirement => requirement.id), requiredDeliveryPaths: manifest, requests });
   }
   if (copies.length > 1200 || copies.reduce((n, copy) => n + copy.bytes.length, 0) > 60 * 1024 * 1024) throw new Error('Delivery exceeds the six-stage artifact limits');
   try {

@@ -17,30 +17,30 @@ export interface AcceptedTeacherWork { order: { id: string; owner: string }; evi
 export interface VerifyTeacherStage {
   workspace: ArtifactWorkspace; scenarioId: TeacherScenarioId; stageId: string;
   requirements: readonly TeacherRequirement[]; receipts: readonly AgentToolReceipt[];
-  accepted: readonly AcceptedTeacherWork[]; signal?: AbortSignal;
+  accepted: readonly AcceptedTeacherWork[]; signal?: AbortSignal; requireDeliveryManifest?: boolean;
 }
 export interface AcceptanceAuditRequest {
   schemaVersion: 1; id: string; createdAt: string; expiresAt: string;
   scenarioId: TeacherScenarioId; stageId: string; requirements: TeacherRequirement[];
   snapshotRoot: string; snapshotSha256: string; artifacts: ArtifactFile[];
   agentMatrix: AgentAcceptanceMatrix; receipts: AgentToolReceipt[]; receiptSha256: string;
-  accepted: AcceptedTeacherWork[]; instructions: string;
+  accepted: AcceptedTeacherWork[]; instructions: string; requireDeliveryManifest?: boolean;
 }
 export interface AcceptanceAuditReply {
   schemaVersion: 1; id: string; requestSha256: string; snapshotSha256: string;
-  checks: IndependentAcceptanceCheck[]; reviewer: string; reviewedAt: string;
+  checks: IndependentAcceptanceCheck[]; reviewer: string; reviewedAt: string; requiredDeliveryPaths?: string[];
 }
 export interface TeacherAcceptanceResult {
   passed: boolean; status: AcceptanceStatus; checks: AgentAcceptanceCheck[];
   artifacts: ArtifactFile[]; missingAgentTestActions: string[]; evidenceFile: string;
   source: 'agent-prerequisites' | 'independent-audit'; auditId?: string; snapshotSha256?: string;
-  auditWaitMs: number;
+  auditWaitMs: number; requiredDeliveryPaths?: string[];
 }
 export interface TeacherAcceptanceOptions {
   timeoutMs?: number; pollIntervalMs?: number;
   onPending?: (request: Readonly<AcceptanceAuditRequest>) => void;
   /** Offline tests can inject an auditor; production has no default approving evaluator. */
-  auditor?: (request: Readonly<AcceptanceAuditRequest>, signal?: AbortSignal) => Promise<{ checks: IndependentAcceptanceCheck[]; reviewer: string }>;
+  auditor?: (request: Readonly<AcceptanceAuditRequest>, signal?: AbortSignal) => Promise<{ checks: IndependentAcceptanceCheck[]; reviewer: string; requiredDeliveryPaths?: string[] }>;
 }
 const roles: Record<TeacherScenarioId, readonly string[]> = {
   software:['lead','dev','qa','release'], newsroom:['chief_editor','reporter','fact_checker','editor'],
@@ -81,6 +81,26 @@ function evidenceErrors(checks:readonly AgentAcceptanceCheck[],requirements:read
   }
   for(const requirement of requirements)if(!seen.has(requirement.id))errors.push('Missing required check '+requirement.id);
   return errors;
+}
+
+/** Validate only auditor-classified frozen deliverables; never queue or infer files. */
+function deliveryManifestValid(request: AcceptanceAuditRequest, checks: readonly IndependentAcceptanceCheck[], paths: unknown) {
+  const allPassed=checks.every(check=>check.status==='passed');
+  if(paths===undefined)return !request.requireDeliveryManifest||!allPassed;
+  if(!Array.isArray(paths)||paths.some(path=>typeof path!=='string'||!request.artifacts.some(file=>file.path===path))
+    ||new Set(paths).size!==paths.length)return false;
+  if(!request.requireDeliveryManifest||!allPassed)return true;
+  if(!paths.length)return false;
+  return paths.every(path=>{
+    const file=request.artifacts.find(file=>file.path===path)!;
+    return request.receipts.some(receipt=>receipt.stageId===request.stageId&&roles[request.scenarioId].includes(receipt.agentId)
+      &&/^tool-[a-f0-9-]{36}$/u.test(receipt.id)&&receipt.mode==='work'&&receipt.toolName==='request_github_delivery'&&receiptSucceeded(receipt)
+      &&(()=>{
+        const result=receiptResult(receipt) as {status?:unknown;artifacts?:ArtifactFile[]};
+        return result.status==='pending-not-pushed'&&Array.isArray(result.artifacts)
+          &&result.artifacts.some(actual=>actual.path===file.path&&actual.sha256===file.sha256&&actual.bytes===file.bytes);
+      })());
+  });
 }
 
 /**
@@ -130,7 +150,8 @@ export class TeacherAcceptanceBroker {
     if(value.schemaVersion!==1||value.id!==request.id||value.requestSha256!==sha256||value.snapshotSha256!==request.snapshotSha256
         ||typeof value.reviewer!=='string'||!value.reviewer.trim()||!Number.isFinite(Date.parse(value.reviewedAt))
         ||!Array.isArray(value.checks)||evidenceErrors(value.checks,request.requirements,request.artifacts,request.receipts).length
-        ||value.checks.some(check=>check.snapshotSha256!==request.snapshotSha256))throw new Error('Independent acceptance reply has missing checks, bad evidence or stale hashes');
+        ||value.checks.some(check=>check.snapshotSha256!==request.snapshotSha256)
+        ||!deliveryManifestValid(request,value.checks,value.requiredDeliveryPaths))throw new Error('Independent acceptance reply has missing checks, bad evidence or stale hashes');
     return value;
   }
   pending():AcceptanceAuditRequest[] {
@@ -142,17 +163,18 @@ export class TeacherAcceptanceBroker {
     }).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
   }
   /** Record an independent reading of already executed Agent evidence. No tests are performed here. */
-  answer(id:string,checks:readonly IndependentAcceptanceCheck[],reviewer:string):AcceptanceAuditReply {
+  answer(id:string,checks:readonly IndependentAcceptanceCheck[],reviewer:string,requiredDeliveryPaths?:string[]):AcceptanceAuditReply {
     return this.locked(id,()=>{
       const {request,sha256}=this.readRequest(id);
       if(typeof reviewer!=='string'||!reviewer.trim()||reviewer.length>300||!Array.isArray(checks)
           ||evidenceErrors(checks,request.requirements,request.artifacts,request.receipts).length
-          ||checks.some(check=>check.snapshotSha256!==request.snapshotSha256))throw new Error('Every independent requirement check needs current snapshot SHA and actual evidence');
+          ||checks.some(check=>check.snapshotSha256!==request.snapshotSha256)
+          ||!deliveryManifestValid(request,checks,requiredDeliveryPaths))throw new Error('Every independent requirement check needs current snapshot SHA, actual evidence and required final delivery manifest coverage');
       const existing=this.readReply(request,sha256);
-      if(existing){if(encoded(existing.checks)!==encoded(checks)||existing.reviewer!==reviewer)throw new Error('Independent acceptance already answered differently');return existing;}
+      if(existing){if(encoded(existing.checks)!==encoded(checks)||existing.reviewer!==reviewer||encoded(existing.requiredDeliveryPaths)!==encoded(requiredDeliveryPaths))throw new Error('Independent acceptance already answered differently');return existing;}
       if(existsSync(this.path(this.requests,id,'.terminal'))||Date.parse(request.expiresAt)<=Date.now())throw new Error('Acceptance request cancelled or expired');
       const reply:AcceptanceAuditReply={schemaVersion:1,id,requestSha256:sha256,snapshotSha256:request.snapshotSha256,
-        checks:structuredClone([...checks]),reviewer,reviewedAt:new Date().toISOString()};
+        checks:structuredClone([...checks]),reviewer,reviewedAt:new Date().toISOString(),...(requiredDeliveryPaths!==undefined?{requiredDeliveryPaths:structuredClone(requiredDeliveryPaths)}:{})};
       this.immutable(this.path(this.replies,id),encoded(reply));return reply;
     });
   }
@@ -201,21 +223,21 @@ export class TeacherAcceptanceBroker {
     if(!sameArtifacts(artifacts,frozen))throw new Error('Public candidate changed during acceptance snapshot');
     const request:AcceptanceAuditRequest={schemaVersion:1,id,createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+this.timeoutMs).toISOString(),
       scenarioId:input.scenarioId,stageId:input.stageId,requirements,snapshotRoot:join(attemptRoot,'snapshot'),snapshotSha256:snapshotHash(frozen),artifacts:frozen,
-      agentMatrix:structuredClone(matrix!),receipts:structuredClone([...currentReceipts]),receiptSha256:hash(encoded(currentReceipts)),accepted:structuredClone([...input.accepted]),
-      instructions:'Read the frozen candidate, original requirements, Agent matrix and actual system-Agent receipts. Audit every required claim. Do not run missing tests, browse missing pages or perform application actions for the system Agents. Missing or unsupported evidence is unverified/failed; no automatic approval. Bind every check to this snapshot SHA.'};
+      agentMatrix:structuredClone(matrix!),receipts:structuredClone([...currentReceipts]),receiptSha256:hash(encoded(currentReceipts)),accepted:structuredClone([...input.accepted]),...(input.requireDeliveryManifest?{requireDeliveryManifest:true}:{}),
+      instructions:'Read the frozen candidate, original requirements, Agent matrix and actual system-Agent receipts. Audit every required claim. Do not run missing tests, browse missing pages or perform application actions for the system Agents. Missing or unsupported evidence is unverified/failed; no automatic approval. Bind every check to this snapshot SHA. For required final delivery manifests, identify every existing deliverable needed for the task in requiredDeliveryPaths; distinguish supporting audit/source evidence. All passed replies require every listed file to have actual matching Agent Git delivery receipts. Return unverified checks to request missing Agent delivery actions; never queue them yourself.'};
     const requestText=encoded(request);const sha256=hash(requestText);
     this.locked(id,()=>{this.immutable(this.path(this.requests,id),requestText);this.immutable(this.path(this.requests,id,'.sha256'),sha256+'\n');});
     const started=performance.now();
     try {
       this.options.onPending?.(structuredClone(request));
-      if(this.options.auditor){const response=await this.options.auditor(structuredClone(request),input.signal);this.answer(id,response.checks,response.reviewer);}
+      if(this.options.auditor){const response=await this.options.auditor(structuredClone(request),input.signal);this.answer(id,response.checks,response.reviewer,response.requiredDeliveryPaths);}
       for(;;) {
         input.signal?.throwIfAborted();const current=this.readRequest(id);if(current.sha256!==sha256)throw new Error('Frozen acceptance request changed');
         const reply=this.readReply(request,sha256);
         if(reply) {
           if(!sameArtifacts(input.workspace.list(),artifacts))throw new Error('Published files changed while independent acceptance was pending');
           this.immutable(this.path(this.requests,id,'.terminal'),encoded({status:'reviewed',at:new Date().toISOString(),requestSha256:sha256}));
-          return finish(reply.checks,'independent-audit',{auditId:id,snapshotSha256:request.snapshotSha256,auditWaitMs:performance.now()-started});
+          return finish(reply.checks,'independent-audit',{auditId:id,snapshotSha256:request.snapshotSha256,auditWaitMs:performance.now()-started,...(reply.requiredDeliveryPaths!==undefined?{requiredDeliveryPaths:reply.requiredDeliveryPaths}:{})});
         }
         const remaining=Date.parse(request.expiresAt)-Date.now();if(remaining<=0)throw new Error('Independent acceptance timed out without a judgment');
         await delay(Math.min(this.pollMs,remaining),undefined,{signal:input.signal});

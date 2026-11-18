@@ -44,12 +44,12 @@ function fixture(t:TestContext){
       const receipts=evidence.records().filter(receipt=>receipt.stageId===stageId);
       const checks=currentRequirements(scenarioId,stageId).map((requirement,index)=>({id:requirement.id,status:options.passed===false&&index===0?'failed' as const:'passed' as const,evidence:['deliverable.md','receipt:'+receipts[0]!.id],message:'SYNTHETIC fixture check',snapshotSha256}));
       const accepted=roles[scenarioId].map(owner=>({order:{id:'accepted-'+owner,owner,reviewer:roles[scenarioId].find(id=>id!==owner)!},evidence:artifacts}));
-      const request={schemaVersion:1,id:auditId,scenarioId,stageId,requirements:currentRequirements(scenarioId,stageId),snapshotRoot:workspace.root,snapshotSha256,artifacts,
+      const request={requireDeliveryManifest:true,schemaVersion:1,id:auditId,scenarioId,stageId,requirements:currentRequirements(scenarioId,stageId),snapshotRoot:workspace.root,snapshotSha256,artifacts,
         agentMatrix:{schemaVersion:1,scenarioId,stageId,author:actor,checks},receipts,receiptSha256:hash(encoded(receipts)),accepted,instructions:'SYNTHETIC audit fixture'};
       const requestText=encoded(request);mkdirSync(join(auditRoot,'requests'),{recursive:true});mkdirSync(join(auditRoot,'replies'),{recursive:true});
       writeFileSync(join(auditRoot,'requests',auditId+'.json'),requestText);writeFileSync(join(auditRoot,'requests',auditId+'.json.sha256'),hash(requestText)+'\n');
-      writeFileSync(join(auditRoot,'replies',auditId+'.json'),encoded({schemaVersion:1,id:auditId,requestSha256:hash(requestText),snapshotSha256,checks,reviewer:'SYNTHETIC fixture auditor',reviewedAt:'2026-11-18T00:00:00Z'}));
-      const acceptance:TeacherAcceptanceResult={passed:options.passed!==false,status:options.passed===false?'failed':'passed',checks,artifacts,missingAgentTestActions:[],evidenceFile:join(resultRoot,'result.json'),source:'independent-audit',auditId,snapshotSha256,auditWaitMs:100};
+      writeFileSync(join(auditRoot,'replies',auditId+'.json'),encoded({requiredDeliveryPaths:['deliverable.md'],schemaVersion:1,id:auditId,requestSha256:hash(requestText),snapshotSha256,checks,reviewer:'SYNTHETIC fixture auditor',reviewedAt:'2026-11-18T00:00:00Z'}));
+      const acceptance:TeacherAcceptanceResult={requiredDeliveryPaths:['deliverable.md'],passed:options.passed!==false,status:options.passed===false?'failed':'passed',checks,artifacts,missingAgentTestActions:[],evidenceFile:join(resultRoot,'result.json'),source:'independent-audit',auditId,snapshotSha256,auditWaitMs:100};
       writeFileSync(acceptance.evidenceFile,encoded(acceptance));qualityStages.push({...acceptance,stageId});
       stages.push({stageId,execution:options.passed===false?'failed':'completed',answer:'PRIVATE-TASK-ANSWER',artifacts,snapshot:'unused-fixture-snapshot',usage:usage(3),elapsedMs:450,humanWaitMs:50,quality:'pending'});
       const boardRoot=join(directory,'controller',stageId);mkdirSync(boardRoot,{recursive:true});
@@ -190,4 +190,34 @@ test('reserved or missing finalized evidence is reported as unknown and source/l
   result=f.build();assert.equal(result.metrics.pendingAttempts,1);assert.equal(result.validation,'unverified');assert.equal(result.metrics.chargedModelCalls,16);
   const saved={...s.saved,freeze:{...freeze,configurationSha256:'0'.repeat(64)}};writeFileSync(join(s.directory,'session-state.json'),encoded(saved));
   result=f.build();assert.equal(result.attempts[0]!.execution,'not-recorded');assert(result.attempts[0]!.failureReasons.some(reason=>reason.includes('does not match')));
+});
+
+test('passed synthetic audit requires matching frozen delivery manifest while historical failures remain reportable',t=>{
+  const f=fixture(t);const run=f.add('software');
+  const stage=run.saved.quality.stages[0]!;
+  const requestFile=join(run.directory,'audit','requests',stage.auditId+'.json');
+  const replyFile=join(run.directory,'audit','replies',stage.auditId+'.json');
+  const request=JSON.parse(readFileSync(requestFile,'utf8'));
+  const reply=JSON.parse(readFileSync(replyFile,'utf8'));
+  for(const paths of [undefined,[],['deliverable.md','deliverable.md'],['unknown.md']]){
+    stage.requiredDeliveryPaths=paths;
+    reply.requiredDeliveryPaths=paths;
+    const {stageId:_,...stored}=stage;
+    writeFileSync(stage.evidenceFile,encoded(stored));
+    writeFileSync(join(run.directory,'session-state.json'),encoded(run.saved));
+    writeFileSync(replyFile,encoded(reply));
+    assert.equal(f.build().stages[0]!.validation,'unverified');
+  }
+  stage.requiredDeliveryPaths=['deliverable.md'];reply.requiredDeliveryPaths=['unknown.md'];
+  const {stageId:_,...stored}=stage;
+  writeFileSync(stage.evidenceFile,encoded(stored));
+  writeFileSync(join(run.directory,'session-state.json'),encoded(run.saved));
+  writeFileSync(replyFile,encoded(reply));
+  assert.equal(f.build().stages[0]!.validation,'unverified');
+  reply.requiredDeliveryPaths=['deliverable.md'];delete request.requireDeliveryManifest;
+  writeFileSync(requestFile,encoded(request));writeFileSync(requestFile+'.sha256',hash(encoded(request))+'\n');
+  reply.requestSha256=hash(encoded(request));writeFileSync(replyFile,encoded(reply));
+  assert.equal(f.build().stages[0]!.validation,'unverified');
+  const failed=f.add('newsroom','historical-failed',{passed:false});
+  assert.equal(f.build().stages.find(s=>s.attemptId==='historical-failed')!.validation,'failed');
 });

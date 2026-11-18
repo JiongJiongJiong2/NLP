@@ -59,3 +59,5 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 真实三场景、六任务、最终指标和推送交付尚未完成。现有平台与工具检查结果在完整回归结束后记录，未来官方Final Test Set未提供，不作通过声明。
 
 Peer review supports an explicit, strictly parsed `verdict: "continue"` while the reviewer finishes its own inspection. The same reviewer receives the pending submission and at most eight recent receipts from that review order. Concrete `revise` still returns to the owner; only `accept` accepts work. Five consecutive continuations without novel file facts or tool observations terminate the review; changing receipt IDs, timestamps or summaries does not establish progress. This does not replace the original testing role or independent acceptance. Coverage currently consists of offline MOCK plumbing regressions.
+
+最终阶段的冻结审查请求带有 `requireDeliveryManifest:true`。独立审查者只从既有冻结产物识别完成任务所需的交付文件，在 `--answer-audit` JSON 中填写 `requiredDeliveryPaths`；不把来源附件或审查材料一概列作交付。全部通过的回复必须提供非空、无重复的准确路径，且每个文件均有本阶段原角色实际工作模式的成功 `request_github_delivery` 收据，路径、字节数和SHA一致。缺少交付请求时返回failed或unverified并说明缺口，由系统Agent自行补交付和复测；审查者不能代排队。清单冻结到独立回复及验收结果中，开发阶段旧审查接口仍兼容省略。

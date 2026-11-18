@@ -211,6 +211,13 @@ export function buildTeacherSuiteReport(options: BuildTeacherSuiteReportOptions)
           const reply=read<AcceptanceAuditReply>(root,join(root,'audit','replies',quality.auditId+'.json'),'audit-reply',attempt.attemptId);
           if(reply.schemaVersion!==1||reply.id!==quality.auditId||reply.requestSha256!==requestSha256||reply.snapshotSha256!==quality.snapshotSha256
             ||!equal(reply.checks,quality.checks)||reply.checks.some(check=>check.snapshotSha256!==quality.snapshotSha256))throw new Error('Independent audit reply does not bind these checks to the frozen snapshot');
+          if(quality.passed&&quality.status==='passed'){
+            const paths=quality.requiredDeliveryPaths;
+            if(audit.requireDeliveryManifest!==true||!Array.isArray(paths)||!paths.length
+              ||paths.some(path=>typeof path!=='string'||!path.length||!audit!.artifacts.some(file=>file.path===path))
+              ||new Set(paths).size!==paths.length||!equal(paths,reply.requiredDeliveryPaths))
+              throw new Error('Passed independent audit lacks a matching required delivery manifest bound to audited artifacts');
+          }
           const references=new Set([...audit.artifacts.map(file=>file.path),...audit.receipts.map(receipt=>'receipt:'+receipt.id)]);
           if(new Set(checks.map(check=>check.id)).size!==checks.length||checks.length!==required.length||checks.some(check=>!required.some(requirement=>requirement.id===check.id)
             ||!['passed','failed','unverified'].includes(check.status)||!Array.isArray(check.evidence)||!check.evidence.length||check.evidence.some(reference=>!references.has(reference))))

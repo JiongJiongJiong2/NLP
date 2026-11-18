@@ -148,3 +148,40 @@ test('audit timeout yields unverified and cancellation preserves no invented ver
   const waiting=cancelled.verifyStage({...f.input,signal:controller.signal});controller.abort();
   await assert.rejects(waiting,error=>(error as Error).name==='AbortError');assert.equal(cancelled.pending().length,0);
 });
+
+test('final audit requires an explicit frozen deliverable manifest covered by actual Agent delivery receipts',async t=>{
+  const f=fixture(t);f.input.requireDeliveryManifest=true;
+  const file=f.workspace.list().find(file=>file.path==='editor.md')!;
+  f.input.receipts=[...f.input.receipts,{id:'tool-'+randomUUID(),agentId:'editor',stageId:'task-1',taskId:'task-1-3',orderId:'delivery',mode:'work',
+    toolName:'request_github_delivery',arguments:{paths:[file.path]},result:{details:{status:'pending-not-pushed',artifacts:[file]}},observedAt:new Date().toISOString()}];
+  const broker=new TeacherAcceptanceBroker(join(f.root,'audit'),{onPending:request=>{
+    assert.equal(request.requireDeliveryManifest,true);
+    assert.throws(()=>broker.answer(request.id,checks(request),'offline-reviewer'),/manifest coverage/);
+    assert.throws(()=>broker.answer(request.id,checks(request),'offline-reviewer',[]),/manifest coverage/);
+    assert.throws(()=>broker.answer(request.id,checks(request),'offline-reviewer',['editor.md','editor.md']),/manifest coverage/);
+    assert.throws(()=>broker.answer(request.id,checks(request),'offline-reviewer',['not-frozen.md']),/manifest coverage/);
+    assert.throws(()=>broker.answer(request.id,checks(request),'offline-reviewer',['reporter.md']),/manifest coverage/);
+    broker.answer(request.id,checks(request),'offline-reviewer',['editor.md']);
+  }});
+  const result=await broker.verifyStage(f.input);
+  assert.equal(result.passed,true);assert.deepEqual(result.requiredDeliveryPaths,['editor.md']);
+  assert.deepEqual(JSON.parse(readFileSync(result.evidenceFile,'utf8')).requiredDeliveryPaths,['editor.md']);
+});
+test('final unverified audit can name an existing unqueued deliverable for Agent repair',async t=>{
+  const f=fixture(t);f.input.requireDeliveryManifest=true;
+  const result=await new TeacherAcceptanceBroker(join(f.root,'audit'),{auditor:async request=>({
+    checks:checks(request,'unverified'),reviewer:'offline-reviewer',requiredDeliveryPaths:['editor.md'],
+  })}).verifyStage(f.input);
+  assert.equal(result.status,'unverified');assert.deepEqual(result.requiredDeliveryPaths,['editor.md']);
+});
+
+test('reading a tampered final reply revalidates required delivery paths',async t=>{
+  const f=fixture(t);f.input.requireDeliveryManifest=true;
+  const broker=new TeacherAcceptanceBroker(join(f.root,'audit'),{onPending:request=>{
+    const reply=broker.answer(request.id,checks(request,'unverified'),'offline-reviewer',['editor.md']);
+    reply.checks=checks(request);delete reply.requiredDeliveryPaths;
+    writeFileSync(join(f.root,'audit','replies',request.id+'.json'),JSON.stringify(reply));
+  }});
+  const result=await broker.verifyStage(f.input);
+  assert.equal(result.status,'unverified');assert.match(result.checks[0]!.message,/Independent acceptance reply/);
+});

@@ -192,7 +192,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
             services: () => manager!.listServices(), stateDirectory: join(stateDirectory, 'controller'), maxModelCalls: options.maxCalls,
             requireGitDelivery: options.config.runtime.provider !== 'mock' && options.phase === 'final',
             verifyStage: async input => {
-              const result = await acceptance.verifyStage(input);
+              const result = await acceptance.verifyStage({...input,requireDeliveryManifest:options.phase==='final'});
               stages.set(input.stageId, { ...result, stageId: input.stageId });
               return { checks: result.checks, evidenceFile: result.evidenceFile };
             },

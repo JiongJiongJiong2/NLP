@@ -62,7 +62,7 @@ export async function main(args = process.argv.slice(2)) {
     const root = attemptRoot(values.pending, true);
     console.log(JSON.stringify({ human: new HumanInbox(join(root, 'human')).pending(), search: new FileSearchRelay(join(root, 'search')).pending(),
       audit: new TeacherAcceptanceBroker(join(root, 'audit')).pending().map(request => ({ id: request.id, scenarioId: request.scenarioId,
-        stageId: request.stageId, snapshotRoot: request.snapshotRoot, snapshotSha256: request.snapshotSha256, requirements: request.requirements, expiresAt: request.expiresAt })) })); return;
+        stageId: request.stageId, snapshotRoot: request.snapshotRoot, snapshotSha256: request.snapshotSha256, requirements: request.requirements, requireDeliveryManifest: request.requireDeliveryManifest, expiresAt: request.expiresAt })) })); return;
   }
   if (values['answer-human'] || values['answer-search'] || values['answer-audit']) {
     const root = attemptRoot(values.attempt ?? '', true);
@@ -81,8 +81,8 @@ export async function main(args = process.argv.slice(2)) {
       console.log(JSON.stringify({ answered: reply.id, rawSha256: reply.rawSha256 }));
     } else {
       if (!values['answer-file']) throw new Error('An evidence audit response is required');
-      const input = readJson(values['answer-file']) as { checks: IndependentAcceptanceCheck[]; reviewer: string };
-      const reply = new TeacherAcceptanceBroker(join(root, 'audit')).answer(values['answer-audit']!, input.checks, input.reviewer);
+      const input = readJson(values['answer-file']) as { checks: IndependentAcceptanceCheck[]; reviewer: string; requiredDeliveryPaths?: string[] };
+      const reply = new TeacherAcceptanceBroker(join(root, 'audit')).answer(values['answer-audit']!, input.checks, input.reviewer, input.requiredDeliveryPaths);
       console.log(JSON.stringify({ answered: reply.id, snapshotSha256: reply.snapshotSha256 }));
     }
     return;

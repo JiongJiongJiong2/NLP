@@ -59,14 +59,17 @@ async function stageFixture(root:string,scenarioId:TeacherScenarioId,stageId:str
   const receiptDirectory=join(directory,'receipts');
   const evidence=new AgentToolEvidence(receiptDirectory);
   const receipt=evidence.add({agentId,...scope,mode:'work',toolName:'request_github_delivery',arguments:args,result});
+  workspace.write('auxiliary.txt','MOCK supporting audit evidence, deliberately not queued');
   const artifacts=workspace.list();const snapshotSha256=teacherSnapshotSha256(artifacts);
   const acceptance:TeacherAcceptanceResult={passed:true,status:'passed',checks:currentRequirements(scenarioId,stageId).map(requirement=>({
-    id:requirement.id,status:'passed',evidence:['artifact.md'],message:'MOCK fixture only; not an actual teacher grade'})),
-    artifacts,missingAgentTestActions:[],evidenceFile:join(directory,'audit','attempts','mock-audit','result.json'),source:'independent-audit',auditId:'mock-audit',snapshotSha256,auditWaitMs:0};
+    snapshotSha256,id:requirement.id,status:'passed',evidence:['artifact.md'],message:'MOCK fixture only; not an actual teacher grade'})),
+    requiredDeliveryPaths:['artifact.md'],artifacts,missingAgentTestActions:[],evidenceFile:join(directory,'audit','attempts','mock-audit','result.json'),source:'independent-audit',auditId:'mock-audit',snapshotSha256,auditWaitMs:0};
   mkdirSync(join(directory,'audit','attempts','mock-audit'),{recursive:true});
   mkdirSync(join(directory,'audit','requests'),{recursive:true});
-  const audit=encoded({scenarioId,stageId,snapshotSha256,receipts:[receipt],receiptSha256:hash(encoded([receipt]))});
+  const audit=encoded({schemaVersion:1,id:'mock-audit',scenarioId,stageId,snapshotSha256,requireDeliveryManifest:true,artifacts,receipts:[receipt],receiptSha256:hash(encoded([receipt]))});
   const auditPath=join(directory,'audit','requests','mock-audit.json');writeFileSync(auditPath,audit);writeFileSync(auditPath+'.sha256',hash(audit)+'\n');
+  mkdirSync(join(directory,'audit','replies'),{recursive:true});
+  writeFileSync(join(directory,'audit','replies','mock-audit.json'),encoded({schemaVersion:1,id:'mock-audit',requestSha256:hash(audit),snapshotSha256,checks:acceptance.checks.map(check=>({...check,snapshotSha256})),requiredDeliveryPaths:['artifact.md']}));
   writeFileSync(acceptance.evidenceFile,encoded(acceptance));
   const stage:AcceptedDeliveryStage={scenarioId,stageId,snapshotRoot:workspace.root,snapshotSha256,acceptance,
     receipts:[receipt],receiptDirectory,requests:[{brokerRoot,requestId:details.requestId,requestSha256:details.requestSha256}]};
@@ -193,4 +196,24 @@ test('MOCK Git refuses another branch, unrelated changes, changed output and alt
   await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/frozen final candidate/);
   writeFileSync(join(exported.directory,'software','task-1','artifact.md'),'MOCK modified');
   await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/Export changed/);
+});
+
+test('MOCK final export rejects a missing or tampered independent delivery manifest', async t => {
+  const f=await suiteFixture(t); const stage=f.options.stages[0]!;
+  const replyPath=join(stage.acceptance.evidenceFile,'..','..','..','replies','mock-audit.json');
+  const reply=JSON.parse(readFileSync(replyPath,'utf8'));
+  delete reply.requiredDeliveryPaths; writeFileSync(replyPath,encoded(reply));
+  assert.throws(()=>exportTeacherDeliverables(f.options),/manifest or reply changed/);
+  reply.requiredDeliveryPaths=['unreviewed-dependency.js'];writeFileSync(replyPath,encoded(reply));
+  assert.throws(()=>exportTeacherDeliverables(f.options),/manifest or reply changed/);
+});
+
+test('MOCK audited dependency omitted from Agent queues blocks all export writes', async t => {
+  const f=await suiteFixture(t);const stage=f.options.stages[0]!;
+  const replyPath=join(stage.acceptance.evidenceFile,'..','..','..','replies','mock-audit.json');
+  const reply=JSON.parse(readFileSync(replyPath,'utf8'));
+  stage.acceptance.requiredDeliveryPaths=['artifact.md','auxiliary.txt'];
+  reply.requiredDeliveryPaths=stage.acceptance.requiredDeliveryPaths;
+  writeFileSync(replyPath,encoded(reply));writeFileSync(stage.acceptance.evidenceFile,encoded(stage.acceptance));
+  assert.throws(()=>exportTeacherDeliverables(f.options),/not covered by actual queued/);
 });
