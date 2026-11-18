@@ -77,3 +77,5 @@ Peer review supports an explicit, strictly parsed `verdict: "continue"` while th
 ## 四角色 QA 与 Git 交付专项
 
 个人分支的 `--vnext` 使用独立额度，从原始 A 开始运行四角色开发场景。2026-11-19 的实跑在同一会话内完成了 QA 退回、修复复测和 B 的 Git 排队。后续 QA 工单因引用其他工单的收据而停止。设计、运行命令、逐项证据与整场结论见[同伴验收与 Git 交付报告](jionglehe-accepted-delivery.md)。
+
+后续版本通过 `--work-contracts` 启动。两轮真实运行中，最终 QA 都引用了本工单的正确复测收据，开发与发布两张工单都通过；历史引用校验分别阻止了最终 QA 的首次提交。计划、Goal、用量、首次提交和最终版本的只读回放记录见[四角色工单的职责与验收](jionglehe-work-contracts.md)。

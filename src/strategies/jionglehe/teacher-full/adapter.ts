@@ -233,11 +233,12 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         const pass = audit.status === 'verified' ? options.evidence.get(audit.evidenceIds[6]!) : undefined;
         return { status: audit.status, historyOnly: audit.status === 'verified'
           ? authenticatedQaHistoryReceiptIds(stageReceipts(), decisions.filter(event=>event.type==='review.decision').map(event=>event.detail as QaReviewDecision), audit.evidenceIds)
-            .map(id => options.evidence.get(id)!).filter(receipt => receipt.agentId === 'qa').map(receipt => ({ ...conciseReceipt(receipt), mode: receipt.mode, taskId: receipt.taskId, historyOnly: true })) : [],
+            .map(id => options.evidence.get(id)!).filter(receipt => receipt.agentId === 'qa').map(receipt => ({ ...conciseReceipt(receipt), mode: receipt.mode, taskId: receipt.taskId, historyOnly: true,
+              proofScope:'historical-tool-observation-only',narrativeValidated:false })) : [],
           ...(pass ? { currentVerification: { acceptedReviewReceiptId: pass.id, command:pass.arguments,
             candidate: pass.publishedBefore?.find(file => file.path === options.workContractAudit!.candidatePath),
             privateTest:pass.privateFilesBefore?.find(file=>file.path===options.workContractAudit!.testPath),reportPath:`acceptance/${context.stage.id}.json` } } : {}),
-          instruction: 'These authenticated prior review observations are history only. Submit your own current-order work execution and current QA-authored acceptance matrix.' };
+          instruction: 'These authenticated prior review tool observations are history only. A recorded failing test remains a failure; a listed file is only a listing observation. History never validates arbitrary accompanying narrative or substitutes for your own current-order successful execution and current QA-authored acceptance matrix.' };
       };
       // IDs, timestamps and changing prose are not new execution evidence.
       const noteProgress = (order: WorkOrder, channel: string) => {

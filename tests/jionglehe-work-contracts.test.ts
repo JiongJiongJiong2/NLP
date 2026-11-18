@@ -171,6 +171,54 @@ test('fabricated, unrelated, failed, wrong-recipient or unmatched QA messages ca
   }
 });
 
+function reviewObservationFixture(toolName='sandbox_list') {
+  const f=messageHistoryFixture();
+  const observation:AgentToolReceipt={id:'observed-review-tool',taskId:f.decisions[1]!.taskId,agentId:'qa',stageId:'task-1',orderId:'producer',mode:'review',toolName,
+    arguments:{},result:toolName==='sandbox_exec'?{details:{exitCode:1,timedOut:false}}:{details:[{path:'qa/synthetic.test.mjs',bytes:23,sha256:'c'.repeat(64)}]},observedAt:'2026-11-19T00:00:00Z'};
+  const receipts=f.input.receipts as AgentToolReceipt[];
+  receipts.splice(receipts.findIndex(r=>r.id==='current'),0,observation);
+  f.decisions[1]!.receiptIds=[...f.decisions[1]!.receiptIds,observation.id];
+  f.matrix.history.push({evidence:[observation.id].map(id=>'receipt:'+id),message:'Historical observed tool result, not current execution'});
+  f.publish();
+  f.input.allowedHistoricalReceiptIds=authenticatedQaHistoryReceiptIds(receipts,f.decisions,f.chain);
+  return {...f,observation};
+}
+test('genuine linked QA review listings, reads and test-failure observations are valid history only',()=>{
+  for(const name of ['sandbox_list','sandbox_read','list_team_artifacts','sandbox_exec']) {
+    const f=reviewObservationFixture(name);
+    const result=auditQaFollowup(f.input);
+    assert.equal(result.status,'verified');
+    assert.ok(!result.evidenceIds.includes(f.observation.id));
+    assert.ok('historicalObservations' in result);
+    const observed=result.historicalObservations!.find(o=>o.receiptId===f.observation.id)!;
+    assert.equal(observed.toolName,name);assert.equal(observed.scope,'history-only-observation');assert.equal(observed.narrativeValidated,false);
+    if(name==='sandbox_exec')assert.equal(observed.exitCode,1);
+    f.input.submittedReceiptIds=[f.observation.id];
+    assert.equal(auditQaFollowup(f.input).status,'unverified');
+  }
+});
+test('unlinked, cross-role, cross-order and failed tool records cannot be admitted by historical narrative',()=>{
+  for(const mutate of [
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.agentId='dev';},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.stageId='task-2';},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.orderId='other-dev-order';},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.taskId='another-review';},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.mode='work';},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.error='tool invocation failed';},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.result={isError:true,details:[]};},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.observation.result=undefined;},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.decisions[1]!.receiptIds=f.decisions[1]!.receiptIds.filter(id=>id!==f.observation.id);},
+    (f:ReturnType<typeof reviewObservationFixture>)=>{f.input.receipts=f.input.receipts.filter(r=>r.id!==f.observation.id);},
+  ]) {
+    const f=reviewObservationFixture();mutate(f);
+    f.input.allowedHistoricalReceiptIds=authenticatedQaHistoryReceiptIds(f.input.receipts,f.decisions,f.chain);
+    assert.equal(auditQaFollowup(f.input).status,'unverified');
+  }
+  const f=reviewObservationFixture();
+  f.matrix.checks[0]!.evidence.push('receipt:'+f.observation.id);f.publish();
+  assert.equal(auditQaFollowup(f.input).status,'unverified');
+});
+
 test('matrix can cite a later matching execution among several valid submitted checks',()=>{
   const f=fixture();
   const later=structuredClone(f.input.receipts[2]!);later.id='later-current';

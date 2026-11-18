@@ -9,7 +9,9 @@ const rows = (v: unknown) => Array.isArray(v) ? v.map(obj) : [];
 const identity = (a: Record<string, unknown>, b: Record<string, unknown>) => ['path', 'sha256', 'bytes', 'version', 'publicationId', 'owner'].every(k => a[k] !== undefined && a[k] === b[k]);
 const good = (r: AgentToolReceipt) => !r.error && r.result !== undefined && obj(r.result).isError !== true;
 const details = (r: AgentToolReceipt) => obj(obj(r.result).details);
-/** Extend an already authenticated chain only with actual QA-to-dev messages from its matching review decisions. */
+/** Extend an authenticated chain with observed QA tools from its exact linked review turns.
+ * Membership authenticates the observation only, never a history entry's accompanying narrative.
+ */
 export function authenticatedQaHistoryReceiptIds(receipts: readonly AgentToolReceipt[], decisions: readonly QaReviewDecision[], chainIds: readonly string[]): string[] {
   const failure = receipts.find(r => r.id === chainIds[3]), pass = receipts.find(r => r.id === chainIds[6]);
   if (!failure || !pass) return [...chainIds];
@@ -17,12 +19,12 @@ export function authenticatedQaHistoryReceiptIds(receipts: readonly AgentToolRec
     && d.receiptIds.includes(d.verdict === 'revise' ? failure.id : pass.id)
     && (d.taskIds ?? [d.taskId]).includes(d.verdict === 'revise' ? failure.taskId : pass.taskId));
   if (!matched.some(d=>d.verdict==='revise') || !matched.some(d=>d.verdict==='accept')) return [...chainIds];
-  const messages = receipts.filter(r => good(r) && r.agentId === 'qa' && r.stageId === pass.stageId && r.orderId === pass.orderId
-    && r.mode === 'review' && r.toolName === 'send_message' && matched.some(d => d.receiptIds.includes(r.id) && (d.taskIds ?? [d.taskId]).includes(r.taskId))
-    && obj(r.arguments).to === 'dev' && typeof obj(r.arguments).text === 'string' && !!(obj(r.arguments).text as string).trim()
+  const observations = receipts.filter(r => good(r) && r.agentId === 'qa' && r.stageId === pass.stageId && r.orderId === pass.orderId
+    && r.mode === 'review' && matched.some(d => d.receiptIds.includes(r.id) && (d.taskIds ?? [d.taskId]).includes(r.taskId))
+    && (r.toolName !== 'send_message' || obj(r.arguments).to === 'dev' && typeof obj(r.arguments).text === 'string' && !!(obj(r.arguments).text as string).trim()
     && details(r).from === 'qa' && details(r).to === 'dev' && details(r).text === obj(r.arguments).text
-    && Number.isInteger(details(r).sequence) && (details(r).sequence as number) > 0);
-  return [...new Set([...chainIds, ...messages.map(r => r.id)])];
+    && Number.isInteger(details(r).sequence) && (details(r).sequence as number) > 0));
+  return [...new Set([...chainIds, ...observations.map(r => r.id)])];
 }
 export interface QaFollowupInput {
   receipts: readonly AgentToolReceipt[]; stageId: string; orderId: string; qaAgentId: string;
@@ -85,6 +87,7 @@ export function auditQaFollowup(input: QaFollowupInput) {
       if (!Array.isArray(h.evidence) || h.evidence.length === 0 || h.evidence.some(e => typeof e !== 'string' || !e.startsWith('receipt:'))) return fail(`matrix.history[${h.index}].evidence must be a receipt:ID string or a nonempty array of receipt:ID strings. Edit and republish the changed QA matrix; preserve accepted source and current execution receipts.`);
       if (typeof h.message !== 'string' || !h.message.trim()) return fail(`matrix.history[${h.index}].message must be nonempty text describing historical observations. Edit and republish the changed QA matrix; preserve accepted source and current execution receipts.`);
     }
+    const historicalReceipts = new Map<string, AgentToolReceipt>();
     for (const row of [...checks, ...history]) {
       for (const evidence of row.evidence as unknown[]) {
         if (typeof evidence !== 'string') return fail('Invalid evidence reference');
@@ -93,11 +96,15 @@ export function auditQaFollowup(input: QaFollowupInput) {
         if (!referenced || referenced.stageId !== input.stageId || input.receipts.indexOf(referenced) >= input.receipts.indexOf(report)) return fail('Unknown, cross-stage or future receipt reference');
         const historical = history.some(h=>h === row);
         if (historical && (!(input.allowedHistoricalReceiptIds ?? [input.acceptedReceiptId]).includes(referenced.id)
-          || input.receipts.indexOf(referenced) >= input.receipts.indexOf(check))) return fail(`matrix.history[${obj(row).index}].evidence references ${evidence}, which is not an authenticated earlier chain receipt or matched QA-to-dev review message. Use actual allowed IDs, edit and republish the changed QA matrix; preserve accepted source and execution receipts.`);
+          || input.receipts.indexOf(referenced) >= input.receipts.indexOf(check))) return fail(`matrix.history[${obj(row).index}].evidence references ${evidence}, which is not an authenticated earlier chain receipt or observed QA tool in its linked dev review decisions. Use actual allowed IDs, edit and republish the changed QA matrix; preserve accepted source and execution receipts.`);
         if (!historical && (!scoped(referenced) || input.receipts.indexOf(referenced) <= input.receipts.indexOf(accepted))) return fail('Historical receipts must be labelled separately from current checks');
+        if (historical) historicalReceipts.set(referenced.id,referenced);
       }
     }
-    return { status: 'verified' as const, message: 'Current QA execution and report publication observed', evidenceIds: [check.id, report.id] };
+    return { status: 'verified' as const, message: 'Current QA execution and report publication observed', evidenceIds: [check.id, report.id],
+      historicalObservations:[...historicalReceipts.values()].map(r=>({receiptId:r.id,toolName:r.toolName,scope:'history-only-observation' as const,
+        ...(r.toolName==='sandbox_exec'?{exitCode:details(r).exitCode,timedOut:details(r).timedOut}:{}),narrativeValidated:false as const})),
+      limitations:'History authenticates recorded tool observations only; accompanying narrative and task correctness are not validated. History cannot satisfy current QA execution.' };
   }
   return { status: 'verified' as const, message: 'Current QA execution observed', evidenceIds: [check.id] };
 }
