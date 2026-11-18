@@ -17,6 +17,7 @@ export interface RuntimeExecutionPolicy {
   /** Maximum identical name/JSON-argument requests for read_* and list_* tools. */
   maxIdenticalToolCalls?: number;
   concludeBeforeLimit?: boolean;
+  terminalToolName?: string;
 }
 
 export interface PiRuntimeOptions {
@@ -33,7 +34,7 @@ export interface PiRuntimeOptions {
 }
 
 function checkedPolicy(value: RuntimeExecutionPolicy, toolNames: readonly string[]): RuntimeExecutionPolicy {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !['allowedToolNames', 'maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls', 'concludeBeforeLimit'].includes(key))) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !['allowedToolNames', 'maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls', 'concludeBeforeLimit', 'terminalToolName'].includes(key))) {
     throw new Error('Invalid runtime execution policy');
   }
   for (const key of ['maxModelCalls', 'maxToolCalls', 'maxIdenticalToolCalls'] as const) {
@@ -44,6 +45,7 @@ function checkedPolicy(value: RuntimeExecutionPolicy, toolNames: readonly string
   if (value.allowedToolNames !== undefined && (!Array.isArray(value.allowedToolNames) || value.allowedToolNames.some(name => typeof name !== 'string' || !toolNames.includes(name)) || new Set(value.allowedToolNames).size !== value.allowedToolNames.length)) {
     throw new Error('allowedToolNames must contain unique registered tool names');
   }
+  if (value.terminalToolName !== undefined && (typeof value.terminalToolName !== 'string' || !toolNames.includes(value.terminalToolName) || value.allowedToolNames !== undefined && !value.allowedToolNames.includes(value.terminalToolName))) throw new Error('terminalToolName must be an allowed registered tool');
   return { ...value, ...(value.allowedToolNames === undefined ? {} : { allowedToolNames: [...value.allowedToolNames] }) };
 }
 
@@ -118,6 +120,8 @@ export class PiRuntime implements AgentRuntime {
     let policy: RuntimeExecutionPolicy | undefined;
     let toolsClosed = false;
     // Pi emits tool events asynchronously; guards cannot depend on subscriber usage timing.
+    let terminalSubmitted = false;
+    let terminalAnswer = '';
     let guardedToolRequests = 0;
     const identicalReads = new Map<string, number>();
     try {
@@ -139,15 +143,18 @@ export class PiRuntime implements AgentRuntime {
               context.emit('pi.policy.tool_blocked', { toolName: tool.name, reason }, scope);
               throw new Error(reason);
             };
-            if (toolsClosed) deny('Tools are closed for this final response; use existing evidence or report what is missing');
-            if (policy!.maxToolCalls !== undefined && guardedToolRequests > policy!.maxToolCalls) deny('Invocation tool-call budget exhausted; use existing evidence or report what is missing');
+            if (terminalSubmitted) deny('Terminal action already submitted');
+            if (toolsClosed && tool.name !== policy!.terminalToolName) deny('Tools are closed for this final response; use existing evidence or report what is missing');
+            if (tool.name !== policy!.terminalToolName && policy!.maxToolCalls !== undefined && guardedToolRequests > policy!.maxToolCalls) deny('Invocation tool-call budget exhausted; use existing evidence or report what is missing');
             if (policy!.maxIdenticalToolCalls !== undefined && /^(?:read|list)(?:_|$)/u.test(tool.name)) {
               const key = `${tool.name}:${canonicalArguments(args[1])}`;
               const count = (identicalReads.get(key) ?? 0) + 1;
               identicalReads.set(key, count);
               if (count > policy!.maxIdenticalToolCalls) deny('Identical read request already used; use its previous result or read a different page/file');
             }
-            return tool.execute(...args);
+            const result = await tool.execute(...args);
+            if (tool.name === policy!.terminalToolName && !(result as { isError?: boolean }).isError) { terminalSubmitted = true; terminalAnswer = JSON.stringify(args[1]); }
+            return result;
           },
         }));
         context.emit('pi.policy.applied', { ...policy, allowedToolNames: tools.map(tool => tool.name) }, scope);
@@ -158,30 +165,38 @@ export class PiRuntime implements AgentRuntime {
     const transport = this.config.provider === 'mock' ? this.options.stream ?? createMockStream(task) : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns, policy?.maxModelCalls ?? this.config.maxTurns);
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
+      if (terminalSubmitted) {
+        context.emit('pi.policy.terminal_handoff', { toolName: policy?.terminalToolName, outboundRequest: false, modelCall: false, source: 'local-tool-arguments' }, scope);
+        const { createAssistantMessageEventStream } = await import('@mariozechner/pi-ai');
+        const message = { role: 'assistant' as const, content: [{ type: 'text' as const, text: terminalAnswer }], api: selectedModel.api, provider: selectedModel.provider, model: selectedModel.id, stopReason: 'stop' as const, timestamp: Date.now(), usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
+        const completed = createAssistantMessageEventStream(); completed.push({ type: 'done', reason: 'stop', message }); completed.end(); return completed;
+      }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
       const modelCallsRemaining = maxCalls - usage.modelCalls;
       const toolCallsRemaining = policy?.maxToolCalls === undefined ? undefined : Math.max(0, policy.maxToolCalls - Math.max(guardedToolRequests, usage.toolCalls));
       toolsClosed = Boolean(policy && ((policy.concludeBeforeLimit && modelCallsRemaining === 1) || toolCallsRemaining === 0));
       const turnContext = policy ? { ...messages,
-        tools: toolsClosed ? [] : messages.tools,
+        tools: toolsClosed ? messages.tools?.filter(tool => tool.name === policy?.terminalToolName) ?? [] : messages.tools,
         systemPrompt: [messages.systemPrompt,
           `Runtime invocation budget: ${modelCallsRemaining} model calls remain INCLUDING this call; tool requests remaining: ${toolCallsRemaining ?? 'not additionally limited'}.`,
-          toolsClosed ? 'This is a response-only turn: tools are unavailable. Return a concise final answer in the requested format using observed evidence. If required evidence is missing, explicitly report the insufficiency; never invent tool results or successful verification.' : 'Use necessary tools efficiently. Reuse prior tool results. Preserve enough budget to return the requested final response.',
+          toolsClosed && policy.terminalToolName ? 'Submit the requested action using the sole terminal tool now. Other tools are unavailable.' : toolsClosed ? 'This is a response-only turn: tools are unavailable. Return a concise final answer in the requested format using observed evidence. If required evidence is missing, explicitly report the insufficiency; never invent tool results or successful verification.' : 'Use necessary tools efficiently. Reuse prior tool results. Preserve enough budget to return the requested final response.',
         ].filter(Boolean).join('\n\n'),
       } : messages;
       if (policy) context.emit('pi.policy.turn', { modelCallsRemaining, toolCallsRemaining: toolCallsRemaining ?? null, responseOnly: toolsClosed }, scope);
       usage.modelCalls += 1;
-      const jsonMode = toolsClosed && this.config.provider === 'ust' && this.options.jsonOnResponseOnlyTurn;
+      const terminalTool = toolsClosed ? policy?.terminalToolName : undefined;
+      const jsonMode = !terminalTool && toolsClosed && this.config.provider === 'ust' && this.options.jsonOnResponseOnlyTurn;
       try {
         return await transport(selectedModel, turnContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
-          ...(this.config.thinkingMode === 'disabled' || jsonMode ? {
+          ...(this.config.thinkingMode === 'disabled' || jsonMode || terminalTool ? {
             onPayload: async (payload: unknown) => {
               const replacement = await options?.onPayload?.(payload, selectedModel);
               const body = replacement === undefined ? payload : replacement;
               if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Provider payload must be an object');
               return { ...body, ...(this.config.thinkingMode === 'disabled' ? { thinking: { type: 'disabled' } } : {}),
+                ...(terminalTool ? { tool_choice: { type: 'function', function: { name: terminalTool } } } : {}),
                 ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) };
             },
           } : {}),

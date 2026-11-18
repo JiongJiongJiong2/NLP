@@ -88,8 +88,9 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
     jsonOnResponseOnlyTurn: config.provider === 'ust' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com'),
     policyForTask: (agent, task) => {
       const request = requestFrom(task.prompt, agent.id);
+      const nativeTerminal = config.provider === 'ust' && config.thinkingMode === 'disabled' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com') && request.mode === 'work';
       const planOrRepair = config.provider === 'ust' && (request.mode === 'plan' || request.repair !== undefined);
-      return { allowedToolNames: planOrRepair ? [] : permitted(request, buildTools(agent.id, request, task.id)),
+      return { ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)),
         maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? 3 : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
     },
@@ -116,7 +117,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
           return { content: [{ type: 'text', text: 'Structured work action recorded. Return the same action as JSON.' }], details: { workAction } };
         },
       };
-      return [...buildTools(agent.id, request, task.id), ...(request.mode === 'work' && !request.repair ? [submission] : [])].map(tool => ({
+      return [...buildTools(agent.id, request, task.id), ...(request.mode === 'work' ? [submission] : [])].map(tool => ({
         ...tool,
         execute: async (id, args, signal, onUpdate) => drain.track({ agentId: agent.id, taskId: task.id, toolName: tool.name }, async () => {
           const scope: Omit<AgentToolReceipt, 'id' | 'observedAt'> = {

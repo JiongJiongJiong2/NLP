@@ -232,3 +232,27 @@ test('HTTP one-call policy enables JSON only when explicitly opted in', async ()
     });
   }
 });
+
+test('HTTP terminal tool forces native submission once without a follow-up provider request', async () => {
+  const requests: Record<string, unknown>[] = []; let invoked = 0; const handoffs: unknown[] = [];
+  await withServer((request, response) => {
+    let raw = ''; request.on('data', chunk => { raw += String(chunk); });
+    request.on('end', () => {
+      requests.push(JSON.parse(raw));
+      sse(response, { role: 'assistant', tool_calls: [{ index: 0, id: 'terminal', type: 'function', function: { name: 'submit_fixture', arguments: '{"value":"actual"}' } }] }, 'tool_calls');
+    });
+  }, async baseUrl => {
+    const result = await new PiRuntime({ ...config, provider: 'ust', apiKey: 'fixture', baseUrl, model: 'local-policy-model' }, {
+      jsonOnResponseOnlyTurn: true,
+      createTools: () => [{ name: 'submit_fixture', label: 'Submit', description: 'Offline submission fixture', parameters: Type.Object({ value: Type.String() }), execute: async (_id, args) => { invoked++; assert.deepEqual(args, { value: 'actual' }); return { content: [{ type: 'text', text: 'recorded' }], details: {} }; } }],
+      policyForTask: () => ({ allowedToolNames: ['submit_fixture'], maxModelCalls: 1, concludeBeforeLimit: true, terminalToolName: 'submit_fixture' }),
+    }).execute(definition, task, { shared: {}, emit: (type, data) => { if (type === 'pi.policy.terminal_handoff') handoffs.push(data); } });
+    assert.equal(result.status, 'success', result.error);
+    assert.equal(handoffs.length, 1);
+    assert.deepEqual(handoffs[0], { toolName: 'submit_fixture', outboundRequest: false, modelCall: false, source: 'local-tool-arguments' });
+    assert.equal(requests.length, 1); assert.equal(invoked, 1); assert.equal(result.usage.modelCalls, 1);
+    assert.deepEqual(requests[0]!.tool_choice, { type: 'function', function: { name: 'submit_fixture' } });
+    assert.equal(requests[0]!.response_format, undefined);
+    assert.deepEqual((requests[0]!.tools as {function:{name:string}}[]).map(t => t.function.name), ['submit_fixture']);
+  });
+});

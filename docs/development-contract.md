@@ -88,3 +88,5 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 场景入口使用同一 v1 事件外层，新增 `session.*` 事件，并开启共享运行层的可观察消息和工具内容记录；旧基础入口默认仍记录简要元数据。`transcript.json` 保存可见群体历史，阶段文件快照与人工评审单独留存。消息记录不代表模型内部不可见推理，文件快照也不能还原未记录的外部环境变化。自定义 runtime 如不提供同等证据，应在实验记录中声明缺失。
 
 `src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 仍是可选接口，不被旧运行器自动发现或调用。新的场景层通过自己的 `HumanResponder` 和人工 `review` 命令接通真人问答与评审证据，未实现自动领域评分器或自动 LLM judge。定义一个 `Evaluator` 类不会被两个入口自动加载；外部 benchmark 也仍需单独适配并验证，相关计划见 [评测设计](evaluation-design.md)。
+
+可选 `terminalToolName` 必须是白名单内的已注册工具。终结轮仅保留该工具并发送具名原生工具选择，普通工具额度耗尽后仍允许该提交；调用成功后禁止重复提交，通过本地Pi结束消息交还原始工具参数，不再发送模型请求或增加模型用量。pi.policy.terminal_handoff 明确标记 outboundRequest: false、modelCall: false 和本地参数来源，不记录动作原文。该本地消息不能当作提供方生成文本或独立验收证据。未配置此字段时保留上述无工具终结行为。
