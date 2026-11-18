@@ -1,15 +1,16 @@
+import { createGitDeliveryBroker } from '../src/strategies/jionglehe/teacher-full/delivery.js';
 import { auditSavedQaReceipts, type QaReviewDecision } from '../src/strategies/jionglehe/teacher-full/qa-receipt-audit.js';
 import { HANDOFF_FIXTURE, HANDOFF_REQUIREMENTS } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import type { ExecutionView, StageContext } from '../src/scenarios/contracts.js';
 import type { WorkOrder } from '../src/strategies/jionglehe/protocol.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { createTeacherFullAdapter, parseTeacherReviewReply, parseTeacherWorkReply, type TeacherFullAdapterOptions, type TeacherStageVerification } from '../src/strategies/jionglehe/teacher-full/adapter.js';
+import { createTeacherFullAdapter, inspectTeacherDeliveryIntents, parseTeacherReviewReply, parseTeacherWorkReply, type TeacherFullAdapterOptions, type TeacherStageVerification } from '../src/strategies/jionglehe/teacher-full/adapter.js';
 import { createTeacherCollaboration } from '../src/strategies/jionglehe/teacher-full/collaboration.js';
 import { AgentToolEvidence, type AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { TeacherScenarioId } from '../src/strategies/jionglehe/teacher-full/requirements.js';
@@ -758,3 +759,140 @@ test('MOCK bounded published continuation delegates QA and requires fresh public
   await createTeacherFullAdapter(f.options).runStage(f.context());
   assert.equal(reviews,2); assert.equal(turns,3);
 });
+
+for(const interruption of ['blank','throw','malformed','ambiguous']){
+  test(`MOCK durable accepted delivery reconciles before retry (${interruption})`,async t=>{
+    const f=fixture(t);f.report();const context=f.context();const execute=context.execute;
+    const queued=new Map<string, ReturnType<NonNullable<TeacherFullAdapterOptions['deliveryReconcile']>>>();
+    let deliveryCalls=0;
+    const options:TeacherFullAdapterOptions={...f.options,requireGitDelivery:true,
+      deliveryReconcile:(_agent,scope)=>queued.get(scope.acceptedDelivery!.acceptanceId)??{status:'absent-safe'}};
+    context.execute=async(agentId,prompt,view)=>{
+      const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+      if(!request.acceptedDelivery){
+        const result=await execute(agentId,prompt,view);
+        if(agentId==='qa'&&request.mode==='work'){
+          const answer=JSON.parse(result.answer);answer.evidence.push('app.py');
+          return {...result,answer:JSON.stringify(answer)};
+        }
+        return result;
+      }
+      if(agentId==='qa')assert.deepEqual(request.acceptedDelivery.artifacts.map((file:{path:string})=>file.path),['qa-report.md'],'QA citation does not transfer dev publication ownership');
+      deliveryCalls++;
+      const intent=f.board().deliveryIntents.find((item:{acceptanceId:string})=>item.acceptanceId===request.acceptedDelivery.acceptanceId);
+      assert(intent,'acceptance intent persisted before owner side effect');
+      assert(intent.originalTaskId);assert(intent.reviewTaskIds.length);
+      queued.set(intent.acceptanceId,interruption==='ambiguous'?{status:'ambiguous',reason:'MOCK incomplete durable journal'}:
+        {status:'exact-confirmed',requestId:'mock-durable-request',requestSha256:'a'.repeat(64),privateCommit:'b'.repeat(40),privateCommitCreated:true,artifacts:request.acceptedDelivery.artifacts,message:'MOCK durable boundary'});
+      if(interruption==='throw')throw new Error('MOCK lost acknowledgement');
+      return {taskId:'mock-delivery-'+deliveryCalls,agentId,status:interruption==='blank'?'failed':'success',answer:interruption==='blank'?'':'malformed',error:'Agent produced no text answer',elapsedMs:0,
+        usage:{inputTokens:1,outputTokens:0,totalTokens:1,modelCalls:1,toolCalls:0}};
+    };
+    if(interruption==='ambiguous'){
+      await assert.rejects(createTeacherFullAdapter(options).runStage(context),/storage ambiguous.*refusing duplicate/);
+      assert.equal(deliveryCalls,1);assert.equal(f.verifications.length,0);
+    }else{
+      await createTeacherFullAdapter(options).runStage(context);
+      assert.equal(deliveryCalls,4);assert.equal(f.board().state,'validated');
+      const qaOrder=f.verifications[0]!.accepted.find(work=>work.order.owner==='qa')!.order.id;
+      const qaQueued=f.board().decisions.find((event:{type:string;detail:{orderId:string}})=>event.type==='work.delivery-queued'&&event.detail.orderId===qaOrder);
+      assert.deepEqual(qaQueued.detail.artifacts.map((file:{path:string})=>file.path),['qa-report.md'],'delivery event records only actual QA-owned queued files');
+      assert.equal(f.board().decisions.filter((d:{type:string})=>d.type==='protocol.repair').length,0);
+      assert.equal(f.calls.filter(call=>call.request.mode==='review').length,4);
+      assert.equal(f.evidence.records().filter(receipt=>receipt.toolName==='request_github_delivery').length,0,'reconciliation never fabricates Agent receipts');
+    }
+  });
+}
+
+test('MOCK real adapter and local broker reconcile durable request after lost ACK and inspect corruption',async t=>{
+  const f=fixture(t);const context=f.context();const execute=context.execute;
+  let commits=0;let deliveryCalls=0;let sawContinuedWork=false;
+  const brokerOptions:Parameters<typeof createGitDeliveryBroker>[0]={root:join(f.root,'broker'),workspace:f.workspace,
+    manager:{createAgent:async agentId=>({
+      exportFiles:async paths=>f.peers.get(agentId)!.exportFiles(paths),
+      gitCommit:async()=>{commits++;return {argv:['git','commit'],elapsedMs:0,truncated:false,exitCode:0,timedOut:false,stdout:'MOCK private Git commit',stderr:''};},
+      execute:async argv=>({argv:[...argv],elapsedMs:0,truncated:false,exitCode:0,timedOut:false,stdout:argv[1]==='rev-parse'?'b'.repeat(40)+'\n':'',stderr:''}),
+    })} as Parameters<typeof createGitDeliveryBroker>[0]['manager'],
+    agentIds:f.roles.ids,scenarioId:'software',attemptId:'mock-lost-ack',phase:'dev'};
+  const broker=createGitDeliveryBroker(brokerOptions);
+  context.execute=async(agentId,prompt,view)=>{
+    const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+    if(!request.acceptedDelivery){
+      if(deliveryCalls&&request.mode==='work')sawContinuedWork=true;
+      return execute(agentId,prompt,view);
+    }
+    deliveryCalls++;
+    const intent=f.board().deliveryIntents.find((item:{acceptanceId:string})=>item.acceptanceId===request.acceptedDelivery.acceptanceId);
+    assert(intent,'intent is on disk before real local broker invocation');
+    const tool=broker.tools(agentId,intent.scope)[0]!;
+    await tool.execute('mock-native-tool-'+deliveryCalls,{paths:request.acceptedDelivery.artifacts.map((file:{path:string})=>file.path),message:'MOCK private sandbox Git'},undefined);
+    throw new Error('MOCK lost provider ACK after durable broker files');
+  };
+  await createTeacherFullAdapter({...f.options,requireGitDelivery:true,deliveryReconcile:broker.reconcile}).runStage(context);
+  assert.equal(f.board().state,'validated');assert(sawContinuedWork);
+  const intents=f.board().deliveryIntents;
+  assert.equal(commits,intents.length);assert.equal(deliveryCalls,intents.length);
+  assert.equal(readdirSync(join(f.root,'broker','requests')).filter(name=>name.endsWith('.json')).length,intents.length);
+  assert.equal(f.evidence.records().filter(receipt=>receipt.toolName==='request_github_delivery').length,0,'MOCK adapter reconciliation fabricates no Agent receipt');
+  assert.equal(f.board().decisions.filter((event:{type:string})=>event.type==='protocol.repair').length,0);
+  const recreated=createGitDeliveryBroker(brokerOptions);
+  const boardPath=join(f.root,'controller','task-1','board.json');
+  const before=readdirSync(join(f.root,'broker','requests'));
+  const inspected=inspectTeacherDeliveryIntents(boardPath,recreated.reconcile);
+  assert.equal(inspected.length,intents.length);
+  for(const item of inspected){
+    assert.equal(item.reconciliation.status,'exact-confirmed');
+    if(item.reconciliation.status!=='exact-confirmed')throw new Error('MOCK expected confirmed');
+    const path=join(f.root,'broker','requests',item.reconciliation.requestId+'.json');
+    assert.equal(digest(readFileSync(path,'utf8')),item.reconciliation.requestSha256);
+    assert.equal(readFileSync(path+'.sha256','utf8').trim(),item.reconciliation.requestSha256);
+  }
+  assert.deepEqual(readdirSync(join(f.root,'broker','requests')),before,'inspection writes nothing');
+  const first=inspected[0]!.reconciliation;
+  if(first.status!=='exact-confirmed')throw new Error('MOCK expected confirmed');
+  writeFileSync(join(f.root,'broker','requests',first.requestId+'.json'),'corrupt MOCK request');
+  assert.equal(inspectTeacherDeliveryIntents(boardPath,recreated.reconcile)[0]!.reconciliation.status,'ambiguous');
+  await assert.rejects(recreated.request(intents[0].owner,intents[0].scope,intents[0].scope.acceptedDelivery.artifacts.map((file:{path:string})=>file.path),'MOCK retry','mock-retry'),/consistent verified pending request/);
+  assert.equal(commits,intents.length,'corrupt durable record blocks duplicate side effects');
+});
+
+for(const repairCitation of [true,false]){
+  test(`MOCK governed current work receipt guide requires Agent resubmission (${repairCitation})`,async t=>{
+    const f=fixture(t);f.boundedPlan();const context=f.context();const execute=context.execute;
+    let historicalId='';let stalePublicationId='';let corrected=false;let qaWorkTurns=0;
+    f.review(async(agentId,request,taskId)=>{
+      if(agentId==='qa'&&!historicalId){
+        historicalId=f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'sandbox_exec',arguments:{mock:true},publishedBefore:f.workspace.list(),result:{details:{exitCode:0}}}).id;
+      }
+      return {verdict:'accept',reason:'MOCK actual peer review',helpAssessments:[]};
+    });
+    context.execute=async(agentId,prompt,view)=>{
+      const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+      if(agentId!=='qa'||request.mode!=='work')return execute(agentId,prompt,view);
+      qaWorkTurns++;
+      if(qaWorkTurns===1){
+        const result=await execute(agentId,prompt,view);
+        f.peers.get('qa')!.files.set('qa-note.md','MOCK unchanged bytes');
+        const stale=await f.collaboration.publish('qa',['qa-note.md']);
+        stalePublicationId=f.evidence.add({agentId,taskId:result.taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'publish_artifacts',arguments:{},result:{details:stale}}).id;
+        await f.collaboration.publish('qa',['qa-note.md']);
+        for(let i=0;i<15;i++)f.evidence.add({agentId,taskId:result.taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'sandbox_read',arguments:{mock:i},result:{details:{ok:true}}});
+        assert(historicalId);const answer=JSON.parse(result.answer);answer.evidence=['receipt:'+historicalId];
+        return {...result,answer:JSON.stringify(answer)};
+      }
+      assert.match(request.feedback,/historyOnlyOwnReceipts/);
+      assert(request.workReceiptEvidence.historyOnlyOwnReceipts.some((receipt:{id:string})=>receipt.id===historicalId));
+      const current=request.workReceiptEvidence.allowedCurrentOrderWorkReceipts.find((receipt:{toolName:string})=>receipt.toolName==='sandbox_exec');
+      assert(!request.workReceiptEvidence.allowedCurrentOrderWorkReceipts.some((receipt:{id:string})=>receipt.id===stalePublicationId),'stale publication never advertised as allowed');
+      assert(request.workReceiptEvidence.historyOnlyOwnReceipts.some((receipt:{id:string})=>receipt.id===stalePublicationId),'stale publication marked history-only');
+      assert(current);assert.equal(current.observedStatus,'successful');assert.equal(current.mode,'work');
+      assert(!request.recentOwnReceipts.some((receipt:{id:string})=>receipt.id===historicalId));
+      corrected=repairCitation;
+      return {taskId:'mock-qa-resubmit-'+qaWorkTurns,agentId,status:'success',answer:JSON.stringify({action:'done',summary:'MOCK Agent explicitly resubmitted evidence',evidence:['receipt:'+(repairCitation?current.id:historicalId)]}),elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:0}};
+    };
+    const run=createTeacherFullAdapter({...f.options,developmentProfile:'bounded-handoff-v1',deliveryReconcile:()=>({status:'absent-safe'})}).runStage(context);
+    if(repairCitation){await run;assert(corrected);assert.equal(qaWorkTurns,2);assert.equal(f.board().state,'validated');}
+    else {await assert.rejects(run,/Repeated unchanged failure|evidence repair made no new execution progress/);assert(!corrected);assert.equal(f.verifications.length,0);}
+    assert(f.board().decisions.some((event:{type:string})=>event.type==='work.evidence-rejected'));
+  });
+}

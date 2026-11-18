@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ScenarioSubmissionError, type ScenarioAdapter } from '../../../scenarios/contracts.js';
 import type { ArtifactFile, ArtifactWorkspace } from '../../../scenarios/workspace.js';
@@ -8,6 +8,7 @@ import { parseReplan } from '../v2/graph.js';
 import { parseV2ReviewReply } from '../v2/protocol.js';
 import { parseV21WorkReply, WORK_REPLY_SCHEMA } from '../v21/protocol.js';
 import type { createTeacherCollaboration } from './collaboration.js';
+import type { createGitDeliveryBroker, GitDeliveryScope } from './delivery.js';
 import type { AgentToolEvidence, AgentToolReceipt } from './runtime.js';
 import { currentRequirements, missingAgentTestActions, type TeacherRequirement, type TeacherScenarioId } from './requirements.js';
 
@@ -43,9 +44,19 @@ export interface TeacherFullAdapterOptions {
   verifyStage: (request: TeacherStageVerification) => Promise<readonly TeacherStageCheck[] | { checks: readonly TeacherStageCheck[]; evidenceFile?: string }>;
   maxModelCalls?: number;
   requireGitDelivery?: boolean;
+  deliveryReconcile?: ReturnType<typeof createGitDeliveryBroker>['reconcile'];
   developmentProfile?: 'bounded-handoff-v1';
   /** Explicit dev session supplies its own evidence gate; original default stays unchanged. */
   missingAgentTestActions?: (receipts: readonly AgentToolReceipt[], stageId: string) => string[];
+}
+/** Read-only recovery inspection; this does not resume the process or create Agent receipts. */
+export function inspectTeacherDeliveryIntents(boardPath:string,reconcile:NonNullable<TeacherFullAdapterOptions['deliveryReconcile']>){
+  const board=JSON.parse(readFileSync(boardPath,'utf8')) as {deliveryIntents?:{acceptanceId:string;owner:string;scope:GitDeliveryScope}[]};
+  if(!Array.isArray(board.deliveryIntents))throw new Error('Board has no persisted delivery intents');
+  return board.deliveryIntents.map(intent=>{
+    if(!intent.acceptanceId||intent.scope?.acceptedDelivery?.acceptanceId!==intent.acceptanceId||!intent.owner)throw new Error('Malformed persisted delivery intent');
+    return {acceptanceId:intent.acceptanceId,owner:intent.owner,scope:intent.scope,reconciliation:reconcile(intent.owner,intent.scope)};
+  });
 }
 function resultDetails(receipt: AgentToolReceipt): Record<string, unknown> | undefined {
   const result = receipt.result as { details?: Record<string, unknown>; content?: { type: string; text?: string }[] } | undefined;
@@ -178,6 +189,9 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const stalledOrders = new Map<string, number>();
       const seenProgress = new Map<string, Set<string>>();
       let state = 'planning';
+      let lastWorkTaskId: string | undefined;
+      let deliveryBoundary: (() => boolean) | undefined;
+      const deliveryIntents: { acceptanceId: string; originalTaskId: string; owner: string; scope: GitDeliveryScope; reviewTaskIds: string[]; reviewReceiptIds: string[]; acceptanceEventSequence: number; status: string; reconciliation?: unknown }[] = [];
       let lastReviewTaskId: string | undefined;
       let reviewTaskIds: string[] = [];
       const requirements = () => {
@@ -185,10 +199,14 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         if (!result.length || new Set(result.map(item=>item.id)).size !== result.length) throw new Error('Current requirements must have unique nonempty IDs');
         return result;
       };
-      const save = (error?: string) => writeFileSync(join(directory,'board.json'),JSON.stringify({
+      const save = (error?: string) => {
+        const temporary=join(directory,'board.'+randomUUID()+'.tmp');
+        writeFileSync(temporary,JSON.stringify({
         schemaVersion:1,scenarioId:options.scenarioId,stageId:context.stage.id,state,wave,modelCalls,
-        requirements:requirements(),accepted,pending,checks,decisions,...(humanPending?{humanPending}:{}),...(error?{error}:{}),
+        requirements:requirements(),accepted,pending,checks,decisions,deliveryIntents,...(humanPending?{humanPending}:{}),...(error?{error}:{}),
       },null,2)+'\n');
+        renameSync(temporary,join(directory,'board.json'));
+      };
       const log = (type:string,detail:unknown) => {decisions.push({sequence:decisions.length+1,type,detail});save();};
       const stageReceipts = () => options.evidence.records().filter(receipt=>receipt.stageId===context.stage.id && ids.includes(receipt.agentId));
       const currentFiles = () => context.workspace.list();
@@ -218,6 +236,18 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         const relevant=receipt.toolName==='fetch_source'?[]:currentFiles().filter(file=>/\.(?:py|js|mjs|cjs|ts|tsx|jsx|css|html)$/iu.test(file.path));
         return relevant.every(file=>snapshots.some(old=>old.path===file.path&&old.sha256===file.sha256&&old.bytes===file.bytes));
       };
+      const workReceiptGuide = (owner:string,orderId:string) => {
+        const own=stageReceipts().filter(receipt=>receipt.agentId===owner);
+        const allowed=(receipt:AgentToolReceipt)=>{
+          if(receipt.mode!=='work')return false;
+          try{artifactEvidence(['receipt:'+receipt.id],owner,orderId);return true;}catch{return false;}
+        };
+        const meaningful=(receipt:AgentToolReceipt)=>['publish_artifacts','sandbox_exec','browser_run','fetch_source','search_web','send_message'].includes(receipt.toolName);
+        const describe=(receipt:AgentToolReceipt)=>({id:receipt.id,toolName:receipt.toolName,orderId:receipt.orderId,mode:receipt.mode,observedStatus:observedSuccess(receipt)?'successful':'failed',current:receiptCurrent(receipt)});
+        return {allowedCurrentOrderWorkReceipts:own.filter(receipt=>allowed(receipt)&&meaningful(receipt)).slice(-12).map(describe),
+          historyOnlyOwnReceipts:own.filter(receipt=>!allowed(receipt)).slice(-8).map(describe),
+          instruction:'Cite only allowedCurrentOrderWorkReceipts for this work order. History-only receipts are references, not evidence for this order. Select the actual successful meaningful tool receipt yourself and resubmit your own evidence; do not rerun a completed check solely to change its ID.'};
+      };
       const artifactEvidence = (references:readonly string[],ownerId?:string,orderId?:string) => {
         const files:ArtifactFile[]=[];const receiptIds:string[]=[];
         for(const reference of references) {
@@ -225,7 +255,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
           if(reference.startsWith('receipt:')||bareReceipt){
             const id=reference.startsWith('receipt:')?reference.slice(8):reference;const receipt=options.evidence.get(id);
             if(!receipt || receipt.stageId!==context.stage.id || !ids.includes(receipt.agentId)
-              || ownerId && receipt.agentId!==ownerId || orderId && receipt.orderId!==orderId || !observedSuccess(receipt) || !receiptCurrent(receipt)) {
+              || ownerId && receipt.agentId!==ownerId || orderId && receipt.orderId!==orderId || options.deliveryReconcile && ownerId && receipt.mode!=='work' || !observedSuccess(receipt) || !receiptCurrent(receipt)) {
               throw new Error(`Rejected evidence ${JSON.stringify(reference)}: identify a successful actual system-Agent tool action from this stage, current order and work owner using receipt:ID.`);
             }
             receiptIds.push(id);
@@ -266,15 +296,17 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         let repairAttempts = 0;
         const schemaErrors = new Map<string,string>();
         for(;;) {
+          if(data.acceptedDelivery && deliveryBoundary?.())throw new Error('Durable accepted delivery confirmed');
           budget();
           const view=options.collaboration.view(agentId);
-          const receipts=stageReceipts().filter(receipt=>receipt.agentId===agentId && (mode!=='review' || receipt.mode==='review' && receipt.orderId===(data.order as WorkOrder|undefined)?.id)).slice(-8).map(conciseReceipt);
+          const receipts=stageReceipts().filter(receipt=>receipt.agentId===agentId && (!options.deliveryReconcile||mode!=='work'||receipt.mode==='work') && (mode!=='review' || receipt.mode==='review' && receipt.orderId===(data.order as WorkOrder|undefined)?.id)).slice(-8).map(conciseReceipt);
           const boundedQaReview=options.developmentProfile==='bounded-handoff-v1'&&mode==='review'&&agentId==='qa'&&(data.order as WorkOrder|undefined)?.owner==='dev'&&(data.order as WorkOrder|undefined)?.reviewer==='qa';
           const reviewActionHint=boundedQaReview ? 'Use a native tool now for the next needed inspection/import/test. Continue only after a useful observation or concrete tool error; repeating a plan does not progress. Once your checks observe a failure or pass, give a concrete revise/accept verdict with actual evidence and limitations. You choose and initiate the checks.' : undefined;
           const request={mode,scenarioId:options.scenarioId,stageId:context.stage.id,...data,
             ...(options.developmentProfile ? {developmentProfile:options.developmentProfile,devOrderPhase:data.acceptedDelivery?'postaccept':qaRevisedOrders.has((data.order as WorkOrder|undefined)?.id??'')?'repairing-after-qa-revise':'awaiting-initial-review'} : {}),
             ...(boundedQaReview?{reviewActionHint,currentCandidate:(data.evidence as {files?:ArtifactFile[]}|undefined)?.files??[]}:{}),
-            requirements:requirements(),team:view,currentServices:options.services(),recentOwnReceipts:receipts,
+            requirements:requirements(),team:view,currentServices:options.services(),recentOwnReceipts:options.deliveryReconcile&&mode==='work'?receipts.filter(receipt=>receipt.orderId===(data.order as WorkOrder|undefined)?.id):receipts,
+            ...(options.deliveryReconcile&&mode==='work'&&data.order?{workReceiptEvidence:workReceiptGuide(agentId,(data.order as WorkOrder).id)}:{}),
             originalRoles:context.agents.map(agent=>({id:agent.id,capabilities:agent.capabilities})),
             previousStages:completedStages,...(repair?{repair}:{}),
             ...(mode==='plan'?{requiredOrderPrefix:`w${wave}-`}:{}),
@@ -306,9 +338,11 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
           const result=await context.execute(agentId,prompt,{historySequences:context.history.filter(message=>message.role==='requester'||message.role==='submission'
             ||['human','question'].includes(message.role)&&(!message.agentId||message.agentId===agentId)).map(message=>message.sequence),
             sharedTaskIds:[],artifactPaths:[]});
+          if(mode==='work'&&!data.acceptedDelivery)lastWorkTaskId=result.taskId;
           if(mode==='review'){lastReviewTaskId=result.taskId;reviewTaskIds.push(result.taskId);}
           modelCalls+=result.usage.modelCalls;
           log('model.returned',{agentId,mode,taskId:result.taskId,status:result.status,usage:result.usage});
+          if(data.acceptedDelivery && deliveryBoundary?.())throw new Error('Durable accepted delivery confirmed');
           if(mode==='work'){
             const submitted=stageReceipts().filter(receipt=>receipt.agentId===agentId&&receipt.taskId===result.taskId
               &&receipt.orderId===(data.order as WorkOrder|undefined)?.id&&receipt.mode==='work'
@@ -355,7 +389,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         pending=structuredClone(plan.orders);waveAccepted=[];state='working';log('plan.created',{wave,plan});
       };
       const helper = async (order:WorkOrder,feedback:string):Promise<string> => {
-        if(helped.has(order.id))throw new Error('Repeated unchanged failure after one diagnosis; a new plan or platform repair is required');
+        if(helped.has(order.id))throw new Error('Repeated unchanged failure after one diagnosis; a new plan or platform repair is required'+(options.deliveryReconcile?': '+feedback:''));
         helped.add(order.id);
         const candidate=ids.find(id=>id!==order.owner&&id!==order.reviewer)!;
         const answer=await call(candidate,'help',{order,question:feedback,candidateArtifacts:currentFiles()},parseHelpReply);
@@ -444,10 +478,10 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                 if(!meaningful)throw new Error('This owner has not performed meaningful actual work for this order');
               }catch(error){
                 const rejected=noteProgress(order,'evidence');
-                if(rejected>3)throw new Error('Work order evidence repair made no new execution progress after three rejected submissions');
                 const reason=error instanceof Error?error.message:'Invalid evidence';
+                if(rejected>3)throw new Error('Work order evidence repair made no new execution progress after three rejected submissions: '+reason);
                 const signature=fingerprint([currentFiles(),reason]);
-                feedback='Controller-only evidence rejection; no QA revise occurred. Repair the evidence references using the current published path; do not edit source or republish unchanged files. '+reason;
+                feedback='Controller-only evidence rejection; no QA revise occurred. Repair the evidence references using the current published path; do not edit source or republish unchanged files. '+reason+(options.deliveryReconcile?'\n'+JSON.stringify(workReceiptGuide(order.owner,order.id)):'');
                 if(signatures.get(order.id)===signature&&(!helped.has(order.id)||rejected!==0))feedback+='\nPeer diagnosis: '+await helper(order,reason);
                 signatures.set(order.id,signature);log('work.evidence-rejected',{orderId:order.id,reason});continue;
               }
@@ -497,7 +531,39 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
 
               accepted.push(acceptedWork);waveAccepted.push(acceptedWork);pending=pending.filter(item=>item.id!==order.id);
               log('work.accepted',{orderId:order.id,evidence});
-              if(options.requireGitDelivery && evidence.files.length){
+              if(options.requireGitDelivery && evidence.files.length && (!options.deliveryReconcile || evidence.files.some(file=>(file as ArtifactFile & {owner?:string}).owner===order.owner))){
+                if(options.deliveryReconcile){
+                  if(!lastWorkTaskId)throw new Error('Accepted delivery lacks original owner task provenance');
+                  const acceptanceId=randomUUID();
+                  const originalTaskId=lastWorkTaskId;
+                  const acceptedDelivery={acceptanceId,originalTaskId,artifacts:structuredClone(evidence.files.filter(file=>(file as ArtifactFile & {owner?:string}).owner===order.owner))};
+                  const scope:GitDeliveryScope={stageId:context.stage.id,orderId:order.id,taskId:originalTaskId,acceptedDelivery};
+                  const intent={acceptanceId,originalTaskId,owner:order.owner,scope,reviewTaskIds:[...reviewTaskIds],reviewReceiptIds:reviewReceipts.map(receipt=>receipt.id),acceptanceEventSequence:decisions.length,status:'pending',reconciliation:undefined as unknown};
+                  deliveryIntents.push(intent);
+                  log('work.delivery-intent',{acceptanceId,orderId:order.id,originalTaskId});
+                  const reconcile=()=>{
+                    if(!evidenceCurrent(acceptedWork))throw new Error('Peer-accepted files changed during delivery; changed drafts cannot inherit acceptance');
+                    const result=options.deliveryReconcile!(order.owner,scope);
+                    intent.reconciliation=result;
+                    intent.status=result.status;
+                    save();
+                    if(result.status==='ambiguous')throw new Error('Accepted delivery storage ambiguous; refusing duplicate owner attempt: '+result.reason);
+                    return result.status==='exact-confirmed';
+                  };
+                  deliveryBoundary=reconcile;
+                  try{
+                    let attempts=0;
+                    while(!reconcile()){
+                      if(++attempts>4)throw new Error('Accepted Git delivery remains pending after four owner attempts');
+                      try{
+                        await call(order.owner,'work',{order,acceptedDelivery:{orderId:order.id,...acceptedDelivery},
+                          feedback:'Peer review accepted these exact versions. Invoke request_github_delivery for precisely these artifacts, then submit done. Delivery is pending-not-pushed.'},text=>parseTeacherWorkReply(text,ids));
+                      }catch(error){
+                        if(!reconcile())throw error;
+                      }
+                    }
+                  }finally{deliveryBoundary=undefined;}
+                }else{
                 // A prior acceptance of identical bytes cannot authorize this delivery turn.
                 const priorReceiptIds=new Set(stageReceipts().map(receipt=>receipt.id));
                 const queued=()=>stageReceipts().filter(receipt=>!priorReceiptIds.has(receipt.id)
@@ -512,7 +578,8 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                     feedback:'Peer review has accepted these exact versions. Invoke request_github_delivery for acceptedDelivery artifacts only; do not edit or republish them. Delivery is pending-not-pushed. Return done with the accepted evidence after the actual queue tool succeeds.'},text=>parseTeacherWorkReply(text,ids));
                   if(!evidenceCurrent(acceptedWork))throw new Error('Peer-accepted files changed during delivery; changed drafts cannot inherit acceptance');
                 }
-                log('work.delivery-queued',{orderId:order.id,status:'pending-not-pushed',artifacts:evidence.files});
+                }
+                log('work.delivery-queued',{orderId:order.id,status:'pending-not-pushed',artifacts:options.deliveryReconcile?evidence.files.filter(file=>(file as ArtifactFile & {owner?:string}).owner===order.owner):evidence.files});
               }
               break;
             }

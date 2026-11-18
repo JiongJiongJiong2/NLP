@@ -73,3 +73,7 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 Peer review supports an explicit, strictly parsed `verdict: "continue"` while the reviewer finishes its own inspection. The same reviewer receives the pending submission and at most eight recent receipts from that review order. Concrete `revise` still returns to the owner; only `accept` accepts work. Five consecutive continuations without novel file facts or tool observations terminate the review; changing receipt IDs, timestamps or summaries does not establish progress. This does not replace the original testing role or independent acceptance. Coverage currently consists of offline MOCK plumbing regressions.
 
 最终阶段的冻结审查请求带有 `requireDeliveryManifest:true`。独立审查者只从既有冻结产物识别完成任务所需的交付文件，在 `--answer-audit` JSON 中填写 `requiredDeliveryPaths`；不把来源附件或审查材料一概列作交付。全部通过的回复必须提供非空、无重复的准确路径，且每个文件均有本阶段原角色实际工作模式的成功 `request_github_delivery` 收据，路径、字节数和SHA一致。缺少交付请求时返回failed或unverified并说明缺口，由系统Agent自行补交付和复测；审查者不能代排队。清单冻结到独立回复及验收结果中，开发阶段旧审查接口仍兼容省略。
+
+## 四角色 QA 与 Git 交付专项
+
+个人分支的 `--vnext` 使用独立额度，从原始 A 开始运行四角色开发场景。2026-11-19 的实跑在同一会话内完成了 QA 退回、修复复测和 B 的 Git 排队。后续 QA 工单因引用其他工单的收据而停止。设计、运行命令、逐项证据与整场结论见[同伴验收与 Git 交付报告](jionglehe-accepted-delivery.md)。

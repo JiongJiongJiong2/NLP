@@ -21,7 +21,7 @@ export interface TeacherRequest {
   stageId: string;
   order?: { id: string; owner: string; reviewer?: string };
   repair?: { error: string; previousReply: string };
-  acceptedDelivery?: { orderId: string; artifacts: (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] };
+  acceptedDelivery?: { acceptanceId?: string; originalTaskId?: string; orderId: string; artifacts: (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] };
 }
 export interface AgentToolReceipt {
   id: string; agentId: string; taskId: string; stageId: string;
@@ -55,7 +55,7 @@ export interface TeacherRuntimeTools {
   browser: BrowserBroker;
   collaboration: { tools(agentId: string): AgentTool[]; view?(agentId: string): { artifacts: readonly (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] } };
   evidence: AgentToolEvidence;
-  delivery?: { tools(agentId: string, scope: { stageId: string; taskId: string; orderId: string }): AgentTool[] };
+  delivery?: { tools(agentId: string, scope: import('./delivery.js').GitDeliveryScope): AgentTool[] };
   drainErrorFile?: string;
   requirePeerAcceptedDelivery?: boolean;
 }
@@ -68,6 +68,12 @@ function requestFrom(prompt: string, agentId: string): TeacherRequest {
         || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/u.test(request.order.id)))
       || (request.mode === 'work' && (!request.order || request.order.owner !== agentId))) {
     throw new Error('Full teacher request has an invalid mode, stage or work owner');
+  }
+  const accepted = request.acceptedDelivery;
+  if (accepted && (accepted.acceptanceId !== undefined || accepted.originalTaskId !== undefined)
+      && (typeof accepted.acceptanceId !== 'string' || !accepted.acceptanceId.trim()
+        || typeof accepted.originalTaskId !== 'string' || !accepted.originalTaskId.trim())) {
+    throw new Error('Malformed accepted delivery identity');
   }
   return request;
 }
@@ -88,7 +94,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
     return [...createSandboxTools(sandbox), ...dependencies.research.tools(agentId),
       ...dependencies.browser.tools(agentId), ...dependencies.collaboration.tools(agentId),
       ...(request.mode === 'work' && request.order ? dependencies.delivery?.tools(agentId, {
-        stageId: request.stageId, taskId, orderId: request.order.id }) ?? [] : [])];
+        stageId: request.stageId, taskId, orderId: request.order.id, ...(request.acceptedDelivery?.acceptanceId && request.acceptedDelivery.originalTaskId ? {acceptedDelivery:{acceptanceId:request.acceptedDelivery.acceptanceId,originalTaskId:request.acceptedDelivery.originalTaskId,artifacts:request.acceptedDelivery.artifacts}} : {}) }) ?? [] : [])];
   };
   const runtime = new PiRuntime(config, {
     captureMessages: true,

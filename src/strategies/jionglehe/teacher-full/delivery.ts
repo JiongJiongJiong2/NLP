@@ -69,7 +69,7 @@ function exportedFiles(root: string): ArtifactFile[] {
   };
   visit(root); return result.sort((a,b) => a.path.localeCompare(b.path));
 }
-export interface GitDeliveryScope { stageId: string; taskId: string; orderId: string }
+export interface GitDeliveryScope { stageId: string; taskId: string; orderId: string; acceptedDelivery?: { acceptanceId: string; originalTaskId: string; artifacts: (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] } }
 export interface GitDeliveryRequest {
   schemaVersion: 1; id: string; status: 'pending-not-pushed'; createdAt: string;
   scenarioId: TeacherScenarioId; attemptId: string; phase: TeacherPhase; suiteId?: string;
@@ -84,7 +84,7 @@ export interface GitDeliveryBrokerOptions {
   secrets?: readonly string[];
 }
 function readQueued(root: string, id: string, expectedSha256?: string) {
-  if (!safeId(id)) throw new Error('Invalid queued delivery ID');
+  if (!safeId(id) && !/^accepted-[a-f0-9]{64}$/u.test(id)) throw new Error('Invalid queued delivery ID');
   const path = join(resolve(root), 'requests', id + '.json'); assertArtifactPathNoLinks(path);
   const bytes = readFileSync(path); const requestSha256 = hash(bytes);
   const saved = readFileSync(path + '.sha256', 'utf8').trim();
@@ -106,6 +106,57 @@ export function createGitDeliveryBroker(options: GitDeliveryBrokerOptions) {
   const requests = join(root, 'requests'); mkdirSync(requests, { recursive: true });
   const secrets = options.secrets ?? [];
   const inFlight = new Set<string>();
+  const operations = join(root, 'accepted-operations'); mkdirSync(operations, { recursive: true });
+  const canonicalFiles = (files: readonly ArtifactFile[]) => [...files]
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map(file => ({ path: file.path, sha256: file.sha256, bytes: file.bytes }));
+  const identity = (agentId: string, scope: GitDeliveryScope) => {
+    const accepted = scope.acceptedDelivery;
+    if (!accepted) return undefined;
+    const invalidPublication = accepted.artifacts.some(file =>
+      file.owner !== agentId || !file.publicationId || !Number.isInteger(file.version));
+    if (!accepted.acceptanceId || !accepted.originalTaskId || !accepted.artifacts.length || invalidPublication) {
+      throw new Error('Accepted delivery requires durable acceptance and exact publication identity');
+    }
+    const artifacts = [...accepted.artifacts].sort((a, b) => a.path.localeCompare(b.path)).map(file => ({
+      path: file.path, owner: file.owner, version: file.version, publicationId: file.publicationId,
+      sha256: file.sha256, bytes: file.bytes,
+    }));
+    return hash(encoded({
+      attemptId: options.attemptId, scenarioId: options.scenarioId, stageId: scope.stageId,
+      orderId: scope.orderId, agentId, acceptanceId: accepted.acceptanceId,
+      originalTaskId: accepted.originalTaskId, artifacts,
+    }));
+  };
+  const reconcile = (agentId: string, scope: GitDeliveryScope) => {
+    const key = identity(agentId, scope);
+    if (!key) return {status:'absent-safe' as const};
+    const path = join(operations,key+'.json'); assertArtifactPathNoLinks(path);
+    if (!existsSync(path)) {
+      const requestPath = join(requests, 'accepted-' + key + '.json');
+      if (existsSync(requestPath) || existsSync(requestPath + '.sha256')) {
+        return { status: 'ambiguous' as const, reason: 'Accepted request exists without its operation journal' };
+      }
+      return { status: 'absent-safe' as const };
+    }
+    try {
+      const op = JSON.parse(readFileSync(path,'utf8')) as {key:string;requestId:string};
+      if(op.key!==key || op.requestId!=='accepted-'+key) throw new Error('Operation identity changed');
+      const queued=readQueued(root,op.requestId);
+      const request = queued.request;
+      const matchingScope = request.scope.stageId === scope.stageId && request.scope.orderId === scope.orderId
+        && new RegExp(`^${scope.stageId}-[1-9]\\d*$`, 'u').test(request.scope.taskId);
+      const matchingRequest = request.invocationId && request.attemptId === options.attemptId
+        && request.scenarioId === options.scenarioId && request.phase === options.phase
+        && request.suiteId === options.suiteId && request.agentId === agentId
+        && request.id === 'accepted-' + key && matchingScope;
+      const matchingFiles = same(canonicalFiles(request.artifacts), canonicalFiles(scope.acceptedDelivery!.artifacts));
+      if (!matchingRequest || !matchingFiles || identity(request.agentId, request.scope) !== key) {
+        throw new Error('Queued acceptance identity changed');
+      }
+      return {status:'exact-confirmed' as const,requestId:op.requestId,requestSha256:queued.requestSha256,privateCommit:queued.request.privateCommit,privateCommitCreated:queued.request.privateCommitCreated,artifacts:queued.request.artifacts,message:'Existing verified pending request reused; no new Git commit.'};
+    } catch { return {status:'ambiguous' as const,reason:'Accepted operation exists without a consistent verified pending request'}; }
+  };
   async function request(agentId: string, scope: GitDeliveryScope, paths: readonly string[], message: string, invocationId: string, signal?: AbortSignal) {
     if (!options.agentIds.includes(agentId) || !['task-1','task-2'].includes(scope.stageId)
       || !new RegExp(`^${scope.stageId}-[1-9]\\d*$`, 'u').test(scope.taskId) || !safeId(scope.orderId)
@@ -114,6 +165,15 @@ export function createGitDeliveryBroker(options: GitDeliveryBrokerOptions) {
       || typeof message !== 'string' || !message.trim() || message.length > 4000 || message.includes('\0')) throw new Error('Invalid actual Agent delivery request');
     safeText('commit-message.txt', message, secrets);
     if (inFlight.has(agentId)) throw new Error('This Agent already has an in-flight private Git request');
+    const operationKey = identity(agentId,scope);
+    if(operationKey) {
+      const approved=scope.acceptedDelivery!.artifacts;
+      if(paths.length!==approved.length || approved.some(f=>!paths.includes(f.path))) throw new Error('Accepted delivery requires the entire approved file set');
+      const prior=reconcile(agentId,scope);
+      if(prior.status==='exact-confirmed') return { ...prior, status:'pending-not-pushed' as const };
+      if(prior.status==='ambiguous') throw new Error(prior.reason);
+
+    }
     inFlight.add(agentId);
     try {
       signal?.throwIfAborted();
@@ -121,6 +181,8 @@ export function createGitDeliveryBroker(options: GitDeliveryBrokerOptions) {
         if (sandboxPath(path) !== path) throw new Error('Delivery paths must use canonical slash separators');
         const file = options.workspace.list().find(file => file.path === path);
         if (!file) throw new Error('Delivery paths must already be published');
+        const approved = scope.acceptedDelivery?.artifacts.find(candidate=>candidate.path===path);
+        if(scope.acceptedDelivery && (!approved || file.sha256!==approved.sha256 || file.bytes!==approved.bytes)) throw new Error('Published file differs from the exact approved publication');
         textBytes(options.workspace, file, secrets); return file;
       });
       const sandbox = await options.manager.createAgent(agentId);
@@ -130,6 +192,12 @@ export function createGitDeliveryBroker(options: GitDeliveryBrokerOptions) {
           && actual.sha256 === file.sha256 && actual.bytes === file.bytes && hash(actual.content) === file.sha256))) throw new Error('Private Git source must match the exact currently published artifacts');
       };
       await verifyPrivate();
+      // Reserve only after read-only validation; an uncertain Git side effect must never be automatically retried.
+      if (operationKey) {
+        writeFileSync(join(operations, operationKey + '.json'), encoded({
+          key: operationKey, requestId: 'accepted-' + operationKey,
+        }), { flag: 'wx', mode: 0o600 });
+      }
       const committed = await sandbox.gitCommit(message, signal);
       const head = await sandbox.execute(['git','rev-parse','--verify','HEAD'], { signal });
       const tracked = await sandbox.execute(['git','ls-files','--error-unmatch','--',...paths], { signal });
@@ -139,7 +207,7 @@ export function createGitDeliveryBroker(options: GitDeliveryBrokerOptions) {
         || dirty.exitCode !== 0 || dirty.timedOut || dirty.stdout.trim() || committed.timedOut) throw new Error('A real private Git commit of the requested files is required');
       await verifyPrivate();
       for (const file of artifacts) textBytes(options.workspace, file, secrets);
-      const value: GitDeliveryRequest = { schemaVersion: 1, id: 'delivery-' + randomUUID(), status: 'pending-not-pushed', createdAt: new Date().toISOString(),
+      const value: GitDeliveryRequest = { schemaVersion: 1, id: operationKey ? 'accepted-'+operationKey : 'delivery-' + randomUUID(), status: 'pending-not-pushed', createdAt: new Date().toISOString(),
         scenarioId: options.scenarioId, attemptId: options.attemptId, phase: options.phase, ...(options.suiteId ? { suiteId: options.suiteId } : {}),
         agentId, scope: structuredClone(scope), invocationId, message, artifacts, privateCommit: commit, privateCommitCreated: committed.exitCode === 0 };
       const bytes = encoded(value); const path = join(requests, value.id + '.json'); assertArtifactPathNoLinks(path);
@@ -151,6 +219,7 @@ export function createGitDeliveryBroker(options: GitDeliveryBrokerOptions) {
   }
   return {
     request,
+    reconcile,
     read: (id: string) => readQueued(root, id),
     pending: () => readdirSync(requests).filter(name => name.endsWith('.json')).map(name => readQueued(root, name.slice(0,-5))),
     tools(agentId: string, scope: GitDeliveryScope): AgentTool[] {

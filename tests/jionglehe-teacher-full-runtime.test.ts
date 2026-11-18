@@ -327,3 +327,21 @@ test('MOCK accepted native queue followed by redundant composite cannot create s
  assert.equal(f.evidence.records().filter(r=>r.toolName==='request_github_delivery'&&!r.error).length,1);
  assert.match(f.evidence.records().find(r=>r.toolName==='request_github_delivery'&&r.error)!.error!,/already queued/);
 });
+
+ test('runtime preserves legacy delivery scope and authenticates explicit vnext identities', async t => {
+ const f=fixture(t);
+ const scopes: import('../src/strategies/jionglehe/teacher-full/delivery.js').GitDeliveryScope[]=[];
+ f.dependencies.delivery={tools:(_agent,scope)=>{scopes.push(scope);return [];}};
+ const accepted={orderId:'qa-functional',artifacts:[f.sourceInfo]};
+ const invoke=async(extra:Record<string,unknown>)=>{
+ const runtime=createTeacherFullRuntime(config,f.dependencies,stream(()=>[{type:'text',text:'MOCK scope plumbing'}]));
+ return runtime.execute(qa,{id:'task-1-scope',prompt:`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',order:{id:'qa-functional',owner:'qa'},acceptedDelivery:{...accepted,...extra}})}\nEND_TEACHER_FULL_REQUEST`},{shared:{},emit:()=>{}});
+ };
+ await invoke({}); assert.ok(scopes.length);assert.ok(scopes.every(scope=>scope.acceptedDelivery===undefined));
+ scopes.length=0;
+ await invoke({acceptanceId:'accepted-one',originalTaskId:'task-1-original'});
+ assert.ok(scopes.length);assert.ok(scopes.every(scope=>scope.acceptedDelivery?.acceptanceId==='accepted-one'&&scope.acceptedDelivery.originalTaskId==='task-1-original'));
+ for(const malformed of [{acceptanceId:'partial'},{originalTaskId:'partial'},{acceptanceId:'',originalTaskId:'valid'}]){
+ scopes.length=0; await invoke(malformed);assert.equal(scopes.length,0);
+ }
+ });

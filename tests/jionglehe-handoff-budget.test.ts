@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 test('independent 64 allowance preserves cap across attempts and unknown usage',()=>{
  const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
  try {
@@ -54,3 +54,21 @@ test('recovery source admission is serialized and safe known no-queue attempts c
  assert.equal(ledger.snapshot().attempts[0]!.attemptId,'source');
  } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+ test('vnext fixed 48 is independent and cumulative across fresh attempts',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
+ try {
+ const original=Ledger.initialize(join(root,'handoff-development-64.json'),source);
+ const file=join(root,'handoff-vnext-48.json');
+ assert.throws(()=>Ledger.initialize(file,source));
+ const ledger=Ledger.initialize(file,vnextSource);
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ ledger.reserve({attemptId:'one',phase:'dev',scenarioId:'software',maxCalls:40});
+ ledger.settle('one',{modelCalls:30,usageComplete:true});
+ assert.equal(new Ledger(file).remaining(),18);
+ assert.throws(()=>ledger.reserve({attemptId:'overflow',phase:'dev',scenarioId:'software',maxCalls:19}));
+ ledger.reserve({attemptId:'two',phase:'dev',scenarioId:'software',maxCalls:18});
+ ledger.settle('two',{modelCalls:1,usageComplete:false});
+ assert.equal(ledger.remaining(),0);assert.equal(original.remaining(),64);
+ }finally{rmSync(root,{recursive:true,force:true});}
+ });

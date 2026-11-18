@@ -6,15 +6,16 @@ import type { TeacherFullAttempt, TeacherFullBudgetLedger } from './budget.js';
 export const HANDOFF_DEVELOPMENT_AUTHORIZATION_REF = 'user-authorization: standalone QA handoff development allowance; additional 64 calls; preserve teacher-full 1024';
 export const HANDOFF_DEVELOPMENT_BUDGET = 64;
 export const HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF = 'user-authorization: one-time additional 48 DeepSeek calls after settled 64; fresh standalone QA handoff development only; never Mid_Test';
+export const HANDOFF_VNEXT_48_AUTHORIZATION_REF = 'user-authorization: fresh full bounded QA vnext; separate additional 48 DeepSeek calls; preserve prior 12 and Mid_Test 170';
 const goalId = 'jionglehe-handoff-development-64';
 interface RecoveryAttempt extends TeacherFullAttempt { recoverySourceAttemptId?: string; deliveryQueued?: boolean }
-interface State { schemaVersion: 1; goalId: string; instanceId: string; authorization: { source: string }; totalLimit: 64 | 112; additionalGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 64 }; attempts: RecoveryAttempt[] }
+interface State { schemaVersion: 1; goalId: string; instanceId: string; authorization: { source: string }; totalLimit: 48 | 64 | 112; additionalGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 64 }; attempts: RecoveryAttempt[] }
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const encode = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 const charge = (a: TeacherFullAttempt) => a.status === 'settled' ? a.modelCalls! : a.maxCalls;
 function target(file: string) {
   const path = resolve(file);
-  if (basename(path) !== 'handoff-development-64.json') throw new Error('Independent allowance requires handoff-development-64.json');
+  if (!['handoff-development-64.json', 'handoff-vnext-48.json'].includes(basename(path))) throw new Error('Independent allowance requires handoff-development-64.json');
   assertArtifactPathNoLinks(path); assertArtifactPathNoLinks(path+'.identity'); assertArtifactPathNoLinks(path+'.lock');
   return path;
 }
@@ -25,23 +26,27 @@ function atomic(file: string, text: string) {
 }
 export class HandoffDevelopmentBudgetLedger {
   readonly file: string;
+  private get vnext() { return basename(this.file) === 'handoff-vnext-48.json'; }
   constructor(file: string) { this.file=target(file); this.snapshot(); }
   static initialize(file: string, source: string) {
-    if(source!==HANDOFF_DEVELOPMENT_AUTHORIZATION_REF) throw new Error('Explicit independent 64-call authorization required');
+    const vnext = basename(file) === 'handoff-vnext-48.json';
+    if(source!==(vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF)) throw new Error('Explicit independent 64-call authorization required');
+    const ledgerGoalId = vnext ? 'jionglehe-handoff-vnext-48' : goalId;
     const path=target(file); mkdirSync(dirname(path),{recursive:true}); const fd=openSync(path+'.lock','wx',0o600);
     try {
       if(existsSync(path)||existsSync(path+'.identity'))throw new Error('Allowance exists; reset refused');
-      const state: State={schemaVersion:1,goalId,instanceId:randomUUID(),authorization:{source},totalLimit:64,attempts:[]};
-      const text=encode(state); atomic(path+'.identity',encode({goalId,instanceId:state.instanceId,stateSha256:hash(text)})); atomic(path,text);
+      const state: State={schemaVersion:1,goalId:ledgerGoalId,instanceId:randomUUID(),authorization:{source},totalLimit:vnext ? 48 : 64,attempts:[]};
+      const text=encode(state); atomic(path+'.identity',encode({goalId:ledgerGoalId,instanceId:state.instanceId,stateSha256:hash(text)})); atomic(path,text);
     } finally {closeSync(fd);unlinkSync(path+'.lock');}
     return new HandoffDevelopmentBudgetLedger(path);
   }
   private transaction<T>(fn:(s:State)=>T,mutate=false):T {
+    const ledgerGoalId = this.vnext ? 'jionglehe-handoff-vnext-48' : goalId;
     target(this.file); const fd=openSync(this.file+'.lock','wx',0o600);
     try {
       const text=readFileSync(this.file,'utf8'); const identity=JSON.parse(readFileSync(this.file+'.identity','utf8'));
       const s=JSON.parse(text) as State;
-      if(identity.stateSha256!==hash(text)||identity.goalId!==goalId||identity.instanceId!==s.instanceId||s.goalId!==goalId||s.schemaVersion!==1||(s.totalLimit!==64&&s.totalLimit!==112)||s.authorization.source!==HANDOFF_DEVELOPMENT_AUTHORIZATION_REF||!Array.isArray(s.attempts))throw new Error('Independent allowance identity mismatch; no refund');
+      if(identity.stateSha256!==hash(text)||identity.goalId!==ledgerGoalId||identity.instanceId!==s.instanceId||s.goalId!==ledgerGoalId||s.schemaVersion!==1||(this.vnext ? s.totalLimit!==48 : (s.totalLimit!==64&&s.totalLimit!==112))||s.authorization.source!==(this.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF)||!Array.isArray(s.attempts))throw new Error('Independent allowance identity mismatch; no refund');
       if (s.totalLimit === 112 ? s.additionalGrant?.source !== HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF || s.additionalGrant.calls !== 48 || s.additionalGrant.priorCharged !== 64 || !Number.isFinite(Date.parse(s.additionalGrant.grantedAt)) : s.additionalGrant !== undefined) throw new Error('Invalid additional allowance audit');
       const result=fn(s);
       if(s.attempts.reduce((n,a)=>n+charge(a),0)>s.totalLimit)throw new Error('Independent allowance exhausted');
@@ -51,6 +56,7 @@ export class HandoffDevelopmentBudgetLedger {
   }
   /** Explicit, idempotent one-time grant; the original authorization and attempts remain intact. */
   authorizeAdditional48(source: string) {
+    if (this.vnext) throw new Error('Vnext allowance has no additional grant');
     if (source !== HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF) throw new Error('Explicit additional 48-call authorization required');
     return this.transaction(s => {
       if (s.additionalGrant) return s.additionalGrant;

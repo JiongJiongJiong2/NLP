@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
 import type { TeacherAcceptanceResult } from '../src/strategies/jionglehe/teacher-full/acceptance.js';
@@ -216,4 +216,60 @@ test('MOCK audited dependency omitted from Agent queues blocks all export writes
   reply.requiredDeliveryPaths=stage.acceptance.requiredDeliveryPaths;
   writeFileSync(replyPath,encoded(reply));writeFileSync(stage.acceptance.evidenceFile,encoded(stage.acceptance));
   assert.throws(()=>exportTeacherDeliverables(f.options),/not covered by actual queued/);
+});
+
+// Offline broker protocol tests only; these do not establish teacher task correctness.
+async function acceptedFixture(t:TestContext) {
+  const root=mkdtempSync(join(tmpdir(),'accepted-broker-mock-'));
+  t.after(()=>{assert.ok(resolve(root).startsWith(resolve(tmpdir())+sep+'accepted-broker-mock-'));rmSync(root,{recursive:true,force:true});});
+  const workspace=new ArtifactWorkspace(join(root,'public'));workspace.write('one.md','MOCK one');workspace.write('two.md','MOCK two');
+  const peer=new MockPrivateGit();for(const f of workspace.list())peer.files.set(f.path,workspace.read(f.path));
+  let commits=0;peer.gitCommit=async()=>{commits++;return peer.result('MOCK committed');};
+  const options={root:join(root,'queue'),workspace,manager:{createAgent:async()=>peer},agentIds:originalRoles.software,scenarioId:'software' as const,attemptId:'mock-attempt',phase:'dev' as const};
+  const broker=createGitDeliveryBroker(options);
+  const scope={stageId:'task-1',taskId:'task-1-3',orderId:'work-one',acceptedDelivery:{acceptanceId:'actual-event-mock',originalTaskId:'task-1-2',artifacts:workspace.list().map(f=>({...f,owner:'dev',version:1,publicationId:'mock-publication-'+f.path}))}};
+  return {root,options,broker,scope,peer,commits:()=>commits};
+}
+test('accepted broker reuses verified lost acknowledgement across new task and invocation with one side effect',async t=>{
+  const f=await acceptedFixture(t);const first=await f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK commit','invocation-one');
+  const restarted=createGitDeliveryBroker(f.options);const scope={...f.scope,taskId:'task-1-99'};
+  assert.equal(restarted.reconcile('dev',scope).status,'exact-confirmed');
+  const next=await restarted.request('dev',scope,['two.md','one.md'],'MOCK retry','invocation-two');
+  assert.equal(next.requestId,first.requestId);assert.equal(f.commits(),1);
+});
+test('accepted broker rejects partial sets before Git and serializes competing callers',async t=>{
+  const f=await acceptedFixture(t);
+  await assert.rejects(f.broker.request('dev',f.scope,['one.md'],'MOCK partial','partial'),/entire approved/);assert.equal(f.commits(),0);
+  const other=createGitDeliveryBroker(f.options);
+  const results=await Promise.allSettled([f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK full','a'),other.request('dev',f.scope,['one.md','two.md'],'MOCK full','b')]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(f.commits(),1);
+});
+test('accepted broker differentiates acceptance occurrences and publication versions despite identical bytes',async t=>{
+  const f=await acceptedFixture(t);await f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK first','a');
+  const changed={...f.scope,acceptedDelivery:{...f.scope.acceptedDelivery,acceptanceId:'different-real-event-mock',artifacts:f.scope.acceptedDelivery.artifacts.map(a=>({...a,version:2}))}};
+  assert.equal(f.broker.reconcile('dev',changed).status,'absent-safe');
+  await f.broker.request('dev',changed,['one.md','two.md'],'MOCK second','b');assert.equal(f.commits(),2);
+});
+test('accepted broker missing sidecar or incomplete operation is ambiguous and never recommits',async t=>{
+  const f=await acceptedFixture(t);const result=await f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK first','a');
+  const sidecar=join(f.options.root,'requests',result.requestId+'.json.sha256');rmSync(sidecar);
+  assert.equal(f.broker.reconcile('dev',f.scope).status,'ambiguous');
+  await assert.rejects(f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK retry','b'),/consistent verified/);assert.equal(f.commits(),1);
+  writeFileSync(sidecar,'corrupt');assert.equal(f.broker.reconcile('dev',f.scope).status,'ambiguous');
+  rmSync(join(f.options.root,'requests',result.requestId+'.json'));assert.equal(f.broker.reconcile('dev',f.scope).status,'ambiguous');
+});
+
+test('accepted broker private read mismatch stays retryable until a real commit is attempted',async t=>{
+  const f=await acceptedFixture(t);f.peer.files.set('one.md','MOCK changed private bytes');
+  await assert.rejects(f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK mismatch','a'),/Private Git source/);
+  assert.equal(f.commits(),0);assert.equal(f.broker.reconcile('dev',f.scope).status,'absent-safe');
+  f.peer.files.set('one.md','MOCK one');
+  await f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK corrected','b');assert.equal(f.commits(),1);
+});
+test('accepted broker orphan request with missing journal is ambiguous and cannot recommit',async t=>{
+  const f=await acceptedFixture(t);const result=await f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK first','a');
+  rmSync(join(f.options.root,'accepted-operations',result.requestId.slice('accepted-'.length)+'.json'));
+  assert.equal(f.broker.reconcile('dev',f.scope).status,'ambiguous');
+  await assert.rejects(f.broker.request('dev',f.scope,['one.md','two.md'],'MOCK retry','b'),/without its operation journal/);
+  assert.equal(f.commits(),1);
 });

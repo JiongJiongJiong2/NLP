@@ -8,7 +8,7 @@ import { safeId } from '../src/scenarios/pack.js';
 import { assertArtifactPathNoLinks } from '../src/scenarios/workspace.js';
 import { redact } from '../src/trace.js';
 import { HANDOFF_FIXTURE, HANDOFF_PACK_ID, handoffScenario } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
-import { HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 import { publicConfiguration, teacherInformationCutoff } from '../src/strategies/jionglehe/teacher-full/manifest.js';
 import { loadAcceptedHandoffCheckpoint, auditRecoveredHandoffDelivery } from '../src/strategies/jionglehe/teacher-full/handoff-checkpoint.js';
 import { runHandoffDeliveryRecovery } from '../src/strategies/jionglehe/teacher-full/handoff-recovery.js';
@@ -18,19 +18,23 @@ export const HANDOFF_STATE = '.cache/jionglehe-handoff-development-64';
 export const HANDOFF_LEDGER = HANDOFF_STATE + '/handoff-development-64.json';
 
 export async function main(args = process.argv.slice(2)) {
-  const { values } = parseArgs({ args, options: { help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
+  const { values } = parseArgs({ args, options: { vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
+  const statePath = values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE;
+  const ledgerPath = values.vnext ? statePath + '/handoff-vnext-48.json' : HANDOFF_LEDGER;
+  if (values.vnext && (values['resume-delivery'] || values['authorize-additional-48'])) throw new Error('Vnext requires a fresh full scenario and fixed 48-call allowance');
   if (values['initialize-budget'] || values['show-budget'] || values['authorize-additional-48']) {
     if (values.live || values.attempt || values['max-calls'] || values.config || values.help || values['resume-delivery']) throw new Error('Budget operations cannot be combined with run options');
-    assertArtifactPathNoLinks(resolve(HANDOFF_LEDGER));
-    if (values['initialize-budget'] && !existsSync(HANDOFF_LEDGER)) HandoffDevelopmentBudgetLedger.initialize(HANDOFF_LEDGER, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
-    const ledger = new HandoffDevelopmentBudgetLedger(HANDOFF_LEDGER);
+    assertArtifactPathNoLinks(resolve(ledgerPath));
+    if (values['initialize-budget'] && !existsSync(ledgerPath)) HandoffDevelopmentBudgetLedger.initialize(ledgerPath, values.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
+    const ledger = new HandoffDevelopmentBudgetLedger(ledgerPath);
     if (values['authorize-additional-48']) ledger.authorizeAdditional48(HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF);
-    console.log(JSON.stringify({ ledger: HANDOFF_LEDGER, remaining: ledger.remaining(), budget: ledger.snapshot() }));
+    console.log(JSON.stringify({ ledger: ledgerPath, remaining: ledger.remaining(), budget: ledger.snapshot() }));
     return;
   }
   if (values.help || !values.live) {
     if (!values.help && Object.keys(values).length) throw new Error('An explicit --live operation is required');
     console.log('Offline help. Synthetic bounded development; no Mid_Test score. Uses an independent persistent original 64-call development allowance (112 only after explicit one-time additional-48 grant); no original teacher ledger access.');
+    console.log('--vnext selects a separate fixed 48-call fresh full scenario allowance.');
     console.log('--initialize-budget | --show-budget | --authorize-additional-48 (explicit one-time additional 48 after settled 64; development only)');
     console.log('--resume-delivery SOURCE_ATTEMPT --live --attempt NEW_UNIQUE --max-calls N (linked owner-only delivery recovery)');
     console.log('--live --attempt UNIQUE --max-calls 32 [--config configs/jionglehe/teacher-full.example.json]'); return;
@@ -38,18 +42,18 @@ export async function main(args = process.argv.slice(2)) {
   const attemptId = safeId(values.attempt ?? '', 'attempt');
   const maxCalls = Number(values['max-calls']);
   if (!Number.isSafeInteger(maxCalls) || maxCalls < 1 || maxCalls > 64) throw new Error('Explicit --max-calls in 1..64 required');
-  const root = resolve(HANDOFF_STATE, 'attempts', attemptId); assertArtifactPathNoLinks(root);
+  const root = resolve(statePath, 'attempts', attemptId); assertArtifactPathNoLinks(root);
   if (existsSync(root)) throw new Error('Attempt already exists');
   if (existsSync('.env')) process.loadEnvFile('.env');
   const config = { ...parseConfig(readJson(values.config ?? 'configs/jionglehe/teacher-full.example.json')), maxModelCalls: maxCalls };
   if (config.runtime.provider !== 'ust' || !/(deepseek|hkgai)/iu.test(config.runtime.model + ' ' + config.runtime.baseUrl)) throw new Error('Requires shared pinned Pi UST DeepSeek/HKGAI runtime');
-  const ledger = new HandoffDevelopmentBudgetLedger(HANDOFF_LEDGER);
+  const ledger = new HandoffDevelopmentBudgetLedger(ledgerPath);
   if (ledger.snapshot().attempts.some(a => a.attemptId === attemptId)) throw new Error('Attempt ID already exists in supplemental ledger');
   if (ledger.available('dev') < maxCalls) throw new Error('Insufficient independent development allowance');
   const sourceAttemptId = values['resume-delivery'] ? safeId(values['resume-delivery'], 'source attempt') : undefined;
   const sourceAttempt = sourceAttemptId ? ledger.snapshot().attempts.find(a => a.attemptId === sourceAttemptId) : undefined;
   if (sourceAttemptId && (!sourceAttempt || sourceAttempt.status !== 'settled' || !sourceAttempt.usageComplete || !sourceAttempt.runDirectory)) throw new Error('Recovery source must be a settled attempt in the same supplemental ledger');
-  const checkpoint = sourceAttemptId ? loadAcceptedHandoffCheckpoint(resolve(HANDOFF_STATE, 'attempts', sourceAttemptId)) : undefined;
+  const checkpoint = sourceAttemptId ? loadAcceptedHandoffCheckpoint(resolve(statePath, 'attempts', sourceAttemptId)) : undefined;
   if (checkpoint && (checkpoint.priorAttemptId !== sourceAttemptId || resolve(sourceAttempt!.runDirectory!) !== resolve(checkpoint.runDirectory))) throw new Error('Recovery checkpoint does not match supplemental source run directory');
   const scenario = handoffScenario();
   const pack = { id: HANDOFF_PACK_ID, version: '1.0.0', hash: createHash('sha256').update(JSON.stringify({ scenario, fixture: HANDOFF_FIXTURE })).digest('hex') };
@@ -83,7 +87,7 @@ export async function main(args = process.argv.slice(2)) {
       console.log(JSON.stringify(report)); if(!verified)process.exitCode=1;
       return;
     }
-    const result = await runTeacherFullSession({ config, scenario, pack, attemptId, developmentProfile: 'bounded-handoff-v1', phase: 'dev', ledger, maxCalls, stateRoot: root, informationCutoff: teacherInformationCutoff(), signal: controller.signal,
+    const result = await runTeacherFullSession({ config, scenario, pack, attemptId, developmentProfile: 'bounded-handoff-v1', ...(values.vnext ? {vnextDeliveryReconciliation:true} : {}), phase: 'dev', ledger, maxCalls, stateRoot: root, informationCutoff: teacherInformationCutoff(), signal: controller.signal,
       onProgress: event => console.log(JSON.stringify(redact(event, secrets))) });
     const report = redact({ kind: 'bounded-development-handoff-result', originalTeacherFull: false, directory: result.directory, quality: result.quality, budget: result.budget }, secrets);
     writeFileSync(join(root, 'handoff-result.json'), JSON.stringify(report, null, 2), { flag: 'wx' });
