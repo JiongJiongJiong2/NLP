@@ -85,7 +85,7 @@ export function parseTeacherReviewReply(text: string, agentIds: readonly string[
 function reviewObservation(value: unknown): unknown {
   if(Array.isArray(value))return value.map(reviewObservation);
   if(value && typeof value==='object')return Object.fromEntries(Object.entries(value)
-    .filter(([key])=>!['id','receiptId','observedAt','timestamp','durationMs','elapsedMs','summary','message'].includes(key))
+    .filter(([key])=>!['id','receiptId','observedAt','timestamp','durationMs','elapsedMs','evidenceId','retrievedAt','summary','message'].includes(key))
     .sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,reviewObservation(item)]));
   return value;
 }
@@ -194,7 +194,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         const facts=[...currentFiles().map(file=>fingerprint(['file',file.path,file.sha256,file.bytes])),
           ...stageReceipts().filter(r=>r.agentId===order.owner&&r.orderId===order.id&&observedSuccess(r)
             &&['publish_artifacts','sandbox_exec','browser_run','fetch_source','search_web'].includes(r.toolName))
-            .map(r=>fingerprint(['tool',r.toolName,r.arguments,r.result]))];
+            .map(r=>fingerprint(['tool',r.toolName,r.arguments,channel==='evidence'?reviewObservation(resultDetails(r)??r.result):r.result]))];
         const fresh=facts.some(fact=>!seen.has(fact));
         for(const fact of facts)seen.add(fact);
         seenProgress.set(key,seen);
@@ -401,7 +401,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                 const reason=error instanceof Error?error.message:'Invalid evidence';
                 const signature=fingerprint([currentFiles(),reason]);
                 feedback=reason;
-                if(signatures.get(order.id)===signature)feedback+='\nPeer diagnosis: '+await helper(order,reason);
+                if(signatures.get(order.id)===signature&&(!helped.has(order.id)||rejected!==0))feedback+='\nPeer diagnosis: '+await helper(order,reason);
                 signatures.set(order.id,signature);log('work.evidence-rejected',{orderId:order.id,reason});continue;
               }
               const reviewFacts=()=>[...currentFiles().map(file=>fingerprint(['file',file.path,file.sha256,file.bytes])),

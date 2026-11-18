@@ -266,7 +266,9 @@ test('MOCK a QA report written after execution is audited as output rather than 
 
 test('MOCK required private Git delivery cannot be replaced by a done claim with no actual queue receipt', async t => {
   const f = fixture(t);
-  await assert.rejects(createTeacherFullAdapter({ ...f.options, requireGitDelivery: true }).runStage(f.context()), /unchanged failure/);
+  let first = true;
+  f.work(async agentId => { if (agentId !== 'dev') return undefined; if (first) { first = false; return undefined; } return { action: 'done', summary: 'MOCK same unqueued published file', evidence: ['app.py'] }; });
+  await assert.rejects(createTeacherFullAdapter({ ...f.options, requireGitDelivery: true }).runStage(f.context()), /unchanged failure|no new execution progress/);
   assert.equal(f.verifications.length, 0);
   assert.equal(f.board().state, 'failed');
 });
@@ -561,4 +563,38 @@ test('MOCK genuinely novel reviewer observations permit longer inspection', asyn
   assert.equal(turns,7);
   assert.equal(f.calls.filter(c=>c.request.mode==='work'&&c.request.order?.id==='w1-1').length,1);
   assert.equal(f.verifications.length,1);
+});
+
+test('MOCK fund private evidence retries retain new owner work after the single diagnosis', async t => {
+  const f=fixture(t,'fund');let attempts=0;
+  f.work(async(agentId,request,taskId)=>{
+    if(agentId!=='research')return undefined;
+    attempts++;
+    if(attempts>=4)return undefined; // Existing MOCK Agent fixture publishes via its actual collaboration tool.
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'sandbox_exec',
+      arguments:{argv:['mock-inspection',String(attempts)]},result:{content:[],details:{exitCode:0,stdout:'MOCK observation '+attempts}},publishedBefore:f.workspace.list(),privateFilesBefore:[]});
+    return {action:'done',summary:'MOCK private work',evidence:['private-unpublished.md']};
+  });
+  await createTeacherFullAdapter({...f.options,maxModelCalls:40}).runStage(f.context());
+  assert.equal(attempts,4);
+  assert.equal(f.calls.filter(call=>call.request.mode==='help').length,1);
+  assert.equal(f.board().state,'validated');
+  const retries=f.calls.filter(call=>call.agentId==='research'&&call.request.mode==='work');
+  assert.match(retries[3]!.request.feedback!,/private-unpublished\.md/);
+  assert.ok(!retries[3]!.request.feedback!.includes('Peer diagnosis'));
+});
+
+test('MOCK unchanged unpublished evidence terminates with one diagnosis', async t=>{
+  const f=fixture(t,'fund');
+  let attempts=0;
+  f.work(async(agentId,request,taskId)=>{
+    if(agentId!=='research')return undefined;
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'sandbox_exec',
+      arguments:{argv:['same-inspection']},result:{content:[],details:{exitCode:0,stdout:'same observation',elapsedMs:++attempts}},publishedBefore:f.workspace.list(),privateFilesBefore:[]});
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'fetch_source',
+      arguments:{url:'https://mock.invalid/unchanged'},result:{content:[],details:{status:200,content:'same source bytes',evidenceId:'source-'+attempts,retrievedAt:String(attempts)}},publishedBefore:f.workspace.list(),privateFilesBefore:[]});
+    return {action:'done',summary:'MOCK unchanged',evidence:['private-unpublished.md']};
+  });
+  await assert.rejects(createTeacherFullAdapter({...f.options,maxModelCalls:40}).runStage(f.context()),/Repeated unchanged failure after one diagnosis/);
+  assert.equal(f.calls.filter(call=>call.request.mode==='help').length,1);
 });
