@@ -1,6 +1,6 @@
 # JiongleHe 完整老师题包开发与验收计划
 
-2026-11-18。本目标已获用户授权并开始实现；新增1024次调用总上限已获授权，尚未开始原题付费运行，当前老师任务通过数为0/6。当前分支为 `JiongleHe`，已有v2.2结果提交为 `defbb4a`。本目标覆盖仓库现有老师原版 `Mid_Test` 的三个场景、六项任务。原文、角色和先后顺序来自 `benchmarks/mid-test/source/` 及其转录 `pack.json`。原包没有官方评分程序，最终声明为“按原题逐项独立验收通过”，保留材料供老师复核。未来未提供的 Final Test Set 在取得后另行实跑。[原始说明](../benchmarks/mid-test/source/README.md) · [题包来源](../benchmarks/mid-test/README.md)
+2026-11-18。首轮原题实跑已结算，独立验收通过 0/6。本轮调用总上限为 1024 次，账本已使用 854 次。当前分支为 `JiongleHe`，已有 v2.2 结果提交为 `defbb4a`。本目标覆盖仓库现有老师原版 `Mid_Test` 的三个场景、六项任务。原文、角色和先后顺序来自 `benchmarks/mid-test/source/` 及其转录 `pack.json`。原包没有官方评分程序，最终结果按原题逐项独立验收，证据保留供老师复核。未来未提供的 Final Test Set 在取得后另行实跑。[首轮实跑报告](jionglehe-teacher-mid-first-run.md) · [原始说明](../benchmarks/mid-test/source/README.md) · [题包来源](../benchmarks/mid-test/README.md)
 
 工具、编排与证据接口的实现状态和命令见[运行说明](jionglehe-teacher-full-runtime.md)。Docker和浏览器的真实工具预检、离线MOCK测试均不算老师任务成绩；整套真实原题及独立验收完成后，另交正式结果报告。
 

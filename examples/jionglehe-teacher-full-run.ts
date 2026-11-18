@@ -17,6 +17,7 @@ import { runTeacherFullSession } from '../src/strategies/jionglehe/teacher-full/
 import { exportTeacherDeliverables, commitTeacherDeliverables, type AcceptedDeliveryStage, type GitDeliveryRequest, type TeacherDeliveryExport } from '../src/strategies/jionglehe/teacher-full/delivery.js';
 import type { AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { TeacherSessionQuality } from '../src/strategies/jionglehe/teacher-full/session.js';
+import { requireTeacherDeliverySelection, requireTeacherExportSelection } from '../src/strategies/jionglehe/teacher-full/selection.js';
 import { buildTeacherSuiteReport, writeTeacherSuiteReport } from '../src/strategies/jionglehe/teacher-full/report.js';
 
 function attemptRoot(id: string, mustExist = false) {
@@ -118,13 +119,17 @@ export async function main(args = process.argv.slice(2)) {
     const suiteId = safeId(values['deliver-suite'], 'suite');
     const state = ledger.snapshot(); const suite = state.suites.find(item => item.suiteId === suiteId && item.state === 'active');
     if (!suite) throw new Error('An active complete final suite is required for delivery');
-    const ready = await new DockerSandboxManager({ runId: 'delivery-check-' + Date.now() }).ensureReady();
+    const selectedAttempts = requireTeacherDeliverySelection(state.attempts, suiteId);
+    const selectedAttemptIds = selectedAttempts.map(attempt => attempt.attemptId);
     const exportState = resolve(TEACHER_STATE, 'delivery-export-' + suiteId + '.json');
-    if (existsSync(exportState)) {
+    const prepared = existsSync(exportState) ? readJson(exportState) as TeacherDeliveryExport & { selectedAttemptIds?: string[] } : undefined;
+    if (prepared) requireTeacherExportSelection(prepared, selectedAttemptIds);
+    const ready = await new DockerSandboxManager({ runId: 'delivery-check-' + Date.now() }).ensureReady();
+    if (prepared) {
       if (teacherExecutionSnapshot().sha256 !== suite.freeze.executionSha256
         || hash(JSON.stringify(publicConfiguration(config))) !== suite.freeze.configurationSha256
         || ready.imageId !== 'sha256:' + suite.freeze.dockerImageSha256) throw new Error('Delivery retry differs from the tested source, configuration or image');
-      const exported = readJson(exportState) as TeacherDeliveryExport;
+      const exported = prepared;
       const pushed = await commitTeacherDeliverables({ repositoryRoot: process.cwd(), exportDirectory: exported.directory, expectedExportSha256: exported.sha256,
         expectedOriginUrl: 'https://github.com/JiongJiongJiong2/NLP.git', message: `feat(jionglehe): deliver validated teacher Mid_Test suite ${suiteId}`, push: true });
       writeFileSync(resolve(TEACHER_STATE, 'delivery-' + suiteId + '.json'), JSON.stringify({ exported, pushed }, null, 2));
@@ -133,8 +138,7 @@ export async function main(args = process.argv.slice(2)) {
     assertTeacherFreeze(suite.freeze, createTeacherFreeze(config, ready.imageId));
     const stages: AcceptedDeliveryStage[] = [];
     for (const scenarioId of ['software', 'newsroom', 'fund'] as const) {
-      const attempt = state.attempts.filter(item => item.phase === 'final' && item.suiteId === suiteId && item.scenarioId === scenarioId
-        && item.status === 'settled' && item.passed && item.usageComplete).at(-1);
+      const attempt = selectedAttempts.find(item => item.scenarioId === scenarioId);
       if (!attempt) throw new Error('Final scenario has no validated result: ' + scenarioId);
       const root = attemptRoot(attempt.attemptId, true);
       const saved = readJson(join(root, 'session-state.json')) as { state: string; quality: TeacherSessionQuality };
@@ -165,7 +169,7 @@ export async function main(args = process.argv.slice(2)) {
       }
     }
     const exported = exportTeacherDeliverables({ repositoryRoot: process.cwd(), suiteId, freeze: suite.freeze, stages, secrets: [config.runtime.apiKey ?? ''] });
-    writeFileSync(exportState, JSON.stringify(exported, null, 2), { flag: 'wx' });
+    writeFileSync(exportState, JSON.stringify({ ...exported, selectedAttemptIds }, null, 2), { flag: 'wx' });
     const pushed = await commitTeacherDeliverables({ repositoryRoot: process.cwd(), exportDirectory: exported.directory, expectedExportSha256: exported.sha256,
       expectedOriginUrl: 'https://github.com/JiongJiongJiong2/NLP.git', message: `feat(jionglehe): deliver validated teacher Mid_Test suite ${suiteId}`, push: true });
     writeFileSync(resolve(TEACHER_STATE, 'delivery-' + suiteId + '.json'), JSON.stringify({ exported, pushed }, null, 2), { flag: 'wx' });

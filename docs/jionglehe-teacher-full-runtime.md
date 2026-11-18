@@ -52,7 +52,7 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 
 最终套题要求先提交干净候选，再用 `--begin-suite SUITE_ID` 冻结源码、配置、题包、验收模块、模型配置和实际Docker镜像；三场景分别用 `--live --phase final --suite SUITE_ID ...`。候选变化须明确关闭旧套题并重新完整运行，旧消耗和失败保留。原始报告的execution与quality分开，不能把completed或MOCK通过当作成绩。
 
-开发运行的Git交付排队是可选动作；最终运行必须由Agent为当前发布版本发起交付请求后才能提交完成。私有沙箱支持真实Git提交。Agent的 `request_github_delivery` 将已发布的真实文件提交到私有Git，并排队请求，准确返回pending-not-pushed。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实Agent交付请求，校验原始文件字节、收据与当前Git目标后，导出到 `deliverables/teacher-mid/` 并提交推送现有origin/JiongleHe。失败重试复用已有导出及提交，不重新生成Agent内容。当前仅有离线验证，尚未发生正式成品推送。
+开发运行的Git交付排队是可选动作；最终运行必须由Agent为当前发布版本发起交付请求后才能提交完成。私有沙箱支持真实Git提交。Agent的 `request_github_delivery` 将已发布的真实文件提交到私有Git，并排队请求，准确返回pending-not-pushed。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实Agent交付请求，校验原始文件字节、收据与当前Git目标后，导出到 `deliverables/teacher-mid/` 并提交推送现有origin/JiongleHe。失败重试复用已有导出及提交，不重新生成Agent内容。当前仅有离线验证，尚未发生正式成品推送。 报告与交付共用按账本预约顺序选择的每场景最新已结束运行；较新失败不能回退到旧通过。交付在读取已有导出或接触Docker/Git前，要求套题所有运行均已结算且用量完整，并要求所选三个运行通过。已有导出元数据绑定所选attempt ID；选择变更或缺少该绑定的旧元数据均拒绝重试，须先独立核实来源。
 
 成员示例配置的单次角色执行超时为420,000毫秒，以容纳真实搜索转发、网页读取和模型轮次；模型轮数与调用额度不变，每条搜索请求仍最长120秒。工具超时取消后禁止登记迟到的成功收据；每次模型执行返回前最长等待3秒收尾，仍有工具未结束时永久阻止该运行时后续角色调用，保留实际用量和错误。搜索完整返回对象限制为24,000字符，原始内容另存归档，分页和截断显式标注。
 

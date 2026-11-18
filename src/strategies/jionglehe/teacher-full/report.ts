@@ -6,6 +6,7 @@ import { ArtifactWorkspace, assertArtifactPathNoLinks } from '../../../scenarios
 import { redact } from '../../../trace.js';
 import type { AcceptanceAuditReply, AcceptanceAuditRequest, TeacherAcceptanceResult } from './acceptance.js';
 import type { TeacherFullAttempt, TeacherFullBudgetState, TeacherFullFreeze } from './budget.js';
+import { latestFinalizedTeacherAttempts } from './selection.js';
 import { teacherSnapshotSha256 } from './delivery.js';
 import { currentRequirements, missingAgentTestActions, type TeacherScenarioId } from './requirements.js';
 import type { AgentToolReceipt } from './runtime.js';
@@ -93,8 +94,7 @@ export function buildTeacherSuiteReport(options: BuildTeacherSuiteReportOptions)
       .replace(/([?&](?:api[_-]?key|token|password|secret)=)[^\s&#]+/giu,'$1[REDACTED]').replace(/[\r\n\t]+/gu,' ').slice(0,max);
   };
   const evidence:TeacherReportEvidence[]=[];
-  const latest=new Map<TeacherScenarioId,string>();
-  for(const attempt of suiteAttempts)if(attempt.status!=='reserved')latest.set(attempt.scenarioId!,attempt.attemptId);
+  const latest=latestFinalizedTeacherAttempts(suiteAttempts,options.suiteId);
   function read<T>(root:string,path:string,kind:TeacherReportEvidence['kind'],attemptId:string,metadata:Partial<TeacherReportEvidence>={}):T {
     const absolute=resolve(path);if(!within(root,absolute))throw new Error('Report evidence must remain inside its actual attempt directory');
     assertArtifactPathNoLinks(absolute);
@@ -119,7 +119,7 @@ export function buildTeacherSuiteReport(options: BuildTeacherSuiteReportOptions)
       includedInIndependentStageEvidence:!!audit?.accepted.some(work=>work.order.id===order.id&&work.order.owner===order.owner)}));
   }
   const attempts:TeacherReportAttempt[]=suiteAttempts.map(attempt=>{
-    const selected=latest.get(attempt.scenarioId!)===attempt.attemptId;
+    const selected=latest.get(attempt.scenarioId!)?.attemptId===attempt.attemptId;
     const result:TeacherReportAttempt={attemptId:attempt.attemptId,scenarioId:attempt.scenarioId!,ledgerStatus:attempt.status,finalized:attempt.status!=='reserved',
       execution:'not-recorded',validation:'unverified',mock:false,elapsedMs:null,humanWaitMs:null,observedModelCalls:null,chargedModelCalls:charge(attempt),
       usageComplete:false,selected,failureReasons:[],stages:[]};
