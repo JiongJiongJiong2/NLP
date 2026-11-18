@@ -431,3 +431,52 @@ for(const mismatch of ['agentId','taskId','stageId','orderId','mode']){
     assert.equal(f.verifications.length,0);
   });
 }
+
+for(const prior of [true,false]){
+  test(`MOCK call-limit work recovery requires matching prior progress (${prior})`,async t=>{
+    const f=fixture(t);const context=f.context();const execute=context.execute;let failed=false;let recovered=false;
+    context.execute=async(agentId,prompt,view)=>{
+      if(agentId==='dev'&&prompt.includes('"mode":"work"')){
+        if(failed){
+          recovered=true;
+          assert.match(prompt,/model-call limit after actual work/);
+          assert.match(prompt,/recentOwnReceipts/);
+          const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+          assert(request.repair);
+          return {taskId:'limit-repair',agentId,status:'success',answer:JSON.stringify({action:'done',summary:'MOCK recovered',evidence:['app.py']}),elapsedMs:0,
+            usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:0}};
+        }
+        failed=true;
+        if(prior){const result=await execute(agentId,prompt,view);return {...result,status:'failed',answer:'',error:'Model call limit reached (6)'};}
+        return {taskId:'no-progress',agentId,status:'failed',answer:'',error:'Model call limit reached (6)',elapsedMs:0,
+          usage:{inputTokens:1,outputTokens:0,totalTokens:1,modelCalls:1,toolCalls:0}};
+      }
+      return execute(agentId,prompt,view);
+    };
+    const run=createTeacherFullAdapter(f.options).runStage(context);
+    if(prior){await run;assert(recovered);assert.equal(f.board().state,'validated');}
+    else {await assert.rejects(run,/System Agent execution failed/);assert(!recovered);}
+  });
+}
+
+test('MOCK successive progressed work invocations each receive their own call-limit repair', async t=>{
+  const f=fixture(t);const context=f.context();const execute=context.execute;
+  let execution=0;let repairs=0;
+  context.execute=async(agentId,prompt,view)=>{
+    if(agentId!=='dev'||!prompt.includes('"mode":"work"'))return execute(agentId,prompt,view);
+    const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+    if(request.repair){
+      repairs++;
+      const workAction=repairs===1?{action:'continue',summary:'MOCK further check needed',evidence:[]}:{action:'done',summary:'MOCK completed',evidence:['app.py']};
+      const taskId=`repair-${repairs}`;
+      f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'submit_work',arguments:{workAction},result:{details:{workAction}}});
+      return {taskId,agentId,status:'success',answer:'',elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:1}};
+    }
+    const result=await execute(agentId,prompt,view);
+    execution++;
+    f.evidence.add({agentId,taskId:result.taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'sandbox_exec',arguments:{check:execution},result:{details:{exitCode:0,observation:execution}}});
+    return {...result,status:'failed',answer:'',error:'Model call limit reached (6)'};
+  };
+  await createTeacherFullAdapter(f.options).runStage(context);
+  assert.equal(execution,2);assert.equal(repairs,2);assert.equal(f.board().state,'validated');
+});

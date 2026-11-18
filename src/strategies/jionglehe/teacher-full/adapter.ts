@@ -151,7 +151,6 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const decisions: { sequence: number; type: string; detail: unknown }[] = [];
       const helped = new Set<string>();
       const signatures = new Map<string,string>();
-      const schemaErrors = new Map<string,string>();
       const stalledOrders = new Map<string, number>();
       const seenProgress = new Map<string, Set<string>>();
       let state = 'planning';
@@ -220,6 +219,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const call = async <T>(agentId:string,mode:'plan'|'work'|'review'|'help',data:Record<string,unknown>,parse:(text:string)=>T):Promise<T> => {
         let repair: { error:string; previousReply:string }|undefined;
         let repairAttempts = 0;
+        const schemaErrors = new Map<string,string>();
         for(;;) {
           budget();
           const view=options.collaboration.view(agentId);
@@ -268,8 +268,14 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             }
           }
           const emptyReply=result.status==='failed'&&result.error==='Agent produced no text answer';
-          if(result.status!=='success'&&!emptyReply)throw new Error('System Agent execution failed: '+(result.error??'see runtime receipt'));
+          const exhaustedWork=result.status==='failed'&&mode==='work'&&/^Model call limit reached \(\d+\)$/.test(result.error??'')
+            &&stageReceipts().some(receipt=>receipt.agentId===agentId&&receipt.taskId===result.taskId
+              &&receipt.orderId===(data.order as WorkOrder|undefined)?.id&&receipt.mode==='work'
+              &&['publish_artifacts','sandbox_write','sandbox_exec','browser_run','fetch_source','search_web'].includes(receipt.toolName)
+              &&observedSuccess(receipt));
+          if(result.status!=='success'&&!emptyReply&&!exhaustedWork)throw new Error('System Agent execution failed: '+(result.error??'see runtime receipt'));
           try{
+            if(exhaustedWork)throw new Error('The execution reached its model-call limit after actual work. Submit your structured work action using only submit_work and your observed receipts; do not request additional execution tools.');
             if(emptyReply)throw new Error('The provider returned a blank reply. Return a complete JSON object using the instructions and observed receipts.');
             return parse(result.answer);
           }catch(error){
