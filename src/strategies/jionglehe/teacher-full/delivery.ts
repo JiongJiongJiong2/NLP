@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { AgentTool } from '@mariozechner/pi-agent-core';
 import { Type } from '@sinclair/typebox';
@@ -275,7 +275,7 @@ export function exportTeacherDeliverables(options: ExportTeacherDeliverablesOpti
 
 export type DeliveryGitRunner = (args: readonly string[], cwd: string) => Promise<{ stdout: string; stderr: string }>;
 const runGit: DeliveryGitRunner = (args, cwd) => new Promise((resolvePromise, reject) => {
-  execFile('git', ['-c','core.hooksPath=/dev/null','-c','core.fsmonitor=false',...args], { cwd, shell: false, windowsHide: true, timeout: 120000, maxBuffer: 10 * 1024 * 1024 },
+  execFile('git', ['-c','core.hooksPath=/dev/null','-c','core.fsmonitor=false','-c','core.quotePath=false',...args], { cwd, shell: false, windowsHide: true, timeout: 120000, maxBuffer: 10 * 1024 * 1024 },
     (error, stdout, stderr) => error ? reject(error) : resolvePromise({ stdout, stderr }));
 });
 export interface CommitTeacherDeliverablesOptions {
@@ -297,10 +297,20 @@ export async function commitTeacherDeliverables(options: CommitTeacherDeliverabl
   if (provenance.kind !== 'teacher-mid-delivery-export' || provenance.suiteId !== relativeDirectory.split('/').at(-1) || provenance.stages.length !== 6) throw new Error('A complete final-suite export is required');
   const git = options.mock?.runGit ?? runGit;
   const get = async (args: readonly string[]) => (await git(args, repository)).stdout.trim();
-  if (resolve(await get(['rev-parse','--show-toplevel'])) !== repository || await get(['branch','--show-current']) !== 'JiongleHe'
+  if (realpathSync.native(resolve(await get(['rev-parse','--show-toplevel']))) !== realpathSync.native(repository) || await get(['branch','--show-current']) !== 'JiongleHe'
     || await get(['remote','get-url','origin']) !== options.expectedOriginUrl) throw new Error('Git repository, existing origin or JiongleHe branch differs from the controlled target');
-  const status = await get(['status','--porcelain=v1','--untracked-files=all']);
-  if (status.split(/\r?\n/u).filter(Boolean).some(line => !line.slice(3).replaceAll('\\','/').startsWith(relativeDirectory + '/'))) throw new Error('Unrelated working-tree/index changes must be committed separately before delivery');
+  // NUL-delimited status retains literal Unicode/space-containing paths. A rename
+  // or copy supplies its second path separately; both must stay in this export.
+  const status = (await git(['status','--porcelain=v1','-z','--untracked-files=all'],repository)).stdout;
+  const entries = status.split('\0').filter(Boolean);
+  let unrelated = false;
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index]!;
+    const paths = [entry.slice(3)];
+    if (/[RC]/u.test(entry.slice(0,2))) paths.push(entries[++index] ?? '');
+    if (entry.length < 4 || entry[2] !== ' ' || paths.some(path => !path.replaceAll('\\','/').startsWith(relativeDirectory + '/'))) unrelated = true;
+  }
+  if (unrelated) throw new Error('Unrelated working-tree/index changes must be committed separately before delivery');
   let commit = await get(['rev-parse','HEAD']);
   if (status) {
     if (commit !== provenance.freeze.candidateCommit) throw new Error('Source HEAD differs from the frozen final candidate');
@@ -308,7 +318,7 @@ export async function commitTeacherDeliverables(options: CommitTeacherDeliverabl
     await git(['commit','--message',options.message,'--',relativeDirectory], repository);
     commit = await get(['rev-parse','HEAD']);
   } else if (await get(['rev-parse','HEAD^']) !== provenance.freeze.candidateCommit
-    || (await get(['diff-tree','--no-commit-id','--name-only','-r','HEAD'])).split(/\r?\n/u).filter(Boolean).some(path => !path.startsWith(relativeDirectory + '/'))) {
+    || (await get(['diff-tree','--no-commit-id','--name-only','-z','-r','HEAD'])).split('\0').filter(Boolean).some(path => !path.startsWith(relativeDirectory + '/'))) {
     throw new Error('A clean retry must point to the exact delivery commit immediately after the frozen candidate');
   }
   if (!/^[a-f0-9]{40}$/u.test(commit)) throw new Error('Git did not return an actual commit identity');

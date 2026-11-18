@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.png binary
+# Accepted Agent deliverables retain their exact frozen bytes, including CRLF.
+/deliverables/teacher-mid/** -text

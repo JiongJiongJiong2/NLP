@@ -143,6 +143,20 @@ function target(file: string) {
   if (/\/jionglehe-v(?:21|22)\//i.test(absolute.replaceAll('\\','/'))) throw new Error('Prior ledgers are read-only for teacher-full');
   assertArtifactPathNoLinks(absolute); return absolute;
 }
+const lockWaitCell = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+function acquireLock(file: string) {
+  const deadline = performance.now() + 2000;
+  for (;;) {
+    try { return openSync(file, 'wx', 0o600); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      const left = deadline - performance.now();
+      if (left <= 0) throw new Error('Teacher-full budget lock remained busy after bounded retry; no lock was removed', { cause: error });
+      // Transactions are synchronous; another process/thread can finish while this caller waits.
+      Atomics.wait(lockWaitCell, 0, 0, Math.min(25, left));
+    }
+  }
+}
 /** One authorized goal budget. All failed attempts and each suite's costs stay in the same history. */
 export class TeacherFullBudgetLedger {
   readonly file: string;
@@ -150,7 +164,7 @@ export class TeacherFullBudgetLedger {
   static initialize(file: string, source: string) {
     if (source !== TEACHER_FULL_AUTHORIZATION_REF) throw new Error('Explicit teacher-full authorization required');
     const absolute = target(file); mkdirSync(dirname(absolute), {recursive:true});
-    const fd = openSync(absolute+'.lock','wx',0o600);
+    const fd = acquireLock(absolute+'.lock');
     try {
       if (existsSync(absolute) || existsSync(absolute+'.identity')) throw new Error('Teacher-full ledger already exists; reset refused');
       const state: TeacherFullBudgetState = {schemaVersion:1,goalId,instanceId:randomUUID(),
@@ -166,7 +180,7 @@ export class TeacherFullBudgetLedger {
     const marker=this.file+'.identity';
     assertArtifactPathNoLinks(marker);
     if (!existsSync(this.file) || !existsSync(marker)) throw new Error('Teacher-full ledger missing; explicit initialization required');
-    const fd=openSync(this.file+'.lock','wx',0o600);
+    const fd=acquireLock(this.file+'.lock');
     try {
       const text=readFileSync(this.file,'utf8'); const identity=JSON.parse(readFileSync(marker,'utf8')) as Identity;
       if (identity.goalId!==goalId || identity.stateSha256!==sha(text)) throw new Error('Teacher-full budget identity mismatch; no automatic refund');
@@ -178,6 +192,14 @@ export class TeacherFullBudgetLedger {
   }
   private settled(state:TeacherFullBudgetState) {
     if(state.attempts.some(a=>a.status!=='settled')) throw new Error('Pending or unknown usage blocks further budget admission');
+  }
+  private admit(state:TeacherFullBudgetState,input:Reservation) {
+    if(state.attempts.some(attempt=>attempt.status==='unknown')) throw new Error('Pending or unknown usage blocks further budget admission');
+    const pending=state.attempts.filter(attempt=>attempt.status==='reserved');
+    if(pending.length && (input.phase==='probe'||!input.scenarioId
+      ||pending.some(attempt=>attempt.phase==='probe'||!attempt.scenarioId||attempt.scenarioId===input.scenarioId))) {
+      throw new Error('Pending probe, unspecified scenario or duplicate scenario blocks overlapping budget admission');
+    }
   }
   snapshot(){return this.transaction(state=>state,false);}
   remaining(){return this.transaction(remaining,false);}
@@ -224,7 +246,10 @@ export class TeacherFullBudgetLedger {
   }
   reserve(input:Reservation){
     return this.transaction(state=>{
-      this.settled(state);integer(input.maxCalls,1,TEACHER_FULL_BUDGET);
+      if(!identifier(input.attemptId)||state.attempts.some(attempt=>attempt.attemptId===input.attemptId))throw new Error('A unique safe attemptId is required');
+      if(!['dev','probe','final'].includes(input.phase))throw new Error('Unknown budget phase');
+      if(input.scenarioId!==undefined&&!scenarios.includes(input.scenarioId))throw new Error('Unknown teacher scenario');
+      this.admit(state,input);integer(input.maxCalls,1,TEACHER_FULL_BUDGET);
       if(input.phase==='final'){
         const suite=state.suites.find(s=>s.suiteId===input.suiteId);
         if(!suite||suite.state!=='active'||!input.scenarioId||!equal(input.freeze,suite.freeze))throw new Error('Final run requires its active immutable suite freeze');

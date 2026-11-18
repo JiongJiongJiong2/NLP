@@ -160,7 +160,7 @@ function sse(response: ServerResponse, delta: Record<string, unknown>, reason: s
   response.end('data: [DONE]\n\n');
 }
 
-test('the actual HTTP final-turn payload has no tools and keeps the prior call/result and original role', async () => {
+test('HTTP final-turn JSON mode keeps the original role and observed tool result and disables further tools', async () => {
   const requests: Record<string, unknown>[] = []; let reads = 0;
   await withServer((request, response) => {
     let raw = ''; request.on('data', chunk => { raw += String(chunk); });
@@ -172,12 +172,15 @@ test('the actual HTTP final-turn payload has no tools and keeps the prior call/r
   }, async baseUrl => {
     const result = await new PiRuntime({ ...config, provider: 'ust', apiKey: 'local-policy-secret', baseUrl, model: 'local-policy-model',
       maxTurns: 6, thinkingMode: 'disabled', supportsUsageInStreaming: true }, {
+      jsonOnResponseOnlyTurn: true,
       createTools: () => tools(() => reads++, noOp),
       policyForTask: () => ({ allowedToolNames: ['read_evidence'], maxModelCalls: 2, maxToolCalls: 8, concludeBeforeLimit: true }),
     }).execute(definition, task, { shared: {}, emit: noOp });
     assert.equal(result.status, 'success', result.error); assert.equal(result.answer, '{"observed":true}');
     assert.equal(requests.length, 2); assert.equal(reads, 1);
     const first = requests[0]!; const last = requests[1]!;
+    assert.equal(first.response_format, undefined);
+    assert.deepEqual(last.response_format, { type: 'json_object' });
     assert.deepEqual((first.tools as { function: { name: string } }[]).map(t => t.function.name), ['read_evidence']);
     assert.ok(last.tools === undefined || Array.isArray(last.tools) && last.tools.length === 0);
     const messages = last.messages as { role: string; content: string; tool_call_id?: string; tool_calls?: unknown[] }[];
@@ -204,4 +207,28 @@ test('policy preserves external cancellation and redacts callback errors before 
     policyForTask: () => { throw Error('Failed policy-error-secret'); },
   }).execute(definition, task, { shared: {}, emit: noOp });
   assert.equal(result.status, 'failed'); assert.equal(result.error, 'Failed [REDACTED]'); assert.equal(result.usage.modelCalls, 0);
+});
+
+test('HTTP one-call policy enables JSON only when explicitly opted in', async () => {
+  for (const enabled of [false, true]) {
+    const requests: Record<string, unknown>[] = [];
+    await withServer((request, response) => {
+      let raw = ''; request.on('data', chunk => { raw += String(chunk); });
+      request.on('end', () => {
+        requests.push(JSON.parse(raw));
+        sse(response, { role: 'assistant', content: '{"planned":true}' }, 'stop');
+      });
+    }, async baseUrl => {
+      const result = await new PiRuntime({ ...config, provider: 'ust', apiKey: 'local-policy-secret', baseUrl,
+        model: 'local-policy-model' }, {
+        ...(enabled ? { jsonOnResponseOnlyTurn: true } : {}),
+        policyForTask: () => ({ allowedToolNames: [], maxModelCalls: 1, concludeBeforeLimit: true }),
+      }).execute(definition, task, { shared: {}, emit: noOp });
+      assert.equal(result.status, 'success', result.error);
+      assert.equal(requests.length, 1);
+      assert.deepEqual(requests[0]!.response_format, enabled ? { type: 'json_object' } : undefined);
+      assert.equal(requests[0]!.thinking, undefined);
+      assert.equal(result.usage.modelCalls, 1);
+    });
+  }
 });

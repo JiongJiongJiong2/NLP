@@ -190,7 +190,8 @@ test('MOCK adapter refuses an implicit stage verifier and repairs an early predi
   f.badPlanOnce();
   await createTeacherFullAdapter(f.options).runStage(f.context());
   assert.equal(f.calls.filter(call => call.request.mode === 'plan').length, 2);
-  assert(f.calls[1]!.request.repair);
+  assert.match(JSON.stringify(f.calls[1]!.request.repair), /w1-3/);
+  assert.match(JSON.stringify(f.calls[1]!.request.repair), /Expected DAG order/);
   assert.equal(f.board().state, 'validated');
 });
 
@@ -314,4 +315,76 @@ test('MOCK a different actor receipt cannot stand in for the actual order owner 
   assert.equal(f.verifications.length, 0);
   assert.equal(f.board().accepted.length, 0);
   assert.equal(f.calls.filter(call => call.request.mode === 'help').length, 1);
+});
+
+for (const repeated of [false, true]) {
+  test(`MOCK blank response ${repeated ? 'fails on repetition without new tools' : 'recovers using retained receipts'}`, async t => {
+    const f = fixture(t);
+    const context = f.context();
+    const execute = context.execute;
+    let blanked = false;
+    let receiptCount = 0;
+    context.execute = async (agentId, prompt, view) => {
+      const isQaWork = agentId === 'qa' && prompt.includes('"mode":"work"');
+      if (isQaWork && blanked) {
+        const request = JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+        assert.equal(f.evidence.records().length, receiptCount);
+        assert.equal(request.recentOwnReceipts.length, 2);
+        if (repeated) return { taskId: 'blank-again', agentId, status: 'failed', answer: '', error: 'Agent produced no text answer', elapsedMs: 0,
+          usage: { inputTokens: 1, outputTokens: 0, totalTokens: 1, modelCalls: 1, toolCalls: 0 } };
+        return { taskId: 'recovered', agentId, status: 'success', answer: JSON.stringify({action:'done',summary:'MOCK retained receipts',evidence:f.qaReceipts.map(r=>`receipt:${r.id}`)}), elapsedMs:0,
+          usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:0} };
+      }
+      const result = await execute(agentId, prompt, view);
+      if (isQaWork) {
+        blanked = true; receiptCount = f.evidence.records().length;
+        return {...result,status:'failed',answer:'',error:'Agent produced no text answer'};
+      }
+      return result;
+    };
+    const run = createTeacherFullAdapter(f.options).runStage(context);
+    if (repeated) {
+      await assert.rejects(run, /Repeated identical structured-response failure/);
+      assert.equal(f.board().state, 'failed');
+      assert.equal(f.verifications.length, 0);
+      assert.equal(f.evidence.records().length, receiptCount);
+    } else {
+      await run;
+      assert.equal(f.board().state, 'validated');
+      assert.deepEqual(f.verifications[0]!.accepted.find(w=>w.order.owner==='qa')!.receiptIds, f.qaReceipts.map(r=>r.id));
+    }
+  });
+}
+
+test('MOCK varied pseudo-tool replies receive only one structured repair', async t => {
+  const f = fixture(t);
+  let attempts = 0;
+  f.work(async () => ({ tool: 'sandbox_exec', arguments: { command: `MOCK-${++attempts}` } }));
+  await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()), /Structured-response repair exhausted/);
+  assert.equal(attempts, 2);
+  assert.equal(f.evidence.records().length, 0);
+  assert.equal(f.verifications.length, 0);
+});
+
+test('MOCK varied continuation prose cannot consume the full scenario budget', async t => {
+  const f = fixture(t);
+  let attempts = 0;
+  f.work(async () => ({action:'continue',summary:`MOCK next step ${++attempts}`,evidence:[]}));
+  await assert.rejects(createTeacherFullAdapter(f.options).runStage(f.context()), /continuation made no new execution progress/);
+  assert.equal(attempts, 5);
+  assert.equal(f.verifications.length, 0);
+});
+
+test('MOCK genuine new tool results reset continuation stagnation', async t => {
+  const f = fixture(t);
+  let attempts = 0;
+  f.work(async (agentId, request, taskId) => {
+    if(agentId!=='dev'||++attempts>7)return undefined;
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'sandbox_exec',
+      arguments:{command:'MOCK iterative check'},result:{details:{exitCode:0,observation:attempts}},publishedBefore:f.workspace.list(),privateFilesBefore:[]});
+    return {action:'continue',summary:'MOCK real changing observations',evidence:[]};
+  });
+  await createTeacherFullAdapter(f.options).runStage(f.context());
+  assert.equal(attempts,8);
+  assert.equal(f.board().state,'validated');
 });

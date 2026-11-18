@@ -16,6 +16,7 @@ export interface TeacherRequest {
   mode: 'plan' | 'work' | 'review' | 'help';
   stageId: string;
   order?: { id: string; owner: string };
+  repair?: { error: string; previousReply: string };
 }
 export interface AgentToolReceipt {
   id: string; agentId: string; taskId: string; stageId: string;
@@ -82,10 +83,12 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
   };
   const runtime = new PiRuntime(config, {
     captureMessages: true,
+    jsonOnResponseOnlyTurn: config.provider === 'ust' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com'),
     policyForTask: (agent, task) => {
       const request = requestFrom(task.prompt, agent.id);
-      return { allowedToolNames: permitted(request, buildTools(agent.id, request, task.id)),
-        maxModelCalls: request.mode === 'plan' ? 2 : 6, maxToolCalls: 30,
+      const planOrRepair = config.provider === 'ust' && (request.mode === 'plan' || request.repair !== undefined);
+      return { allowedToolNames: planOrRepair ? [] : permitted(request, buildTools(agent.id, request, task.id)),
+        maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? 3 : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
     },
     createTools: (agent, task) => {
@@ -100,7 +103,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
             signal?.throwIfAborted();
             const published = dependencies.collaboration.view?.(agent.id).artifacts;
             if (published) scope.publishedBefore = structuredClone(published);
-            if (['sandbox_exec', 'sandbox_start_service'].includes(tool.name)) {
+            if (['sandbox_exec', 'sandbox_start_service', 'browser_run'].includes(tool.name)) {
               try { scope.privateFilesBefore = await dependencies.sandboxes.get(agent.id)!.listFiles(signal); }
               catch (cause) {
                 signal?.throwIfAborted();

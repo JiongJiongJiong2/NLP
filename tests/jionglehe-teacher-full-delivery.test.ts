@@ -187,6 +187,10 @@ test('MOCK Git refuses another branch, unrelated changes, changed output and alt
   await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/Unrelated/);
   status='?? '+exported.relativeDirectory+'/provenance.json';head='3'.repeat(40);
   await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/frozen final candidate/);
+  status='R  '+exported.relativeDirectory+'/new-name.md\0unrelated-original.md\0';
+  await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/Unrelated/);
+  status='R  '+exported.relativeDirectory+'/new-name.md\0'+exported.relativeDirectory+'/old-name.md\0';
+  await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/frozen final candidate/);
   writeFileSync(join(exported.directory,'software','task-1','artifact.md'),'MOCK modified');
   await assert.rejects(commitTeacherDeliverables({...options,mock:{protocol:'mock-plumbing',runGit}}),/Export changed/);
 });

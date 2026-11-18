@@ -17,6 +17,7 @@ import { runTeacherFullSession } from '../src/strategies/jionglehe/teacher-full/
 import { exportTeacherDeliverables, commitTeacherDeliverables, type AcceptedDeliveryStage, type GitDeliveryRequest, type TeacherDeliveryExport } from '../src/strategies/jionglehe/teacher-full/delivery.js';
 import type { AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import type { TeacherSessionQuality } from '../src/strategies/jionglehe/teacher-full/session.js';
+import { buildTeacherSuiteReport, writeTeacherSuiteReport } from '../src/strategies/jionglehe/teacher-full/report.js';
 
 function attemptRoot(id: string, mustExist = false) {
   safeId(id, 'attempt'); const target = resolve(TEACHER_STATE, 'attempts', id);
@@ -32,11 +33,12 @@ export async function main(args = process.argv.slice(2)) {
     'answer-file': { type: 'string' }, 'raw-file': { type: 'string' },
     'begin-suite': { type: 'string' }, 'close-suite': { type: 'string' }, 'configure-final': { type: 'string' }, reason: { type: 'string' },
     'deliver-suite': { type: 'string' },
+    'report-suite': { type: 'string' },
     scenario: { type: 'string' }, attempt: { type: 'string' }, phase: { type: 'string' }, suite: { type: 'string' },
     'max-calls': { type: 'string' }, config: { type: 'string' },
   } });
   const modes = [values.live, values['initialize-budget'], values['show-budget'], values.pending, values['answer-human'], values['answer-search'],
-    values['answer-audit'], values['begin-suite'], values['close-suite'], values['configure-final'], values['deliver-suite']].filter(Boolean);
+    values['answer-audit'], values['begin-suite'], values['close-suite'], values['configure-final'], values['deliver-suite'], values['report-suite']].filter(Boolean);
   if (modes.length > 1) throw new Error('Choose exactly one teacher-full operation');
   if (values.help || !modes.length) {
     if (Object.keys(values).some(key => key !== 'help')) throw new Error('Arguments require an explicit operation');
@@ -45,6 +47,7 @@ export async function main(args = process.argv.slice(2)) {
     console.log('--live --phase dev|final --scenario software|newsroom|fund --attempt UNIQUE [--max-calls 128] [--suite ID]');
     console.log('--begin-suite ID | --close-suite ID --reason TEXT | --configure-final JSON_FILE --reason TEXT');
     console.log('--deliver-suite ID exports and pushes only an independently accepted complete final suite to existing origin/JiongleHe');
+    console.log('--report-suite ID writes an evidence summary locally without model calls');
     console.log('--answer-human ID --attempt ATTEMPT --answer-file TXT | --answer-search ID --attempt ATTEMPT --raw-file JSON | --answer-audit ID --attempt ATTEMPT --answer-file JSON');
     console.log('Agent tools perform the task tests. Missing tests are returned to the system Agents; host audits cannot fill them.');
     return;
@@ -84,6 +87,16 @@ export async function main(args = process.argv.slice(2)) {
     return;
   }
   const ledger = new TeacherFullBudgetLedger(TEACHER_LEDGER);
+  if (values['report-suite']) {
+    const suiteId = safeId(values['report-suite'], 'suite');
+    const state = ledger.snapshot();
+    const attemptDirectories = Object.fromEntries(state.attempts.filter(attempt => attempt.suiteId === suiteId)
+      .map(attempt => [attempt.attemptId, attemptRoot(attempt.attemptId)]));
+    if (existsSync('.env')) process.loadEnvFile('.env');
+    const report = buildTeacherSuiteReport({ suiteId, ledger: state, attemptDirectories, secrets: [process.env.UST_API_KEY ?? ''] });
+    const files = writeTeacherSuiteReport(report, resolve(TEACHER_STATE, 'reports', suiteId + '-' + Date.now()));
+    console.log(JSON.stringify({ kind: 'teacher-full-suite-report', validation: report.validation, metrics: report.metrics, ...files })); return;
+  }
   if (values['show-budget']) { console.log(JSON.stringify({ remaining: ledger.remaining(), developmentAvailable: ledger.available('dev'), state: ledger.snapshot() })); return; }
   if (values['close-suite']) { console.log(JSON.stringify(ledger.closeFinalSuite(values['close-suite'], values.reason ?? ''))); return; }
   if (values['configure-final']) { console.log(JSON.stringify(ledger.configureFinalReservation(readJson(values['configure-final']) as FinalScenarioCalls, values.reason ?? ''))); return; }
@@ -137,10 +150,18 @@ export async function main(args = process.argv.slice(2)) {
       for (const stageId of ['task-1', 'task-2']) {
         const { stageId: _stageId, ...acceptance } = saved.quality.stages.find(item => item.stageId === stageId) ?? (() => { throw new Error('Missing final stage'); })();
         if (!acceptance.auditId || !acceptance.snapshotSha256) throw new Error('Missing actual independent audit');
-        const audit = readJson(join(root, 'audit', 'requests', acceptance.auditId + '.json')) as { snapshotRoot: string };
+        const audit = readJson(join(root, 'audit', 'requests', acceptance.auditId + '.json')) as { snapshotRoot: string; receipts: AgentToolReceipt[] };
+        const stageRequests = queued.filter(({ request, reference }) => request.scope.stageId === stageId
+          && request.artifacts.every(file => acceptance.artifacts.some(accepted => accepted.path === file.path && accepted.sha256 === file.sha256 && accepted.bytes === file.bytes))
+          && audit.receipts.some(receipt => {
+            const details = (receipt.result as { details?: { status?: string; requestId?: string; requestSha256?: string } } | undefined)?.details;
+            return receipt.toolName === 'request_github_delivery' && !receipt.error && receipt.agentId === request.agentId
+              && receipt.taskId === request.scope.taskId && receipt.orderId === request.scope.orderId && details?.status === 'pending-not-pushed'
+              && details.requestId === reference.requestId && details.requestSha256 === reference.requestSha256;
+          }));
         stages.push({ scenarioId, stageId, snapshotRoot: audit.snapshotRoot, snapshotSha256: acceptance.snapshotSha256,
           acceptance, receiptDirectory, receipts: receipts.filter(receipt => receipt.stageId === stageId),
-          requests: queued.filter(item => item.request.scope.stageId === stageId).map(item => item.reference) });
+          requests: stageRequests.map(item => item.reference) });
       }
     }
     const exported = exportTeacherDeliverables({ repositoryRoot: process.cwd(), suiteId, freeze: suite.freeze, stages, secrets: [config.runtime.apiKey ?? ''] });

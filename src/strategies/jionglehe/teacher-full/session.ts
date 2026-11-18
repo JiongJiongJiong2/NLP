@@ -190,7 +190,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
           });
           adapter = (dependencies.createAdapter ?? createTeacherFullAdapter)({ scenarioId, collaboration, evidence,
             services: () => manager!.listServices(), stateDirectory: join(stateDirectory, 'controller'), maxModelCalls: options.maxCalls,
-            requireGitDelivery: options.config.runtime.provider !== 'mock',
+            requireGitDelivery: options.config.runtime.provider !== 'mock' && options.phase === 'final',
             verifyStage: async input => {
               const result = await acceptance.verifyStage(input);
               stages.set(input.stageId, { ...result, stageId: input.stageId });

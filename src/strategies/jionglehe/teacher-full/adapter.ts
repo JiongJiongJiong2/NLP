@@ -88,9 +88,10 @@ function checkLateCoverage(plan: Plan, scenarioId: TeacherScenarioId) {
     return seen;
   };
   const producerIds = plan.orders.filter(order => ![roles.coordinator, roles.tester].includes(order.owner)).map(order => order.id);
-  if (producerIds.some(id => !ancestors(tester).has(id))) throw new Error('The final testing order must depend on actual producer artifacts, including release/editor/marketing deliverables');
-  if (plan.orders.some(order => order.id !== coordinator.id && !ancestors(coordinator).has(order.id))) {
-    throw new Error('The final coordinator coverage order must follow all other actual work; do not predict later document contents');
+  const missingTester = producerIds.filter(id => !ancestors(tester).has(id));
+  const missingCoordinator = plan.orders.filter(order => order.id !== coordinator.id && !ancestors(coordinator).has(order.id)).map(order => order.id);
+  if (missingTester.length || missingCoordinator.length) {
+    throw new Error(`Invalid final coverage DAG: testing order ${tester.id} (${tester.owner}) missing prerequisite IDs ${JSON.stringify(missingTester)}; coordinator order ${coordinator.id} (${coordinator.owner}) missing prerequisite IDs ${JSON.stringify(missingCoordinator)}. Expected DAG order: producers ${JSON.stringify(producerIds)} -> final tester ${tester.id} -> final coordinator ${coordinator.id}. Preserve your tasks and role choices; revise dependencies or separate an earlier design order. Do not introduce cycles.`);
   }
   return plan;
 }
@@ -132,6 +133,8 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const helped = new Set<string>();
       const signatures = new Map<string,string>();
       const schemaErrors = new Map<string,string>();
+      const stalledOrders = new Map<string, number>();
+      const seenProgress = new Map<string, Set<string>>();
       let state = 'planning';
       const requirements = () => {
         const result = cloneRequirements(options.requirements?.(context.stage.id) ?? currentRequirements(options.scenarioId,context.stage.id));
@@ -145,7 +148,23 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const log = (type:string,detail:unknown) => {decisions.push({sequence:decisions.length+1,type,detail});save();};
       const stageReceipts = () => options.evidence.records().filter(receipt=>receipt.stageId===context.stage.id && ids.includes(receipt.agentId));
       const currentFiles = () => context.workspace.list();
-      const receiptCurrent = (receipt:AgentToolReceipt,relevantPaths:readonly string[]=[]) => {
+      // IDs, timestamps and changing prose are not new execution evidence.
+      const noteProgress = (order: WorkOrder, channel: string) => {
+        const key=order.id+'/'+channel;
+        const seen=seenProgress.get(key)??new Set<string>();
+        const facts=[...currentFiles().map(file=>fingerprint(['file',file.path,file.sha256,file.bytes])),
+          ...stageReceipts().filter(r=>r.agentId===order.owner&&r.orderId===order.id&&observedSuccess(r)
+            &&['publish_artifacts','sandbox_exec','browser_run','fetch_source','search_web'].includes(r.toolName))
+            .map(r=>fingerprint(['tool',r.toolName,r.arguments,r.result]))];
+        const fresh=facts.some(fact=>!seen.has(fact));
+        for(const fact of facts)seen.add(fact);
+        seenProgress.set(key,seen);
+        const stalled=fresh?0:(stalledOrders.get(key)??0)+1;
+        stalledOrders.set(key,stalled);
+        return stalled;
+      };
+
+      const receiptCurrent = (receipt:AgentToolReceipt) => {
         if(!['sandbox_exec','browser_run','fetch_source'].includes(receipt.toolName))return true;
         if(!receipt.publishedBefore&&!receipt.privateFilesBefore)return false;
         const snapshots=[...(receipt.publishedBefore??[]),...(receipt.privateFilesBefore??[])];
@@ -153,17 +172,15 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         // Bind execution to executable source. Data and prose correctness still
         // require the independent audit of the frozen candidate and actual results.
         const relevant=receipt.toolName==='fetch_source'?[]:currentFiles().filter(file=>/\.(?:py|js|mjs|cjs|ts|tsx|jsx|css|html)$/iu.test(file.path));
-        return relevant.every(file=>snapshots.some(old=>old.sha256===file.sha256&&old.bytes===file.bytes));
+        return relevant.every(file=>snapshots.some(old=>old.path===file.path&&old.sha256===file.sha256&&old.bytes===file.bytes));
       };
-      const artifactEvidence = (references:readonly string[],ownerId?:string,orderId?:string,bindFormalArtifacts=false) => {
+      const artifactEvidence = (references:readonly string[],ownerId?:string,orderId?:string) => {
         const files:ArtifactFile[]=[];const receiptIds:string[]=[];
-        // The acceptance matrix records prior tests; its own later publication is not a source change.
-        const relevantPaths=bindFormalArtifacts?references.filter(reference=>!reference.startsWith('receipt:')&&!/^acceptance\/task-[12]\.json$/u.test(reference)):[];
         for(const reference of references) {
           if(reference.startsWith('receipt:')){
             const id=reference.slice(8);const receipt=options.evidence.get(id);
             if(!receipt || receipt.stageId!==context.stage.id || !ids.includes(receipt.agentId)
-              || ownerId && receipt.agentId!==ownerId || orderId && receipt.orderId!==orderId || !observedSuccess(receipt) || !receiptCurrent(receipt,relevantPaths)) {
+              || ownerId && receipt.agentId!==ownerId || orderId && receipt.orderId!==orderId || !observedSuccess(receipt) || !receiptCurrent(receipt)) {
               throw new Error('Evidence must identify a successful actual system-Agent tool action from this stage and work owner');
             }
             receiptIds.push(id);
@@ -183,10 +200,11 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       };
       const call = async <T>(agentId:string,mode:'plan'|'work'|'review'|'help',data:Record<string,unknown>,parse:(text:string)=>T):Promise<T> => {
         let repair: { error:string; previousReply:string }|undefined;
+        let repairAttempts = 0;
         for(;;) {
           budget();
           const view=options.collaboration.view(agentId);
-          const receipts=stageReceipts().filter(receipt=>receipt.agentId===agentId).slice(-12).map(conciseReceipt);
+          const receipts=stageReceipts().filter(receipt=>receipt.agentId===agentId).slice(-8).map(conciseReceipt);
           const request={mode,scenarioId:options.scenarioId,stageId:context.stage.id,...data,
             requirements:requirements(),team:view,currentServices:options.services(),recentOwnReceipts:receipts,
             originalRoles:context.agents.map(agent=>({id:agent.id,capabilities:agent.capabilities})),
@@ -199,15 +217,18 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             'Use your private sandbox, actual research/browser tools, explicit publishing and exact-version imports. Other Agent files are private until published. Use handover or a new path when another role owns an artifact.',
             'When request_github_delivery is available, after publishing your actual deliverables queue those exact files for controlled GitHub delivery. This makes a real private Git commit and returns pending-not-pushed. Do not claim a push; the controller exports only after all six final stages are independently accepted.',
             'Every done action must cite actual published file paths and/or your own successful receipt:tool-ID values for this work order. Inspection and empty/failed tests cannot be called passed.',
+            'Return one JSON object without prefatory text. Keep evidence to at most 8 references. If several files were published or queued together, cite the successful receipt for that batch and name key deliverables in the summary.',
             'Use send_message for actual group/private collaboration. Save meaningful private experience with memory_note and actual evidence. A provisional lesson is not a validated result.',
             'For ambiguity affecting acceptance return a human action. The controller asks the real requester outside model execution. Never fabricate a reply or assume that a past user response applies to a changed question.',
             'The final testing role must follow actual producer deliverables; the coordinator final coverage work must depend on the remaining work. Any earlier coordinator design order is separate from its final coverage order. Do not describe future documents as already present or tested.',
             'Current stage only. Stage two can modify the application and data through explicit artifact versions; preserve required actual records and functions. Newsroom and fund tasks retain group context even after a failed prior task.',
             'Inspect the real artifact or tool evidence behind every coverage claim. Direct current verification status to the controller handoff and clearly distinguish personally executed checks from supplied evidence.',
             `The final testing role ${roles.tester} must publish acceptance/${context.stage.id}.json after its actual checks. Schema is {"schemaVersion":1,"scenarioId":"${options.scenarioId}","stageId":"${context.stage.id}","author":"${roles.tester}","checks":[{"id":"actual required ID","status":"passed or failed or unverified","evidence":["receipt:actual-tool-ID","actual-published-file"],"message":"actual observations and limits"}]}. Include every current requirement. Mark missing evidence unverified; never invent results. The host will not write this matrix or run missing tests for you.`,
-            mode==='plan' ? 'Return a concise plan JSON with summary and orders. Four original roles must own work, at most eight orders per graph, acyclic dependencies and different owner/reviewer. Use requiredOrderPrefix for new IDs. Every order has id,owner,reviewer,goal,acceptance,dependsOn.' : '',
+            mode==='plan' ? `Return JSON {"summary":"brief plan","orders":[{"id":"${`w${wave}-example`}","owner":"original role","reviewer":"different original role","goal":"one concise string","acceptance":"one concise string","dependsOn":[]}]}. Use at most eight orders and preferably exactly four, one for each original role. Producer roles go first, then ${roles.tester} checks their work, then ${roles.coordinator} checks actual coverage. List dependency order IDs explicitly. Add repair orders only if needed later. The request already includes the team registry; directly return the plan JSON.` : '',
+            'Tool calls must use the actual runtime tool channel. Never serialize tool calls into answer text. If no tool is needed, return the action JSON; if another execution is needed, return continue with a concrete next step.',
+            repair ? `Correct the rejected JSON. Validator feedback: ${repair.error}. Your own actual tool receipts and the current artifact registry are in this request. For a work action that needs another tool, return continue.` : '',
             mode==='work'?WORK_REPLY_SCHEMA:'',
-            mode==='review'?'Return {"verdict":"accept or revise","reason":"specific evidence and limitations","helpAssessments":[]}. Check the current order and actual evidence. Do not demand unassigned later work or accept unexecuted test claims.':'',
+            mode==='review'?'Return {"verdict":"accept or revise","reason":"specific evidence and limitations","helpAssessments":[]}. Review only this order. The separately assigned tester does the full domain checks on the final candidate. Do not duplicate that work during peer review. Check the submitted evidence and say what you directly verified.':'',
             mode==='help'?'Return {"advice":"one evidence-based diagnosis and a concrete next step; state uncertainty"}. Advisory mode retains original-owner responsibility.':'',
             `TEACHER_FULL_REQUEST\n${JSON.stringify(request)}\nEND_TEACHER_FULL_REQUEST`,
           ].filter(Boolean).join('\n');
@@ -216,12 +237,17 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             sharedTaskIds:[],artifactPaths:[]});
           modelCalls+=result.usage.modelCalls;
           log('model.returned',{agentId,mode,taskId:result.taskId,status:result.status,usage:result.usage});
-          if(result.status!=='success')throw new Error('System Agent execution failed: '+(result.error??'see runtime receipt'));
-          try{return parse(result.answer);}catch(error){
+          const emptyReply=result.status==='failed'&&result.error==='Agent produced no text answer';
+          if(result.status!=='success'&&!emptyReply)throw new Error('System Agent execution failed: '+(result.error??'see runtime receipt'));
+          try{
+            if(emptyReply)throw new Error('The provider returned a blank reply. Return a complete JSON object using the instructions and observed receipts.');
+            return parse(result.answer);
+          }catch(error){
             const message=error instanceof Error?error.message:'Invalid structured Agent response';
             const key=agentId+'/'+mode+'/'+String((data.order as WorkOrder|undefined)?.id??'plan');
             const signature=fingerprint([message,result.answer]);
             if(schemaErrors.get(key)===signature)throw new Error('Repeated identical structured-response failure: '+message);
+            if (++repairAttempts > 1) throw new Error('Structured-response repair exhausted after one retry: '+message);
             schemaErrors.set(key,signature);
             repair={error:message,previousReply:result.answer.slice(0,12000)};
             log('protocol.repair',{agentId,mode,error:message});
@@ -287,6 +313,8 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                 feedback=await helper(order,reply.question);continue;
               }
               if(reply.action==='context'||reply.action==='continue'){
+                const stalled=noteProgress(order,'continuation');
+                if(stalled>4)throw new Error('Work order continuation made no new execution progress; replan or repair the runtime before retrying');
                 const reason=reply.action==='context'?'Use explicit registry versions, message history or private memory tools to inspect the available context. Query: '+reply.query:reply.summary;
                 const signature=fingerprint([reply.action,reason,currentFiles(),stageReceipts().filter(receipt=>receipt.agentId===order.owner
                   &&receipt.orderId===order.id&&observedSuccess(receipt)&&['publish_artifacts','sandbox_exec','browser_run','fetch_source','search_web','send_message'].includes(receipt.toolName)).map(receipt=>receipt.id)]);
@@ -310,6 +338,8 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                   && ['publish_artifacts','sandbox_exec','browser_run','fetch_source','search_web','send_message'].includes(receipt.toolName));
                 if(!meaningful)throw new Error('This owner has not performed meaningful actual work for this order');
               }catch(error){
+                const rejected=noteProgress(order,'evidence');
+                if(rejected>3)throw new Error('Work order evidence repair made no new execution progress after three rejected submissions');
                 const reason=error instanceof Error?error.message:'Invalid evidence';
                 const signature=fingerprint([currentFiles(),reason]);
                 feedback=reason;
@@ -339,7 +369,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             const actual=await options.verifyStage({workspace:context.workspace,scenarioId:options.scenarioId,stageId:context.stage.id,
               requirements:requirements(),receipts,accepted:accepted.filter(evidenceCurrent),signal:context.signal});
             const returnedChecks=Array.isArray(actual)?actual:(actual as {checks:readonly TeacherStageCheck[]}).checks;
-            checks=normalizeChecks(returnedChecks,requirements(),references=>artifactEvidence(references,undefined,undefined,true));
+            checks=normalizeChecks(returnedChecks,requirements(),references=>artifactEvidence(references));
           }
           log('stage.verification',{checks,artifacts:currentFiles()});
           const allPassed=!missing.length&&checks.every(check=>check.status==='passed')

@@ -28,6 +28,8 @@ export interface PiRuntimeOptions {
   stream?: StreamFn;
   /** Select and enforce a bounded policy for this invocation, including built-in tools. */
   policyForTask?: (agent: AgentDefinition, task: Task) => RuntimeExecutionPolicy;
+  /** Ask a compatible live provider for a JSON object on policy-driven final turns. */
+  jsonOnResponseOnlyTurn?: boolean;
 }
 
 function checkedPolicy(value: RuntimeExecutionPolicy, toolNames: readonly string[]): RuntimeExecutionPolicy {
@@ -170,15 +172,17 @@ export class PiRuntime implements AgentRuntime {
       } : messages;
       if (policy) context.emit('pi.policy.turn', { modelCallsRemaining, toolCallsRemaining: toolCallsRemaining ?? null, responseOnly: toolsClosed }, scope);
       usage.modelCalls += 1;
+      const jsonMode = toolsClosed && this.config.provider === 'ust' && this.options.jsonOnResponseOnlyTurn;
       try {
         return await transport(selectedModel, turnContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
-          ...(this.config.thinkingMode === 'disabled' ? {
+          ...(this.config.thinkingMode === 'disabled' || jsonMode ? {
             onPayload: async (payload: unknown) => {
               const replacement = await options?.onPayload?.(payload, selectedModel);
               const body = replacement === undefined ? payload : replacement;
               if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Provider payload must be an object');
-              return { ...body, thinking: { type: 'disabled' } };
+              return { ...body, ...(this.config.thinkingMode === 'disabled' ? { thinking: { type: 'disabled' } } : {}),
+                ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) };
             },
           } : {}),
         });

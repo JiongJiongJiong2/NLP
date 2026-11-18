@@ -1,6 +1,6 @@
 # JiongleHe 原版老师题包运行说明
 
-2026-11-18，开发中。当前真实老师任务0/6，新增模型调用0。本文说明个人分支的实际工具与执行入口，不是成绩报告。原文和完成条件见[完整计划](jionglehe-teacher-full-plan.md)。
+2026-11-18，开发中。当前正式独立验收0/6。本文说明个人分支的实际工具与执行入口，不是成绩报告。原文和完成条件见[完整计划](jionglehe-teacher-full-plan.md)。
 
 ## 执行归属与边界
 
@@ -30,7 +30,13 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 
 每次运行状态保存在 `.cache/jionglehe-teacher-full/attempts/<attempt>/`，子目录 `human`、`search`、`audit` 分别保存真人问题、搜索服务转发和独立证据审计。等待不调用模型。真人答复用 `--answer-human REQUEST_ID --attempt ATTEMPT --answer-file TXT` 原样写入；不得自动伪造真人回复。当前进程可以等待后恢复；崩溃后的完整场景自动续跑尚未实现，入口拒绝覆盖既有attempt，不能声称已支持任意断点恢复。
 
-搜索由系统Agent选择检索词。宿主转发完全相同的词给已安装搜索工具，将未经改写的响应存入JSON封装 `{query,toolName,result}`，通过 `--answer-search REQUEST_ID --attempt ATTEMPT --raw-file JSON` 回传；程序按返回顺序复制标题、URL和摘要。Agent继续选择并读取原网页、形成判断。搜索摘要不能代替原文核查。
+搜索由系统Agent选择检索词。每条转发请求有最长120秒有效期，须在有效期内原样回填；过期、取消和失败保留为实际失败，不能补写为成功。宿主转发完全相同的词给已安装搜索工具，将未经改写的响应存入JSON封装 `{query,toolName,result}`，通过 `--answer-search REQUEST_ID --attempt ATTEMPT --raw-file JSON` 回传；程序按返回顺序复制标题、URL和摘要。Agent继续选择并读取原网页、形成判断。搜索摘要不能代替原文核查。
+
+## 输出格式与本地汇总
+
+DeepSeek兼容配置在策略强制的终结轮请求JSON对象；普通工具轮仍使用Pi原生工具通道，不能把DSML或文本中的伪调用当成工具执行。UST规划和格式修复使用单次、无工具调用；空白回复或结构错误最多触发一次格式修复，修复只参考既有真实收据和产物，仍失败则保留失败。需要继续实际执行时由Agent返回continue，再进入正常工作轮。JSON请求选项不保证模型一定返回有效结构，更不证明任务正确。
+
+`--report-suite SUITE_ID` 只读已有账本和该套题的私有attempt证据，不调用模型、不重跑测试，在忽略的 `.cache/jionglehe-teacher-full/reports/` 下新建目录写入 `report.json` 和 `report.md`。汇总区分执行状态、独立验证、实际与计费调用、等待时间和缺失证据；证据索引提供相对路径、SHA-256及角色/工具标识，包含已有来源和浏览器附件的索引，附件原文仍留在私有目录。输出按配置密钥脱敏，不能因此将私有任务材料视为可公开。相同候选和依赖可重新生成汇总并核对原文件哈希；这只是已有测量的索引，不是老师评分或重新验收。
 
 ## 证据与验收
 
@@ -40,7 +46,7 @@ node --import tsx examples/jionglehe-teacher-full-run.ts --pending dev-software-
 
 最终套题要求先提交干净候选，再用 `--begin-suite SUITE_ID` 冻结源码、配置、题包、验收模块、模型配置和实际Docker镜像；三场景分别用 `--live --phase final --suite SUITE_ID ...`。候选变化须明确关闭旧套题并重新完整运行，旧消耗和失败保留。原始报告的execution与quality分开，不能把completed或MOCK通过当作成绩。
 
-私有沙箱支持真实Git提交。Agent的 `request_github_delivery` 将已发布的真实文件提交到私有Git，并排队请求，准确返回pending-not-pushed。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实Agent交付请求，校验原始文件字节、收据与当前Git目标后，导出到 `deliverables/teacher-mid/` 并提交推送现有origin/JiongleHe。失败重试复用已有导出及提交，不重新生成Agent内容。当前仅有离线验证，尚未发生正式成品推送。
+开发运行的Git交付排队是可选动作；最终运行必须由Agent为当前发布版本发起交付请求后才能提交完成。私有沙箱支持真实Git提交。Agent的 `request_github_delivery` 将已发布的真实文件提交到私有Git，并排队请求，准确返回pending-not-pushed。`--deliver-suite SUITE_ID` 只接受三个最终场景六阶段全部独立通过的冻结快照和已被审计的真实Agent交付请求，校验原始文件字节、收据与当前Git目标后，导出到 `deliverables/teacher-mid/` 并提交推送现有origin/JiongleHe。失败重试复用已有导出及提交，不重新生成Agent内容。当前仅有离线验证，尚未发生正式成品推送。
 
 工具超时取消后禁止登记迟到的成功收据；每次模型执行返回前最长等待3秒收尾，仍有工具未结束时永久阻止该运行时后续角色调用，保留实际用量和错误。搜索完整返回对象限制为24,000字符，原始内容另存归档，分页和截断显式标注。
 
