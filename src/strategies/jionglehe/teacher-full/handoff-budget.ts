@@ -9,10 +9,12 @@ export const HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF = 'user-authorization: one-
 export const HANDOFF_VNEXT_48_AUTHORIZATION_REF = 'user-authorization: fresh full bounded QA vnext; separate additional 48 DeepSeek calls; preserve prior 12 and Mid_Test 170';
 export const HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF = 'user-authorization: fresh full work-contracts release; separate fixed 64 DeepSeek calls; preserve prior allowances';
 export const HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF = 'user-authorization: work-contracts one-time supplementary 48 after first fresh settled 48; combine prior remaining 16 for one final fresh full run capped at 64; cumulative 112; no recovery or further run';
+export const HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF = 'user-authorization: one fresh full QA publication trial; separate maximum 64 DeepSeek calls; one attempt only even if fewer calls used; no recovery retry or additional grant; preserve prior ledgers';
 const goalId = 'jionglehe-handoff-development-64';
 interface RecoveryAttempt extends TeacherFullAttempt { recoverySourceAttemptId?: string; deliveryQueued?: boolean }
 interface State { schemaVersion: 1; goalId: string; instanceId: string; authorization: { source: string }; totalLimit: 48 | 64 | 112; additionalGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 64 }; workContractsGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 48; priorRemaining: 16; firstAttemptId: string; finalAttemptLimit: 64 }; attempts: RecoveryAttempt[] }
 function profile(file: string) {
+  if (basename(file) === 'handoff-qa-publication-trial-64.json') return { mode: 'qa-publication-trial', goalId: 'jionglehe-handoff-qa-publication-trial-64', source: HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF, initialLimit: 64 as const };
   if (basename(file) === 'handoff-work-contracts-64.json') return { mode: 'work-contracts', goalId: 'jionglehe-handoff-work-contracts-64', source: HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, initialLimit: 64 as const };
   if (basename(file) === 'handoff-vnext-48.json') return { mode: 'vnext', goalId: 'jionglehe-handoff-vnext-48', source: HANDOFF_VNEXT_48_AUTHORIZATION_REF, initialLimit: 48 as const };
   return { mode: 'development', goalId, source: HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, initialLimit: 64 as const };
@@ -22,7 +24,7 @@ const encode = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 const charge = (a: TeacherFullAttempt) => a.status === 'settled' ? a.modelCalls! : a.maxCalls;
 function target(file: string) {
   const path = resolve(file);
-  if (!['handoff-development-64.json', 'handoff-vnext-48.json', 'handoff-work-contracts-64.json'].includes(basename(path))) throw new Error('Independent allowance requires handoff-development-64.json');
+  if (!['handoff-qa-publication-trial-64.json', 'handoff-development-64.json', 'handoff-vnext-48.json', 'handoff-work-contracts-64.json'].includes(basename(path))) throw new Error('Independent allowance requires handoff-development-64.json');
   assertArtifactPathNoLinks(path); assertArtifactPathNoLinks(path+'.identity'); assertArtifactPathNoLinks(path+'.lock');
   return path;
 }
@@ -33,6 +35,7 @@ function atomic(file: string, text: string) {
 }
 export class HandoffDevelopmentBudgetLedger {
   readonly file: string;
+  private get publicationTrial() { return basename(this.file) === 'handoff-qa-publication-trial-64.json'; }
   private get workContracts() { return basename(this.file) === 'handoff-work-contracts-64.json'; }
   private get vnext() { return basename(this.file) === 'handoff-vnext-48.json'; }
   constructor(file: string) { this.file=target(file); this.snapshot(); }
@@ -55,7 +58,7 @@ export class HandoffDevelopmentBudgetLedger {
     try {
       const text=readFileSync(this.file,'utf8'); const identity=JSON.parse(readFileSync(this.file+'.identity','utf8'));
       const s=JSON.parse(text) as State;
-      const validLimit = s.totalLimit === settings.initialLimit || !this.vnext && s.totalLimit === 112;
+      const validLimit = s.totalLimit === settings.initialLimit || !this.vnext && !this.publicationTrial && s.totalLimit === 112;
       if(identity.stateSha256!==hash(text)||identity.goalId!==ledgerGoalId||identity.instanceId!==s.instanceId||s.goalId!==ledgerGoalId||s.schemaVersion!==1||!validLimit||s.authorization.source!==settings.source||!Array.isArray(s.attempts))throw new Error('Independent allowance identity mismatch; no refund');
       if (this.workContracts && s.totalLimit === 112) {
         const grant = s.workContractsGrant, first = s.attempts[0];
@@ -70,6 +73,7 @@ export class HandoffDevelopmentBudgetLedger {
           if (!grant || grant.source !== HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF || grant.calls !== 48 || grant.priorCharged !== 64 || !Number.isFinite(Date.parse(grant.grantedAt))) throw new Error('Invalid additional allowance audit');
         } else if (s.additionalGrant !== undefined) throw new Error('Invalid additional allowance audit');
       }
+      if (this.publicationTrial && (s.attempts.length > 1 || s.attempts.some(a => a.recoverySourceAttemptId || a.maxCalls > 64))) throw new Error('Invalid single QA publication trial profile');
       const result=fn(s);
       if(s.attempts.reduce((n,a)=>n+charge(a),0)>s.totalLimit)throw new Error('Independent allowance exhausted');
       if(mutate){const next=encode(s);atomic(this.file,next);atomic(this.file+'.identity',encode({...identity,stateSha256:hash(next)}));}
@@ -78,6 +82,7 @@ export class HandoffDevelopmentBudgetLedger {
   }
   /** Explicit, idempotent one-time grant; the original authorization and attempts remain intact. */
   authorizeAdditional48(source: string) {
+    if (this.publicationTrial) throw new Error('QA publication trial has no additional grant');
     if (this.vnext) throw new Error('Vnext allowance has no additional grant');
     if (this.workContracts) {
       if (source !== HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF) throw new Error('Explicit work-contracts supplementary 48-call authorization required');
@@ -105,6 +110,7 @@ export class HandoffDevelopmentBudgetLedger {
   available(phase: string){if(phase!=='dev')throw new Error('Only handoff development authorized');return this.remaining();}
   reserve(input: Parameters<TeacherFullBudgetLedger['reserve']>[0] & {recoverySourceAttemptId?:string}):TeacherFullAttempt {
     return this.transaction(s=>{
+      if (this.publicationTrial && (s.attempts.length || input.recoverySourceAttemptId)) throw new Error('QA publication trial permits only one fresh full attempt');
       if(input.phase!=='dev'||input.scenarioId!=='software'||input.suiteId||input.freeze||!Number.isSafeInteger(input.maxCalls)||input.maxCalls<1||input.maxCalls>64||!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(input.attemptId))throw new Error('Invalid independent handoff reservation');
       if(s.attempts.some(a=>a.attemptId===input.attemptId||a.status!=='settled'))throw new Error('Duplicate or unresolved attempt blocks admission');
       if (this.workContracts && input.recoverySourceAttemptId) throw new Error('Work-contracts allowance requires fresh full scenario');

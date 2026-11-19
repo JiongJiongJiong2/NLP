@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF as workAdditional, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF as trialSource, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF as workAdditional, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 test('independent 64 allowance preserves cap across attempts and unknown usage',()=>{
  const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
  try {
@@ -158,5 +158,26 @@ test('work-contracts supplementary grant rejects wrong first usage, unknown acco
  ledger.settle('two',{modelCalls:24,usageComplete:true});
  assert.throws(()=>ledger.authorizeAdditional48(workAdditional));
  assert.equal(ledger.remaining(),16);
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('QA publication trial is a separate single fresh attempt even after low usage',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-publication-budget-test-'));
+ try {
+ const file=join(root,'handoff-qa-publication-trial-64.json');
+ assert.throws(()=>Ledger.initialize(file,workSource));
+ const ledger=Ledger.initialize(file,trialSource);
+ assert.equal(ledger.snapshot().goalId,'jionglehe-handoff-qa-publication-trial-64');
+ assert.equal(ledger.remaining(),64);
+ assert.throws(()=>ledger.authorizeAdditional48(additional));
+ assert.throws(()=>ledger.reserve({attemptId:'recovery',phase:'dev',scenarioId:'software',maxCalls:64,recoverySourceAttemptId:'old'}));
+ assert.throws(()=>ledger.reserve({attemptId:'too-large',phase:'dev',scenarioId:'software',maxCalls:65}));
+ ledger.reserve({attemptId:'only',phase:'dev',scenarioId:'software',maxCalls:64});
+ ledger.settle('only',{modelCalls:1,usageComplete:true});
+ assert.equal(new Ledger(file).remaining(),63);
+ assert.throws(()=>new Ledger(file).reserve({attemptId:'retry',phase:'dev',scenarioId:'software',maxCalls:1}));
+ assert.throws(()=>ledger.authorizeAdditional48(workAdditional));
+ assert.throws(()=>Ledger.initialize(file,trialSource));
  } finally {rmSync(root,{recursive:true,force:true});}
 });
