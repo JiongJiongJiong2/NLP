@@ -813,7 +813,10 @@ for (const emptyInspection of [false, 'continue', 'accept', 'cap', 'missing-subm
   assert.equal(rejects.length,emptyInspection==='cap'||emptyInspection==='missing-submit'?0:1);
   if(rejects.length)assert.match(rejects[0].detail.reason,/submitted current QA/);
   const repairs=f.board().decisions.filter((event:any)=>event.type==='protocol.repair');
-  assert.ok(repairs.some((event:any)=>/requires successful native submit_work/.test(event.detail.error)));
+  const nativeRepair=repairs.find((event:any)=>/Scoped final QA requires native submit_work/.test(event.detail.error));
+  assert.ok(nativeRepair,'a prose done action cannot replace actual QA native submission');
+  assert.match(nativeRepair.detail.error,/submit_work\(\{qaReport:\{executionReceiptId:"actual-bare-tool-ID"/);
+  assert.match(nativeRepair.detail.error,/qaReport as the only top-level key/);
   assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-verified').length,1);
 });
 
