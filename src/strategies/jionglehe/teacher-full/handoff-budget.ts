@@ -10,10 +10,12 @@ export const HANDOFF_VNEXT_48_AUTHORIZATION_REF = 'user-authorization: fresh ful
 export const HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF = 'user-authorization: fresh full work-contracts release; separate fixed 64 DeepSeek calls; preserve prior allowances';
 export const HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF = 'user-authorization: work-contracts one-time supplementary 48 after first fresh settled 48; combine prior remaining 16 for one final fresh full run capped at 64; cumulative 112; no recovery or further run';
 export const HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF = 'user-authorization: one fresh full QA publication trial; separate maximum 64 DeepSeek calls; one attempt only even if fewer calls used; no recovery retry or additional grant; preserve prior ledgers';
+export const HANDOFF_QA_PUBLICATION_RETEST_AUTHORIZATION_REF = 'user-authorization: recharged one NEW independent full QA publication retest of d3cf9d3; maximum 64 DeepSeek calls; one attempt only; no recovery retry or additional grant; preserve publication trial 55/64 and original teacher 170';
 const goalId = 'jionglehe-handoff-development-64';
 interface RecoveryAttempt extends TeacherFullAttempt { recoverySourceAttemptId?: string; deliveryQueued?: boolean }
 interface State { schemaVersion: 1; goalId: string; instanceId: string; authorization: { source: string }; totalLimit: 48 | 64 | 112; additionalGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 64 }; workContractsGrant?: { source: string; calls: 48; grantedAt: string; priorCharged: 48; priorRemaining: 16; firstAttemptId: string; finalAttemptLimit: 64 }; attempts: RecoveryAttempt[] }
 function profile(file: string) {
+  if (basename(file) === 'handoff-qa-publication-retest-64.json') return { mode: 'qa-publication-retest', goalId: 'jionglehe-handoff-qa-publication-retest-64', source: HANDOFF_QA_PUBLICATION_RETEST_AUTHORIZATION_REF, initialLimit: 64 as const };
   if (basename(file) === 'handoff-qa-publication-trial-64.json') return { mode: 'qa-publication-trial', goalId: 'jionglehe-handoff-qa-publication-trial-64', source: HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF, initialLimit: 64 as const };
   if (basename(file) === 'handoff-work-contracts-64.json') return { mode: 'work-contracts', goalId: 'jionglehe-handoff-work-contracts-64', source: HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, initialLimit: 64 as const };
   if (basename(file) === 'handoff-vnext-48.json') return { mode: 'vnext', goalId: 'jionglehe-handoff-vnext-48', source: HANDOFF_VNEXT_48_AUTHORIZATION_REF, initialLimit: 48 as const };
@@ -24,7 +26,7 @@ const encode = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 const charge = (a: TeacherFullAttempt) => a.status === 'settled' ? a.modelCalls! : a.maxCalls;
 function target(file: string) {
   const path = resolve(file);
-  if (!['handoff-qa-publication-trial-64.json', 'handoff-development-64.json', 'handoff-vnext-48.json', 'handoff-work-contracts-64.json'].includes(basename(path))) throw new Error('Independent allowance requires handoff-development-64.json');
+  if (!['handoff-qa-publication-retest-64.json', 'handoff-qa-publication-trial-64.json', 'handoff-development-64.json', 'handoff-vnext-48.json', 'handoff-work-contracts-64.json'].includes(basename(path))) throw new Error('Independent allowance requires handoff-development-64.json');
   assertArtifactPathNoLinks(path); assertArtifactPathNoLinks(path+'.identity'); assertArtifactPathNoLinks(path+'.lock');
   return path;
 }
@@ -35,7 +37,7 @@ function atomic(file: string, text: string) {
 }
 export class HandoffDevelopmentBudgetLedger {
   readonly file: string;
-  private get publicationTrial() { return basename(this.file) === 'handoff-qa-publication-trial-64.json'; }
+  private get publicationTrial() { return ['handoff-qa-publication-trial-64.json', 'handoff-qa-publication-retest-64.json'].includes(basename(this.file)); }
   private get workContracts() { return basename(this.file) === 'handoff-work-contracts-64.json'; }
   private get vnext() { return basename(this.file) === 'handoff-vnext-48.json'; }
   constructor(file: string) { this.file=target(file); this.snapshot(); }
