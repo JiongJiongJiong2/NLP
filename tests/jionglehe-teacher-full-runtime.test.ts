@@ -12,7 +12,7 @@ import type { RuntimeConfig } from '../src/core/contracts.js';
 import type { AgentSandbox } from '../src/strategies/jionglehe/teacher-full/sandbox.js';
 import type { ResearchBroker } from '../src/strategies/jionglehe/teacher-full/research.js';
 import type { BrowserBroker } from '../src/strategies/jionglehe/teacher-full/browser.js';
-import { AgentToolEvidence, createTeacherFullRuntime, type TeacherRuntimeTools } from '../src/strategies/jionglehe/teacher-full/runtime.js';
+import { finalQaReviewRecoveryFirstTool, type TeacherRequest, AgentToolEvidence, createTeacherFullRuntime, type TeacherRuntimeTools } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 import { missingAgentTestActions } from '../src/strategies/jionglehe/teacher-full/requirements.js';
 
 const config: RuntimeConfig = { provider: 'mock', model: 'teacher-tool-plumbing', maxTurns: 6,
@@ -397,4 +397,16 @@ for(const changed of [false,true]) for(const wrongOwner of [false,true]) test(`M
   assert.equal(version,changed||wrongOwner?2:1);
   assert.equal(published.publicationId,changed||wrongOwner?'publication-2':'publication-1');
   assert.equal(f.evidence.records().filter(r=>r.toolName==='publish_artifacts'&&!r.error).length,changed||wrongOwner?2:1);
+});
+
+test('native final review recovery constrains only a trusted stalled observation', () => {
+ const native: RuntimeConfig={...config,provider:'ust',baseUrl:'https://api.deepseek.com',thinkingMode:'disabled'};
+ const request: TeacherRequest={mode:'review',stageId:'task-1',developmentProfile:'bounded-handoff-v1',order:{id:'qa-final',owner:'qa',reviewer:'lead'},finalQaReview:{report:{path:'acceptance/task-1.json',owner:'qa',version:1,publicationId:'pub-1',sha256:'a'.repeat(64),bytes:2},acceptedB:[],evidence:[],duty:'Inspect'},finalQaReviewRecoveryTool:'import_artifacts'};
+ assert.equal(finalQaReviewRecoveryFirstTool(native,'lead',request),'import_artifacts');
+ assert.equal(finalQaReviewRecoveryFirstTool(native,'lead',{...request,finalQaReviewRecoveryTool:'sandbox_read'}),'sandbox_read');
+ for(const delta of [{finalQaReviewRecoveryTool:undefined},{finalQaReview:undefined},{mode:'work' as const},{mode:'plan' as const},{repair:{error:'x',previousReply:'x'}},{developmentProfile:undefined},{order:{id:'qa-final',owner:'dev',reviewer:'lead'}}]) assert.equal(finalQaReviewRecoveryFirstTool(native,'lead',{...request,...delta}),undefined);
+ assert.equal(finalQaReviewRecoveryFirstTool(native,'qa',request),undefined);
+ assert.equal(finalQaReviewRecoveryFirstTool(config,'lead',request),undefined);
+ assert.equal(finalQaReviewRecoveryFirstTool({...native,thinkingMode:undefined},'lead',request),undefined);
+ assert.equal(finalQaReviewRecoveryFirstTool({...native,baseUrl:'https://example.com'},'lead',request),undefined);
 });

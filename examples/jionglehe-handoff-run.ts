@@ -8,7 +8,7 @@ import { safeId } from '../src/scenarios/pack.js';
 import { assertArtifactPathNoLinks } from '../src/scenarios/workspace.js';
 import { redact } from '../src/trace.js';
 import { HANDOFF_FIXTURE, HANDOFF_PACK_ID, handoffScenario } from '../src/strategies/jionglehe/teacher-full/handoff-fixture.js';
-import { HANDOFF_QA_PUBLICATION_RETEST_AUTHORIZATION_REF, HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HANDOFF_ONE_SHOT_PROFILES, handoffOneShotProfile, type HandoffOneShotSelection, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF, HANDOFF_VNEXT_48_AUTHORIZATION_REF, HandoffDevelopmentBudgetLedger, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 import { publicConfiguration, teacherInformationCutoff } from '../src/strategies/jionglehe/teacher-full/manifest.js';
 import { loadAcceptedHandoffCheckpoint, auditRecoveredHandoffDelivery } from '../src/strategies/jionglehe/teacher-full/handoff-checkpoint.js';
 import { runHandoffDeliveryRecovery } from '../src/strategies/jionglehe/teacher-full/handoff-recovery.js';
@@ -20,28 +20,30 @@ export const HANDOFF_STATE = '.cache/jionglehe-handoff-development-64';
 export const HANDOFF_LEDGER = HANDOFF_STATE + '/handoff-development-64.json';
 
 export async function main(args = process.argv.slice(2)) {
-  const { values } = parseArgs({ args, options: { 'qa-publication-retest': { type: 'boolean' }, 'qa-publication-trial': { type: 'boolean' }, 'replay-qa': { type: 'string' }, 'work-contracts': { type: 'boolean' }, vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
-  if (values['qa-publication-retest'] && values['qa-publication-trial']) throw new Error('Select exactly one publication allowance');
+  const { values } = parseArgs({ args, options: { 'lead-review-trial': { type: 'boolean' }, 'qa-publication-retest': { type: 'boolean' }, 'qa-publication-trial': { type: 'boolean' }, 'replay-qa': { type: 'string' }, 'work-contracts': { type: 'boolean' }, vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
+  const selections = (Object.keys(HANDOFF_ONE_SHOT_PROFILES) as HandoffOneShotSelection[]).filter(key => values[key]);
+  if (selections.length > 1 || (selections.length && (values['work-contracts'] || values.vnext))) throw new Error('Select exactly one independent allowance');
+  const selected = selections[0] ? handoffOneShotProfile(selections[0]) : undefined;
   if (values['replay-qa']) {
-    if (!(values['work-contracts'] || values['qa-publication-trial'] || values['qa-publication-retest']) || Object.keys(values).some(k=>!['qa-publication-retest','qa-publication-trial','work-contracts','replay-qa'].includes(k))) throw new Error('Replay requires only --work-contracts --replay-qa ATTEMPT');
+    if (!(values['work-contracts'] || selected) || Object.keys(values).some(k=>![...Object.keys(HANDOFF_ONE_SHOT_PROFILES),'work-contracts','replay-qa'].includes(k))) throw new Error('Replay requires only --work-contracts --replay-qa ATTEMPT');
     const id=safeId(values['replay-qa'], 'attempt');
-    const replay = replayQaFirstSubmission(resolve(values['qa-publication-retest'] ? '.cache/jionglehe-handoff-qa-publication-retest-64/attempts' : values['qa-publication-trial'] ? '.cache/jionglehe-handoff-qa-publication-trial-64/attempts' : '.cache/jionglehe-handoff-work-contracts-64/attempts', id));
+    const replay = replayQaFirstSubmission(resolve(selected ? selected.statePath + '/attempts' : '.cache/jionglehe-handoff-work-contracts-64/attempts', id));
     console.log(JSON.stringify(replay, null, 2));
     // Exit 0 means evidence replayed, not that the original run or matrix passed.
     if (replay.status === 'unknown') process.exitCode = 2;
     return;
   }
-  const publicationTrial = values['qa-publication-trial'] || values['qa-publication-retest'];
+  const publicationTrial = Boolean(selected);
   const workContracts = values['work-contracts'] || publicationTrial;
   if (publicationTrial && values['authorize-additional-48']) throw new Error('QA publication trial has no additional grant');
   if (workContracts && (values.vnext || values['resume-delivery'])) throw new Error('Work contracts requires its separate allowance and a fresh full scenario');
-  const statePath = values['qa-publication-retest'] ? '.cache/jionglehe-handoff-qa-publication-retest-64' : publicationTrial ? '.cache/jionglehe-handoff-qa-publication-trial-64' : workContracts ? '.cache/jionglehe-handoff-work-contracts-64' : values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE;
-  const ledgerPath = values['qa-publication-retest'] ? statePath + '/handoff-qa-publication-retest-64.json' : publicationTrial ? statePath + '/handoff-qa-publication-trial-64.json' : workContracts ? statePath + '/handoff-work-contracts-64.json' : values.vnext ? statePath + '/handoff-vnext-48.json' : HANDOFF_LEDGER;
+  const statePath = selected?.statePath ?? (workContracts ? '.cache/jionglehe-handoff-work-contracts-64' : values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE);
+  const ledgerPath = selected ? statePath + '/' + selected.filename : workContracts ? statePath + '/handoff-work-contracts-64.json' : values.vnext ? statePath + '/handoff-vnext-48.json' : HANDOFF_LEDGER;
   if (values.vnext && (values['resume-delivery'] || values['authorize-additional-48'])) throw new Error('Vnext requires a fresh full scenario and fixed 48-call allowance');
   if (values['initialize-budget'] || values['show-budget'] || values['authorize-additional-48']) {
     if (values.live || values.attempt || values['max-calls'] || values.config || values.help || values['resume-delivery']) throw new Error('Budget operations cannot be combined with run options');
     assertArtifactPathNoLinks(resolve(ledgerPath));
-    if (values['initialize-budget'] && !existsSync(ledgerPath)) HandoffDevelopmentBudgetLedger.initialize(ledgerPath, values['qa-publication-retest'] ? HANDOFF_QA_PUBLICATION_RETEST_AUTHORIZATION_REF : publicationTrial ? HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF : workContracts ? HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF : values.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
+    if (values['initialize-budget'] && !existsSync(ledgerPath)) HandoffDevelopmentBudgetLedger.initialize(ledgerPath, selected ? selected.source : workContracts ? HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF : values.vnext ? HANDOFF_VNEXT_48_AUTHORIZATION_REF : HANDOFF_DEVELOPMENT_AUTHORIZATION_REF);
     const ledger = new HandoffDevelopmentBudgetLedger(ledgerPath);
     if (values['authorize-additional-48']) {
       const grantSource = workContracts ? HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF : HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF;
@@ -56,6 +58,7 @@ export async function main(args = process.argv.slice(2)) {
     console.log('--work-contracts --replay-qa ATTEMPT reads saved first-submission evidence only; exit 0 means replayed, exit 2 means unknown (neither means original acceptance).');
     console.log('--work-contracts selects the separate 64-call work-contracts release: fresh full handoff scenario, delivery reconciliation, no recovery.');
     console.log('--work-contracts --authorize-additional-48 explicitly grants supplementary 48 only after exactly one fresh settled 48-call run; preserves its 16 remaining, cumulative cap 112, one final fresh run capped at 64, no further run.');
+    console.log('--lead-review-trial selects one independent final QA peer review trial, maximum 64 DeepSeek logical calls; no retry, recovery or additional grant. Spending requires user authority.');
     console.log('--qa-publication-retest selects the separately authorized one-shot 64-call retest of d3cf9d3; supports the same budget and replay options as the trial.');
     console.log('--qa-publication-trial selects a separate fixed maximum 64-call fresh full work-contracts run, one attempt only even if fewer calls used; no retry, recovery or additional grant. Supports --initialize-budget, --show-budget and --replay-qa ATTEMPT.');
     console.log('--vnext selects a separate fixed 48-call fresh full scenario allowance.');

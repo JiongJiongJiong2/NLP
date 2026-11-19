@@ -9,6 +9,36 @@ const rows = (v: unknown) => Array.isArray(v) ? v.map(obj) : [];
 const identity = (a: Record<string, unknown>, b: Record<string, unknown>) => ['path', 'sha256', 'bytes', 'version', 'publicationId', 'owner'].every(k => a[k] !== undefined && a[k] === b[k]);
 const good = (r: AgentToolReceipt) => !r.error && r.result !== undefined && obj(r.result).isError !== true;
 const details = (r: AgentToolReceipt) => obj(obj(r.result).details);
+/** Require content actually observed by this review cycle, never metadata alone. */
+export function auditQaPeerInspection(input: {
+  receipts: readonly AgentToolReceipt[]; stageId: string; orderId: string; reviewerId: string;
+  taskIds: readonly string[]; report: {path:string;sha256:string;bytes:number;version?:number};
+  imports?: readonly {agentId:string;path:string;targetPath:string;version:number;sha256:string}[];
+}): boolean {
+  const own = input.receipts.filter(r => good(r) && r.stageId === input.stageId && r.orderId === input.orderId && r.agentId === input.reviewerId && r.mode === 'review' && input.taskIds.includes(r.taskId));
+  const importReceipts = input.receipts.filter(r=>good(r) && r.agentId===input.reviewerId && r.toolName==='import_artifacts');
+  const bindings = importReceipts.flatMap(r=>rows(obj(r.result).details));
+  return bindings.some(binding => {
+    if (binding.agentId !== input.reviewerId || binding.path !== input.report.path || binding.version !== input.report.version || binding.sha256 !== input.report.sha256) return false;
+    const exact = (b: Record<string, unknown>) => b.agentId===input.reviewerId && b.path===input.report.path && b.version===input.report.version && b.sha256===input.report.sha256;
+    const latestRegistry=input.imports?.filter(b=>b.targetPath===binding.targetPath && b.agentId===input.reviewerId).at(-1);
+    if(input.imports && (!latestRegistry || !exact(latestRegistry))) return false;
+    let content = '', offset = 0;
+    for (const r of own) {
+      const args = obj(r.arguments), d = details(r);
+      if (r.toolName !== 'sandbox_read' || args.path !== binding.targetPath || (args.offset ?? 0) !== offset || typeof d.content !== 'string') continue;
+      const priorBinding=importReceipts.filter(i=>input.receipts.indexOf(i)<input.receipts.indexOf(r))
+        .flatMap(i=>rows(obj(i.result).details)).filter(b=>b.targetPath===binding.targetPath && b.agentId===input.reviewerId).at(-1);
+      if(!priorBinding || !exact(priorBinding)) continue;
+      if (d.sha256 !== input.report.sha256 || d.bytes !== input.report.bytes) continue;
+      content += d.content;
+      // Sandbox offsets count Unicode code points, as Python slicing does.
+      offset += Array.from(d.content).length;
+      if (d.truncated !== true && createHash('sha256').update(content).digest('hex') === input.report.sha256 && Buffer.byteLength(content) === input.report.bytes) return true;
+    }
+    return false;
+  });
+}
 /** Extend an authenticated chain with observed QA tools from its exact linked review turns.
  * Membership authenticates the observation only, never a history entry's accompanying narrative.
  */

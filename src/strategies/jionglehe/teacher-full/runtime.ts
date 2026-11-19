@@ -17,6 +17,8 @@ import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
 
 export interface TeacherRequest {
   qaPublicationReportPath?: string;
+  finalQaReview?: { report: ArtifactFile & { owner?: string; version?: number; publicationId?: string }; acceptedB: unknown; evidence: unknown; duty: string };
+  finalQaReviewRecoveryTool?: 'import_artifacts' | 'sandbox_read';
   developmentProfile?: 'bounded-handoff-v1';
   mode: 'plan' | 'work' | 'review' | 'help';
   stageId: string;
@@ -86,6 +88,18 @@ function permitted(request: TeacherRequest, tools: readonly AgentTool[]): string
   return tools.filter(tool => !['publish_artifacts', 'handover_artifact', 'sandbox_git_commit', 'request_github_delivery'].includes(tool.name)).map(tool => tool.name);
 }
 
+/** Controller-supplied recovery selects only an observation tool, never its arguments or verdict. */
+export function finalQaReviewRecoveryFirstTool(config: RuntimeConfig, agentId: string, request: TeacherRequest): 'import_artifacts' | 'sandbox_read' | undefined {
+  if (config.provider !== 'ust' || config.thinkingMode !== 'disabled' || !config.baseUrl
+      || new URL(config.baseUrl).hostname !== 'api.deepseek.com' || request.developmentProfile !== 'bounded-handoff-v1'
+      || request.mode !== 'review' || agentId !== 'lead' || request.order?.owner !== 'qa' || request.order.reviewer !== 'lead'
+      || request.acceptedDelivery || request.repair || !request.finalQaReview) return undefined;
+  const report = request.finalQaReview.report;
+  if (!report || report.owner !== 'qa' || report.path !== `acceptance/${request.stageId}.json`
+      || !Number.isSafeInteger(report.version) || !report.publicationId || !/^[a-f0-9]{64}$/u.test(report.sha256)) return undefined;
+  return ['import_artifacts', 'sandbox_read'].includes(request.finalQaReviewRecoveryTool ?? '') ? request.finalQaReviewRecoveryTool : undefined;
+}
+
 /** Tool receipts are generated only after a system Agent actually invokes a Pi tool. */
 export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: TeacherRuntimeTools, stream?: StreamFn): PiRuntime {
   const drain = new TeacherToolDrain({ ...(dependencies.drainErrorFile ? { errorFile: dependencies.drainErrorFile } : {}) });
@@ -104,7 +118,8 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
       const request = requestFrom(task.prompt, agent.id);
       const nativeTerminal = config.provider === 'ust' && config.thinkingMode === 'disabled' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com') && request.mode === 'work';
       const planOrRepair = config.provider === 'ust' && (request.mode === 'plan' || request.repair !== undefined);
-      return { ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
+      const recoveryFirstTool = finalQaReviewRecoveryFirstTool(config, agent.id, request);
+      return { ...(recoveryFirstTool ? {firstToolName: recoveryFirstTool} : {}), ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
         maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? (request.developmentProfile==='bounded-handoff-v1' && agent.id==='qa' && request.order?.owner==='dev' && request.order.reviewer==='qa' ? 5 : 3) : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
     },

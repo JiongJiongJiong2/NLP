@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { ScenarioSubmissionError, type ScenarioAdapter } from '../../../scenarios/contracts.js';
 import type { ArtifactFile, ArtifactWorkspace } from '../../../scenarios/workspace.js';
 import { parsePlan, parseHelpReply, type WorkOrder, type Plan } from '../protocol.js';
-import { attachWorkContracts, auditQaFollowup, authenticatedQaHistoryReceiptIds, renderWorkContractOrder, workContractContext } from './work-contracts.js';
+import { attachWorkContracts, auditQaPeerInspection, auditQaFollowup, authenticatedQaHistoryReceiptIds, renderWorkContractOrder, workContractContext } from './work-contracts.js';
 import { auditQaReceipts, type QaReviewDecision } from './qa-receipt-audit.js';
 import { parseReplan } from '../v2/graph.js';
 import { parseV2ReviewReply } from '../v2/protocol.js';
@@ -556,6 +556,16 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                 if(signatures.get(order.id)===signature&&(!helped.has(order.id)||rejected!==0))feedback+='\nPeer diagnosis: '+await helper(order,reason);
                 signatures.set(order.id,signature);log('work.evidence-rejected',{orderId:order.id,reason});continue;
               }
+              const qaReport=options.workContracts && order.owner==='qa' ? currentPublications().find(f=>f.path===`acceptance/${context.stage.id}.json`) : undefined;
+              const qaChain=qaReport ? acceptedQaChain() : undefined;
+              const finalQaReview=qaReport ? {
+                report:qaReport,
+                acceptedB:{publications:currentPublications().filter(f=>f.owner==='dev'),
+                  evidenceIds:qaChain?.evidenceIds},
+                importArguments:{artifacts:[{path:qaReport.path,version:qaReport.version}]},
+                readArguments:{path:qaReport.path,maxChars:100000},
+                duty:'Import the exact report version, or use its existing exact import, then sandbox_read its content. Follow nextOffset while truncated (files may reach one MiB). Compare the matrix and shared current execution/publication evidence against accepted B. QA owns its private script; do not rerun unchanged QA tests. Give accept or revise from your own observation; identify concrete blockers.',
+              } : undefined;
               handoffReceiptFloor=stageReceipts().length;
               const reviewFacts=()=>[...currentFiles().map(file=>fingerprint(['file',file.path,file.sha256,file.bytes])),
                 ...stageReceipts().filter(r=>r.agentId===order.reviewer&&r.orderId===order.id&&r.mode==='review'
@@ -564,18 +574,26 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
               const seenReviewFacts=new Set(reviewFacts());
               let reviewStalled=0;
               let reviewFeedback='';
+              let finalQaReviewRecoveryTool:'import_artifacts'|'sandbox_read'|undefined;
               let review;
               reviewTaskIds=[];
               for(;;){
-                review=await call(order.reviewer,'review',{order,summary:reply.summary,evidence,feedback:reviewFeedback,
+                review=await call(order.reviewer,'review',{order,summary:reply.summary,evidence,feedback:reviewFeedback,...(finalQaReview?{finalQaReview,finalQaReviewRecoveryTool}:{}),
                   explicitlySharedReceipts:evidence.receiptIds.map(id=>conciseReceipt(options.evidence.get(id)!))},text=>parseTeacherReviewReply(text,ids));
+                if(review.verdict==='accept' && qaReport && !auditQaPeerInspection({receipts:stageReceipts(),stageId:context.stage.id,orderId:order.id,reviewerId:order.reviewer,taskIds:reviewTaskIds,report:qaReport,imports:options.collaboration.view(order.reviewer).imports})) review={...review,verdict:'continue' as const};
                 if(review.verdict!=='continue')break;
+                finalQaReviewRecoveryTool=undefined;
+                if(qaReport && !stageReceipts().some(r=>r.taskId===lastReviewTaskId) && !auditQaPeerInspection({receipts:stageReceipts(),stageId:context.stage.id,orderId:order.id,reviewerId:order.reviewer,taskIds:reviewTaskIds,report:qaReport,imports:options.collaboration.view(order.reviewer).imports})) {
+                  const imported=options.collaboration.view(order.reviewer).imports.some(i=>i.path===qaReport.path&&i.version===qaReport.version&&i.sha256===qaReport.sha256&&i.targetPath===qaReport.path);
+                  finalQaReviewRecoveryTool=imported?'sandbox_read':'import_artifacts';
+                }
                 const facts=reviewFacts();
                 reviewStalled=facts.some(fact=>!seenReviewFacts.has(fact))?0:reviewStalled+1;
                 facts.forEach(fact=>seenReviewFacts.add(fact));
                 log('review.continue',{orderId:order.id,reason:review.reason,stalled:reviewStalled});
                 if(reviewStalled>4)throw new Error('Reviewer continuation made no new execution progress');
                 reviewFeedback=review.reason;
+                if(finalQaReview) reviewFeedback+='\nInspect the newly submitted exact matrix now: import finalQaReview.report path/version, then sandbox_read its full content. Listing or metadata alone is not inspection. Compare cited current execution and B provenance with the packet; give your own accept/revise observation. The unchanged private QA test belongs to QA and need not be rerun. Prior wording or stale private files cannot establish this submission.';
                 if(options.developmentProfile==='bounded-handoff-v1'&&order.owner==='dev'&&order.reviewer==='qa'){
                   reviewFeedback+='\nUse the native tool for your next required check now. Repeating a promise to import or test is not progress. The currentCandidate and recentOwnReceipts identify actual candidate versions and your own observations; do not claim they ran again. If the observed check failed, give revise with that concrete failure; if your checks passed, give accept with limits. Continue only after a useful observation or concrete tool error.';
                 }

@@ -703,7 +703,7 @@ test('MOCK actual controller normalizes A reject, owner repair, exact B QA accep
 
 
 
-test('MOCK opt-in work contracts authenticate prior reviews, reject historical submissions and repair current QA evidence', async t => {
+for (const emptyInspection of [false, 'continue', 'accept'] as const) test('MOCK opt-in work contracts authenticate current QA evidence; empty inspection=' + emptyInspection, async t => {
   // Synthetic receipts exercise controller plumbing only. No course-task test is executed.
   const f=fixture(t); f.boundedPlan();
   const candidatePath='src/mock-candidate.mjs',testPath='qa/mock.test.mjs',testBytes='MOCK PRIVATE TEST; NEVER EXECUTED';
@@ -711,7 +711,7 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
   f.options.workContractAudit={candidatePath,testPath,candidateASha256:digest('MOCK A')};
   f.options.requirements=()=>[{id:'private-qa-repair-retest',description:'MOCK infrastructure provenance only'}];
   f.options.missingAgentTestActions=()=>[];
-  let version=0,qaTurns=0,currentCheck:AgentToolReceipt|undefined;
+  let version=0,qaTurns=0,leadReviewTurns=0,currentCheck:AgentToolReceipt|undefined;
   const add=(agentId:string,request:MockRequest,taskId:string,toolName:string,details:unknown,args:unknown={},privateFilesBefore:{path:string;bytes:number;sha256:string}[]=[])=>f.evidence.add({
     agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:request.mode,toolName,arguments:args,
     result:{details},publishedBefore:f.collaboration.view(agentId).artifacts,privateFilesBefore,
@@ -755,6 +755,18 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
     return {action:'done',summary:'MOCK published',evidence:[path]};
   });
   f.review(async(agentId,request,taskId)=>{
+    if(request.order!.owner==='qa'){
+      leadReviewTurns++;
+      const packet=(request as unknown as {finalQaReview?:{report:{path:string}}}).finalQaReview;
+      assert.ok(packet,'final QA reviewer receives concrete review packet');
+      if(emptyInspection && leadReviewTurns===1)return {verdict:emptyInspection,reason:'MOCK no observation yet'};
+      const path=packet.report.path;
+      const artifact=f.collaboration.view(agentId).artifacts.find(file=>file.path===path)!;
+      add(agentId,request,taskId,'import_artifacts',await f.collaboration.import(agentId,[{path,version:artifact.version}]));
+      const content=f.peers.get(agentId)!.files.get(path)!;
+      add(agentId,request,taskId,'sandbox_read',{path,content,sha256:digest(content),bytes:Buffer.byteLength(content)},{path});
+      return {verdict:'accept',reason:'MOCK inspected current matrix'};
+    }
     if(request.order!.owner!=='dev')return {verdict:'accept',reason:'MOCK ancillary review'};
     const artifact=f.collaboration.view(agentId).artifacts.find(file=>file.path===candidatePath)!;
     add(agentId,request,taskId,'import_artifacts',await f.collaboration.import(agentId,[{path:candidatePath,version:artifact.version}]));
@@ -769,6 +781,8 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
   f.options.verifyStage=async()=>[{id:'private-qa-repair-retest',status:'passed',evidence:[candidatePath],message:'MOCK infrastructure verification only'}];
   await createTeacherFullAdapter(f.options).runStage(f.context());
   assert.equal(qaTurns,3);assert.equal(version,2);assert.equal(f.board().state,'validated');
+  assert.equal(leadReviewTurns,emptyInspection?2:1);
+  assert.ok(f.board().accepted.some((item:any)=>item.order.owner==='lead'));
   const rejects=f.board().decisions.filter((event:any)=>event.type==='work.evidence-rejected'&&event.detail.orderId==='w1-3');
   assert.equal(rejects.length,1);
   assert.match(rejects[0].detail.reason,/submitted current QA/);
