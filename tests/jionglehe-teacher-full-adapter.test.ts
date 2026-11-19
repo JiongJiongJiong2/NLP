@@ -703,7 +703,7 @@ test('MOCK actual controller normalizes A reject, owner repair, exact B QA accep
 
 
 
-for (const emptyInspection of [false, 'continue', 'accept'] as const) test('MOCK opt-in work contracts authenticate current QA evidence; empty inspection=' + emptyInspection, async t => {
+for (const emptyInspection of [false, 'continue', 'accept', 'cap', 'missing-submit', 'stalled-report'] as const) test('MOCK opt-in work contracts authenticate current QA evidence; empty inspection=' + emptyInspection, async t => {
   // Synthetic receipts exercise controller plumbing only. No course-task test is executed.
   const f=fixture(t); f.boundedPlan();
   const candidatePath='src/mock-candidate.mjs',testPath='qa/mock.test.mjs',testBytes='MOCK PRIVATE TEST; NEVER EXECUTED';
@@ -736,6 +736,16 @@ for (const emptyInspection of [false, 'continue', 'accept'] as const) test('MOCK
         return action;
       }
       if(qaTurns===2)currentCheck=add(agentId,request,taskId,'sandbox_exec',{exitCode:0,timedOut:false},{argv:['node','--test',testPath]},await peer.listFiles());
+      if(qaTurns>=2 && (emptyInspection==='stalled-report'||qaTurns===2&&(emptyInspection==='cap'||emptyInspection==='missing-submit'))){
+        if(emptyInspection==='cap')f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'sandbox_read',arguments:{path:candidatePath},result:{details:{path:candidatePath,content:peer.files.get(candidatePath)}}});
+        if(emptyInspection==='missing-submit')f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'submit_work',
+          arguments:{workAction:{action:'done',summary:'MOCK missing report',evidence:[`acceptance/${request.stageId}.json`]},publishPaths:[`acceptance/${request.stageId}.json`]},privateFilesBefore:await peer.listFiles(),error:"FileNotFoundError: '/workspace/acceptance/"+request.stageId+".json'"});
+        return {action:'continue',summary:'MOCK report still missing after actual execution',evidence:['receipt:'+currentCheck!.id]};
+      }
+      if(qaTurns===3&&(emptyInspection==='cap'||emptyInspection==='missing-submit')){
+        assert.deepEqual((request as unknown as {qaReportRecovery:unknown}).qaReportRecovery,{reportPath:`acceptance/${request.stageId}.json`,executionReceiptId:currentCheck!.id});
+        assert.equal(request.repair,undefined,'report recovery keeps ordinary tools available');
+      }
       const reportPath=`acceptance/${request.stageId}.json`;
       const matrix={schemaVersion:1,scenarioId:'software',stageId:request.stageId,author:'qa',
         checks:[{id:'private-qa-repair-retest',status:'passed',evidence:['receipt:'+(qaTurns===2?prior.id:currentCheck!.id)],message:'MOCK observation'}],
@@ -759,7 +769,7 @@ for (const emptyInspection of [false, 'continue', 'accept'] as const) test('MOCK
       leadReviewTurns++;
       const packet=(request as unknown as {finalQaReview?:{report:{path:string}}}).finalQaReview;
       assert.ok(packet,'final QA reviewer receives concrete review packet');
-      if(emptyInspection && leadReviewTurns===1)return {verdict:emptyInspection,reason:'MOCK no observation yet'};
+      if((emptyInspection==='continue'||emptyInspection==='accept') && leadReviewTurns===1)return {verdict:emptyInspection,reason:'MOCK no observation yet'};
       const path=packet.report.path;
       const artifact=f.collaboration.view(agentId).artifacts.find(file=>file.path===path)!;
       add(agentId,request,taskId,'import_artifacts',await f.collaboration.import(agentId,[{path,version:artifact.version}]));
@@ -779,13 +789,29 @@ for (const emptyInspection of [false, 'continue', 'accept'] as const) test('MOCK
     return {verdict:version===1?'revise':'accept',reason:'MOCK observed result'};
   });
   f.options.verifyStage=async()=>[{id:'private-qa-repair-retest',status:'passed',evidence:[candidatePath],message:'MOCK infrastructure verification only'}];
-  await createTeacherFullAdapter(f.options).runStage(f.context());
+  const stageContext=f.context();const originalExecute=stageContext.execute;
+  stageContext.execute=async(agentId,prompt,view)=>{
+    const result=await originalExecute(agentId,prompt,view);
+    if(agentId==='qa'&&prompt.includes('"mode":"work"')&&(emptyInspection==='stalled-report'&&qaTurns>=2||qaTurns===2&&(emptyInspection==='cap'||emptyInspection==='missing-submit'))){
+      return {...result,status:'failed',answer:'',error:emptyInspection==='missing-submit'?'Agent produced no text answer':'Model call limit reached (6)'};
+    }
+    return result;
+  };
+  if(emptyInspection==='stalled-report'){
+    await assert.rejects(createTeacherFullAdapter(f.options).runStage(stageContext),/QA report recovery made no progress/);
+    assert.equal(qaTurns,3);
+    assert.equal(f.board().accepted.length,2);
+    assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-report-recovery').length,1);
+    return;
+  }
+  await createTeacherFullAdapter(f.options).runStage(stageContext);
   assert.equal(qaTurns,3);assert.equal(version,2);assert.equal(f.board().state,'validated');
-  assert.equal(leadReviewTurns,emptyInspection?2:1);
+  assert.equal(leadReviewTurns,emptyInspection==='continue'||emptyInspection==='accept'?2:1);
   assert.ok(f.board().accepted.some((item:any)=>item.order.owner==='lead'));
+  if(emptyInspection==='cap'||emptyInspection==='missing-submit')assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-report-recovery').length,1);
   const rejects=f.board().decisions.filter((event:any)=>event.type==='work.evidence-rejected'&&event.detail.orderId==='w1-3');
-  assert.equal(rejects.length,1);
-  assert.match(rejects[0].detail.reason,/submitted current QA/);
+  assert.equal(rejects.length,emptyInspection==='cap'||emptyInspection==='missing-submit'?0:1);
+  if(rejects.length)assert.match(rejects[0].detail.reason,/submitted current QA/);
   const repairs=f.board().decisions.filter((event:any)=>event.type==='protocol.repair');
   assert.ok(repairs.some((event:any)=>/requires successful native submit_work/.test(event.detail.error)));
   assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-verified').length,1);

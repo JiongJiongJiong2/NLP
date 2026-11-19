@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { handoffOneShotProfile, HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF as trialSource, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF as workAdditional, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
+import { HANDOFF_REPAIR_VALIDATION_SOURCE, handoffOneShotProfile, HandoffDevelopmentBudgetLedger as Ledger, HANDOFF_QA_PUBLICATION_TRIAL_AUTHORIZATION_REF as trialSource, HANDOFF_WORK_CONTRACTS_ADDITIONAL_48_AUTHORIZATION_REF as workAdditional, HANDOFF_WORK_CONTRACTS_64_AUTHORIZATION_REF as workSource, HANDOFF_VNEXT_48_AUTHORIZATION_REF as vnextSource, HANDOFF_DEVELOPMENT_AUTHORIZATION_REF as source, HANDOFF_ADDITIONAL_48_AUTHORIZATION_REF as additional } from '../src/strategies/jionglehe/teacher-full/handoff-budget.js';
 test('independent 64 allowance preserves cap across attempts and unknown usage',()=>{
  const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
  try {
@@ -216,3 +216,36 @@ test('QA publication retest is a separate single fresh attempt even after low us
  assert.throws(()=>ledger.authorizeAdditional48(additional));
  } finally {rmSync(root,{recursive:true,force:true});}
  });
+
+for (const stopAfterSuccess of [false,true]) test(`repair validation caps distinct attempts and stops after success=${stopAfterSuccess}`,()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
+ try {
+  const file=join(root,'handoff-repair-validation-192.json');
+  Ledger.initialize(file,HANDOFF_REPAIR_VALIDATION_SOURCE);
+  for(let i=0;i<(stopAfterSuccess?1:3);i++) {
+   const candidate=String(i+1).repeat(64), ledger=new Ledger(file,candidate);
+   ledger.reserve({attemptId:'v'+i,phase:'dev',scenarioId:'software',maxCalls:64});
+   assert.throws(()=>new Ledger(file,'f'.repeat(64)).reserve({attemptId:'parallel',phase:'dev',scenarioId:'software',maxCalls:64}));
+   ledger.settle('v'+i,{modelCalls:1,usageComplete:true,passed:stopAfterSuccess});
+   if(stopAfterSuccess) {
+    assert.throws(()=>new Ledger(file,'f'.repeat(64)).reserve({attemptId:'pending',phase:'dev',scenarioId:'software',maxCalls:64}));
+    ledger.finalizeRepairVerification('v'+i,{boundedVerification:{overall:'verified'}});
+   }
+   assert.throws(()=>new Ledger(file,candidate).reserve({attemptId:'same'+i,phase:'dev',scenarioId:'software',maxCalls:64}));
+  }
+  assert.throws(()=>new Ledger(file,'f'.repeat(64)).reserve({attemptId:'fourth',phase:'dev',scenarioId:'software',maxCalls:64}));
+  assert.throws(()=>new Ledger(file).authorizeAdditional48(additional));
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+test('repair validation cannot treat session quality alone as four-role success',()=>{
+ const root=mkdtempSync(join(process.cwd(),'.handoff-budget-test-'));
+ try {
+  const file=join(root,'handoff-repair-validation-192.json');Ledger.initialize(file,HANDOFF_REPAIR_VALIDATION_SOURCE);
+  const ledger=new Ledger(file,'a'.repeat(64));
+  ledger.reserve({attemptId:'first',phase:'dev',scenarioId:'software',maxCalls:64});
+  assert.equal(ledger.settle('first',{modelCalls:1,usageComplete:true,passed:true}).passed,false);
+  assert.equal(ledger.finalizeRepairVerification('first',{boundedVerification:{overall:'unverified'}}).passed,false);
+  new Ledger(file,'b'.repeat(64)).reserve({attemptId:'second',phase:'dev',scenarioId:'software',maxCalls:64});
+ } finally {rmSync(root,{recursive:true,force:true});}
+});

@@ -325,6 +325,8 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const call = async <T>(agentId:string,mode:'plan'|'work'|'review'|'help',data:Record<string,unknown>,parse:(text:string)=>T):Promise<T> => {
         let repair: { error:string; previousReply:string }|undefined;
         let repairAttempts = 0;
+        let qaReportRecovery: { reportPath: string; executionReceiptId: string } | undefined;
+        let qaReportRecoveryAttempts = 0;
         const schemaErrors = new Map<string,string>();
         for(;;) {
           if(data.acceptedDelivery && deliveryBoundary?.())throw new Error('Durable accepted delivery confirmed');
@@ -340,6 +342,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
           const request={...(options.workContracts && data.order ? {workContract:workContractContext(data.order as WorkOrder,mode,{stageId:context.stage.id,
             ...(acceptedReceiptId?{acceptedReceipt:options.evidence.get(acceptedReceiptId)!}:{})})} : {}),mode,scenarioId:options.scenarioId,stageId:context.stage.id,...data,
             ...(renderedOrder ?? {}),
+            ...(qaReportRecovery ? {qaReportRecovery} : {}),
             ...(options.workContracts && agentId === 'qa' && mode === 'work' && !data.acceptedDelivery && renderedOrder?.roleContract ? { qaPublicationReportPath: renderedOrder.roleContract.reportPath } : {}),
             ...(options.developmentProfile ? {developmentProfile:options.developmentProfile,devOrderPhase:data.acceptedDelivery?'postaccept':qaRevisedOrders.has((data.order as WorkOrder|undefined)?.id??'')?'repairing-after-qa-revise':'awaiting-initial-review'} : {}),
             ...(boundedQaReview?{reviewActionHint,currentCandidate:(data.evidence as {files?:ArtifactFile[]}|undefined)?.files??[]}:{}),
@@ -351,6 +354,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             ...(mode==='plan'?{requiredOrderPrefix:`w${wave}-`}:{}),
           };
           const prompt=[
+            qaReportRecovery ? `Your actual current-order B execution is receipt:${qaReportRecovery.executionReceiptId}. The report file is missing. Author your own acceptance matrix at ${qaReportRecovery.reportPath} with sandbox_write using the required schema and observed receipts, then publish and submit it. Preserve accepted source and unchanged private tests; do not rerun completed checks or invent observations.` : '',
             request.qaPublicationReportPath
               ? 'For this QA duty publish the current report with publish_artifacts({"paths":[' + JSON.stringify(request.qaPublicationReportPath)
                 + ']}) or submit_work({"workAction": your action, "publishPaths":[' + JSON.stringify(request.qaPublicationReportPath)
@@ -397,6 +401,37 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
               const validated=parseTeacherWorkReply(JSON.stringify(action),ids);
               log('work.native-submission',{agentId,taskId:result.taskId,receiptId:submitted[0]!.id});
               return parse(JSON.stringify(validated));
+            }
+          }
+          // A verified execution does not create its QA report. Give the same Agent bounded
+          // ordinary tools to author the missing file, never synthesize its content/action.
+          const reportPath = request.qaPublicationReportPath;
+          const missingNativeReport = reportPath && stageReceipts().some(r=>r.taskId===result.taskId && r.agentId===agentId
+            && r.mode==='work' && r.orderId===(data.order as WorkOrder|undefined)?.id && r.toolName==='submit_work' && !!r.error
+            && r.error.includes('FileNotFoundError') && (r.error.includes("'/workspace/"+reportPath+"'") || r.error.includes('"/workspace/'+reportPath+'"')));
+          const exhaustedInvocation=result.status==='failed' && /^Model call limit reached \(\d+\)$/.test(result.error??'');
+          if(options.workContracts && options.developmentProfile==='bounded-handoff-v1' && mode==='work' && agentId==='qa'
+              && !data.acceptedDelivery && reportPath && (missingNativeReport || exhaustedInvocation)) {
+            const order=data.order as WorkOrder;
+            const ownReceipts=stageReceipts().filter(r=>r.agentId===agentId && r.orderId===order.id && r.mode==='work');
+            const snapshotIndex=ownReceipts.map(r=>r.privateFilesBefore!==undefined).lastIndexOf(true);
+            const snapshot=ownReceipts[snapshotIndex];
+            const readOnly=new Set(['sandbox_read','sandbox_list','list_team_artifacts','read_messages','memory_get','memory_read','search_web','fetch_source']);
+            const snapshotStillValid=snapshotIndex>=0 && ownReceipts.slice(snapshotIndex+1).every(r=>readOnly.has(r.toolName) || !observedSuccess(r));
+            const latestFiles=snapshotStillValid?snapshot?.privateFilesBefore:undefined;
+            const knownPresent=ownReceipts.some(r=>observedSuccess(r) && r.toolName==='sandbox_read' && (r.arguments as {path?:string}).path===reportPath)
+              || ownReceipts.at(-1)?.privateFilesBefore?.some(f=>f.path===reportPath);
+            const reportWritten=ownReceipts.some(r=>observedSuccess(r) && r.toolName==='sandbox_write' && (r.arguments as {path?:string}).path===reportPath);
+            const chain=acceptedQaChain();
+            const followup=chain.status==='verified' ? auditQaFollowup({...options.workContractAudit!,receipts:stageReceipts(),
+              stageId:context.stage.id,orderId:order.id,qaAgentId:agentId,acceptedReceiptId:chain.evidenceIds[6]!,
+              submittedReceiptIds:stageReceipts().filter(r=>r.agentId===agentId&&r.orderId===order.id&&r.mode==='work').map(r=>r.id),currentArtifacts:currentPublications()}) : undefined;
+            if(!knownPresent && (missingNativeReport || latestFiles && !latestFiles.some(f=>f.path===reportPath)) && !reportWritten && followup?.status==='verified') {
+              if(qaReportRecoveryAttempts++ >= 1) throw new Error('QA report recovery made no progress after one bounded attempt');
+              qaReportRecovery={reportPath,executionReceiptId:followup.evidenceIds.at(-1)!};
+              repair=undefined;
+              log('work-contract.qa-report-recovery',{agentId,orderId:order.id,taskId:result.taskId,...qaReportRecovery});
+              continue;
             }
           }
           const emptyReply=result.status==='failed'&&result.error==='Agent produced no text answer';
