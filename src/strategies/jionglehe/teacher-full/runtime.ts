@@ -16,6 +16,7 @@ import type { ArtifactFile } from '../../../scenarios/workspace.js';
 import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
 
 export interface TeacherRequest {
+  qaPublicationReportPath?: string;
   developmentProfile?: 'bounded-handoff-v1';
   mode: 'plan' | 'work' | 'review' | 'help';
   stageId: string;
@@ -81,7 +82,7 @@ function permitted(request: TeacherRequest, tools: readonly AgentTool[]): string
   if (request.mode === 'plan') return tools.filter(tool =>
     ['list_team_artifacts', 'read_messages', 'memory_get', 'memory_read'].includes(tool.name)).map(tool => tool.name);
   if(request.acceptedDelivery) return ['request_github_delivery','submit_work'];
-  if (request.mode === 'work') return [...tools.map(tool => tool.name), ...(!request.repair ? ['submit_work'] : [])];
+  if (request.mode === 'work') return [...tools.map(tool => tool.name), ...(!request.repair || request.qaPublicationReportPath ? ['submit_work'] : [])];
   return tools.filter(tool => !['publish_artifacts', 'handover_artifact', 'sandbox_git_commit', 'request_github_delivery'].includes(tool.name)).map(tool => tool.name);
 }
 
@@ -165,6 +166,14 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
             }
           } finally { parentToolCallId = undefined; }
           signal?.throwIfAborted();
+          if (request.qaPublicationReportPath && agent.id === 'qa' && request.mode === 'work' && workAction.action === 'done') {
+            const path = request.qaPublicationReportPath;
+            const privateFile = (await dependencies.sandboxes.get(agent.id)!.listFiles(signal)).find(file => file.path === path);
+            const published = dependencies.collaboration.view?.(agent.id).artifacts.find(file => file.path === path && file.owner === agent.id);
+            if (!privateFile || !published || privateFile.sha256 !== published.sha256 || privateFile.bytes !== published.bytes) {
+              throw new Error('QA report publication is missing or stale: ' + path + '. Retry submit_work({workAction: your action, publishPaths: [' + JSON.stringify(path) + ']}) to explicitly publish your current private report. Submission was not recorded.');
+            }
+          }
           submitted = true;
           return { content: [{ type: 'text', text: 'Structured work action recorded. Return the same action as JSON.' }], details: { workAction } };
         },

@@ -730,7 +730,11 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
       assert.ok(context.priorQaReview.historyOnly.every(receipt=>receipt.historyOnly));
       const prior=f.evidence.records().find(receipt=>receipt.mode==='review'&&receipt.agentId==='qa'&&receipt.toolName==='sandbox_exec'&&(receipt.result as any).details.exitCode===0)!;
       assert.ok(!context.recentOwnReceipts.some(receipt=>receipt.id===prior.id));
-      if(qaTurns===1)return {action:'done',summary:'MOCK invalid historical claim',evidence:['receipt:'+prior.id]};
+      if(qaTurns===1){
+        const action={action:'done',summary:'MOCK invalid historical claim',evidence:['receipt:'+prior.id]};
+        f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'work',toolName:'submit_work',arguments:{workAction:action},error:'MOCK stale private report preflight rejection'});
+        return action;
+      }
       if(qaTurns===2)currentCheck=add(agentId,request,taskId,'sandbox_exec',{exitCode:0,timedOut:false},{argv:['node','--test',testPath]},await peer.listFiles());
       const reportPath=`acceptance/${request.stageId}.json`;
       const matrix={schemaVersion:1,scenarioId:'software',stageId:request.stageId,author:'qa',
@@ -740,7 +744,9 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
       add(agentId,request,taskId,'sandbox_write',{path:reportPath,sha256:digest(content),bytes:Buffer.byteLength(content)},{path:reportPath,content});
       const published=await f.collaboration.publish(agentId,[reportPath]);
       add(agentId,request,taskId,'publish_artifacts',published);
-      return {action:'done',summary:'MOCK current QA submission',evidence:[reportPath,'receipt:'+currentCheck!.id]};
+      const workAction={action:'done',summary:'MOCK current QA submission',evidence:[reportPath,'receipt:'+currentCheck!.id]};
+      add(agentId,request,taskId,'submit_work',{workAction},{workAction});
+      return workAction;
     }
     const path=agentId==='dev'?candidatePath:agentId+'-mock.md';
     const content=agentId==='dev'?(++version===1?'MOCK A':'MOCK B'):'MOCK artifact';
@@ -764,9 +770,10 @@ test('MOCK opt-in work contracts authenticate prior reviews, reject historical s
   await createTeacherFullAdapter(f.options).runStage(f.context());
   assert.equal(qaTurns,3);assert.equal(version,2);assert.equal(f.board().state,'validated');
   const rejects=f.board().decisions.filter((event:any)=>event.type==='work.evidence-rejected'&&event.detail.orderId==='w1-3');
-  assert.equal(rejects.length,2);
-  assert.match(rejects[0].detail.reason,/Rejected evidence/);
-  assert.match(rejects[1].detail.reason,/submitted current QA/);
+  assert.equal(rejects.length,1);
+  assert.match(rejects[0].detail.reason,/submitted current QA/);
+  const repairs=f.board().decisions.filter((event:any)=>event.type==='protocol.repair');
+  assert.ok(repairs.some((event:any)=>/requires successful native submit_work/.test(event.detail.error)));
   assert.equal(f.board().decisions.filter((event:any)=>event.type==='work-contract.qa-verified').length,1);
 });
 

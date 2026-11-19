@@ -345,3 +345,27 @@ test('MOCK accepted native queue followed by redundant composite cannot create s
  scopes.length=0; await invoke(malformed);assert.equal(scopes.length,0);
  }
  });
+
+test('scoped QA submission rejects stale private report and permits explicit atomic republication', async t => {
+  for (const variant of ['stale', 'current', 'repair']) {
+    const current = variant === 'current';
+    const f = fixture(t);
+    const report = { ...f.sourceInfo, path: 'acceptance/task-1.json', owner: 'qa' };
+    let published = { ...report, sha256: current ? report.sha256 : 'old' };
+    f.dependencies.sandboxes.get('qa')!.listFiles = async () => [report];
+    f.dependencies.collaboration.view = () => ({ artifacts: [published] });
+    f.dependencies.collaboration.tools = () => [{ name: 'publish_artifacts', label: 'MOCK publish', description: 'Offline plumbing', parameters: Type.Object({ paths: Type.Array(Type.String()) }), execute: async () => { published = { ...report }; return { content: [], details: {} }; } }];
+    const action = { action: 'done', summary: 'MOCK only', evidence: [report.path] };
+    const runtime = createTeacherFullRuntime(config, f.dependencies, stream((_context, turn) => {
+      if (turn === 1) return [call('submit_work', { workAction: action })];
+      if (turn === 2 && !current) return [call('submit_work', { workAction: action, publishPaths: [report.path] })];
+      return [{ type: 'text', text: JSON.stringify(action) }];
+    }));
+    const prompt = f.prompt().replace('"mode":"work"', (variant === 'repair' ? '"repair":{"error":"format","previousReply":"bad"},' : '') + '"qaPublicationReportPath":"acceptance/task-1.json","mode":"work"');
+    await runtime.execute(qa, { id: 'qa-publication', prompt }, { shared: {}, emit: () => {} });
+    const receipts = f.evidence.records();
+    assert.equal(receipts.filter(r => r.toolName === 'submit_work' && !r.error).length, 1);
+    assert.equal(receipts.filter(r => r.toolName === 'submit_work' && r.error?.includes('stale')).length, current ? 0 : 1);
+    assert.equal(receipts.filter(r => r.toolName === 'publish_artifacts').length, current ? 0 : 1);
+  }
+});

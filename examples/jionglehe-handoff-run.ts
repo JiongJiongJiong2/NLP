@@ -13,13 +13,23 @@ import { publicConfiguration, teacherInformationCutoff } from '../src/strategies
 import { loadAcceptedHandoffCheckpoint, auditRecoveredHandoffDelivery } from '../src/strategies/jionglehe/teacher-full/handoff-checkpoint.js';
 import { runHandoffDeliveryRecovery } from '../src/strategies/jionglehe/teacher-full/handoff-recovery.js';
 import { runTeacherFullSession } from '../src/strategies/jionglehe/teacher-full/session.js';
+import { replayQaFirstSubmission } from '../src/strategies/jionglehe/teacher-full/work-contract-replay.js';
 import { buildWorkContractMetrics } from '../src/strategies/jionglehe/teacher-full/work-contract-metrics.js';
 
 export const HANDOFF_STATE = '.cache/jionglehe-handoff-development-64';
 export const HANDOFF_LEDGER = HANDOFF_STATE + '/handoff-development-64.json';
 
 export async function main(args = process.argv.slice(2)) {
-  const { values } = parseArgs({ args, options: { 'work-contracts': { type: 'boolean' }, vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
+  const { values } = parseArgs({ args, options: { 'replay-qa': { type: 'string' }, 'work-contracts': { type: 'boolean' }, vnext: { type: 'boolean' }, help: { type: 'boolean' }, 'initialize-budget': { type: 'boolean' }, 'authorize-additional-48': { type: 'boolean' }, 'show-budget': { type: 'boolean' }, 'resume-delivery': {type:'string'}, live: { type: 'boolean' }, attempt: { type: 'string' }, 'max-calls': { type: 'string' }, config: { type: 'string' } } });
+  if (values['replay-qa']) {
+    if (!values['work-contracts'] || Object.keys(values).some(k=>!['work-contracts','replay-qa'].includes(k))) throw new Error('Replay requires only --work-contracts --replay-qa ATTEMPT');
+    const id=safeId(values['replay-qa'], 'attempt');
+    const replay = replayQaFirstSubmission(resolve('.cache/jionglehe-handoff-work-contracts-64/attempts', id));
+    console.log(JSON.stringify(replay, null, 2));
+    // Exit 0 means evidence replayed, not that the original run or matrix passed.
+    if (replay.status === 'unknown') process.exitCode = 2;
+    return;
+  }
   const workContracts = values['work-contracts'];
   if (workContracts && (values.vnext || values['resume-delivery'])) throw new Error('Work contracts requires its separate allowance and a fresh full scenario');
   const statePath = workContracts ? '.cache/jionglehe-handoff-work-contracts-64' : values.vnext ? '.cache/jionglehe-handoff-vnext-48' : HANDOFF_STATE;
@@ -40,6 +50,7 @@ export async function main(args = process.argv.slice(2)) {
   if (values.help || !values.live) {
     if (!values.help && Object.keys(values).length) throw new Error('An explicit --live operation is required');
     console.log('Offline help. Synthetic bounded development; no Mid_Test score. Uses an independent persistent original 64-call development allowance (112 only after explicit one-time additional-48 grant); no original teacher ledger access.');
+    console.log('--work-contracts --replay-qa ATTEMPT reads saved first-submission evidence only; exit 0 means replayed, exit 2 means unknown (neither means original acceptance).');
     console.log('--work-contracts selects the separate 64-call work-contracts release: fresh full handoff scenario, delivery reconciliation, no recovery.');
     console.log('--work-contracts --authorize-additional-48 explicitly grants supplementary 48 only after exactly one fresh settled 48-call run; preserves its 16 remaining, cumulative cap 112, one final fresh run capped at 64, no further run.');
     console.log('--vnext selects a separate fixed 48-call fresh full scenario allowance.');
