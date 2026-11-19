@@ -19,6 +19,42 @@ const config: RuntimeConfig = { provider: 'mock', model: 'teacher-tool-plumbing'
   maxOutputTokens: 512, timeoutMs: 3000, temperature: 0, contextWindow: 8192 };
 const pack = loadScenarioPack('benchmarks/mid-test/pack.json').pack;
 const qa = pack.scenarios.find(scenario => scenario.id === 'software')!.agents.find(agent => agent.id === 'qa')!;
+
+for(const variant of ['valid','failed','unverified','retry-publish','lost-publish','wrong-role','wrong-order','prior-review','wrong-command','dangling','stale','failed-exec','unknown-key','unsupported-status','write-failure','publish-failure'])test('MOCK typed QA report submission '+variant,async t=>{
+  const f=fixture(t);const files=new Map<string,string>();
+  const candidate={...f.sourceInfo,owner:'dev',version:2,publicationId:'candidate-B'};
+  let artifacts=[candidate];let writes=0,publishes=0;
+  const info=(path:string,content:string)=>({path,sha256:createHash('sha256').update(content).digest('hex'),bytes:Buffer.byteLength(content)});
+  const sandbox=f.dependencies.sandboxes.get('qa')!;
+  sandbox.listFiles=async()=>[f.sourceInfo,...[...files].map(([path,content])=>info(path,content))];
+  sandbox.writeFile=async(path,content)=>{writes++;if(variant==='write-failure')throw new Error('MOCK write unavailable');files.set(path,content);return info(path,content);};
+  f.dependencies.collaboration={view:()=>({artifacts}),tools:()=>[{
+    name:'publish_artifacts',label:'MOCK publish',description:'Offline only',parameters:Type.Object({paths:Type.Array(Type.String())}),execute:async()=>{
+      publishes++;if(variant==='publish-failure'||variant==='retry-publish'&&publishes===1)throw new Error('MOCK publish unavailable');
+      if(variant==='lost-publish')return {content:[],details:[]};
+      const artifact={...info('acceptance/task-1.json',files.get('acceptance/task-1.json')!),owner:'qa',version:1,publicationId:'matrix-1'};
+      artifacts=[candidate,artifact];return {content:[],details:[artifact]};
+    }
+  }]};
+  const acceptedExecution=f.evidence.add({agentId:'qa',taskId:'accepted-review',stageId:'task-1',orderId:'dev-order',mode:'review',toolName:'sandbox_exec',arguments:{argv:['node','qa/range-total.test.mjs'],cwd:'.'},publishedBefore:[candidate],privateFilesBefore:[f.sourceInfo],result:{details:{exitCode:0,timedOut:false}}});
+  const execution=f.evidence.add({agentId:'qa',taskId:'earlier-current-work',stageId:'task-1',orderId:variant==='wrong-order'?'other':'qa-functional',mode:variant==='prior-review'?'review':'work',toolName:'sandbox_exec',arguments:{argv:['node',variant==='wrong-command'?'other.mjs':'qa/range-total.test.mjs'],cwd:'.'},publishedBefore:[candidate],privateFilesBefore:[f.sourceInfo],result:{details:{exitCode:['failed-exec','failed','unverified'].includes(variant)?1:0,timedOut:false}}});
+  if(variant==='stale')artifacts=[{...candidate,sha256:'0'.repeat(64)}];
+  const payload={executionReceiptId:variant==='dangling'?'tool-missing':execution.id,status:variant==='unsupported-status'?'certified':variant==='failed'||variant==='unverified'?variant:'passed',message:'MOCK explicit QA judgment',...(variant==='unknown-key'?{correctnessScore:100}:{})};
+  const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>turn===1||variant==='retry-publish'&&turn===2?[call('submit_work',{qaReport:payload})]:[{type:'text',text:'MOCK finished'}]));
+  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',developmentProfile:'bounded-handoff-v1',qaPublicationReportPath:'acceptance/task-1.json',workContract:{acceptedExecution:{receiptId:acceptedExecution.id}},priorQaReview:{currentVerification:{acceptedReviewReceiptId:acceptedExecution.id,privateTest:f.sourceInfo,candidate}},order:{id:'qa-functional',owner:variant==='wrong-role'?'dev':'qa'}})}\nEND_TEACHER_FULL_REQUEST`;
+  await runtime.execute(qa,{id:'typed-report',prompt},{shared:{},emit:()=>{}});
+  const accepted=f.evidence.records().filter(r=>r.toolName==='submit_work'&&!r.error);
+  const valid=['valid','failed','unverified','retry-publish'].includes(variant);
+  assert.equal(accepted.length,valid?1:0);
+  if(valid){
+    assert.equal(writes,variant==='retry-publish'?2:1);assert.equal(publishes,variant==='retry-publish'?2:1);
+    const matrix=JSON.parse(files.get('acceptance/task-1.json')!);
+    assert.equal(matrix.author,'qa');assert.equal(matrix.checks[0].status,payload.status);
+    assert.deepEqual(matrix.checks[0].evidence,['receipt:'+execution.id]);
+    const tools=f.evidence.records().filter(r=>r.taskId==='typed-report').map(r=>r.toolName);
+    assert.deepEqual(tools,variant==='retry-publish'?['sandbox_write','publish_artifacts','submit_work','sandbox_write','publish_artifacts','submit_work']:['sandbox_write','publish_artifacts','submit_work']);
+  }
+});
 const call = (name: string, args: Record<string, unknown>) => ({ type: 'toolCall' as const, id: 'mock-' + name, name, arguments: args });
 function stream(respond: (context: Parameters<StreamFn>[1], turn: number) => AssistantMessage['content']): StreamFn {
   let turn = 0;

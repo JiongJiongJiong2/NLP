@@ -47,6 +47,24 @@ test('current submitted QA action and exact owned matrix authenticate synthetic 
   assert.equal(auditQaFollowup(input).status,'verified');
 });
 
+test('repeated unchanged cross-role optional history stays rejected until QA removes it and republishes',()=>{
+  const f=fixture();
+  const release={...structuredClone(f.input.receipts[0]!),id:'release-observation',agentId:'release',mode:'work' as const,orderId:'release-order',result:{details:{exitCode:0,timedOut:false}}};
+  (f.input.receipts as AgentToolReceipt[]).splice(2,0,release);
+  f.matrix.history.push({evidence:['receipt:release-observation'],message:'QA-authored optional release observation'});
+  f.publish();
+  const before=structuredClone({input:f.input,matrix:f.matrix});
+  const first=auditQaFollowup(f.input),second=auditQaFollowup(f.input);
+  assert.equal(first.status,'unverified');
+  assert.match(first.message,/not an authenticated earlier chain receipt/);
+  assert.deepEqual(second,first);
+  assert.deepEqual({input:f.input,matrix:f.matrix},before,'auditing never edits agent evidence');
+  f.matrix.history.pop();f.publish();
+  assert.equal(auditQaFollowup(f.input).status,'verified');
+  const withoutCurrent={...f.input,receipts:f.input.receipts.filter(r=>r.id!=='current')};
+  assert.equal(auditQaFollowup(withoutCurrent).status,'unverified','removing optional history cannot replace current successful QA execution');
+});
+
 test('historical accepted review cannot substitute for current submitted work',()=>{
   for(const mutate of [
     (x:QaFollowupInput)=>{x.submittedReceiptIds=['accepted'];},
@@ -257,8 +275,9 @@ test('duplicate historical A/B plan goal remains board provenance while QA work,
     assert.equal(rendered.roleContract?.kind,'final-qa-current-candidate');
     assert.equal(rendered.roleContract?.reportPath,'acceptance/task-1.json');
     assert.match(rendered.order.goal,/accepted current B/);
-    assert.match(rendered.order.acceptance,/successful current-order QA sandbox_exec/);
-    assert.match(rendered.order.acceptance,/unchanged independently authored test script, identical argv and cwd/);
+    assert.match(rendered.order.acceptance,/unchanged independently authored private test on exact accepted B with identical argv and cwd in this order/);
+    assert.match(rendered.order.acceptance,/submit_work\(\{qaReport:/);
+    assert.match(rendered.order.acceptance,/Choose status yourself from observed evidence/);
     assert.ok(!JSON.stringify(rendered).includes('Privately import exact A'));
     assert.ok(!JSON.stringify(rendered).includes('return revise on observed failure'));
     assert.deepEqual(rendered.sourcePlanOrder,{purpose:'original-plan-provenance-only',operative:false,orderId:qa.id});
@@ -270,7 +289,11 @@ test('duplicate historical A/B plan goal remains board provenance while QA work,
   assert.deepEqual(original,recorded);
   assert.deepEqual(validated,recorded);
   for(const order of original.orders.filter(o=>o.owner!=='qa')) {
-    for(const mode of ['work','review','help'] as const) assert.deepEqual(renderWorkContractOrder(order,mode,'task-1').order,order);
+    for(const mode of ['work','review','help'] as const) {
+      const rendered=renderWorkContractOrder(order,mode,'task-1').order;
+      assert.deepEqual({...rendered,acceptance:order.acceptance},order);
+      assert.ok(rendered.acceptance.startsWith(order.acceptance));
+    }
   }
 });
 test('graph rejects duplicated responsibilities, early QA/lead, invalid reviewers and invalid dependencies',()=>{

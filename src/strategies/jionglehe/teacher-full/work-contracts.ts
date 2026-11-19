@@ -146,19 +146,27 @@ export interface FinalQaRoleContract {
   evidenceScope: 'current-order-work';
   reportPath: string;
   historyScope: 'authenticated-earlier-chain-only';
+  submission: 'qaReport';
 }
 /** The recorded plan is provenance; this typed role contract defines the current final-QA duty. */
 export function renderWorkContractOrder(order: WorkOrder, mode: WorkContractMode, stageId: string) {
   const original = { ...order, dependsOn: [...order.dependsOn] };
+  if (mode !== 'plan' && ['release','lead'].includes(order.owner)) {
+    const primaryArtifact=order.owner==='release'?'setup/usage Markdown document':'concise final evidence summary Markdown document';
+    return {order:{...original,acceptance:original.acceptance+` Primary deliverable: publish your own ${primaryArtifact}; include separately requested outputs. Cite actual current observations and exact dependency publications. Supporting private probes alone do not fulfill this artifact duty.`},
+      roleContract:{kind:'bounded-document-output' as const,primaryArtifact,
+        evidenceScope:'current-order-work' as const,optionalTools:['send_message','memory_note'],
+        reviewDuty:'Import exact submitted primary artifact versions, read actual contents and compare citations to dependencies; give an independent verdict.'}};
+  }
   if (order.owner !== 'qa' || mode === 'plan') return { order: original };
   const roleContract: FinalQaRoleContract = {kind:'final-qa-current-candidate',candidate:'accepted-current-B',
-    evidenceScope:'current-order-work',reportPath:`acceptance/${stageId}.json`,historyScope:'authenticated-earlier-chain-only'};
+    evidenceScope:'current-order-work',reportPath:`acceptance/${stageId}.json`,historyScope:'authenticated-earlier-chain-only',submission:'qaReport'};
   return {
     roleContract,
     sourcePlanOrder: {purpose:'original-plan-provenance-only' as const, operative:false as const, orderId:original.id},
     order: { ...original,
-      goal: `Verify the accepted current B publication after producer and release work using QA's own current-order tools; publish ${roleContract.reportPath} with observed results. Choose additional relevant final checks independently.`,
-      acceptance: `A successful current-order QA sandbox_exec observes the exact accepted B private source with the accepted review's unchanged independently authored test script, identical argv and cwd. QA publishes the exact current ${roleContract.reportPath} with correct scenario, stage and author; the passed private-qa-repair-retest requirement cites that submitted current execution. Submit its receipt and matrix path. Earlier authenticated review observations belong only in matrix.history. Preserve accepted source bytes.`,
+      goal: `Verify the accepted current B publication after producer and release work using QA's own current-order tools; submit your personally judged current execution through submit_work qaReport to publish ${roleContract.reportPath}.`,
+      acceptance: `Execute the accepted review's unchanged independently authored private test on exact accepted B with identical argv and cwd in this order. Then invoke submit_work({qaReport:{executionReceiptId:"actual-bare-tool-ID",status:"passed|failed|unverified",message:"your actual observation and limits"}}). Choose status yourself from observed evidence; use the bare successful execution tool ID, not a receipt: prefix. The tool publishes ${roleContract.reportPath} from your typed observation. Preserve accepted source and test bytes. The original hand-authored matrix/publication route remains available for optional history or custom content; history is not requested by default.`,
     },
   };
 }
@@ -168,16 +176,18 @@ export function workContractContext(order: WorkOrder, mode: string, context: {st
     ? 'Independently review the submitted final QA current-B execution and exact QA-published matrix against this operative order. Verify current tool, source/test/command, publication and report provenance. Earlier repair-chain receipts are historical references, not unfinished QA work. Request revisions only for concrete current-order deficiencies.'
     : order.owner === 'qa' && mode === 'help'
       ? 'Advise on the current final-QA B execution or matrix publication deficiency. Preserve owner and evidence scope. Earlier repair-chain observations are historical references; advice cannot complete QA work.'
+    : mode === 'review' && ['release','lead'].includes(order.owner)
+      ? 'Use native tools immediately to import the exact submitted publication versions and read the primary document/summary. Compare citations and claims with current dependency evidence. Return accept or revise from your own observation with concrete limits; continue only for a needed observation or actual tool error. Do not require optional verifier publication or rerun unchanged peer QA tests. Review remains independent.'
     : mode === 'review'
     ? 'Review this owner\'s submitted current artifacts independently. For dev, author your own private test, execute it on the current candidate and return a concrete verdict. After an actual revise, retest the repaired publication using the identical script, argv and cwd. Review never substitutes for a later work order.'
     : mode === 'help'
       ? 'Provide advisory diagnosis only; assistance cannot complete another owner\'s work or inherit its receipt provenance.'
       : order.owner === 'qa'
-        ? `Perform final QA only on the currently accepted B publication after producer and release work. Use your own current-order sandbox_exec with the exact argv, cwd and unchanged independently authored private test from the accepted QA review; preserve exact private B bytes. Earlier A failure and repair are history, so do not recreate A. Publish acceptance/${context.stageId ?? 'task-1'}.json in that exact path. The passed private-qa-repair-retest check must cite receipt:<your current successful sandbox_exec ID>. Put authenticated earlier chain receipts only in a separate history array of {evidence, message}. Submit done citing your current successful execution receipt and the matrix path. Missing execution or publication remains incomplete.`
+        ? 'Run your unchanged accepted private test on exact B using identical argv/cwd in this current order. Next submit_work({qaReport:{executionReceiptId:"actual-bare-tool-ID",status:"passed|failed|unverified",message:"your QA-authored observations and limits"}}). Personally judge status; cite the actual execution ID without receipt: prefix. This typed submission publishes the required report. Do not recreate A or rerun completed tests merely to obtain a new ID. Hand-authored matrix/history is optional, not a required extra deliverable.'
         : order.owner === 'release'
-          ? 'Use the exact accepted developer publication for release documentation; identify its path, SHA-256, version and publicationId. Do not modify accepted code or claim a push from pending-not-pushed delivery.'
+          ? 'Produce a small setup/usage Markdown document as the primary release artifact. Cite exact accepted B path, SHA-256, version and publicationId and the actual QA command/path. Inspect B and verify chosen examples with your private probe/tools, then write and publish the document before done. A standalone verifier is not the release deliverable; keep optional probes private. Include separately requested outputs if any. Cite your own current publication/execution receipts and distinguish observed peer artifacts from your own output. Batch independent operations; avoid repeated unchanged inventories. Messages and memory notes are optional. Preserve accepted code and pending-not-pushed delivery limits.'
           : order.owner === 'lead'
-            ? 'Summarize current producer and final QA evidence after final QA acceptance. Preserve actual agent, order and tool provenance; report limitations explicitly.'
+            ? 'After final QA acceptance, inspect exact current producer and QA artifacts with your own tools and publish a concise dedicated Markdown summary artifact. Cite actual agent/order/tool receipts and exact publications, observed results and limitations. Clearly distinguish your summary from peer-owned source, docs and QA report. Submit done with your published summary path and current-order tool evidence; queue only your accepted own output if delivery is requested after review. Do not recreate producer checks. Batch independent reads; messages and memory notes are optional.'
             : 'Complete the independently planned developer task, publish current artifacts, and stop for QA review. Repair only after an actual revise; do not edit accepted work during delivery.';
   return { orderId: order.id, owner: order.owner, mode, obligation: 'Perform this order using your own current tool invocations. Earlier accepted review receipts are references only.', duties,
     ...(context.acceptedReceipt ? {acceptedExecution: {receiptId:context.acceptedReceipt.id,arguments:context.acceptedReceipt.arguments,

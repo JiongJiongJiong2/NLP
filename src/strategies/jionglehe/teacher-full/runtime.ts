@@ -17,6 +17,9 @@ import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
 
 export interface TeacherRequest {
   qaPublicationReportPath?: string;
+  scenarioId?: string;
+  workContract?: { acceptedExecution?: {receiptId:string} };
+  priorQaReview?: {currentVerification?: {acceptedReviewReceiptId:string;privateTest:ArtifactFile;candidate:ArtifactFile}};
   finalQaReview?: { report: ArtifactFile & { owner?: string; version?: number; publicationId?: string }; acceptedB: unknown; evidence: unknown; duty: string };
   finalQaReviewRecoveryTool?: 'import_artifacts' | 'sandbox_read';
   developmentProfile?: 'bounded-handoff-v1';
@@ -136,8 +139,14 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         Type.Object({ action: Type.Literal('context'), ...fields, query: Type.String() }, { additionalProperties: false }),
       ];
       const paths = Type.Array(Type.String({ minLength: 1, maxLength: 1000 }), { minItems: 1, maxItems: 200 });
-      const submissionSchema = Type.Object({ workAction: Type.Union(variants), publishPaths: Type.Optional(paths),
+      const ordinarySubmissionSchema = Type.Object({ workAction: Type.Union(variants), publishPaths: Type.Optional(paths),
         githubDelivery: Type.Optional(Type.Object({ paths, message: Type.String({ minLength: 1, maxLength: 4000 }) }, { additionalProperties: false })) }, { additionalProperties: false });
+      const scopedQaReport = request.developmentProfile==='bounded-handoff-v1' && request.mode==='work' && agent.id==='qa'
+        && request.order?.owner==='qa' && request.qaPublicationReportPath===`acceptance/${request.stageId}.json` && !request.acceptedDelivery;
+      const qaReportSchema=Type.Object({qaReport:Type.Object({executionReceiptId:Type.String({minLength:1}),
+        status:Type.Union([Type.Literal('passed'),Type.Literal('failed'),Type.Literal('unverified')]),
+        message:Type.String({minLength:1,maxLength:12000})},{additionalProperties:false})},{additionalProperties:false});
+      const submissionSchema=scopedQaReport?Type.Object({...ordinarySubmissionSchema.properties,workAction:Type.Optional(Type.Union(variants)),qaReport:Type.Optional(qaReportSchema.properties.qaReport)},{additionalProperties:false}):ordinarySubmissionSchema;
       let wrapped: AgentTool[];
       let parentToolCallId: string | undefined;
       let submissionPrivateFiles: ArtifactFile[] | undefined;
@@ -146,16 +155,59 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         description: 'Submit your actual work action once, after all necessary tools. This records your action, not task acceptance. No further tools are permitted after submission.',
         parameters: submissionSchema,
         execute: async (id, args, signal, onUpdate) => {
-          if (!Value.Check(submissionSchema, args)) throw new Error('Invalid structured submission request');
-          const selected = args as { workAction: unknown; publishPaths?: string[]; githubDelivery?: { paths: string[]; message: string } };
-          const workAction = parseTeacherWorkReply(JSON.stringify((args as { workAction: unknown }).workAction), [...dependencies.sandboxes.keys()]);
+          if (!Value.Check(submissionSchema, args) || !(Value.Check(ordinarySubmissionSchema,args) || scopedQaReport && Value.Check(qaReportSchema,args))) throw new Error('Invalid structured submission request');
+          let selected = args as { workAction: unknown; publishPaths?: string[]; githubDelivery?: { paths: string[]; message: string } };
+          let authoredReport: string | undefined;
+          if ('qaReport' in (args as object)) {
+            const report=(args as {qaReport:{executionReceiptId:string;status:'passed'|'failed'|'unverified';message:string}}).qaReport;
+            const receipt=dependencies.evidence.get(report.executionReceiptId);
+            const observed=receipt?.result as {isError?:boolean;details?:{exitCode?:number;timedOut?:boolean}}|undefined;
+            if (!scopedQaReport || !receipt || receipt.agentId!==agent.id || receipt.stageId!==request.stageId || receipt.orderId!==request.order?.id
+                || receipt.mode!=='work' || receipt.toolName!=='sandbox_exec' || receipt.error || !observed || observed.isError
+                || !Number.isInteger(observed.details?.exitCode) || observed.details?.timedOut!==false || report.status==='passed' && observed.details.exitCode!==0) throw new Error('QA report requires a successful actual current-order execution receipt');
+            const acceptedId=request.workContract?.acceptedExecution?.receiptId;
+            const accepted=acceptedId?dependencies.evidence.get(acceptedId):undefined;
+            const verification=request.priorQaReview?.currentVerification;
+            const command=(r:AgentToolReceipt)=>r.arguments as {argv?:unknown;cwd?:unknown};
+            const privateTest=verification?.privateTest;
+            if(!accepted || !verification || verification.acceptedReviewReceiptId!==acceptedId || accepted.agentId!==agent.id
+                || accepted.stageId!==request.stageId || accepted.mode!=='review' || accepted.toolName!=='sandbox_exec'
+                || accepted.error || (accepted.result as {details?:{exitCode?:number;timedOut?:boolean}})?.details?.exitCode!==0
+                || (accepted.result as {details?:{timedOut?:boolean}})?.details?.timedOut!==false
+                || !verification.candidate || !privateTest || !accepted.privateFilesBefore?.some(f=>f.path===privateTest.path&&f.sha256===privateTest.sha256&&f.bytes===privateTest.bytes)
+                || !receipt.privateFilesBefore?.some(f=>f.path===privateTest.path&&f.sha256===privateTest.sha256&&f.bytes===privateTest.bytes)
+                || JSON.stringify(command(receipt).argv)!==JSON.stringify(command(accepted).argv)
+                || (command(receipt).cwd??'.')!==(command(accepted).cwd??'.')
+                || dependencies.evidence.records().findIndex(r=>r.id===receipt.id)<=dependencies.evidence.records().findIndex(r=>r.id===accepted.id))
+              throw new Error('QA execution does not match the authenticated accepted test and command');
+            const current=dependencies.collaboration.view?.(agent.id).artifacts??[];
+            const candidate=receipt.publishedBefore?.find(f=>f.path===verification.candidate.path && f.sha256===verification.candidate.sha256 && f.bytes===verification.candidate.bytes && (f as ArtifactFile & {owner?:string}).owner==='dev' && receipt.privateFilesBefore?.some(p=>p.path===f.path&&p.sha256===f.sha256&&p.bytes===f.bytes));
+            if(!candidate || !current.some(f=>f.path===candidate.path&&f.sha256===candidate.sha256&&f.bytes===candidate.bytes
+                && f.owner===(candidate as ArtifactFile & {owner?:string}).owner && f.version===(candidate as ArtifactFile & {version?:number}).version
+                && !!f.publicationId && f.publicationId===(candidate as ArtifactFile & {publicationId?:string}).publicationId)) throw new Error('QA execution is not bound to the current candidate publication');
+            const path=request.qaPublicationReportPath!;
+            authoredReport=JSON.stringify({schemaVersion:1,scenarioId:request.scenarioId??'software',stageId:request.stageId,author:agent.id,
+              checks:[{id:'private-qa-repair-retest',status:report.status,message:report.message,evidence:['receipt:'+receipt.id]}]},null,2)+'\n';
+            selected={workAction:{action:'done',summary:report.message,evidence:[path,'receipt:'+receipt.id]},publishPaths:[path]};
+          }
+          const workAction = parseTeacherWorkReply(JSON.stringify(selected.workAction), [...dependencies.sandboxes.keys()]);
           if (workAction.evidence.length > 24) throw new Error('Work action evidence exceeds 24 entries');
+          if(authoredReport!==undefined){
+            parentToolCallId=id;
+            try {
+              const writer=wrapped.find(tool=>tool.name==='sandbox_write');
+              if(!writer)throw new Error('QA report writer unavailable');
+              const result=await writer.execute(id+':sandbox_write',{path:request.qaPublicationReportPath!,content:authoredReport},signal,onUpdate);
+              if((result as {isError?:boolean}).isError)throw new Error('QA report write failed');
+              submissionPrivateFiles=await dependencies.sandboxes.get(agent.id)!.listFiles(signal);
+            } finally {parentToolCallId=undefined;}
+          }
           const reusedPublications: {path:string;receiptId:string;publicationId:string;version?:number;owner?:string;sha256:string;bytes:number}[]=[];
           let publishPaths=selected.publishPaths;
           if(publishPaths && request.developmentProfile==='bounded-handoff-v1' && (agent.id==='dev' || agent.id==='qa' && !!request.qaPublicationReportPath) && request.mode==='work' && !request.acceptedDelivery){
             const current=dependencies.collaboration.view?.(agent.id).artifacts??[];
             const privateFiles=submissionPrivateFiles ?? await dependencies.sandboxes.get(agent.id)!.listFiles(signal);
-            const earlier=dependencies.evidence.records().filter(r=>r.taskId===task.id&&r.agentId===agent.id&&r.stageId===request.stageId&&r.orderId===request.order?.id&&r.mode===request.mode&&r.toolName==='publish_artifacts'&&!r.error&&!r.parentToolCallId);
+            const earlier=dependencies.evidence.records().filter(r=>r.taskId===task.id&&r.agentId===agent.id&&r.stageId===request.stageId&&r.orderId===request.order?.id&&r.mode===request.mode&&r.toolName==='publish_artifacts'&&!r.error&&(!r.parentToolCallId||authoredReport!==undefined));
             publishPaths=publishPaths.filter(path=>{
               if(agent.id==='qa' && path!==request.qaPublicationReportPath)return true;
               return !earlier.some(receipt=>{
