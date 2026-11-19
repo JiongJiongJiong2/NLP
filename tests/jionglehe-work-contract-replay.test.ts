@@ -298,3 +298,26 @@ test('requested native publication cannot reuse old snapshot when child is missi
   f.save();
   assert.equal(replayQaFirstSubmission(f.root).status,'unknown');
 });
+
+for (const mutation of ['none', 'missing-private', 'failed-direct', 'wrong-id', 'wrong-version', 'wrong-direct-path', 'no-request'] as const) {
+  test('explicit native publication coalescence proof: ' + mutation, t => {
+    const f = fixture();
+    t.after(() => rmSync(f.root, { recursive: true, force: true }));
+    const native = f.receipts.find(receipt => receipt.toolName === 'submit_work')!;
+    const direct = f.receipts.find(receipt => receipt.agentId === 'qa' && receipt.toolName === 'publish_artifacts')!;
+    native.toolCallId = 'coalesced-call';
+    (native.arguments as Record<string, unknown>).publishPaths = [f.report.path];
+    native.privateFilesBefore = [{path:f.report.path,sha256:f.report.sha256,bytes:f.report.bytes}];
+    direct.arguments = {paths:[f.report.path]};
+    const proof = {...f.report, receiptId:direct.id};
+    native.result = {details:{workAction:(native.arguments as Record<string, unknown>).workAction,reusedPublications:[proof]}};
+    if (mutation === 'missing-private') native.privateFilesBefore = [];
+    if (mutation === 'failed-direct') direct.result = {isError:true,details:[f.report]};
+    if (mutation === 'wrong-id') proof.receiptId = 'tool-' + randomUUID();
+    if (mutation === 'wrong-version') proof.version++;
+    if (mutation === 'wrong-direct-path') direct.arguments = {paths:['other.json']};
+    if (mutation === 'no-request') delete (native.arguments as Record<string,unknown>).publishPaths;
+    f.save();
+    assert.equal(replayQaFirstSubmission(f.root).status, mutation === 'none' ? 'replayed' : 'unknown');
+  });
+}

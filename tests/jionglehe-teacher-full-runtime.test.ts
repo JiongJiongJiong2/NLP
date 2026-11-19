@@ -369,3 +369,32 @@ test('scoped QA submission rejects stale private report and permits explicit ato
     assert.equal(receipts.filter(r => r.toolName === 'publish_artifacts').length, current ? 0 : 1);
   }
 });
+
+for(const changed of [false,true]) for(const wrongOwner of [false,true]) test(`MOCK scoped QA submit reuses exact explicit publication only while private bytes unchanged: ${changed}, foreign owner ${wrongOwner}`,async t=>{
+  const f=fixture(t); let version=0; let privateFile={...f.sourceInfo};
+  let published={...privateFile,owner:'qa',version:0,publicationId:'none'};
+  f.dependencies.sandboxes=new Map([['qa',{listFiles:async()=>[privateFile]} as unknown as AgentSandbox]]);
+  f.dependencies.collaboration={view:()=>({artifacts:[published]}),tools:()=>[{
+    name:'publish_artifacts',label:'MOCK publish',description:'MOCK only',parameters:Type.Object({paths:Type.Array(Type.String())}),
+    execute:async()=>{published={...privateFile,owner:'qa',version:++version,publicationId:`publication-${version}`};return {content:[],details:{artifacts:[published]}};}
+  }]};
+  const action={action:'done',summary:'MOCK draft',evidence:[privateFile.path]};
+  const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>{
+    if(turn===1)return [call('publish_artifacts',{paths:[privateFile.path]})];
+    if(turn===2){
+      if(wrongOwner)published={...published,owner:'release'};
+      if(changed)privateFile={...privateFile,sha256:'f'.repeat(64),bytes:999};
+      return [call('submit_work',{workAction:action,publishPaths:[privateFile.path]})];
+    }
+    return [{type:'text',text:JSON.stringify(action)}];
+  }));
+  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',developmentProfile:'bounded-handoff-v1',qaPublicationReportPath:privateFile.path,order:{id:'qa-report',owner:'qa'}})}\nEND_TEACHER_FULL_REQUEST`;
+  const result=await runtime.execute(qa,{id:'bounded-submit',prompt},{shared:{},emit:()=>{}});
+  const submission=f.evidence.records().find(r=>r.toolName==='submit_work'&&!r.error);
+  assert.deepEqual(submission?.privateFilesBefore,[privateFile]);
+  assert.equal(((submission?.result as {details?:{reusedPublications?:unknown[]}})?.details?.reusedPublications??[]).length,changed||wrongOwner?0:1);
+  assert.equal(result.status,'success',result.error);
+  assert.equal(version,changed||wrongOwner?2:1);
+  assert.equal(published.publicationId,changed||wrongOwner?'publication-2':'publication-1');
+  assert.equal(f.evidence.records().filter(r=>r.toolName==='publish_artifacts'&&!r.error).length,changed||wrongOwner?2:1);
+});

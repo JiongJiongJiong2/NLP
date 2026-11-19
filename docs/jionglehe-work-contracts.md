@@ -102,3 +102,31 @@ npm run jionglehe:handoff -- --work-contracts --replay-qa work-contracts-full-02
 ```
 
 本轮用该入口分别读取两份原始归档。两份的当前工单执行、当时发布的报告以及按当前规则核对的报告均为 `verified`；两份的原始同伴结论均为 `not-observed`。分支完整 `npm run check` 通过类型检查和构建，487 项测试中 486 项通过、1 项可选浏览器集成跳过。默认 `npm run demo` 的两个 MOCK 任务均执行成功。这批验证未消耗 DeepSeek 调用，未产生新的项目 Agent 四角色验收成绩。
+
+### 与 ZiruiHuang 六份 Mid_Test 交付的对照
+
+核对版本为 `cdf9a8e`。软件、新闻和基金各两题，共六份最终交付均登记了独立复核 `passed`。在 Git 提交对象上逐一读取六份 `submission.json` 列出的 44 个最终文件，字节数和 SHA-256 全部匹配。这项核对验证的是版本一致性。其运行索引收录 55 次运行、92 条阶段记录，包含小样例、失败、修订和续跑。每份最终结论的分母是那一道题最后交付的版本。量表由该候选项目根据老师题面冻结，未见教师给分。完整请求日志和对话保存在该成员本地。[六题交付说明](https://github.com/JiongJiongJiong2/NLP/blob/cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f/docs/members/bounty/mid-test/README.md#L3) · [评审量表](https://github.com/JiongJiongJiong2/NLP/blob/cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f/docs/members/bounty/mid-test/RUBRIC.md#L3)
+
+以会议室预约为例，团队 QA 报告披露沙箱内未执行真实 HTTP 往返和浏览器渲染；独立复核者在冻结副本上使用 Chrome 和 HTTP 完成十项外部检查。半导体题也披露了团队运行外的执行 Agent 校订。团队交付、外部质量复核和任务内 Agent 自行完成的动作可以分别追溯。各分支比较时，需要对齐题包、允许的续跑方式、实际执行测试的主体以及各次调用量。[团队 QA 报告](https://github.com/JiongJiongJiong2/NLP/blob/cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f/docs/members/bounty/mid-test/owned-task1/final/QA_REPORT.md#L60) · [独立复核记录](https://github.com/JiongJiongJiong2/NLP/blob/cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f/docs/members/bounty/mid-test/owned-task1/review.json#L8)
+
+可借鉴的细节发生在集成之后。该分支计算哪些文件改变或删除，将差异和先前问题一同交给原审阅者；同伴确认后，比对清单再由负责人交付。续跑记录具体说明保留了哪次审阅、还缺谁的哪一步。JiongleHe 可以用相同方法向负责人展示已验收的文件和待交付动作，同时保留每份测试结论对应的执行者、命令、沙箱与收据。[集成与最终交付实现](https://github.com/JiongJiongJiong2/NLP/blob/cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f/src/strategies/bounty/course-natural/scenario.ts#L110-L130) · [负责人续跑入口](https://github.com/JiongJiongJiong2/NLP/blob/cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f/evaluation/course-mid-test.ts#L540-L557)
+
+### 单轮真实运行条件
+
+本次使用提交 `87fd164`、原始 A、同一题包和 `deepseek-flash`，在全新沙箱运行一次开发场景。专项单独保存在 `.cache/jionglehe-handoff-qa-publication-trial-64`，最多 64 次逻辑模型调用；登记一次尝试后即关闭新的尝试。运行编号为 `qa-publication-full-01`。开跑前完整离线回归 488 项中 487 项通过、1 项可选浏览器测试跳过，类型检查和构建通过。默认 MOCK 演示两项执行成功。
+
+这次场景耗时 **229.38 秒**，从预约到结算 **239.57 秒**。运行报告、事件与独立账本一致记录 **55/64** 次逻辑模型调用，开发交付入队前及当次 23 次，之后 32 次。终止时服务端返回 HTTP 402 `Insufficient Balance`。按单轮约定结束；原来的三份开发账本与 Mid_Test 账本在本次前后的 SHA-256 一致。
+
+| 观察点 | 项目 Agent 实际动作与结果 |
+| --- | --- |
+| 初版 A | QA 在私有沙箱运行自己写的 `node qa/range-total.test.mjs`，16 项中 8 项失败。退出码 1，收据 `tool-0aef01d5-440c-4c4d-b2b6-b567e4bc5f55`，QA 要求开发者返修。 |
+| 修复版 B | QA 在同一脚本复测 16/16 通过，退出码 0，收据 `tool-6f6bb92d-07df-468d-a0c0-1791fa872473`。QA 接受 B，开发者为获准版本创建私有待交付请求。 |
+| 最终 QA 工单 | QA 再次自行运行同一脚本，16/16 通过，收据 `tool-e8842793-8f88-4841-90a1-048239bff724`。首份报告的历史第六条引用发布角色的冒烟测试 `tool-e83dd7ba-040f-4b4c-b764-2432962b4587`，超出了此处允许的 QA 审阅记录范围，被退回。 |
+| QA 再提交 | QA 修改并发布了新版。一次直接发布产生 v2，提交时再次请求发布同一文件产生 v3。两版同为 5775 字节、摘要 `b5538dcb9fe9…`，登记 ID 不同，提交引用的 v2 收据已过期。随后 v4/v5（均 5524 字节、`84b8c9098ef7…`）重现同一问题。 |
+| 最终结果 | 开发和发布两张工单验收，最终 QA 和负责人汇总未验收，合计 **2/4**；受控开发场景 **0/1**。QA 首次提交的公开报告与本工单执行经只读回放可核实，历史字段在当前规则下仍被拒绝。此次没有老师原版 Mid_Test 验收成绩。 |
+
+按工具记录，第 43 次逻辑模型调用时 QA 首次提交，第 48 和 54 次提交的修订报告分别遇到旧发布收据问题。归档的 v2 与 v4 均移除了发布角色的历史引用，当前检查分别引用 `tool-e8842793-8f88-4841-90a1-048239bff724` 和 `tool-cce3f091-01d4-4618-aac9-840e5ac30a2c`。两次均为 QA 在当前工单运行相同测试命令并取得退出码 0。实际同伴未审阅这两个版本，因此无法确定同伴的结论。
+
+实跑后的修订覆盖重复发布。在本次 QA 工单的同一次执行回合，若 QA 已亲自发布报告，随后提交又要求发布该路径，运行器会核对私有文件、当前登记版本与直接发布的成功收据。路径、所有者、字节数、摘要、版本号及发布 ID 一致时，提交沿用该发布及其收据。文件已改动时仍需发布新版本。回放可从提交记录反查复用的来源。该修订只做离线验证，本次真实运行仍按上表结算。
+
+修订后 `npm run check` 完成类型检查与构建，**499 项中 498 项通过、1 项可选浏览器测试跳过**。默认 `npm run demo` 的两个 MOCK 任务均执行成功。从新专项初始化到交付报告，全程只有上述一场真实运行。

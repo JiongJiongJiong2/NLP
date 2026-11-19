@@ -78,16 +78,32 @@ export function replayQaFirstSubmission(attemptRoot: string) {
     // Native publication children complete inside submit_work, after its pre-call snapshot.
     const requestedPaths = asRecord(submission.arguments).publishPaths;
     const publicationChildren = receipts.filter(r => typeof submission.toolCallId === 'string' && submission.toolCallId.length > 0 && r.parentToolCallId === submission.toolCallId && r.stageId === submission.stageId && r.mode === submission.mode && r.taskId === submission.taskId && r.agentId === 'qa' && r.orderId === submission.orderId && r.toolName === 'publish_artifacts' && !r.error);
+    const reusedMetadata = asRecord(asRecord(submission.result).details).reusedPublications;
+    if (requestedPaths === undefined && reusedMetadata !== undefined) throw new Error('Reused publication proof lacks requested paths');
     if (requestedPaths !== undefined) {
       if (!Array.isArray(requestedPaths) || requestedPaths.some(path => typeof path !== 'string') || new Set(requestedPaths).size !== requestedPaths.length) throw new Error('Invalid native requested publication paths');
-      if (requestedPaths.length > 0) {
+      const reuseValue = asRecord(asRecord(submission.result).details).reusedPublications;
+      const reused = reuseValue === undefined ? [] : reuseValue;
+      if (!Array.isArray(reused)) throw new Error('Malformed reused publication proof');
+      const reusedPaths: string[] = [];
+      for (const value of reused) {
+        const proof = asRecord(value);
+        if (proof.path !== 'acceptance/task-1.json' || !requestedPaths.includes(proof.path) || reusedPaths.includes(proof.path)) throw new Error('Unexpected reused publication path');
+        const direct = receipts.find(receipt => receipt.id === proof.receiptId);
+        const snapshot = current?.find(file => samePublication(file, proof));
+        const privateFile = submission.privateFilesBefore?.find(file => file.path === proof.path && file.sha256 === proof.sha256 && file.bytes === proof.bytes);
+        if (!direct || !Array.isArray(asRecord(direct.arguments).paths) || !(asRecord(direct.arguments).paths as unknown[]).includes(proof.path) || direct.parentToolCallId || direct.taskId !== submission.taskId || direct.stageId !== submission.stageId || direct.orderId !== submission.orderId || direct.agentId !== 'qa' || direct.mode !== 'work' || direct.toolName !== 'publish_artifacts' || direct.error || asRecord(direct.result).isError === true || direct.observedAt >= submission.observedAt || !snapshot || !privateFile || !Array.isArray(asRecord(direct.result).details) || !(asRecord(direct.result).details as unknown[]).some(file => samePublication(file, proof))) throw new Error('Unbound reused publication proof');
+        reusedPaths.push(proof.path);
+      }
+      const atomicPaths = requestedPaths.filter(path => !reusedPaths.includes(path));
+      if (atomicPaths.length > 0) {
         if (publicationChildren.length !== 1) throw new Error('Missing unique requested native publication child');
         const child = publicationChildren[0]!;
         const childPaths = asRecord(child.arguments).paths;
         const published = asRecord(child.result).details;
-        const equalPaths = (paths: unknown) => Array.isArray(paths) && paths.length === requestedPaths.length && [...paths].sort().every((path, index) => path === [...requestedPaths].sort()[index]);
+        const equalPaths = (paths: unknown) => Array.isArray(paths) && paths.length === atomicPaths.length && [...paths].sort().every((path, index) => path === [...atomicPaths].sort()[index]);
         if (asRecord(child.result).isError === true || !equalPaths(childPaths) || !Array.isArray(published) || !equalPaths(published.map(file => asRecord(file).path))) throw new Error('Requested native publication child paths or result mismatch');
-      }
+      } else if (publicationChildren.length) throw new Error('Unexpected atomic child for coalesced paths');
     }
     for (const child of publicationChildren) {
       const published = asRecord(child.result).details;
