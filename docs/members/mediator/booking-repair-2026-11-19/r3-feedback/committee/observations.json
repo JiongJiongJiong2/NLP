@@ -1,0 +1,47 @@
+[
+  {
+    "schemaVersion": 1,
+    "runId": "session-committee-booking-repair-2f6b9d58-c067-48e4-ab38-954b086215ee",
+    "sequence": 51,
+    "timestamp": "2026-11-19T09:03:06.578Z",
+    "type": "member.mediator.observation",
+    "taskId": "repair",
+    "agentId": "lead",
+    "data": {
+      "round": 1,
+      "intervene": true,
+      "strategy": "clarification",
+      "message": "To address the issue of rebooking a cancelled slot, we need to clarify how the system should handle cases where a user attempts to book a room that has a cancelled booking overlapping with their desired time. For example, if Alice cancels her booking for Room A from 09:00 to 10:00, and Bob tries to book Room A for the same time, the system should allow Bob to proceed with his booking since Alice's booking is now marked as 'Cancelled'. This means we need to ensure that the overlap check in the booking function only considers active bookings, allowing for the rebooking of cancelled slots. This clarification is essential to ensure that the proposed changes do not lead to confusion or unintended restrictions on booking availability.",
+      "proposal": null
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "runId": "session-committee-booking-repair-2f6b9d58-c067-48e4-ab38-954b086215ee",
+    "sequence": 99,
+    "timestamp": "2026-11-19T09:03:19.829Z",
+    "type": "member.mediator.observation",
+    "taskId": "repair",
+    "agentId": "lead",
+    "data": {
+      "round": 2,
+      "intervene": true,
+      "strategy": "clarification",
+      "message": "To resolve the issue of rebooking a cancelled slot, we need to clarify the handling of cases where a user attempts to book a room that has a cancelled booking overlapping with their desired time. For instance, if Alice cancels her booking for Room A from 09:00 to 10:00, and Bob tries to book Room A for the same time, the system should allow Bob to proceed with his booking since Alice's booking is now marked as 'Cancelled'. This means the overlap check in the booking function must only consider active bookings, allowing for the rebooking of cancelled slots. This clarification is crucial to ensure that the proposed changes do not lead to confusion or unintended restrictions on booking availability.",
+      "proposal": null
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "runId": "session-committee-booking-repair-2f6b9d58-c067-48e4-ab38-954b086215ee",
+    "sequence": 137,
+    "timestamp": "2026-11-19T09:03:29.92Z",
+    "type": "member.mediator.outcome",
+    "taskId": "repair",
+    "data": {
+      "outcome": "no-consensus",
+      "candidate": null,
+      "rounds": 3
+    }
+  }
+]

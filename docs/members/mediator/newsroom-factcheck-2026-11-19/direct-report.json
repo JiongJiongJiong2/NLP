@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-direct-newsroom-5a18d44a-a058-40e5-8ad9-3694293b00be",
+  "systemId": "direct",
+  "adapterId": "solo-reporter",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "2fa794356d8993c7cdb2c8adf508e432483620550aeb276c2f42319c733bb231",
+  "scenarioId": "newsroom",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T09:31:35.953Z",
+  "elapsedMs": 8885.504500000003,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 2,
+    "toolCalls": 1
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-2",
+      "execution": "completed",
+      "answer": "The fact-check article has been completed and saved as `fact-check.md`. \n\nSUBMIT",
+      "artifacts": [
+        {
+          "path": "fact-check.md",
+          "bytes": 3211,
+          "sha256": "f7a06f2e42193867912182fd7da5db4a0db7156aed6e2aaa38e10ff64f8f32a3"
+        },
+        {
+          "path": "sources.md",
+          "bytes": 1574,
+          "sha256": "8a0a7f92d01dbadbd1fc41680bc58abe48a89624433268d6f25905222bd39ecb"
+        }
+      ],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 2,
+        "toolCalls": 1
+      },
+      "elapsedMs": 8883.530200000001,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

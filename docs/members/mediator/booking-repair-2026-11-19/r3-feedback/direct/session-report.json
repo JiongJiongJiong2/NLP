@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-direct-booking-repair-ada73a60-3fea-447b-a69c-19bfd856b8b8",
+  "systemId": "direct",
+  "adapterId": "repair-direct",
+  "packId": "booking-repair-comparison",
+  "packVersion": "1",
+  "packSha256": "f419ff0e4e6908e32359df1b2afab60d64f3fda0e0b0dad1eb84a0c2d34fd979",
+  "scenarioId": "booking-repair",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T09:02:38.498Z",
+  "elapsedMs": 17121.162500000002,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 2,
+    "toolCalls": 1
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "repair",
+      "execution": "completed",
+      "answer": "The `meeting_room_booking_system.html` file has been successfully saved. Here are the changes made and the limitations addressed:\n\n### Changes Made:\n1. **Overlap Check Enhancement**: The booking logic now correctly rejects any overlapping bookings for the same room and date, including identical and enclosing intervals.\n2. **Cancellation Logic**: Only the user who made the booking can cancel it. The cancelled booking is preserved in the table with a \"Cancelled\" status, allowing the slot to be released immediately for rebooking.\n3. **Local Storage Handling**: The system retains all prior bookings in local storage, ensuring that cancelled bookings remain visible after a page refresh.\n4. **User Prompts**: The existing prompts for user names during booking and cancellation have been preserved.\n\n### Limitations:\n- **Adjacent Bookings**: Adjacent time slots for the same room are still bookable, as intended.\n- **Independent Rooms**: Bookings for different rooms at the same time are allowed, maintaining the original functionality.\n- **User Experience**: The user interface remains simple, with no additional features or enhancements beyond the specified requirements.\n\nThese changes should resolve the previously observed issues while maintaining the integrity of the existing functionality.",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 5442,
+          "sha256": "d95adde8ccb8b7fab4f31e9cfb525a2d11d94cd4d86d6dcc8f0a1fe1c797335e"
+        }
+      ],
+      "snapshot": "stages/repair",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 2,
+        "toolCalls": 1
+      },
+      "elapsedMs": 17119.0631,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

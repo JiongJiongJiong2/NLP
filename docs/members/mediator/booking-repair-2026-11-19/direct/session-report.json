@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-direct-booking-repair-22f42957-a9bb-415a-a575-511f18459429",
+  "systemId": "direct",
+  "adapterId": "repair-direct",
+  "packId": "booking-repair-comparison",
+  "packVersion": "1",
+  "packSha256": "03adcfe7d835b7aeee5d6fa434587408a44ef3bfb54e2b4c7241d3e213ccf011",
+  "scenarioId": "booking-repair",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T08:47:54.457Z",
+  "elapsedMs": 16420.653,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 2,
+    "toolCalls": 1
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "repair",
+      "execution": "completed",
+      "answer": "The `meeting_room_booking_system.html` file has been successfully updated and saved. Here are the key changes made to the original code:\n\n### Changes:\n1. **Overlap Prevention**: The `checkAvailability` and `bookRoom` functions now check for overlapping bookings, preventing users from booking a room that is already booked during the selected time.\n2. **Cancellation Logic**: The `cancelBooking` function now allows only the original booker to cancel their booking. It updates the booking status to \"Cancelled\" instead of removing the entry.\n3. **Display of Cancelled Bookings**: Cancelled bookings are preserved in the table with a visible \"Cancelled\" status, allowing users to see their previous bookings.\n4. **User Prompts**: The cancellation process includes a prompt for the user's name to ensure that only the owner can cancel their booking.\n5. **Styling for Cancelled Status**: Added a CSS class to visually distinguish cancelled bookings in the table.\n\n### Limitations:\n- The system does not currently support time zone handling, which may affect bookings across different time zones.\n- There is no backend server to handle persistent data storage; all data is stored in the browser's local storage, which may be cleared by the user.\n- The user interface is basic and may require enhancements for better user experience and accessibility.\n- The system does not handle edge cases such as invalid date or time inputs, which could lead to unexpected behavior. \n\nIf you need further modifications or enhancements, feel free to ask!",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 5476,
+          "sha256": "965ddac384f3e03b5485c2e517959c98facc55941c4690a150fcee9ca1c29191"
+        }
+      ],
+      "snapshot": "stages/repair",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 2,
+        "toolCalls": 1
+      },
+      "elapsedMs": 16418.3836,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

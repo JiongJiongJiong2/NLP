@@ -1,0 +1,36 @@
+[
+  {
+    "type": "member.mediator.observation",
+    "data": {
+      "round": 1,
+      "intervene": true,
+      "strategy": "clarification",
+      "message": "To address the unresolved concern about the applicability of the findings from the studies to university-level assignments, we need to clarify how the contexts of each study differ from typical university coursework. For instance, Liang et al.'s high false-positive rate was observed in TOEFL essays, which may not reflect the complexity of university assignments. Similarly, Weber-Wulff et al. noted that performance varied based on text processing, which could impact how university-level texts are evaluated. We should emphasize these distinctions in our fact-check article to ensure that students and faculty understand the limitations of applying these findings directly to their work. This will help provide a more nuanced view of the reliability of AI-writing detectors in academic settings.",
+      "proposal": null
+    }
+  },
+  {
+    "type": "member.mediator.observation",
+    "data": {
+      "round": 2,
+      "intervene": true,
+      "strategy": "clarification",
+      "message": "To effectively address the unresolved concern regarding the applicability of the findings from the studies to university-level assignments, we need to clarify the specific contexts of each study and how they differ from typical university coursework. For example, Liang et al.'s high false-positive rate was observed in TOEFL essays, which may not reflect the complexity and depth of university assignments. Similarly, Weber-Wulff et al. noted that the performance of AI-writing detectors varied based on how the text was processed, which could significantly impact evaluations of university-level texts. We should emphasize these distinctions in our fact-check article to ensure that students and faculty understand the limitations of applying these findings directly to their work. This will provide a more nuanced view of the reliability of AI-writing detectors in academic settings.",
+      "proposal": null
+    }
+  },
+  {
+    "type": "member.mediator.outcome",
+    "data": {
+      "outcome": "no-consensus",
+      "candidate": null,
+      "rounds": 3
+    }
+  },
+  {
+    "type": "member.mediator.record-clarification",
+    "data": {
+      "outcome": "no-consensus"
+    }
+  }
+]

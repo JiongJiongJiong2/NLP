@@ -47,6 +47,7 @@ test('mid-test runs the original committee with independent openings and exact u
             assert.deepEqual(Object.keys(runtime.shared), []);
           }
           const vote = task.prompt.includes('Round 3 of 3.');
+          assert.equal(task.prompt.includes('Trace the mediator’s latest example'), vote);
           const omitted = !second && agent.id === scenario.agents[1]!.id && task.prompt.includes('Round 1 of 3.') && !clarify;
           answer = JSON.stringify({proposal:omitted ? null : marker, accepts:vote ? 'Plan A' : null,
             objections:vote && second && agent.id === scenario.agents[1]!.id ? ['Still unresolved'] : []});
@@ -56,10 +57,11 @@ test('mid-test runs the original committee with independent openings and exact u
       }}),
     });
     assert.equal(report.execution, 'completed', JSON.stringify(report.stages));
-    assert.equal(report.adapterId, 'mid-test-mediation-committee-v1-1-r2');
+    assert.equal(report.adapterId, 'mid-test-mediation-committee-v1-1-r3');
     assert.equal(report.usage.modelCalls, 29);
     assert.match(report.stages[0]!.answer, /^Protocol outcome: consensus/);
     assert.match(report.stages[1]!.answer, /^Protocol outcome: no-consensus/);
+    assert.ok(report.stages.every(stage => stage.answer.endsWith('proposed check, not verification):\nfixture')));
     const events = readTrace(join(directory,'events.jsonl'));
     for (const type of ['position-clarification','record-clarification','record-file']) {
       assert.equal(events.filter(event => event.type === 'member.mediator.' + type).length, 1);

@@ -1,0 +1,25 @@
+**Protocol outcome: no-consensus**
+
+NO FORMAL committee consensus was reached.
+
+**Confirmed accepted points:**
+1. The fact-check article will summarize findings from three studies on AI-writing detectors.
+2. The article will highlight the high false-positive rates reported by Liang et al. (61.3%).
+3. The variability in performance based on text processing noted by Weber-Wulff et al. will be emphasized.
+4. The promising results from Gao et al. will be included, with a clarification that these findings do not directly apply to university coursework.
+5. The article will include links to the original studies for further reading and transparency.
+
+**Tentative common ground:**
+1. The need to clarify how the contexts of each study differ from typical university coursework.
+2. Acknowledgment of the uncertainty surrounding the application of AI-writing detectors to individual assignments.
+
+**Concessions:**
+1. There was agreement on the importance of providing a balanced view of the reliability of AI-writing detectors.
+
+**Unresolved objections:**
+1. There remains an unresolved concern about the applicability of findings from the studies to university-level assignments.
+
+**Conditional recommendations:**
+1. The article should ensure that students and faculty understand the limitations of applying the findings directly to their work, providing a nuanced view of the reliability of AI-writing detectors in academic settings.
+
+The proposed check to draft the fact-check article was not performed, and the reporter is tasked with completing this work.

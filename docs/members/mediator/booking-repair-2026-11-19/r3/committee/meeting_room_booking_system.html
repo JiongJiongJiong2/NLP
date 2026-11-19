@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Room Booking System</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .error { color: red; }
+        .cancelled { text-decoration: line-through; color: gray; }
+    </style>
+</head>
+<body>
+    <h1>Meeting Room Booking System</h1>
+    <h2>Available Rooms: A, B, C</h2>
+    <h3>Check Availability</h3>
+    <label for="room">Select Room:</label>
+    <select id="room">
+        <option value="A">Room A</option>
+        <option value="B">Room B</option>
+        <option value="C">Room C</option>
+    </select>
+    <br>
+    <label for="date">Select Date:</label>
+    <input type="date" id="date">
+    <br>
+    <label for="start">Start Time:</label>
+    <input type="time" id="start">
+    <br>
+    <label for="end">End Time:</label>
+    <input type="time" id="end">
+    <br>
+    <button onclick="checkAvailability()">Check Availability</button>
+    <p id="availability"></p>
+    <h3>Book Room</h3>
+    <button onclick="bookRoom()">Book Room</button>
+    <h3>Cancel Booking</h3>
+    <button onclick="cancelBooking()">Cancel Booking</button>
+    <h3>Current Bookings</h3>
+    <table id="bookingTable">
+        <thead>
+            <tr>
+                <th>Room</th>
+                <th>Date</th>
+                <th>Start Time</th>
+                <th>End Time</th>
+                <th>User</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+    </table>
+    <script>
+        let bookings = JSON.parse(localStorage.getItem('bookings')) || [];
+
+        function updateTable() {
+            const tableBody = document.getElementById('bookingTable').getElementsByTagName('tbody')[0];
+            tableBody.innerHTML = '';
+            bookings.forEach(booking => {
+                const row = tableBody.insertRow();
+                row.insertCell(0).innerText = booking.room;
+                row.insertCell(1).innerText = booking.date;
+                row.insertCell(2).innerText = booking.start;
+                row.insertCell(3).innerText = booking.end;
+                row.insertCell(4).innerText = booking.user;
+                row.insertCell(5).innerText = booking.status || '';
+                if (booking.status === 'Cancelled') {
+                    row.classList.add('cancelled');
+                }
+            });
+        }
+
+        function checkAvailability() {
+            const room = document.getElementById('room').value;
+            const date = document.getElementById('date').value;
+            const start = document.getElementById('start').value;
+            const end = document.getElementById('end').value;
+            const availability = bookings.filter(booking => booking.room === room && booking.date === date && 
+                ((start >= booking.start && start < booking.end) || (end > booking.start && end <= booking.end) || 
+                (start < booking.start && end > booking.end)));
+            document.getElementById('availability').innerText = availability.length > 0 ? 'Room is not available.' : 'Room is available.';
+        }
+
+        function bookRoom() {
+            const room = document.getElementById('room').value;
+            const date = document.getElementById('date').value;
+            const start = document.getElementById('start').value;
+            const end = document.getElementById('end').value;
+            const user = prompt('Enter your name:');
+            if (user) {
+                const availability = bookings.filter(booking => booking.room === room && booking.date === date && 
+                    ((start >= booking.start && start < booking.end) || (end > booking.start && end <= booking.end) || 
+                    (start < booking.start && end > booking.end)));
+                if (availability.length === 0) {
+                    bookings.push({ room, date, start, end, user, status: '' });
+                    localStorage.setItem('bookings', JSON.stringify(bookings));
+                    updateTable();
+                    alert('Room booked successfully!');
+                } else {
+                    alert('Room is not available.');
+                }
+            }
+        }
+
+        function cancelBooking() {
+            const room = document.getElementById('room').value;
+            const date = document.getElementById('date').value;
+            const start = document.getElementById('start').value;
+            const end = document.getElementById('end').value;
+            const user = prompt('Enter your name to cancel the booking:');
+            const bookingIndex = bookings.findIndex(booking => booking.room === room && booking.date === date && 
+                booking.start === start && booking.end === end && booking.user === user);
+            if (bookingIndex !== -1) {
+                bookings[bookingIndex].status = 'Cancelled';
+                localStorage.setItem('bookings', JSON.stringify(bookings));
+                updateTable();
+                alert('Booking cancelled successfully!');
+            } else {
+                alert('You can only cancel your own bookings.');
+            }
+        }
+
+        updateTable();
+    </script>
+</body>
+</html>

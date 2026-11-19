@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-direct-booking-repair-99f0cd3c-d391-4ac3-aa64-dbd61c4bde0d",
+  "systemId": "direct",
+  "adapterId": "repair-direct",
+  "packId": "booking-repair-comparison",
+  "packVersion": "1",
+  "packSha256": "03adcfe7d835b7aeee5d6fa434587408a44ef3bfb54e2b4c7241d3e213ccf011",
+  "scenarioId": "booking-repair",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T08:57:38.447Z",
+  "elapsedMs": 16895.6544,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 2,
+    "toolCalls": 1
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "repair",
+      "execution": "completed",
+      "answer": "The `meeting_room_booking_system.html` file has been successfully saved with the following changes made to address the issues identified:\n\n### Changes Made:\n1. **Overlap Prevention**: The `checkAvailability` and `bookRoom` functions now check for overlapping bookings. A booking cannot be made if it overlaps with an existing booking for the same room and date.\n2. **Cancellation Logic**: The `cancelBooking` function now requires the user to enter their name to cancel a booking. Only the owner of the booking can cancel it.\n3. **Status Preservation**: When a booking is cancelled, its status is updated to \"Cancelled\" and displayed in the booking table. The cancelled booking remains visible after a page reload.\n4. **Immediate Slot Release**: The slot for a cancelled booking is immediately available for rebooking.\n5. **User Feedback**: Alerts are provided to inform users of successful bookings, cancellations, and errors (e.g., overlapping bookings or unauthorized cancellations).\n\n### Limitations:\n- The system does not currently support time zone handling, which may affect bookings across different time zones.\n- The user interface is basic and may require enhancements for better user experience.\n- There is no backend server to handle persistent data storage beyond local storage, which limits data sharing across different devices or sessions.\n- The cancellation process does not allow for partial cancellations; it only marks the entire booking as cancelled.",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 5442,
+          "sha256": "d95adde8ccb8b7fab4f31e9cfb525a2d11d94cd4d86d6dcc8f0a1fe1c797335e"
+        }
+      ],
+      "snapshot": "stages/repair",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 2,
+        "toolCalls": 1
+      },
+      "elapsedMs": 16893.447,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

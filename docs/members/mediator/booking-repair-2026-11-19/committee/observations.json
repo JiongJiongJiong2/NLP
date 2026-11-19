@@ -1,0 +1,47 @@
+[
+  {
+    "schemaVersion": 1,
+    "runId": "session-committee-booking-repair-ef2b3160-ecef-4d95-81a8-de3309c50874",
+    "sequence": 51,
+    "timestamp": "2026-11-19T08:48:21.302Z",
+    "type": "member.mediator.observation",
+    "taskId": "repair",
+    "agentId": "lead",
+    "data": {
+      "round": 1,
+      "intervene": true,
+      "strategy": "clarification",
+      "message": "To address the unresolved concerns regarding the implementation of the 'Cancelled' status, we need to clarify how the status will be visually represented in the booking table after a cancellation. Specifically, we should discuss whether the 'Cancelled' status will be displayed in a new column, or if it will replace the user name in the existing user column, and how this will be communicated to users to avoid confusion.",
+      "proposal": null
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "runId": "session-committee-booking-repair-ef2b3160-ecef-4d95-81a8-de3309c50874",
+    "sequence": 99,
+    "timestamp": "2026-11-19T08:48:31.966Z",
+    "type": "member.mediator.observation",
+    "taskId": "repair",
+    "agentId": "lead",
+    "data": {
+      "round": 2,
+      "intervene": true,
+      "strategy": "clarification",
+      "message": "To resolve the ongoing concerns regarding the implementation of the 'Cancelled' status, we need to clarify how this status will be visually represented in the booking table after a cancellation. Specifically, we should discuss whether the 'Cancelled' status will be displayed in a new column, or if it will replace the user name in the existing user column, and how this will be communicated to users to avoid confusion.",
+      "proposal": null
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "runId": "session-committee-booking-repair-ef2b3160-ecef-4d95-81a8-de3309c50874",
+    "sequence": 137,
+    "timestamp": "2026-11-19T08:48:42.376Z",
+    "type": "member.mediator.outcome",
+    "taskId": "repair",
+    "data": {
+      "outcome": "no-consensus",
+      "candidate": null,
+      "rounds": 3
+    }
+  }
+]

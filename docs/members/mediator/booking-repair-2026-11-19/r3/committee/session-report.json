@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-committee-booking-repair-19a692f0-fc0f-476c-bd2b-cdd361f9beda",
+  "systemId": "committee",
+  "adapterId": "repair-mid-test-mediation-committee-v1-1-r3",
+  "packId": "booking-repair-comparison",
+  "packVersion": "1",
+  "packSha256": "03adcfe7d835b7aeee5d6fa434587408a44ef3bfb54e2b4c7241d3e213ccf011",
+  "scenarioId": "booking-repair",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T08:57:55.359Z",
+  "elapsedMs": 61050.78,
+  "humanWaitMs": 1.3907000000035623,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 16,
+    "toolCalls": 3
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "repair",
+      "execution": "completed",
+      "answer": "The `meeting_room_booking_system.html` file has been successfully updated and saved. Here are the changes made and the limitations of the current implementation:\n\n### Changes Made:\n1. **Check Availability Logic**: The `checkAvailability` function now rejects any booking that overlaps with existing bookings for the same room and date, including identical and enclosing intervals.\n2. **Booking Logic**: The `bookRoom` function now checks for availability before allowing a booking and prompts the user for their name.\n3. **Cancellation Logic**: The `cancelBooking` function ensures that only the original booker can cancel their booking. It updates the booking status to 'Cancelled' instead of deleting the record.\n4. **Display of Cancelled Bookings**: Cancelled bookings are preserved in the table with a visible 'Cancelled' status, marked with a strikethrough style for clarity.\n5. **User Feedback**: Alerts are provided to inform users about booking success, cancellation success, and availability status.\n\n### Limitations:\n- **User Authentication**: The current implementation relies on user input for name verification, which may not be secure or reliable in a multi-user environment.\n- **No Backend Support**: The system is entirely client-side and relies on local storage, which means data will be lost if the user clears their browser data or switches devices.\n- **No Advanced Conflict Resolution**: The system does not handle complex scenarios where multiple users might try to book the same room simultaneously in a real-time environment.\n- **UI/UX Improvements**: The user interface is basic and could benefit from enhancements for better user experience, such as improved error handling and visual feedback.\n\nIf you need any further modifications or enhancements, please let me know!",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 5476,
+          "sha256": "60d3e5f412ca4e050589a58f9db4a1d45399ccff13cde5c0bb5929bdf549d637"
+        }
+      ],
+      "snapshot": "stages/repair",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 16,
+        "toolCalls": 3
+      },
+      "elapsedMs": 61048.66279999999,
+      "humanWaitMs": 1.3907000000035623,
+      "quality": "pending"
+    }
+  ]
+}

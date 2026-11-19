@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-committee-booking-repair-ef2b3160-ecef-4d95-81a8-de3309c50874",
+  "systemId": "committee",
+  "adapterId": "repair-committee",
+  "packId": "booking-repair-comparison",
+  "packVersion": "1",
+  "packSha256": "03adcfe7d835b7aeee5d6fa434587408a44ef3bfb54e2b4c7241d3e213ccf011",
+  "scenarioId": "booking-repair",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T08:48:10.893Z",
+  "elapsedMs": 50639.804299999996,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 14,
+    "toolCalls": 1
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "repair",
+      "execution": "completed",
+      "answer": "The `meeting_room_booking_system.html` file has been successfully saved with the following changes made to address the requirements:\n\n### Changes Made:\n1. **Check Availability Function**: \n   - Modified to reject bookings that overlap with existing bookings for the same room and date, including identical and enclosing intervals.\n\n2. **Book Room Function**: \n   - Updated to only allow bookings if the room is available. It prompts the user for their name before booking.\n\n3. **Cancel Booking Function**: \n   - Changed to ensure that only the original booker can cancel their booking. It now prompts for the user's name to confirm cancellation.\n   - When a booking is cancelled, it is marked with a 'Cancelled' status, which is preserved in the table.\n\n4. **Booking Table Update**: \n   - Added a new column for 'Status' to visually represent the booking status (including 'Cancelled').\n   - The cancelled bookings are displayed with a distinct style (orange color).\n\n5. **Local Storage Management**: \n   - Ensured that all prior bookings remain readable and are displayed correctly in the booking table, including cancelled bookings.\n\n### Limitations:\n- The visual representation of the 'Cancelled' status is currently implemented as a new column. Further discussion may be needed to finalize how this status should be displayed to avoid user confusion.\n- The system does not currently handle edge cases such as simultaneous bookings or complex overlapping scenarios beyond the specified requirements.\n- The user interface remains unchanged in terms of layout and controls, adhering strictly to the existing design without additional features.",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 5447,
+          "sha256": "a040a5c8a2273d627d04425981dd1ca01964cb804a845aac7c4aa77b3d9c92de"
+        }
+      ],
+      "snapshot": "stages/repair",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 14,
+        "toolCalls": 1
+      },
+      "elapsedMs": 50637.6296,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-committee-newsroom-e301f0e1-e4ed-4325-b0ed-21607acaf751",
+  "systemId": "committee",
+  "adapterId": "mid-test-mediation-committee-v1-1-r3-reporter",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "2fa794356d8993c7cdb2c8adf508e432483620550aeb276c2f42319c733bb231",
+  "scenarioId": "newsroom",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T09:31:01.669Z",
+  "elapsedMs": 34269.7206,
+  "humanWaitMs": 0,
+  "execution": "failed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 13,
+    "toolCalls": 0
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-2",
+      "execution": "failed",
+      "answer": "",
+      "error": "Final committee record omitted or contradicted the protocol outcome.",
+      "artifacts": [
+        {
+          "path": "sources.md",
+          "bytes": 1574,
+          "sha256": "8a0a7f92d01dbadbd1fc41680bc58abe48a89624433268d6f25905222bd39ecb"
+        }
+      ],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 13,
+        "toolCalls": 0
+      },
+      "elapsedMs": 34267.5846,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

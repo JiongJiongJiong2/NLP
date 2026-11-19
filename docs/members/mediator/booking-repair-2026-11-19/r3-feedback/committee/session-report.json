@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-committee-booking-repair-2f6b9d58-c067-48e4-ab38-954b086215ee",
+  "systemId": "committee",
+  "adapterId": "repair-mid-test-mediation-committee-v1-1-r3",
+  "packId": "booking-repair-comparison",
+  "packVersion": "1",
+  "packSha256": "f419ff0e4e6908e32359df1b2afab60d64f3fda0e0b0dad1eb84a0c2d34fd979",
+  "scenarioId": "booking-repair",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T09:02:55.633Z",
+  "elapsedMs": 54329.8561,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 14,
+    "toolCalls": 1
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "repair",
+      "execution": "completed",
+      "answer": "The `meeting_room_booking_system.html` file has been successfully saved. Here are the changes made and the limitations addressed:\n\n### Changes Made:\n1. **Booking Logic Update**: The booking function now checks for overlaps only with active bookings, allowing rebooking of slots that have been cancelled.\n2. **Cancellation Logic**: When a booking is cancelled, its status is updated to 'Cancelled', and it remains visible in the booking table. This allows for the slot to be rebooked by a different user.\n3. **Availability Check**: The availability check now considers cancelled bookings, allowing users to book a room even if there is a cancelled booking overlapping with their desired time.\n4. **User Ownership**: The cancellation can only be performed by the original user, preserving the integrity of booking ownership.\n\n### Limitations:\n- **Overlap Handling**: The system still does not allow bookings that overlap with active bookings, including identical and enclosing intervals. Adjacent intervals and independent rooms remain bookable.\n- **User Prompt**: The system relies on user prompts for booking and cancellation, which may not be the most user-friendly approach.\n- **No Additional Features**: The implementation strictly adheres to the existing UI elements and functionality without introducing new features or requirements.\n\nThese changes aim to resolve the identified issues while maintaining the overall functionality of the booking system.",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 5513,
+          "sha256": "3f3342626ceabfaf50720c64e80cc07d9b5564f32dd76d9af61cbb9bc3d78c11"
+        }
+      ],
+      "snapshot": "stages/repair",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 14,
+        "toolCalls": 1
+      },
+      "elapsedMs": 54327.90890000001,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}
