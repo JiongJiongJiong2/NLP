@@ -51,12 +51,17 @@ export function replayQaFirstSubmission(attemptRoot: string) {
       return r;
     }).sort((a, b) => a.observedAt.localeCompare(b.observedAt));
     const submission = all.find(r => r.id === asRecord(native[0]!.detail).receiptId);
+    const typed=asRecord(asRecord(submission?.arguments).qaReport);
+    const isTyped=Object.keys(typed).length>0;
+    if(isTyped && (Object.keys(asRecord(submission?.arguments)).length!==1 || Object.keys(typed).sort().join(',')!=='executionReceiptId,message,status'
+      || typeof typed.executionReceiptId!=='string' || typeof typed.message!=='string' || !typed.message.trim() || !['passed','failed','unverified'].includes(String(typed.status)))) throw new Error('Invalid typed QA submission arguments');
+    const expectedAction=isTyped ? {action:'done',summary:typed.message,evidence:['acceptance/task-1.json','receipt:'+typed.executionReceiptId]} : asRecord(submission?.arguments).workAction;
     if (!submission || submission.toolName !== 'submit_work' || submission.agentId !== 'qa' || submission.mode !== 'work' || submission.stageId !== 'task-1'
       || submission.orderId !== detail.orderId || submission.taskId !== detail.taskId || submission.error
       || asRecord(submission.result).isError === true
-      || JSON.stringify(asRecord(asRecord(submission.result).details).workAction) !== JSON.stringify(asRecord(submission.arguments).workAction)
-      || asRecord(asRecord(submission.arguments).workAction).action !== 'done'
-      || JSON.stringify(asRecord(asRecord(submission.arguments).workAction).evidence) !== JSON.stringify(detail.evidence))
+      || JSON.stringify(asRecord(asRecord(submission.result).details).workAction) !== JSON.stringify(expectedAction)
+      || asRecord(expectedAction).action !== 'done'
+      || JSON.stringify(asRecord(expectedAction).evidence) !== JSON.stringify(detail.evidence))
       throw new Error('First submission is not bound to actual native receipt');
     const turnSequence = (receipt: AgentToolReceipt) => events.find(e => e.type === 'model.returned' && asRecord(e.detail).taskId === receipt.taskId)?.sequence ?? Infinity;
     const receipts = all.filter(r => r.observedAt <= submission.observedAt && turnSequence(r) < first.sequence)
@@ -76,7 +81,7 @@ export function replayQaFirstSubmission(attemptRoot: string) {
     const snapshots = submission.publishedBefore;
     const current = snapshots ? [...snapshots] : undefined;
     // Native publication children complete inside submit_work, after its pre-call snapshot.
-    const requestedPaths = asRecord(submission.arguments).publishPaths;
+    const requestedPaths = isTyped ? ['acceptance/task-1.json'] : asRecord(submission.arguments).publishPaths;
     const publicationChildren = receipts.filter(r => typeof submission.toolCallId === 'string' && submission.toolCallId.length > 0 && r.parentToolCallId === submission.toolCallId && r.stageId === submission.stageId && r.mode === submission.mode && r.taskId === submission.taskId && r.agentId === 'qa' && r.orderId === submission.orderId && r.toolName === 'publish_artifacts' && !r.error);
     const reusedMetadata = asRecord(asRecord(submission.result).details).reusedPublications;
     if (requestedPaths === undefined && reusedMetadata !== undefined) throw new Error('Reused publication proof lacks requested paths');
@@ -140,10 +145,24 @@ export function replayQaFirstSubmission(attemptRoot: string) {
     const reportContent = read(join(root, 'collaboration', 'versions', report.sha256 + '.txt'));
     if (hash(reportContent) !== report.sha256 || Buffer.byteLength(reportContent) !== report.bytes)
       throw new Error('Original archived report bytes mismatch');
+    if(isTyped) {
+      const expectedContent=JSON.stringify({schemaVersion:1,scenarioId:'software',stageId:'task-1',author:'qa',checks:[{id:'private-qa-repair-retest',status:typed.status,message:typed.message,evidence:['receipt:'+typed.executionReceiptId]}]},null,2)+'\n';
+      const children=receipts.filter(r=>isChild(r,submission) && r.toolName==='sandbox_write');
+      const writer=children[0], publication=publicationChildren[0];
+      const sameScope=(r:AgentToolReceipt)=>r.agentId==='qa' && r.mode==='work' && r.stageId===submission.stageId && r.orderId===submission.orderId && r.taskId===submission.taskId;
+      if(children.length!==1 || !writer || !publication || !sameScope(writer) || writer.error || asRecord(writer.result).isError===true
+        || asRecord(writer.arguments).path!==reportPath || asRecord(writer.arguments).content!==expectedContent || reportContent!==expectedContent
+        || asRecord(asRecord(writer.result).details).sha256!==report.sha256 || asRecord(asRecord(writer.result).details).bytes!==report.bytes
+        || writer.observedAt>publication.observedAt || publication.observedAt>submission.observedAt) throw new Error('Typed QA report lacks bound write/publication content proof');
+      const execution=receipts.find(r=>r.id===typed.executionReceiptId);
+      const result=asRecord(asRecord(execution?.result).details);
+      if(!execution || execution.observedAt>=writer.observedAt || result.timedOut!==false || !Number.isInteger(result.exitCode) || typed.status==='passed' && result.exitCode!==0) throw new Error('Typed QA execution/status proof mismatch');
+    }
     const input = {
       receipts, stageId: 'task-1', orderId: String(detail.orderId), qaAgentId: 'qa', acceptedReceiptId: chain.evidenceIds[6]!, candidatePath: HANDOFF_FIXTURE.path, testPath: 'qa/range-total.test.mjs', submittedReceiptIds: (detail.evidence as string[]).filter(e => e.startsWith('receipt:')).map(e => e.slice(8)), currentArtifacts: current, allowedHistoricalReceiptIds: authenticatedQaHistoryReceiptIds(receipts, decisions, chain.evidenceIds)
     };
     const execution = auditQaFollowup(input);
+    if(isTyped && execution.status!=='verified') throw new Error('Typed QA accepted-B execution proof unverified: '+execution.message);
     const matrix = auditQaFollowup({
       ...input, reportPath, reportContent
     });

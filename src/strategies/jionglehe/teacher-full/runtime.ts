@@ -121,6 +121,13 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
       const request = requestFrom(task.prompt, agent.id);
       const nativeTerminal = config.provider === 'ust' && config.thinkingMode === 'disabled' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com') && request.mode === 'work';
       const planOrRepair = config.provider === 'ust' && (request.mode === 'plan' || request.repair !== undefined);
+      const boundedAcceptedQueue = request.developmentProfile==='bounded-handoff-v1' && !!request.workContract
+        && dependencies.requirePeerAcceptedDelivery===true && request.mode==='work' && request.order?.owner===agent.id
+        && ['lead','dev','qa','release'].includes(agent.id) && request.acceptedDelivery?.orderId===request.order.id
+        && !!request.acceptedDelivery.acceptanceId && !!request.acceptedDelivery.originalTaskId && request.acceptedDelivery.artifacts.length>0
+        && config.provider==='ust' && config.thinkingMode==='disabled' && !!config.baseUrl && new URL(config.baseUrl).hostname==='api.deepseek.com';
+      if(boundedAcceptedQueue) return {allowedToolNames:['request_github_delivery'],terminalToolName:'request_github_delivery',
+        firstToolName:'request_github_delivery',maxModelCalls:2,maxToolCalls:2,maxIdenticalToolCalls:1,concludeBeforeLimit:true};
       const recoveryFirstTool = finalQaReviewRecoveryFirstTool(config, agent.id, request);
       return { ...(recoveryFirstTool ? {firstToolName: recoveryFirstTool} : {}), ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
         maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? (request.developmentProfile==='bounded-handoff-v1' && agent.id==='qa' && request.order?.owner==='dev' && request.order.reviewer==='qa' ? 5 : 3) : 6, maxToolCalls: 30,
@@ -152,9 +159,10 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
       let submissionPrivateFiles: ArtifactFile[] | undefined;
       const submission: AgentTool = {
         name: 'submit_work', label: 'Submit structured work action',
-        description: 'Submit your actual work action once, after all necessary tools. This records your action, not task acceptance. No further tools are permitted after submission.',
+        description: scopedQaReport ? 'Final QA: send ONLY {qaReport:{executionReceiptId,status,message}}. Choose your actual current execution ID and judged status/message. Omit workAction, publishPaths and githubDelivery from this form. Alternatively use the separate ordinary workAction form without qaReport. Successful submission closes tools; this is not task acceptance.' : 'Submit your actual work action once, after all necessary tools. This records your action, not task acceptance. No further tools are permitted after submission.',
         parameters: submissionSchema,
         execute: async (id, args, signal, onUpdate) => {
+          if(scopedQaReport && args && typeof args==='object' && 'qaReport' in args && Object.keys(args).some(k=>k!=='qaReport')) throw new Error('Send ONLY {qaReport:{executionReceiptId,status,message}}; omit workAction/publishPaths/githubDelivery. Your submission was not recorded.');
           if (!Value.Check(submissionSchema, args) || !(Value.Check(ordinarySubmissionSchema,args) || scopedQaReport && Value.Check(qaReportSchema,args))) throw new Error('Invalid structured submission request');
           let selected = args as { workAction: unknown; publishPaths?: string[]; githubDelivery?: { paths: string[]; message: string } };
           let authoredReport: string | undefined;
@@ -204,7 +212,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
           }
           const reusedPublications: {path:string;receiptId:string;publicationId:string;version?:number;owner?:string;sha256:string;bytes:number}[]=[];
           let publishPaths=selected.publishPaths;
-          if(publishPaths && request.developmentProfile==='bounded-handoff-v1' && (agent.id==='dev' || agent.id==='qa' && !!request.qaPublicationReportPath) && request.mode==='work' && !request.acceptedDelivery){
+          if(publishPaths && request.developmentProfile==='bounded-handoff-v1' && (agent.id==='dev' || agent.id==='qa' && !!request.qaPublicationReportPath || !!request.workContract && ['release','lead'].includes(agent.id)) && request.mode==='work' && !request.acceptedDelivery){
             const current=dependencies.collaboration.view?.(agent.id).artifacts??[];
             const privateFiles=submissionPrivateFiles ?? await dependencies.sandboxes.get(agent.id)!.listFiles(signal);
             const earlier=dependencies.evidence.records().filter(r=>r.taskId===task.id&&r.agentId===agent.id&&r.stageId===request.stageId&&r.orderId===request.order?.id&&r.mode===request.mode&&r.toolName==='publish_artifacts'&&!r.error&&(!r.parentToolCallId||authoredReport!==undefined));

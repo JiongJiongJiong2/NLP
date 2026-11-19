@@ -924,7 +924,7 @@ for(const interruption of ['blank','throw','malformed','ambiguous']){
   });
 }
 
-test('MOCK real adapter and local broker reconcile durable request after lost ACK and inspect corruption',async t=>{
+for(const lostAck of [true,false])test('MOCK real adapter and local broker reconcile durable request; lost ACK='+lostAck,async t=>{
   const f=fixture(t);const context=f.context();const execute=context.execute;
   let commits=0;let deliveryCalls=0;let sawContinuedWork=false;
   const brokerOptions:Parameters<typeof createGitDeliveryBroker>[0]={root:join(f.root,'broker'),workspace:f.workspace,
@@ -942,14 +942,17 @@ test('MOCK real adapter and local broker reconcile durable request after lost AC
       return execute(agentId,prompt,view);
     }
     deliveryCalls++;
+    assert.match(request.feedback,/then submit done/,'legacy profile preserves ordinary completion instruction');
     const intent=f.board().deliveryIntents.find((item:{acceptanceId:string})=>item.acceptanceId===request.acceptedDelivery.acceptanceId);
     assert(intent,'intent is on disk before real local broker invocation');
     const tool=broker.tools(agentId,intent.scope)[0]!;
     await tool.execute('mock-native-tool-'+deliveryCalls,{paths:request.acceptedDelivery.artifacts.map((file:{path:string})=>file.path),message:'MOCK private sandbox Git'},undefined);
-    throw new Error('MOCK lost provider ACK after durable broker files');
+    if(lostAck)throw new Error('MOCK lost provider ACK after durable broker files');
+    return {taskId:'actual-queue-'+deliveryCalls,agentId,status:'success',answer:'',elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:1}};
   };
-  await createTeacherFullAdapter({...f.options,requireGitDelivery:true,deliveryReconcile:broker.reconcile}).runStage(context);
+  await createTeacherFullAdapter({...f.options,...(!lostAck?{maxModelCalls:12}:{}),requireGitDelivery:true,deliveryReconcile:broker.reconcile}).runStage(context);
   assert.equal(f.board().state,'validated');assert(sawContinuedWork);
+  if(!lostAck){assert.equal(f.board().modelCalls,12);assert.equal(f.verifications.length,1,'last-call durable queue leaves offline verifier runnable');}
   const intents=f.board().deliveryIntents;
   assert.equal(commits,intents.length);assert.equal(deliveryCalls,intents.length);
   assert.equal(readdirSync(join(f.root,'broker','requests')).filter(name=>name.endsWith('.json')).length,intents.length);

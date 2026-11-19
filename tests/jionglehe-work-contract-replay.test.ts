@@ -8,7 +8,7 @@ import { HANDOFF_FIXTURE, HANDOFF_PACK_ID, handoffScenario } from '../src/strate
 import { replayQaFirstSubmission } from '../src/strategies/jionglehe/teacher-full/work-contract-replay.js';
 import type { AgentToolReceipt } from '../src/strategies/jionglehe/teacher-full/runtime.js';
 const digest = (text: string) => createHash('sha256').update(text).digest('hex');
-function fixture(history: unknown = undefined) {
+function fixture(history: unknown = undefined, typed = false) {
   const root = mkdtempSync(join(tmpdir(), 'qa-replay-'));
   const write = (path: string, value: unknown) => writeFileSync(join(root, path), JSON.stringify(value));
   for (const path of ['controller/task-1', 'evidence', 'collaboration/versions'])
@@ -113,17 +113,20 @@ function fixture(history: unknown = undefined) {
   }, 'qa-order', 'work');
   check.publishedBefore = [b];
   check.privateFilesBefore = [b, privateTest];
-  const content = JSON.stringify({
+  const manualContent = JSON.stringify({
     schemaVersion: 1, scenarioId: 'software', stageId: 'task-1', author: 'qa', checks: [{
         id: 'private-qa-repair-retest', status: 'passed', evidence: ['receipt:' + check.id], message: 'Synthetic plumbing'
       }], history: history ?? [{
         evidence: ['receipt:' + failure.id], message: 'Recorded failure'
       }]
   });
+  const typedInput={executionReceiptId:check.id,status:'passed',message:'Synthetic personally judged observation and limits'};
+  const content=typed ? JSON.stringify({schemaVersion:1,scenarioId:'software',stageId:'task-1',author:'qa',checks:[{id:'private-qa-repair-retest',status:typedInput.status,message:typedInput.message,evidence:['receipt:'+check.id]}]},null,2)+'\n' : manualContent;
   const report = {
     path: 'acceptance/task-1.json', sha256: digest(content), bytes: Buffer.byteLength(content), version: 1, publicationId: 'report', owner: 'qa'
   };
-  add('publish_artifacts', 'qa', 'final', [report], {}, 'qa-order', 'work');
+  const writer=typed ? add('sandbox_write','qa','final',{path:report.path,sha256:report.sha256,bytes:report.bytes},{path:report.path,content},'qa-order','work') : undefined;
+  const publication=add('publish_artifacts', 'qa', 'final', [report], {paths:[report.path]}, 'qa-order', 'work');
   writeFileSync(join(root, 'collaboration/versions', report.sha256 + '.txt'), content);
   const evidence = [report.path, 'receipt:' + check.id];
   const submission = add('submit_work', 'qa', 'final', {
@@ -135,7 +138,13 @@ function fixture(history: unknown = undefined) {
       action: 'done', evidence
     }
   }, 'qa-order', 'work');
-  submission.publishedBefore = [b, report];
+  submission.publishedBefore = typed ? [b] : [b, report];
+  if(typed) {
+    submission.toolCallId='typed-parent';
+    submission.arguments={qaReport:typedInput};
+    submission.result={details:{workAction:{action:'done',summary:typedInput.message,evidence}}};
+    writer!.parentToolCallId='typed-parent';publication.parentToolCallId='typed-parent';
+  }
   turn('final', 'qa', 'work');
   event('work.native-submission', {
     agentId: 'qa', taskId: 'final', receiptId: submission.id
@@ -321,3 +330,19 @@ for (const mutation of ['none', 'missing-private', 'failed-direct', 'wrong-id', 
     assert.equal(replayQaFirstSubmission(f.root).status, mutation === 'none' ? 'replayed' : 'unknown');
   });
 }
+
+for(const tamper of ['none','message','writer','parent','timestamp','manifest'] as const) test(`strict typed replay ${tamper}`,t=>{
+ const f=fixture(undefined,true);t.after(()=>rmSync(f.root,{recursive:true,force:true}));
+ const submission=f.receipts.find(r=>r.toolName==='submit_work')!;
+ const writer=f.receipts.find(r=>r.toolName==='sandbox_write' && r.parentToolCallId)!;
+ const publication=f.receipts.find(r=>r.toolName==='publish_artifacts' && r.parentToolCallId)!;
+ if(tamper==='message') (submission.arguments as {qaReport:{message:string}}).qaReport.message='tampered';
+ if(tamper==='writer') (writer.arguments as {content:string}).content+='tampered';
+ if(tamper==='parent') writer.parentToolCallId='other';
+ if(tamper==='timestamp') writer.observedAt=new Date(Date.parse(submission.observedAt)+1000).toISOString();
+ f.save();
+ if(tamper==='manifest') f.write('collaboration/registry.json',{artifacts:[]});
+ const result=replayQaFirstSubmission(f.root);
+ assert.equal(result.status,tamper==='none'?'replayed':'unknown');
+ if(tamper==='none' && result.status==='replayed') assert.equal(result.currentValidatorMatrix?.status,'verified');
+});

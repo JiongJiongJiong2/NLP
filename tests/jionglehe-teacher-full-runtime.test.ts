@@ -20,7 +20,7 @@ const config: RuntimeConfig = { provider: 'mock', model: 'teacher-tool-plumbing'
 const pack = loadScenarioPack('benchmarks/mid-test/pack.json').pack;
 const qa = pack.scenarios.find(scenario => scenario.id === 'software')!.agents.find(agent => agent.id === 'qa')!;
 
-for(const variant of ['valid','failed','unverified','retry-publish','lost-publish','wrong-role','wrong-order','prior-review','wrong-command','dangling','stale','failed-exec','unknown-key','unsupported-status','write-failure','publish-failure'])test('MOCK typed QA report submission '+variant,async t=>{
+for(const variant of ['valid','mixed','failed','unverified','retry-publish','lost-publish','wrong-role','wrong-order','prior-review','wrong-command','dangling','stale','failed-exec','unknown-key','unsupported-status','write-failure','publish-failure'])test('MOCK typed QA report submission '+variant,async t=>{
   const f=fixture(t);const files=new Map<string,string>();
   const candidate={...f.sourceInfo,owner:'dev',version:2,publicationId:'candidate-B'};
   let artifacts=[candidate];let writes=0,publishes=0;
@@ -40,12 +40,13 @@ for(const variant of ['valid','failed','unverified','retry-publish','lost-publis
   const execution=f.evidence.add({agentId:'qa',taskId:'earlier-current-work',stageId:'task-1',orderId:variant==='wrong-order'?'other':'qa-functional',mode:variant==='prior-review'?'review':'work',toolName:'sandbox_exec',arguments:{argv:['node',variant==='wrong-command'?'other.mjs':'qa/range-total.test.mjs'],cwd:'.'},publishedBefore:[candidate],privateFilesBefore:[f.sourceInfo],result:{details:{exitCode:['failed-exec','failed','unverified'].includes(variant)?1:0,timedOut:false}}});
   if(variant==='stale')artifacts=[{...candidate,sha256:'0'.repeat(64)}];
   const payload={executionReceiptId:variant==='dangling'?'tool-missing':execution.id,status:variant==='unsupported-status'?'certified':variant==='failed'||variant==='unverified'?variant:'passed',message:'MOCK explicit QA judgment',...(variant==='unknown-key'?{correctnessScore:100}:{})};
-  const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>turn===1||variant==='retry-publish'&&turn===2?[call('submit_work',{qaReport:payload})]:[{type:'text',text:'MOCK finished'}]));
+  const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>turn===1||variant==='retry-publish'&&turn===2?[call('submit_work',{qaReport:payload,...(variant==='mixed'?{workAction:{action:'done',summary:'MOCK wrong combination',evidence:[]}}:{})})]:[{type:'text',text:'MOCK finished'}]));
   const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',developmentProfile:'bounded-handoff-v1',qaPublicationReportPath:'acceptance/task-1.json',workContract:{acceptedExecution:{receiptId:acceptedExecution.id}},priorQaReview:{currentVerification:{acceptedReviewReceiptId:acceptedExecution.id,privateTest:f.sourceInfo,candidate}},order:{id:'qa-functional',owner:variant==='wrong-role'?'dev':'qa'}})}\nEND_TEACHER_FULL_REQUEST`;
   await runtime.execute(qa,{id:'typed-report',prompt},{shared:{},emit:()=>{}});
   const accepted=f.evidence.records().filter(r=>r.toolName==='submit_work'&&!r.error);
   const valid=['valid','failed','unverified','retry-publish'].includes(variant);
   assert.equal(accepted.length,valid?1:0);
+  if(variant==='mixed')assert.match(f.evidence.records().find(r=>r.toolName==='submit_work')!.error!,/Send ONLY.*qaReport/);
   if(valid){
     assert.equal(writes,variant==='retry-publish'?2:1);assert.equal(publishes,variant==='retry-publish'?2:1);
     const matrix=JSON.parse(files.get('acceptance/task-1.json')!);
@@ -406,29 +407,29 @@ test('scoped QA submission rejects stale private report and permits explicit ato
   }
 });
 
-for(const changed of [false,true]) for(const wrongOwner of [false,true]) test(`MOCK scoped QA submit reuses exact explicit publication only while private bytes unchanged: ${changed}, foreign owner ${wrongOwner}`,async t=>{
+for(const role of ['qa','release','lead'])for(const changed of [false,true]) for(const wrongOwner of [false,true]) test(`MOCK scoped ${role} submit reuses exact explicit publication only while private bytes unchanged: ${changed}, foreign owner ${wrongOwner}`,async t=>{
   const f=fixture(t); let version=0; let privateFile={...f.sourceInfo};
   let published={...privateFile,owner:'qa',version:0,publicationId:'none'};
-  f.dependencies.sandboxes=new Map([['qa',{listFiles:async()=>[privateFile]} as unknown as AgentSandbox]]);
+  f.dependencies.sandboxes=new Map([[role,{listFiles:async()=>[privateFile]} as unknown as AgentSandbox]]);
   f.dependencies.collaboration={view:()=>({artifacts:[published]}),tools:()=>[{
     name:'publish_artifacts',label:'MOCK publish',description:'MOCK only',parameters:Type.Object({paths:Type.Array(Type.String())}),
-    execute:async()=>{published={...privateFile,owner:'qa',version:++version,publicationId:`publication-${version}`};return {content:[],details:{artifacts:[published]}};}
+    execute:async()=>{published={...privateFile,owner:role,version:++version,publicationId:`publication-${version}`};return {content:[],details:{artifacts:[published]}};}
   }]};
   const action={action:'done',summary:'MOCK draft',evidence:[privateFile.path]};
   const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>{
     if(turn===1)return [call('publish_artifacts',{paths:[privateFile.path]})];
     if(turn===2){
-      if(wrongOwner)published={...published,owner:'release'};
+      if(wrongOwner)published={...published,owner:'foreign-owner'};
       if(changed)privateFile={...privateFile,sha256:'f'.repeat(64),bytes:999};
       return [call('submit_work',{workAction:action,publishPaths:[privateFile.path]})];
     }
     return [{type:'text',text:JSON.stringify(action)}];
   }));
-  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',developmentProfile:'bounded-handoff-v1',qaPublicationReportPath:privateFile.path,order:{id:'qa-report',owner:'qa'}})}\nEND_TEACHER_FULL_REQUEST`;
-  const result=await runtime.execute(qa,{id:'bounded-submit',prompt},{shared:{},emit:()=>{}});
+  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',developmentProfile:'bounded-handoff-v1',workContract:{},...(role==='qa'?{qaPublicationReportPath:privateFile.path}:{}),order:{id:'role-report',owner:role}})}\nEND_TEACHER_FULL_REQUEST`;
+  const result=await runtime.execute({...qa,id:role},{id:'bounded-submit',prompt},{shared:{},emit:()=>{}});
   const submission=f.evidence.records().find(r=>r.toolName==='submit_work'&&!r.error);
-  assert.deepEqual(submission?.privateFilesBefore,[privateFile]);
-  assert.equal(((submission?.result as {details?:{reusedPublications?:unknown[]}})?.details?.reusedPublications??[]).length,changed||wrongOwner?0:1);
+  if(role==='qa')assert.deepEqual(submission?.privateFilesBefore,[privateFile]);
+  assert.equal(((submission?.result as {details?:{reusedPublications?:unknown[]}})?.details?.reusedPublications??[]).length,role==='qa'&&!changed&&!wrongOwner?1:0);
   assert.equal(result.status,'success',result.error);
   assert.equal(version,changed||wrongOwner?2:1);
   assert.equal(published.publicationId,changed||wrongOwner?'publication-2':'publication-1');
