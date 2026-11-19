@@ -1,0 +1,32 @@
+### Investment Proposal for US Stocks
+
+**Client Profile:**  
+- **Age:** 25  
+- **Capital:** HKD 1,000,000  
+- **Investment Objective:** Higher growth  
+- **Risk Tolerance:** Substantial fluctuations tolerated  
+- **Assumed Time Horizon:** Long-term (10+ years)
+
+**Proposed Allocation:**  
+1. **60% in Large-Cap Growth Stocks (HKD 600,000)**  
+   - Focus on established companies in technology, healthcare, and renewable energy sectors.  
+   - Rationale: These sectors have shown strong historical performance and are expected to continue growing due to innovation and demand.
+
+2. **20% in Mid-Cap Stocks (HKD 200,000)**  
+   - Invest in companies with potential for significant growth but with more volatility than large caps.  
+   - Rationale: Mid-cap stocks often outperform large caps in bull markets, providing higher growth potential.
+
+3. **20% in ETFs Tracking the S&P 500 (HKD 200,000)**  
+   - Provides broad market exposure and diversification.  
+   - Rationale: ETFs can help mitigate risks associated with individual stocks and provide a stable return over time.
+
+**Rationale for Allocation:**  
+- The proposed allocation aims to balance growth potential with some level of diversification to mitigate risks. Given your age and risk tolerance, a focus on growth sectors is appropriate, as you have time to recover from market fluctuations.
+
+**Risks Involved:**  
+1. **Market Volatility:** The stock market can be unpredictable, and prices can fluctuate significantly.
+2. **Sector-Specific Downturns:** Concentrating investments in specific sectors may expose you to risks if those sectors underperform.
+3. **Currency Fluctuations:** Investing in US stocks from Hong Kong involves currency risk, as changes in exchange rates can affect returns.
+
+**Conclusion:**  
+This investment proposal is designed to align with your growth objectives and risk tolerance. It is essential to monitor the portfolio regularly and adjust as necessary based on market conditions and personal financial goals.

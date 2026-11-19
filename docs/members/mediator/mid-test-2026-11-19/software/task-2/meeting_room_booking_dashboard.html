@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Room Booking Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        canvas { max-width: 600px; margin: 20px auto; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>Meeting Room Booking Dashboard</h1>
+    <h3>Select Date Range</h3>
+    <label for="startDate">Start Date:</label>
+    <input type="date" id="startDate">
+    <label for="endDate">End Date:</label>
+    <input type="date" id="endDate">
+    <button onclick="generateDashboard()">Generate Dashboard</button>
+
+    <h3>Summary Table</h3>
+    <table id="summaryTable">
+        <thead>
+            <tr>
+                <th>Room</th>
+                <th>Non-Cancelled Bookings</th>
+                <th>Total Reserved Hours</th>
+                <th>Cancellation Rate</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h3>Busiest Days and Times</h3>
+    <canvas id="busiestChart"></canvas>
+
+    <script>
+        let bookings = JSON.parse(localStorage.getItem('bookings')) || [];
+
+        function generateDashboard() {
+            const startDate = new Date(document.getElementById('startDate').value);
+            const endDate = new Date(document.getElementById('endDate').value);
+            const summary = { A: { bookings: 0, hours: 0, cancelled: 0 }, B: { bookings: 0, hours: 0, cancelled: 0 }, C: { bookings: 0, hours: 0, cancelled: 0 } };
+            const busyDays = {};
+
+            bookings.forEach(booking => {
+                const bookingDate = new Date(booking.date);
+                if (bookingDate >= startDate && bookingDate <= endDate) {
+                    const duration = (new Date(booking.end) - new Date(booking.start)) / 3600000; // hours
+                    summary[booking.room].bookings++;
+                    summary[booking.room].hours += duration;
+                    if (booking.cancelled) {
+                        summary[booking.room].cancelled++;
+                    }
+                    const dayKey = bookingDate.toISOString().split('T')[0];
+                    busyDays[dayKey] = (busyDays[dayKey] || 0) + duration;
+                }
+            });
+
+            const summaryTableBody = document.getElementById('summaryTable').getElementsByTagName('tbody')[0];
+            summaryTableBody.innerHTML = '';
+            for (const room in summary) {
+                const row = summaryTableBody.insertRow();
+                row.insertCell(0).innerText = room;
+                row.insertCell(1).innerText = summary[room].bookings - summary[room].cancelled;
+                row.insertCell(2).innerText = summary[room].hours;
+                row.insertCell(3).innerText = (summary[room].cancelled / summary[room].bookings * 100).toFixed(2) + '%';
+            }
+
+            const busyDaysLabels = Object.keys(busyDays);
+            const busyDaysData = Object.values(busyDays);
+            const ctx = document.getElementById('busiestChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: busyDaysLabels,
+                    datasets: [{
+                        label: 'Total Reserved Hours',
+                        data: busyDaysData,
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

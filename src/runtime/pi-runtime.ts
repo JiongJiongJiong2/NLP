@@ -97,8 +97,12 @@ export class PiRuntime implements AgentRuntime {
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
       usage.modelCalls += 1;
       try {
-        return await transport(selectedModel, messages, {
-          ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
+        const finalText = context.textOnlyFinalCall && usage.modelCalls === maxCalls;
+        const request = finalText
+          ? { ...messages, systemPrompt: (messages.systemPrompt ?? '') + '\nFinal call for this role. Return the requested text or JSON now. State unfinished work accurately.' }
+          : messages;
+        return await transport(selectedModel, request, {
+          ...options, ...(finalText ? { toolChoice: 'none' as const } : {}), maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
       } catch (error) {
         return failureStream(selectedModel, cleanError(error));

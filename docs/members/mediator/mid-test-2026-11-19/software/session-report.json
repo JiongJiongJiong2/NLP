@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-mediator-software-31cce679-e5ff-41ea-9925-6696156f88aa",
+  "systemId": "mediator",
+  "adapterId": "mid-test-mediation-committee-v1-1-r2",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "software",
+  "provider": "ust",
+  "model": "gpt-4o-mini",
+  "protocol": "live-human",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-19T08:21:08.659Z",
+  "elapsedMs": 209084.5089,
+  "humanWaitMs": 107829.9241,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 28,
+    "toolCalls": 5
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-1",
+      "execution": "completed",
+      "answer": "Protocol outcome: no-consensus\n\nNO FORMAL committee consensus was reached.\n\n### (1) Confirmed Accepted Points\n- The system will manage three meeting rooms: A, B, and C.\n- Users can choose a date and their own start and end times for bookings.\n- A user name is sufficient for booking.\n- Users can check availability, book a free room, and cancel their own bookings.\n- The system must prevent overlaps in bookings.\n- Cancellations should free the slot immediately and retain the cancelled record.\n- No passwords, notifications, or reminders are needed.\n\n### (2) Tentative Common Ground\n- None identified.\n\n### (3) Concessions\n- None identified.\n\n### (4) Unresolved Objections\n- None identified.\n\n### (5) Conditional Recommendations\n- None identified.\n\n---\n\n### Meeting Room Booking System\n\nI have built a simple web-based meeting room booking system that allows users to check availability, book rooms, and cancel bookings. Below are the details on how to use it:\n\n#### Features:\n- **Check Availability**: Users can select a room, date, start time, and end time to check if the room is available.\n- **Book Room**: Users can book a room by entering their name after checking availability.\n- **Cancel Booking**: Users can cancel their bookings, which will immediately free the slot and retain the record of the cancellation.\n- **Persistent Storage**: The system uses local storage to keep records even after refreshing the page.\n\n#### Instructions to Use:\n1. **Open the Application**: Open the `meeting_room_booking_system.html` file in a web browser.\n2. **Check Availability**:\n   - Select a room (A, B, or C).\n   - Choose a date.\n   - Enter start and end times.\n   - Click on \"Check Availability\" to see if the room is free.\n3. **Book a Room**:\n   - If the room is available, click on \"Book Room\".\n   - Enter your name when prompted.\n4. **Cancel a Booking**:\n   - Select the same room, date, start time, and end time of your booking.\n   - Click on \"Cancel Booking\" to remove your booking.\n\nYou can download the system using the following link: [Download Meeting Room Booking System](./meeting_room_booking_system.html). \n\nThis deliverable is produced without consensus and is intended for immediate use.",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 4305,
+          "sha256": "ceb9faf2b7ba5ddef2be5b38829a2d067011f9779ab5458eeb930af6d8c7c541"
+        }
+      ],
+      "snapshot": "stages/task-1",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 14,
+        "toolCalls": 2
+      },
+      "elapsedMs": 90333.6348,
+      "humanWaitMs": 45239.0822,
+      "quality": "pending"
+    },
+    {
+      "stageId": "task-2",
+      "execution": "completed",
+      "answer": "Protocol outcome: no-consensus\n\nNO FORMAL committee consensus was reached.\n\n### (1) Confirmed Accepted Points\n- The system will manage three meeting rooms: A, B, and C.\n- Users can choose a date and their own start and end times for bookings.\n- A user name is sufficient for booking.\n- Users can check availability, book a free room, and cancel their own bookings.\n- The system must prevent overlaps in bookings.\n- Cancellations should free the slot immediately and retain the cancelled record.\n- No passwords, notifications, or reminders are needed.\n\n### (2) Tentative Common Ground\n- None identified.\n\n### (3) Concessions\n- None identified.\n\n### (4) Unresolved Objections\n- None identified.\n\n### (5) Conditional Recommendations\n- None identified.\n\n---\n\n### Meeting Room Booking Dashboard\n\nI have developed an interactive dashboard for the meeting room booking system. Below are the details on how to use it:\n\n#### Features:\n- **Select Date Range**: Users can choose a start date and an end date using two date pickers.\n- **Summary Table**: Displays the number of non-cancelled bookings, total reserved hours excluding cancellations, and the cancellation rate for each room.\n- **Busiest Days and Times**: Shows the busiest days and times using non-cancelled bookings in a bar chart.\n\n#### Instructions to Use:\n1. **Open the Dashboard**: Open the `meeting_room_booking_dashboard.html` file in a web browser.\n2. **Select Date Range**:\n   - Choose a start date and an end date.\n   - Click on \"Generate Dashboard\" to view the summary and charts.\n3. **View Summary and Charts**:\n   - The summary table will show the metrics for each room.\n   - The bar chart will display the busiest days and times based on the selected date range.\n\nYou can download the dashboard using the following link: [Download Meeting Room Booking Dashboard](./meeting_room_booking_dashboard.html).\n\nThis deliverable is produced without consensus and is intended for immediate use.",
+      "artifacts": [
+        {
+          "path": "meeting_room_booking_dashboard.html",
+          "bytes": 3988,
+          "sha256": "16fc8772824d3cf359a39f6d9fb488099d4251f0d8f3c97413a2583c32e8d477"
+        },
+        {
+          "path": "meeting_room_booking_system.html",
+          "bytes": 4305,
+          "sha256": "ceb9faf2b7ba5ddef2be5b38829a2d067011f9779ab5458eeb930af6d8c7c541"
+        }
+      ],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 14,
+        "toolCalls": 3
+      },
+      "elapsedMs": 118741.18200000002,
+      "humanWaitMs": 62590.84190000001,
+      "quality": "pending"
+    }
+  ]
+}

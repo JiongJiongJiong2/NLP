@@ -1,0 +1,20 @@
+{
+  "name": "mediator-mid-test-live",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 4,
+    "maxOutputTokens": 3072,
+    "timeoutMs": 600000,
+    "temperature": 0,
+    "contextWindow": 32768,
+    "supportsUsageInStreaming": false
+  },
+  "strategy": "round-robin",
+  "agents": [
+    { "id": "worker-a", "systemPrompt": "Use text_stats to analyze the given text. Report the result briefly.", "capabilities": ["text", "analysis"] },
+    { "id": "worker-b", "systemPrompt": "Read relevant previous results using read_shared. Inspect the text using text_stats and report the result briefly.", "capabilities": ["text", "analysis"] }
+  ],
+  "maxTasks": 28,
+  "maxModelCalls": 30,
+  "outputDir": "runs"
+}

@@ -30,6 +30,8 @@
 
 `runStage(context)` 接收当前阶段、原始角色、只读可见对话、场景 workspace 和取消信号，通过 `context.execute(agentId, prompt)` 调用共享运行层，最后返回 `{ answer: string }`。阶段提交可以是确定性聚合，文件通过 workspace 保存。提交与执行成功都不代表质量通过；`SessionReport` 中各阶段的质量初始为 `pending`，独立人工评审另存，不覆盖原报告。
 
+需要独立开场发言的策略可在第四个参数传入 `'prior-stages'`。平台只附上之前阶段的对话，当次运行的 `shared` 为空。策略可在提示中自行传入允许看到的本阶段发言；省略参数仍附上完整可见对话。通过 `context.emitMemberEvent` 可将 `member.*` 事件记入当前阶段的统一日志。
+
 同一场景内两阶段延续 adapter、可见对话和文件，阶段提交后保存文件快照；不同场景或成员系统之间使用新状态和目录。阶段二按顺序发布，不使用旧 `dependsOn` 的“前序成功才执行”语义。成员的私有记忆由自己的 adapter 管理，公共层不会强制某种记忆机制。题包在本地公开可读，接口按阶段发题不等于为任意成员代码隔离隐藏输入。
 
 `maxTasks` 和 `maxModelCalls` 在整个场景内累计，不在第二阶段重置。计量只覆盖通过 `context.execute` 派发的模型调用，入口仍串行执行。自定义工具可经共享 `PiRuntime` 扩展，SDK 的 `runtimeFactory` 需要保留传入的场景工具，并正确处理剩余预算、用量和取消信号。不能用未计量的外部模型调用参与统一预算比较。

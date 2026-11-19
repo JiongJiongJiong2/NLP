@@ -47,6 +47,8 @@ npm run scenario -- run --config configs/ust.example.json --system member-a --sc
 npm run scenario -- run --config configs/ust.example.json --system member-a --scenario software --cutoff 2026-11-15 --adapter examples/scenario-member.ts
 ```
 
+场景成员可以向 `context.execute(agentId, prompt, callLimit)` 传入正整数，为本次角色执行设置更低的模型调用上限。Pi 在该次执行的最后一个可用调用只请求文本，便于角色提交结果。整场预算和配置中的单次上限仍然生效。省略第三个参数沿用原有工具循环。
+
 `ScenarioAdapter.runStage(context)` 每阶段返回 `{ answer: string }`。`context.stage` 只包含当前任务；`context.agents` 为本场景原始角色；`context.history` 是已有可见群体对话的只读快照。用 `context.execute(agentId, prompt)` 请求模型执行，用 `context.askHuman(question)` 询问真人，用 `context.workspace` 留存或读取文件。全部角色和系统内部评审调用都应通过 `execute`，才能计入公共预算。
 
 阶段提交允许确定性合并结果，直接返回最终文字，不要求为了聚合再伪造一次模型调用。文件通过 workspace 保存，提交文字与文件快照一并留存。这只表示系统提交了产物，质量仍为 `pending`。成员自己调用其他 SDK、创建其他进程或读取外部状态不会被平台完整计量；这种系统不能仅凭公共报告声称符合统一预算。

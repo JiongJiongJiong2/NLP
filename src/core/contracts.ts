@@ -49,6 +49,7 @@ export interface RuntimeContext {
   emit: EmitEvent;
   signal?: AbortSignal;
   maxModelCalls?: number;
+  textOnlyFinalCall?: boolean;
 }
 
 export interface AgentRuntime {

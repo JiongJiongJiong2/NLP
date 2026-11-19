@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Future of the Semiconductor Industry (2026)</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; color: #333; }
+        .slide { display: none; padding: 20px; }
+        .active { display: block; }
+        h1, h2, h3 { color: #007BFF; }
+        button { margin: 10px; padding: 10px 20px; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div id="slides">
+        <div class="slide active">
+            <h1>Future of the Semiconductor Industry (2026)</h1>
+            <p>Analytical Presentation for Fund Team</p>
+        </div>
+        <div class="slide">
+            <h2>1. Introduction to the Semiconductor Industry</h2>
+            <p>The semiconductor industry is a critical component of the global economy, powering everything from consumer electronics to advanced computing systems.</p>
+        </div>
+        <div class="slide">
+            <h2>2. Market Trends and Growth Projections</h2>
+            <p>By 2026, the semiconductor market is projected to grow significantly, driven by demand in AI, IoT, and automotive sectors.</p>
+        </div>
+        <div class="slide">
+            <h2>3. Technological Innovations and Their Impact</h2>
+            <p>Advancements in chip design, manufacturing processes, and materials are expected to enhance performance and efficiency.</p>
+        </div>
+        <div class="slide">
+            <h2>4. Competitive Landscape Analysis</h2>
+            <p>The industry is characterized by intense competition among key players, including Intel, TSMC, and Samsung, each vying for market share.</p>
+        </div>
+        <div class="slide">
+            <h2>5. Investment Implications</h2>
+            <p>Investors should consider the growth potential of semiconductor companies, particularly those involved in emerging technologies.</p>
+        </div>
+        <div class="slide">
+            <h2>6. Key Risks and Challenges</h2>
+            <p>Risks include supply chain disruptions, geopolitical tensions, and rapid technological changes that could impact market dynamics.</p>
+        </div>
+        <div class="slide">
+            <h2>7. Conclusion and Recommendations</h2>
+            <p>A strategic approach to investing in the semiconductor industry is essential, focusing on both opportunities and risks.</p>
+        </div>
+    </div>
+    <button onclick="prevSlide()">Previous</button>
+    <button onclick="nextSlide()">Next</button>
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        function showSlide(index) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (index + slides.length) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+        function nextSlide() { showSlide(currentSlide + 1); }
+        function prevSlide() { showSlide(currentSlide - 1); }
+    </script>
+</body>
+</html>
