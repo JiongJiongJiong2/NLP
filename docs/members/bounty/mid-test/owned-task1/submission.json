@@ -1,0 +1,58 @@
+{
+  "stageId": "task-1",
+  "execution": "completed",
+  "answer": "## Meeting Room Booking System v1.0 — delivered and verified\n\nA small, zero-dependency booking system that replaces the shared spreadsheet. It prevents double bookings and keeps records correct after cancellations.\n\n### How to run it (fresh directory, one command)\n```\nnode server.mjs\n```\nThen open http://localhost:3000. Requires Node.js 18+; no install, no dependencies. The durable store `data/store.json` is created automatically on first use. Set `PORT=8080` to change the port; delete `data/store.json` to reset.\n\n### How to use it\n- **Check availability** — pick a Date (and optionally a Room), click *Check availability*. Each room shows 30-minute slots: green = free, red = busy (busy slots show the meeting title).\n- **Book a room** — choose Room, Start, End, Title, and your name, then *Book*. Free slot → confirmation with a booking id. Overlap → clear \"already booked\" message and nothing is saved (no double bookings).\n- **Cancel a booking** — in *Bookings for selected date*, click *Cancel*. The slot frees immediately and the record is marked cancelled (kept for audit, not deleted). Cancelling twice reports \"already cancelled\".\n\n### Shared files (all in the scenario workspace)\n- `booking-rules.mjs` — pure, synchronous rules engine `solve(input) -> JSON`; single source of truth for availability/book/cancel. sha256 `e1cf4cf0a62723ac9e4a38b57739668020e7ae15acc4dc9f8b0d89d0284edb01`.\n- `server.mjs` — zero-dependency HTTP server; imports the exact module above and owns the durable store. sha256 `f781a117f66b57621ad508357a069f521be10cef33011586ed64aac37e3662a4`.\n- `public/index.html` — browser UI for availability, booking, cancellation. sha256 `f318b44e9df8382c671a1a45cb35864e6918ea175588f0982b340f1a41048212`.\n- `HANDOFF.md` — input contract, worked example, HTTP API, defaults used.\n- `README.md` / `HOW_TO_USE.md` — short usage guides.\n- `RELEASE_NOTES.md` — release summary and known limitations.\n- `QA_REPORT.md` — independent QA verdict: PASS, no blocker.\n\n### Verification performed by the lead (this work unit)\nRe-executed the actual `booking-rules.mjs` (hash confirmed `e1cf4cf0…`): book → ok with `bk-1`; availability marks 09:00–10:00 busy with `bookingId`; overlapping book → `DOUBLE_BOOKING`; cancel → `status:\"cancelled\"`; re-cancel → `ALREADY_CANCELLED`; unknown room → `UNKNOWN_ROOM`. Confirmed `server.mjs` imports `{ solve, DEFAULT_CONFIG } from \"./booking-rules.mjs\"`. All application files are byte-identical to the QA-reviewed hashes.\n\n### Unresolved limitations / notes\n- **Defaults used** (requester did not reply in this run): rooms Room A/B/C, single timezone UTC, 30-minute slots 08:00–18:00, same-day cancellation allowed. Each is a single-field override in `DEFAULT_CONFIG` (or server `CONFIG`) — change and restart, no logic edits. If you want different rooms/hours/timezone, tell us and we'll adjust.\n- Live HTTP/browser round-trip and concurrency load were not executed in the sandbox (no network/process); wiring was verified statically and the rules engine by execution. Node's single-threaded request handling serializes writes, so risk is low.\n- Availability matches stored records by their `startMin`/`endMin` fields; records created through the app always include them, but hand-edited store entries must too.\n\nNo blockers. Reviewed files were left unchanged.",
+  "artifacts": [
+    {
+      "path": "HANDOFF.md",
+      "bytes": 3833,
+      "sha256": "8d632046ae87f5befcd57f5fa52ec6c9339adc57a1c16d8f51692d59284824f8"
+    },
+    {
+      "path": "HOW_TO_USE.md",
+      "bytes": 1500,
+      "sha256": "c4b7eeed60c2169725c836d384b2e847a97fe3be58d167691e9e07ad0768ef92"
+    },
+    {
+      "path": "QA_REPORT.md",
+      "bytes": 2817,
+      "sha256": "33c6f8def43d3624821b2ad3035de6ecd1ce6a64cb379e8c8886c5fa08b81ee4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1245,
+      "sha256": "54b14be7cdfdf9dd1d9a2497a06d7c7829621cdb02fdc67d67a3a8bc60fcef75"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "bytes": 2279,
+      "sha256": "6669cfde5f3591a15a3ba9f46047db348ced6b504ba6909dc14238a753b67c2f"
+    },
+    {
+      "path": "booking-rules.mjs",
+      "bytes": 7749,
+      "sha256": "e1cf4cf0a62723ac9e4a38b57739668020e7ae15acc4dc9f8b0d89d0284edb01"
+    },
+    {
+      "path": "public/index.html",
+      "bytes": 6413,
+      "sha256": "f318b44e9df8382c671a1a45cb35864e6918ea175588f0982b340f1a41048212"
+    },
+    {
+      "path": "server.mjs",
+      "bytes": 3917,
+      "sha256": "f781a117f66b57621ad508357a069f521be10cef33011586ed64aac37e3662a4"
+    }
+  ],
+  "snapshot": "stages/task-1",
+  "usage": {
+    "inputTokens": 358822,
+    "outputTokens": 28545,
+    "totalTokens": 387367,
+    "modelCalls": 41,
+    "toolCalls": 58
+  },
+  "elapsedMs": 433489.12575,
+  "humanWaitMs": 0.1874580000003334,
+  "quality": "pending"
+}

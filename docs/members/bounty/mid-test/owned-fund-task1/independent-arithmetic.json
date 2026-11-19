@@ -1,0 +1,48 @@
+{
+  "stockHkd": "900000.00",
+  "cashHkd": "100000.00",
+  "baseFx": "7.80",
+  "formula": "Ending value = HKD equity principal / base FX \u00d7 (1 + equity shock) \u00d7 stressed FX + HKD cash principal.",
+  "scenarios": [
+    {
+      "scenario": "Moderate",
+      "stockShock": "-.20",
+      "hkdPerUsd": "7.80",
+      "endingStockHkd": "720000.00",
+      "endingCashHkd": "100000.00",
+      "portfolioEndingHkd": "820000.00",
+      "profitLossHkd": "-180000.00",
+      "profitLossPercent": "-18.00"
+    },
+    {
+      "scenario": "Severe",
+      "stockShock": "-.40",
+      "hkdPerUsd": "7.80",
+      "endingStockHkd": "540000.00",
+      "endingCashHkd": "100000.00",
+      "portfolioEndingHkd": "640000.00",
+      "profitLossHkd": "-360000.00",
+      "profitLossPercent": "-36.00"
+    },
+    {
+      "scenario": "FX only",
+      "stockShock": "0",
+      "hkdPerUsd": "7.75",
+      "endingStockHkd": "894230.77",
+      "endingCashHkd": "100000.00",
+      "portfolioEndingHkd": "994230.77",
+      "profitLossHkd": "-5769.23",
+      "profitLossPercent": "-0.58"
+    },
+    {
+      "scenario": "Severe plus FX",
+      "stockShock": "-.40",
+      "hkdPerUsd": "7.75",
+      "endingStockHkd": "536538.46",
+      "endingCashHkd": "100000.00",
+      "portfolioEndingHkd": "636538.46",
+      "profitLossHkd": "-363461.54",
+      "profitLossPercent": "-36.35"
+    }
+  ]
+}

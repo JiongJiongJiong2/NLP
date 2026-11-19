@@ -1,6 +1,8 @@
 # 三 Agent 最小代码修复闭环
 
-最新成员交付见[2026-11-16固定多Agent与课程验收](evidence-debate-20261116/README.md)。以下保留历次实现与实验记录，旧额度和待运行状态按对应日期理解。
+教师 Mid Test 的软件、新闻和基金六题均已完成逐题独立复核。[2026-11-19 六题交付包及评审](mid-test/README.md)
+
+前一轮成员交付见[2026-11-16固定多Agent与课程验收](evidence-debate-20261116/README.md)。以下保留历次实现与实验记录，旧额度和待运行状态按对应日期理解。
 
 2026-11-05 后续三项修复已离线完成：工具错误诊断/有界恢复、候选哈希绑定整合、不提交的run_checks。最终121/121测试通过，三方法夹具各3/3，真实provider请求0。[新离线验收](foundation-repair-validation-2026-11-05.md)、[待授权G1计划](foundation-repair-g1-plan-2026-11-05.md)、[后续交接](foundation-repair-g0-handoff-2026-11-05.md)。当前profile为artifact-foundation-repair-v3；原十二次计划不复用，本轮无新真实结果。
 

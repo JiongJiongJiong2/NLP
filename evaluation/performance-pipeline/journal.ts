@@ -8,6 +8,7 @@ export interface JournalPolicy {
  attempts:Record<string,{stage:string;maxCalls:number;outputTokens:number|null}>;model:string;baseUrl:string;
  /** Live authority must be validated against a received user approval by the controller. */
  liveAuthorizationSha256?:string;
+ actors?:readonly string[];
 }
 type Row={sequence:number;previousHash:string;kind:string;data:Record<string,any>;hash:string};
 const safeId=(value:string)=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$/.test(value);
@@ -74,7 +75,7 @@ export class RequestJournal {
   if(this.attempts.get(attemptId)?.status!=='started'||!hash(outputSha256))throw Error('ATTEMPT_END_SCOPE');this.append('attempt_ended',{attemptId,status,outputSha256});
  }
  private checkRequest(request:LogicalRequest){
-  if(!safeId(request.unitId)||!['owner','researcher','verifier'].includes(request.actor))throw Error('REQUEST_SCOPE');
+  if(!safeId(request.unitId)||!(this.policy.actors??['owner','researcher','verifier']).includes(request.actor))throw Error('REQUEST_SCOPE');
   if(this.policy.mode==='fixture'){
    if(request.provider==='ust'&&(!request.baseUrl||!['localhost','127.0.0.1','[::1]'].includes(new URL(request.baseUrl).hostname)))throw Error('FIXTURE_NETWORK_FORBIDDEN');
   }else if(request.provider!=='ust'||request.model!==this.policy.model||request.baseUrl!==this.policy.baseUrl)throw Error('AUTHORIZED_DEPLOYMENT_MISMATCH');

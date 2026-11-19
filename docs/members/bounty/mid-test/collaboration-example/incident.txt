@@ -1,0 +1,5 @@
+North Quay incident ledger I-64, decision time 16:00 local
+I-64-A | Q17 | validated primary 19 min | backup B-7 9 min | signed Ops clearance O-71
+I-64-B | Q18 | validated primary 21 min | backup B-1 15 min | signed Ops clearance O-72
+I-64-C | Q19 | validated primary 22 min | backup B-2 14 min | signed Ops clearance O-73
+All backup durations were confirmed. Each listed clearance belongs to the corresponding lot and incident.

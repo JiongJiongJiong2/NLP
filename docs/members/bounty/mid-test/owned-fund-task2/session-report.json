@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-course-natural-mid-fund-45a0fdcc-d8ea-48cc-93a2-19c24b5675a9",
+  "systemId": "course-natural-mid",
+  "adapterId": "course-natural-collaboration",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "fund",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "protocol": "live-human",
+  "informationCutoff": "2026-11-17",
+  "startedAt": "2026-11-18T17:45:29.535Z",
+  "elapsedMs": 34068.711166,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 12632,
+    "outputTokens": 3655,
+    "totalTokens": 16287,
+    "modelCalls": 3,
+    "toolCalls": 4
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-2",
+      "execution": "completed",
+      "answer": "FORMAL APPROVAL AND DELIVERY — Semiconductor Industry Outlook (End-2026 Perspective)\n\nAs fund manager I hereby formally approve and release the frozen deliverables for the fund team. No files were edited; all artifacts are delivered exactly as frozen and hash-verified.\n\nAPPROVAL BASIS\n- Independent risk review: PASSED. The reviewer verified slides.html (SHA-256 cdf4a6b1a468ace4ac36adc5dd08e0af3546222ecfc749ce1d93570c5e972454) against sources/semiconductors.md and found no material misstatement of any figure or date. All headline numbers reconcile: SIA Q3 2026 US$517.7bn (+24.1% QoQ, 3 Nov 2026, nominal WSTS-based, tagged FACT); TSMC Q3 2026 revenue US$46.72bn / net income NT$763.06bn (15 Oct 2026) with Q4 guidance US$52.3–54.3bn tagged GUIDANCE; node mix 2nm 8% + 3nm 33% + 5nm 28% = 69%; ASML Q3 2026 €11.7bn net sales, €5.0bn net income, 57.5% gross margin (14 Oct 2026) with Q4 €14.2–15.2bn and FY2026 €44–45bn tagged GUIDANCE; 2027/28 supply-shortfall statement tagged FORECAST with the \"then-planned/projected\" qualifier retained; net margin ~51% (763.06/1,494.24 = 51.07%) flagged as own computation.\n- Fact/forecast discipline: forecasts are distinguished from observed facts throughout; no post-cutoff (after 17 Nov 2026) data used; 14 slides match the preflight count.\n- External QA corrections incorporated: CSS fix (only .title-slide.active is flex), attribution/date correction, tag consistency, moving-average labelling, removal of the unverified superlative and unsupported pricing claim, and restoration of the forward-looking qualifier. The five stated presentation-level corrections are present.\n\nDELIVERED ARTIFACTS (frozen, unedited)\n- slides.html — the presentation deck (14 slides, browser-presentable slide by slide), SHA-256 cdf4a6b1a468ace4ac36adc5dd08e0af3546222ecfc749ce1d93570c5e972454\n- research.md — evidence-to-thesis research note, SHA-256 a46b3d37e655d3590498169525a832f0593b6c4a6a42893957b67675062ea5a6\n- risk-check.md — independent risk review, SHA-256 ca914c065038330fad00003c32fd7c99246adf2307deaa21e06a85e04c94c7ec\n- sources/semiconductors.md — primary-source inventory, SHA-256 8b8fcf18a8263b19e659d744bc245b9b0c3ac4d60ce6e3f11eb4009bcd053fd1\n- external-source-check.md — external QA record, SHA-256 d9b3607d21998c3765ff580c16af7df99ed543e0c6ad4d31ec8483be06b05916\n\nINVESTMENT IMPLICATIONS (as presented)\n- Demand is strong and concentrated at the leading edge: foundry and lithography actuals confirm robust leading-edge logic demand, with AI-related investment expectations cited by equipment management.\n- The equipment signal is consistent with a durable capex upcycle, but management's 2027/28 supply-shortfall view is a FORECAST, not realized orders.\n- Headline dollar growth is nominal and does not by itself establish unit growth, broad profitability, or the AI-attributable share of expansion.\n- Margins observed are company-specific (TSMC, ASML), not proven industry-wide.\n\nKEY RISKS\n- Nominal-vs-real gap: dollar sales cannot establish unit growth or the driver of expansion.\n- Forecast dependence: 2027/28 shortfall and Q4/FY guidance are forward-looking and may not materialize.\n- Concentration risk: evidence covers only leading-edge logic/foundry and lithography; memory pricing, EDA/materials and single-stock valuation are out of scope and unsupported.\n- No valuation or position-sizing evidence in the source set; the deck correctly refuses to assign probabilities or target weights.\n\nSTATUS: APPROVED AND DELIVERED. Frozen; do not edit.",
+      "artifacts": [
+        {
+          "path": "external-source-check.md",
+          "bytes": 1493,
+          "sha256": "d9b3607d21998c3765ff580c16af7df99ed543e0c6ad4d31ec8483be06b05916"
+        },
+        {
+          "path": "research.md",
+          "bytes": 13210,
+          "sha256": "a46b3d37e655d3590498169525a832f0593b6c4a6a42893957b67675062ea5a6"
+        },
+        {
+          "path": "risk-check.md",
+          "bytes": 6163,
+          "sha256": "ca914c065038330fad00003c32fd7c99246adf2307deaa21e06a85e04c94c7ec"
+        },
+        {
+          "path": "slides.html",
+          "bytes": 26644,
+          "sha256": "cdf4a6b1a468ace4ac36adc5dd08e0af3546222ecfc749ce1d93570c5e972454"
+        },
+        {
+          "path": "sources/semiconductors.md",
+          "bytes": 2434,
+          "sha256": "8b8fcf18a8263b19e659d744bc245b9b0c3ac4d60ce6e3f11eb4009bcd053fd1"
+        }
+      ],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 12632,
+        "outputTokens": 3655,
+        "totalTokens": 16287,
+        "modelCalls": 3,
+        "toolCalls": 4
+      },
+      "elapsedMs": 34067.908708,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

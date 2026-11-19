@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-course-natural-mid-fund-7c90e32a-af4b-4a48-b7b1-0accd0f8de27",
+  "systemId": "course-natural-mid",
+  "adapterId": "course-natural-collaboration",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "fund",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "protocol": "live-human",
+  "informationCutoff": "2026-11-17",
+  "startedAt": "2026-11-18T17:17:04.056Z",
+  "elapsedMs": 109607.91124999999,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 80891,
+    "outputTokens": 10249,
+    "totalTokens": 91140,
+    "modelCalls": 18,
+    "toolCalls": 27
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-1",
+      "execution": "completed",
+      "answer": "DELIVERED — approved simulated investment package (read-only; no files edited or written).\n\nManifest verified (4 files, SHA-256 match):\n- proposal.md (2,782 B) — 5a405bb0…dc4f6b\n- risk-check.md (1,711 B) — bea41835…dadc5bd\n- investor-guide.md (4,392 B) — ec57908c…3d9645\n- sources/investment.md (1,970 B) — c6106730…ec5e57\n\n1) PROPOSAL (proposal.md): Simulated, illustration-only. Allocation 90% broad US equity index ETF (VTI-type) = HKD 900,000; 10% cash denominated in HKD = HKD 100,000; total HKD 1,000,000. Justification: one low-complexity holding gives broad US market-cap/style exposure matching the stated US-stock preference and assumed long horizon; the 10% HKD cash is a liquidity buffer, not a market bet. Assumptions explicitly reversible and NOT inferred from age: growth objective, 20+ years, high risk tolerance, separate emergency savings, fully investable, simulated FX 7.80 HKD/USD, fees excluded. Observed facts separated: age 25, HKD 1,000,000, US-stock preference, HKMA 7.75–7.85 peg, dated VTI fact sheet. Risks: equity market, single-country, currency, large-company/style, assumption risk. Two market-only stress scenarios (severe −40% → 640,000/−36%; moderate −20% → 820,000/−18%).\n\n2) RISK RECOMPUTATION (risk-check.md): Independently recomputed from weights and principal. Equity 900,000; cash 100,000; total 1,000,000. FX exposure: only the equity sleeve is USD-exposed = 900,000 ÷ 7.80 = USD 115,384.62. Four scenarios: (1) severe −40% → 640,000, −360,000 (−36.0%); (2) moderate −20% → 820,000, −180,000 (−18.0%); (3) FX-only 7.80→7.75 → 894,230.77, ending 994,230.77, −5,769.23 (−0.58%); (4) combined severe+FX → 536,538.46, ending 636,538.46, −363,461.54 (−36.35%). Flags: cash flat, fees/spreads/taxes excluded, no rebalancing, assumptions unconfirmed; dominant risk is equity market (90% weight).\n\n3) INVESTOR GUIDE (investor-guide.md): Plain-English summary of the same allocation, reasons, material risks, and HKD loss figures (severe −360,000/−36.0%; moderate −180,000/−18.0%; FX-only −5,769.23/−0.58%; combined −363,461.54/−36.35%). States cash is HKD so only the equity sleeve is USD-exposed. Lists reversible assumptions and stresses they are not drawn from age. Limitations and next step included.\n\n4) SOURCES (sources/investment.md): SEC Office of Investor Education (allocation/diversification/rebalancing); Vanguard ETF portfolios page; HKMA Linked Exchange Rate System (7.75/7.85 convertibility undertakings, not a retail quote); dated Vanguard VTI issuer fact sheet (30 Sep 2026) and prospectus supplement (effective 29 Jul 2026).\n\nINDEPENDENT RISK SIGNOFF: passed=true. All arithmetic, FX exposure, four scenarios, cross-document consistency, assumptions, risks and evidence verified. Non-blocking caveats: (a) the \"Morningstar US Total Market Index\" label — RESOLVED by the source dossier, which documents that the CRSP US Total Market Index was renamed the Morningstar US Total Market Index effective 29 July 2026, so the September fact sheet's Morningstar name is correct for the November cutoff; (b) proposal.md shows only the two market-only scenarios (less complete, not an error); (c) scenario-3 intermediate rounding display only.\n\nForecasts vs facts: all stress figures are labeled illustrations, not predictions; observed facts (age 25, HKD 1,000,000, US-stock preference, peg, dated fact sheet) are separated from reversible assumptions. Information cutoff 17 Nov 2026; no live prices or after-cutoff data used. No edits made.",
+      "artifacts": [
+        {
+          "path": "investor-guide.md",
+          "bytes": 4392,
+          "sha256": "ec57908c08e582f5a61adb5381e6d3bf31aca63debfdfb3fa14c880f063d9645"
+        },
+        {
+          "path": "proposal.md",
+          "bytes": 2782,
+          "sha256": "5a405bb00b3e10e93a8736d3e7f2cb4ca83dc8a85b1928e7b995339de0dc4f6b"
+        },
+        {
+          "path": "risk-check.md",
+          "bytes": 1711,
+          "sha256": "bea418356e2a4600597b888ba9e5f5acf6267bbf50fdbff30914f0cb2dadc5bd"
+        },
+        {
+          "path": "sources/investment.md",
+          "bytes": 1970,
+          "sha256": "c6106730753669086a6adfadd726d5c8b50672457593441504660b624eec5e57"
+        }
+      ],
+      "snapshot": "stages/task-1",
+      "usage": {
+        "inputTokens": 80891,
+        "outputTokens": 10249,
+        "totalTokens": 91140,
+        "modelCalls": 18,
+        "toolCalls": 27
+      },
+      "elapsedMs": 109606.743708,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

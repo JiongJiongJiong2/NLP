@@ -1,0 +1,171 @@
+{
+  "runId": "session-course-natural-mid-software-edff36d6-38eb-4285-8b1b-9c7d23ad2d7b",
+  "qaReceiptSequence": 1704,
+  "qa": {
+    "passed": true,
+    "evidence": "Method: (1) Re-checked the integrated public/index.html (new sha256 b573051b1c7588a6dd7ab362475a3a64cc4762e6ad4a4baa83bd8e799618a03a, changed from prior 472139f8...). find_in_artifact + read_artifact confirm the null-safe helper rangeLabel(from,to) is still defined (offset ~5804: 'if (!from && !to) return \"all dates\"; if (from && !to) return \"from \"+from+\" onward\"; if (!from && to) return \"up to \"+to; return from+\" to \"+to;') and runDashboard() still calls show($(\"dashMsg\"), \"Showing \" + rangeLabel(data.data.from, data.data.to), true) (offset ~11742) instead of raw interpolation. So the prior minor UI clarity defect remains resolved. (2) booking-rules.mjs is unchanged (sha256 b0e1a2b0eca8b997eb2b94fbcc845b1ace9884d13e462209d175191dd3a855c6, identical to prior review) so prior module evidence is reused; re-exercised via run_artifact_js: dashboard with no range returns data.from=null,data.to=null; from-only returns from set,to=null; to-only returns from=null,to set \u2014 data contract unchanged, no regression. (3) Integration wiring verified: server.mjs (sha256 be7ba7806f30565a5a4720e0089bbbdb946820c919ea0b2c1f8b1b31eec54116) imports { solve, DEFAULT_CONFIG } from \"./booking-rules.mjs\" and the /api/dashboard route calls run({action:\"dashboard\",from,to}) and returns its result; public/index.html has the dashboard controls (dFrom/dTo/runDash) and renderDashboard/barRow/kpi rendering. (4) RELEASE_NOTES.md (sha256 92b4ff9da184d80e271c604f1c03866948694d2c7ce715b5c2e969b06630b7d2) documents the rangeLabel fix. Note: default page load now pre-fills dFrom (first of month) and dTo (today), so the status line shows a concrete range; the null branch still correctly renders 'all dates' if a bound is cleared. Unresolved findings: none. Distinction preserved: public/index.html and server.mjs are existing application artifacts (Task 1 did not complete formal submission); this review validates the integrated v1.1 release, not a Task 1 submission."
+  },
+  "artifacts": [
+    {
+      "path": "EXTERNAL_BROWSER_FINDING.md",
+      "bytes": 505,
+      "sha256": "08bf4a7024384086c2bd025655b26553b8bd9c32c042b180effcd09945e42956"
+    },
+    {
+      "path": "HANDOFF.md",
+      "bytes": 5846,
+      "sha256": "3dfcc3193dd37621c72ed9ad478c4bf881fd62b9a483e84de992511d7650072e"
+    },
+    {
+      "path": "HOW_TO_USE.md",
+      "bytes": 1500,
+      "sha256": "c4b7eeed60c2169725c836d384b2e847a97fe3be58d167691e9e07ad0768ef92"
+    },
+    {
+      "path": "QA_REPORT.md",
+      "bytes": 2817,
+      "sha256": "33c6f8def43d3624821b2ad3035de6ecd1ce6a64cb379e8c8886c5fa08b81ee4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1245,
+      "sha256": "54b14be7cdfdf9dd1d9a2497a06d7c7829621cdb02fdc67d67a3a8bc60fcef75"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "bytes": 3138,
+      "sha256": "92b4ff9da184d80e271c604f1c03866948694d2c7ce715b5c2e969b06630b7d2"
+    },
+    {
+      "path": "booking-rules.mjs",
+      "bytes": 11904,
+      "sha256": "b0e1a2b0eca8b997eb2b94fbcc845b1ace9884d13e462209d175191dd3a855c6"
+    },
+    {
+      "path": "public/index.html",
+      "bytes": 12060,
+      "sha256": "b573051b1c7588a6dd7ab362475a3a64cc4762e6ad4a4baa83bd8e799618a03a"
+    },
+    {
+      "path": "server.mjs",
+      "bytes": 4489,
+      "sha256": "be7ba7806f30565a5a4720e0089bbbdb946820c919ea0b2c1f8b1b31eec54116"
+    }
+  ],
+  "browser": {
+    "source": "/Users/somers/Documents/ChatGPT/NLP-course project/NLP/runs/course-mid-test/owned-task2-run-01/session-course-natural-mid-software-edff36d6-38eb-4285-8b1b-9c7d23ad2d7b/stages/task-2/artifacts",
+    "rangeResults": [
+      {
+        "from": "2026-12-07",
+        "to": "2026-12-08",
+        "expected": {
+          "roomBars": {
+            "Room A": "1",
+            "Room B": "1",
+            "Room C": "0"
+          },
+          "timeBars": {
+            "Room A": "1.5 h",
+            "Room B": "1 h",
+            "Room C": "0 h"
+          },
+          "dayBars": {
+            "2026-12-07": "1 (1.5 h)",
+            "2026-12-08": "1 (1 h)"
+          },
+          "timeOfDayBars": {
+            "09:00": "2"
+          },
+          "cancelSummary": {
+            "All rooms": "1",
+            "Room A": "1"
+          }
+        },
+        "observed": {
+          "roomBars": {
+            "Room A": "1",
+            "Room B": "1",
+            "Room C": "0"
+          },
+          "timeBars": {
+            "Room A": "1.5 h",
+            "Room B": "1 h",
+            "Room C": "0 h"
+          },
+          "dayBars": {
+            "2026-12-07": "1 (1.5 h)",
+            "2026-12-08": "1 (1 h)"
+          },
+          "timeOfDayBars": {
+            "09:00": "2"
+          },
+          "cancelSummary": {
+            "All rooms": "1",
+            "Room A": "1"
+          }
+        },
+        "zeroWidthBars": [],
+        "kpis": {
+          "Bookings": "2",
+          "Reserved hours": "2.5",
+          "Cancellations": "1",
+          "Rooms": "3",
+          "Utilization": "12.5%"
+        }
+      },
+      {
+        "from": "2026-12-09",
+        "to": "2026-12-09",
+        "expected": {
+          "roomBars": {
+            "Room A": "0",
+            "Room B": "1",
+            "Room C": "0"
+          },
+          "timeBars": {
+            "Room A": "0 h",
+            "Room B": "1 h",
+            "Room C": "0 h"
+          },
+          "dayBars": {
+            "2026-12-09": "1 (1 h)"
+          },
+          "timeOfDayBars": {
+            "14:00": "1"
+          },
+          "cancelSummary": {}
+        },
+        "observed": {
+          "roomBars": {
+            "Room B": "1",
+            "Room A": "0",
+            "Room C": "0"
+          },
+          "timeBars": {
+            "Room B": "1 h",
+            "Room A": "0 h",
+            "Room C": "0 h"
+          },
+          "dayBars": {
+            "2026-12-09": "1 (1 h)"
+          },
+          "timeOfDayBars": {
+            "14:00": "1"
+          },
+          "cancelSummary": {}
+        },
+        "zeroWidthBars": [],
+        "kpis": {
+          "Bookings": "1",
+          "Reserved hours": "1",
+          "Cancellations": "0",
+          "Rooms": "3",
+          "Utilization": "10%"
+        }
+      }
+    ],
+    "errors": [],
+    "browser": "157.0.8103.79",
+    "passed": true
+  }
+}

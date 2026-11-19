@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semiconductor Industry Outlook — End-2026 Perspective</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141b33; --panel2:#1b2444; --ink:#eef2ff; --muted:#9fb0d6;
+    --accent:#5b8cff; --accent2:#38d39f; --warn:#ffb454; --bad:#ff6b6b; --line:#2a3560;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:radial-gradient(1200px 700px at 15% -10%, #1a2450 0%, var(--bg) 55%) fixed;
+    color:var(--ink);
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .deck{max-width:1080px;margin:0 auto;padding:22px 20px 96px}
+  .slide{
+    display:none;
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:30px 34px 34px;
+    min-height:560px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  .slide.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+  h2{font-size:23px;margin:0 0 14px;color:#fff;border-bottom:1px solid var(--line);padding-bottom:10px}
+  h3{font-size:15px;margin:16px 0 6px;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em}
+  p,li{font-size:15.5px;line-height:1.5;color:var(--ink)}
+  ul{margin:6px 0 6px 18px;padding:0}
+  li{margin:5px 0}
+  .sub{color:var(--muted);font-size:14px}
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-bottom:10px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  .card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h4{margin:0 0 6px;font-size:14px;color:#fff}
+  .metric{font-size:26px;font-weight:800;color:#fff;line-height:1.1}
+  .metric small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:4px}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+  .tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:999px;border:1px solid;vertical-align:middle;white-space:nowrap}
+  .t-fact{color:#7ef0c0;border-color:#2f7d5f;background:rgba(56,211,159,.10)}
+  .t-guide{color:#8fb6ff;border-color:#3a5aa8;background:rgba(91,140,255,.12)}
+  .t-fore{color:#ffd08a;border-color:#8a6a2f;background:rgba(255,180,84,.12)}
+  .t-judg{color:#d7b3ff;border-color:#6a4a9a;background:rgba(180,120,255,.12)}
+  .t-hyp{color:#9fd0ff;border-color:#3a6a9a;background:rgba(120,180,255,.10)}
+  .t-scen{color:#ffb0b0;border-color:#8a3a3a;background:rgba(255,107,107,.12)}
+  .note{font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding:6px 0 6px 12px;margin-top:12px}
+  .warnbox{border-left-color:var(--warn)}
+  .src{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .src a{color:#9fc0ff;text-decoration:none;word-break:break-all}
+  .src a:hover{text-decoration:underline}
+  .pill{display:inline-block;background:rgba(91,140,255,.14);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);margin:2px 4px 2px 0}
+  .bar{height:9px;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));margin:6px 0}
+  .footer{position:fixed;left:0;right:0;bottom:0;background:rgba(9,13,28,.92);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+  .footer .inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 20px}
+  button{
+    font:inherit;font-weight:700;color:#fff;background:linear-gradient(180deg,#3f6bff,#2b4fd6);
+    border:1px solid #4f78ff;border-radius:10px;padding:9px 20px;cursor:pointer;transition:.15s;
+  }
+  button:hover{filter:brightness(1.12)}
+  button:disabled{opacity:.35;cursor:not-allowed;filter:none}
+  #counter{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;min-width:74px;text-align:center}
+  .spacer{flex:1}
+  .progress{height:3px;background:var(--line)}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+  .title-slide.active{display:flex;flex-direction:column;justify-content:center;min-height:560px}
+  .title-slide h1{font-size:40px}
+  .lead{font-size:17px;color:var(--muted);max-width:760px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .chain{counter-reset:c;list-style:none;margin:0;padding:0}
+  .chain li{position:relative;padding-left:38px;margin:10px 0}
+  .chain li:before{counter-increment:c;content:counter(c);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .scen{border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+  .scen.bull{border-color:#2f7d5f;background:rgba(56,211,159,.07)}
+  .scen.base{border-color:#3a5aa8;background:rgba(91,140,255,.07)}
+  .scen.bear{border-color:#8a3a3a;background:rgba(255,107,107,.07)}
+  .scen h4{margin:0 0 4px;font-size:14px}
+  .small{font-size:13px}
+  @media (max-width:760px){.g2,.g3,.two-col{grid-template-columns:1fr}.slide{padding:22px}}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide active title-slide">
+    <div class="kicker">Fund Team Briefing · Analytical Presentation</div>
+    <h1>The Future of the Semiconductor Industry</h1>
+    <p class="lead">An end-of-2026 perspective on leading-edge logic, lithography &amp; equipment, and aggregate demand — with investment implications, key risks, and conditional 2027–28 scenarios.</p>
+    <div style="margin-top:18px">
+      <span class="pill">Information cutoff: 17 Nov 2026 (HKT)</span>
+      <span class="pill">Evidence base: 3 pre-cutoff primary sources</span>
+      <span class="pill">Forecasts distinguished from observed facts</span>
+    </div>
+    <p class="src" style="margin-top:22px">Prepared by the marketing &amp; client-communication desk from the research note and independent risk check. Directional analysis only — no valuation or position-sizing data in scope.</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2>Executive summary — the one-line thesis</h2>
+    <div class="card" style="border-color:#3a5aa8;background:rgba(91,140,255,.08)">
+      <p style="margin:0;font-size:17px"><span class="tag t-judg">JUDGMENT</span> The leading-edge semiconductor cycle is <b>strong and AI-linked as of Q3 2026</b>, and equipment signals point to a possible <b>2027–28 capex upcycle</b> — but the evidence is <b>nominal, concentrated, and partly forecast-based</b>. The defensible stance is constructive, leading-edge-tilted and <b>evidence-gated</b>, not sized.</p>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h4>Demand is strong</h4><p class="small">Global Q3 2026 sales US$517.7bn, +24.1% QoQ <span class="tag t-fact">FACT</span></p></div>
+      <div class="card"><h4>Strength is concentrated</h4><p class="small">Leading-edge logic / AI-datacenter, not broad-based <span class="tag t-judg">JUDGMENT</span></p></div>
+      <div class="card"><h4>Equipment signal is a forecast</h4><p class="small">Projected 2027/28 supply shortfall, not firm orders <span class="tag t-fore">FORECAST</span></p></div>
+    </div>
+    <p class="note">Read this deck as an evidence-to-thesis chain: every claim is tagged as fact, guidance, forecast, judgment, hypothesis or scenario. Where the sources are silent, we say so rather than fill the gap.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2>Scope, method &amp; evidence base</h2>
+    <div class="two-col">
+      <div>
+        <h3>In scope</h3>
+        <ul>
+          <li>Leading-edge logic / foundry</li>
+          <li>Lithography &amp; semiconductor equipment</li>
+          <li>Aggregate industry demand</li>
+          <li>Horizon: 2027–2028</li>
+        </ul>
+        <h3>Out of scope (no evidence)</h3>
+        <ul>
+          <li>Memory pricing detail</li>
+          <li>EDA / materials</li>
+          <li>Single-stock valuation &amp; position sizing</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tag legend</h3>
+        <p class="small">
+          <span class="tag t-fact">FACT</span> observed/actual as reported<br>
+          <span class="tag t-guide">GUIDANCE</span> company forward guidance<br>
+          <span class="tag t-fore">FORECAST</span> third-party/management projection<br>
+          <span class="tag t-judg">JUDGMENT</span> our inference<br>
+          <span class="tag t-hyp">HYPOTHESIS</span> testable, unconfirmed<br>
+          <span class="tag t-scen">SCENARIO</span> conditional, not a prediction
+        </p>
+      </div>
+    </div>
+    <h3>Three pre-cutoff primary sources</h3>
+    <ul class="small">
+      <li>TSMC Q3 2026 results — <b>15 Oct 2026</b> — <a href="https://investor.tsmc.com/english/quarterly-results/2026/q3">investor.tsmc.com/…/2026/q3</a></li>
+      <li>ASML Q3 2026 results — <b>14 Oct 2026</b> — <a href="https://www.investor.asml.com/news-releases/news-release-details/asml-reports-eu11.7-billion-total-net-sales-and-eu5.0-billion-net-income-q3-2026">investor.asml.com/…/q3-2026</a></li>
+      <li>SIA Q3 2026 global sales — <b>3 Nov 2026</b> — <a href="https://www.semiconductors.org/global-semiconductor-sales-increase-24-1-from-q2-2026-to-q3-2026/">semiconductors.org/…/q3-2026</a></li>
+    </ul>
+    <p class="note warnbox">Caveat: the three sources observe <b>different value-chain points in three currencies</b> (NT$, €, US$). They do not isolate the AI-attributable share of growth, and provide no valuation evidence.</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2>Demand — how strong, and where</h2>
+    <div class="grid g3">
+      <div class="card"><div class="metric">US$517.7bn<small>Global Q3 2026 sales, +24.1% QoQ <span class="tag t-fact">FACT</span></small></div></div>
+      <div class="card"><div class="metric">US$46.72bn<small>TSMC Q3 2026 revenue <span class="tag t-fact">FACT</span></small></div></div>
+      <div class="card"><div class="metric">US$52.3–54.3bn<small>TSMC Q4 2026 revenue guidance <span class="tag t-guide">GUIDANCE</span></small></div></div>
+    </div>
+    <ul style="margin-top:14px">
+      <li><span class="tag t-fact">FACT</span> SIA reports Q3 2026 global sales of US$517.7bn, +24.1% QoQ (3 Nov 2026) — a <b>nominal-dollar</b>, WSTS-based measure.</li>
+      <li><span class="tag t-fact">FACT</span> TSMC Q3 2026 revenue US$46.72bn; net income NT$763.06bn (15 Oct 2026).</li>
+      <li><span class="tag t-guide">GUIDANCE</span> TSMC guides Q4 2026 to US$52.3–54.3bn — implying further sequential expansion <i>if met</i>.</li>
+      <li><span class="tag t-fact">FACT</span> TSMC reported that 2nm, 3nm and 5nm accounted for 8%, 33% and 28% of Q3 wafer revenue, respectively (<a href="https://pr.tsmc.com/english/news/3346">15 October release</a>).</li>
+    </ul>
+    <p class="note"><span class="tag t-judg">JUDGMENT</span> Demand is concentrated in leading-edge logic tied to AI/datacenter, not evenly spread. The +24.1% QoQ headline is an aggregate that likely masks wide dispersion between leading-edge and mature nodes.</p>
+    <p class="src">Source: SIA, 3 Nov 2026; TSMC, 15 Oct 2026.</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2>Supply &amp; capex — is the equipment signal durable?</h2>
+    <div class="grid g3">
+      <div class="card"><div class="metric">€11.7bn<small>ASML Q3 2026 net sales <span class="tag t-fact">FACT</span></small></div></div>
+      <div class="card"><div class="metric">57.5%<small>ASML Q3 2026 gross margin <span class="tag t-fact">FACT</span></small></div></div>
+      <div class="card"><div class="metric">€44–45bn<small>ASML FY2026 sales guidance <span class="tag t-guide">GUIDANCE</span></small></div></div>
+    </div>
+    <ul style="margin-top:14px">
+      <li><span class="tag t-fact">FACT</span> ASML Q3 2026: €11.7bn net sales, €5.0bn net income, 57.5% gross margin (14 Oct 2026).</li>
+      <li><span class="tag t-guide">GUIDANCE</span> ASML Q4 2026 sales €14.2–15.2bn; FY2026 €44–45bn.</li>
+      <li><span class="tag t-fore">FORECAST</span> ASML management relays heightened customer demand forecasts and expects its <b>then-planned</b> 2027/2028 supply to fall short of <b>projected</b> demand.</li>
+    </ul>
+    <p class="note"><span class="tag t-judg">JUDGMENT</span> A projected multi-year supply shortfall, <i>if it materializes</i>, is consistent with a durable capex upcycle into 2027–28 — equipment is a leading indicator of fab capacity additions. But the signal is a <b>forecast, not orders</b>, and is exactly the kind of statement most exposed to forecast risk if AI capex plans are revised down.</p>
+    <p class="src">Source: ASML, 14 Oct 2026. Durability test: thesis holds only if (a) leading-edge demand persists and (b) customers convert demand forecasts into firm orders — neither yet observed in the source set.</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2>Profitability — industry-wide or company-specific?</h2>
+    <div class="two-col">
+      <div class="card"><h4>ASML (equipment)</h4><div class="metric">57.5%<small>Q3 2026 gross margin <span class="tag t-fact">FACT</span></small></div></div>
+      <div class="card"><h4>TSMC (foundry)</h4><div class="metric">≈51%<small>Q3 2026 net margin, our computation: NT$763.06bn ÷ NT$1,494.24bn <span class="tag t-fact">FACT</span></small></div></div>
+    </div>
+    <ul style="margin-top:14px">
+      <li><span class="tag t-judg">JUDGMENT</span> These are strong but <b>company-specific</b> data points. Two firms at the leading edge do not establish industry-wide profitability.</li>
+      <li><span class="tag t-judg">JUDGMENT</span> Mature-node and memory economics are outside our evidence base. The correct reading is “leading-edge leaders are highly profitable,” <b>not</b> “the semiconductor industry is uniformly profitable.”</li>
+    </ul>
+    <p class="note warnbox">Note: the ≈51% net margin is high versus TSMC’s historical ~40% level. It is arithmetically consistent with the source, but worth a one-line confirmation that the reported figure is not a transcription error.</p>
+    <p class="src">Source: ASML, 14 Oct 2026; TSMC, 15 Oct 2026.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2>The nominal-dollar trap</h2>
+    <ul>
+      <li><span class="tag t-fact">FACT</span> SIA’s release measures <b>nominal dollar sales</b>; its <b>monthly</b> figures are WSTS three-month moving averages (3 Nov 2026). The quarterly US$517.7bn total is a quarterly aggregate, not a moving average.</li>
+      <li><span class="tag t-judg">JUDGMENT</span> Dollar sales cannot by themselves establish unit growth, broad profitability, or the driver of expansion. A +24.1% QoQ dollar figure could reflect mix shift toward expensive AI accelerators, price, or genuine unit growth — the source set does not decompose it.</li>
+    </ul>
+    <div class="card" style="margin-top:14px;border-color:#8a6a2f;background:rgba(255,180,84,.08)">
+      <p style="margin:0"><b>Implication:</b> treat headline growth as an <b>upper bound</b> on the real-demand signal, not a measure of it. Any investment case that leans on the headline number alone is fragile.</p>
+    </div>
+    <p class="src">Source: SIA, 3 Nov 2026.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2>Analysis — the evidence-to-thesis chain</h2>
+    <ol class="chain">
+      <li><b>Observed demand is strong and sequential.</b> SIA +24.1% QoQ <span class="tag t-fact">FACT</span>; TSMC Q4 guidance implies further growth <span class="tag t-guide">GUIDANCE</span>.</li>
+      <li><b>Strength is concentrated at the leading edge.</b> TSMC reported 69% of Q3 wafer revenue from 2nm, 3nm and 5nm combined. The node mix does not isolate AI revenue or establish the breadth of an industry recovery.</li>
+      <li><b>Equipment demand is pulled forward by the same driver.</b> ASML Q3 sales and 57.5% GM <span class="tag t-fact">FACT</span>; projected 2027/28 supply shortfall <span class="tag t-fore">FORECAST</span>.</li>
+      <li><b>Therefore the cycle is real and AI-linked at the leading edge</b> <span class="tag t-judg">JUDGMENT</span> — but the magnitude of real (unit) demand is not established by nominal dollars.</li>
+      <li><b>Nominal sales do not establish unit growth</b> <span class="tag t-judg">JUDGMENT</span> — SIA measures nominal dollars, not units.</li>
+      <li><b>Margins are strong but company-specific</b> <span class="tag t-judg">JUDGMENT</span> — one equipment GM and one foundry net income cannot be generalized.</li>
+      <li><b>Dominant risks: concentration, cyclicality/overbuild, forecast risk, evidence gaps</b> <span class="tag t-judg">JUDGMENT</span>.</li>
+    </ol>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2>Investment implications — directional, evidence-gated</h2>
+    <p class="sub">No valuation or position-sizing data exists in the source set, so these are <b>directional</b>, not target weights.</p>
+    <ul>
+      <li><span class="tag t-judg">JUDGMENT</span> The evidence supports a <b>constructive stance</b> on leading-edge logic/foundry and lithography/equipment exposure, conditional on demand persistence.</li>
+      <li><span class="tag t-judg">JUDGMENT</span> <b>Prefer leading-edge over broad/mature-node exposure</b>, given the concentration of observed demand.</li>
+      <li><span class="tag t-judg">JUDGMENT</span> Treat equipment strength as a <b>leading indicator to monitor</b>, not a confirmed order book.</li>
+      <li><span class="tag t-judg">JUDGMENT</span> Do <b>not</b> extrapolate the +24.1% nominal headline into a real-demand or margin thesis.</li>
+      <li><span class="tag t-judg">JUDGMENT</span> <b>Gate any increase in exposure</b> on the monitoring signals (next slide); size only after valuation work (out of current scope) is done.</li>
+    </ul>
+    <p class="note">Client-communication framing: this is a “constructive but conditional” message — the case is real, but it is not yet a sized conviction call.</p>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <h2>Key risks</h2>
+    <div class="grid g2">
+      <div class="card"><h4>Concentration risk <span class="tag t-judg">JUDGMENT</span></h4><p class="small">Demand and profitability evidence rests on a narrow leading-edge/AI segment; a slowdown there hits the whole thesis.</p></div>
+      <div class="card"><h4>Cyclicality / overbuild risk <span class="tag t-judg">JUDGMENT</span></h4><p class="small">Forecast-driven capacity additions can overshoot, as in prior cycles.</p></div>
+      <div class="card"><h4>Forecast risk <span class="tag t-judg">JUDGMENT</span></h4><p class="small">The ASML 2027/28 shortfall is a projection, not orders; it can be revised.</p></div>
+      <div class="card"><h4>Evidence-gap risk <span class="tag t-judg">JUDGMENT</span></h4><p class="small">No unit data, no product-class breakdown, no valuation data, no memory/EDA/materials coverage.</p></div>
+      <div class="card"><h4>Currency / aggregation risk <span class="tag t-judg">JUDGMENT</span></h4><p class="small">Three sources in three currencies and different chain positions; aggregation can mislead.</p></div>
+      <div class="card"><h4>Timing risk <span class="tag t-judg">JUDGMENT</span></h4><p class="small">End-of-2026 facts were unavailable at cutoff; near-term outcomes are still forecasts.</p></div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <h2>Conditional scenarios</h2>
+    <h3>End-of-2026 (near-term, ~6 weeks from cutoff) <span class="tag t-scen">SCENARIO</span></h3>
+    <div class="grid g3">
+      <div class="scen bull"><h4>Upside</h4><p class="small">Stronger-than-guided Q4 on continued AI demand; ASML FY2026 at the top of €44–45bn.</p></div>
+      <div class="scen base"><h4>Base</h4><p class="small">TSMC meets Q4 guidance (US$52.3–54.3bn) and ASML meets Q4 (€14.2–15.2bn); FY2026 industry sales land at a record on a nominal basis.</p></div>
+      <div class="scen bear"><h4>Downside</h4><p class="small">Guidance misses on order push-outs or a demand air-pocket; the +24.1% QoQ proves partly restocking.</p></div>
+    </div>
+    <h3>2027–2028 (medium term) <span class="tag t-scen">SCENARIO</span></h3>
+    <div class="grid g3">
+      <div class="scen bull"><h4>Bull</h4><p class="small">AI/datacenter demand persists; projected supply shortfall materializes; leading-edge capex upcycle extends through 2028; margins stay elevated.</p></div>
+      <div class="scen base"><h4>Base</h4><p class="small">Solid but decelerating growth; supply catches up to demand; margins normalize from peak; concentration risk persists.</p></div>
+      <div class="scen bear"><h4>Bear</h4><p class="small">AI capex digestion/overbuild; forecast-driven capacity overshoots; equipment orders soften; leading-edge utilization and pricing fall.</p></div>
+    </div>
+    <p class="note warnbox">We assign <b>no probabilities</b>. Key asymmetry <span class="tag t-judg">JUDGMENT</span>: The upside depends on sustained demand. A capital spending reversal would materially weaken the outlook. End-of-year <i>facts</i> were not available at the 17 Nov 2026 cutoff.</p>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <h2>Monitoring signals — what would change our mind</h2>
+    <table>
+      <thead><tr><th>Signal to watch</th><th>Confirms thesis if…</th><th>Falsifies thesis if…</th></tr></thead>
+      <tbody>
+        <tr><td>TSMC Q4 2026 actuals vs US$52.3–54.3bn</td><td>At/above guidance</td><td>Material miss</td></tr>
+        <tr><td>ASML Q4 2026 vs €14.2–15.2bn; FY2026 vs €44–45bn</td><td>At/above range</td><td>Below range</td></tr>
+        <tr><td>ASML order book / bookings (firm orders)</td><td>Orders confirm projected shortfall</td><td>Orders soften despite forecast</td></tr>
+        <tr><td>SIA data with unit or product-class detail</td><td>Units grow alongside dollars</td><td>Dollar growth without unit growth</td></tr>
+        <tr><td>Leading-edge node commentary (N2 ramp, AI demand)</td><td>Sustained leading-edge demand</td><td>Signs of digestion</td></tr>
+        <tr><td>Customer capex announcements (hyperscaler/fab)</td><td>Capex plans hold or rise</td><td>Capex cuts / push-outs</td></tr>
+        <tr><td>Gross-margin trajectory at leading-edge firms</td><td>Margins sustained</td><td>Margin compression</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <h2>Limitations &amp; evidence gaps</h2>
+    <ul>
+      <li>No unit/shipment data; no product-class growth breakdown.</li>
+      <li>No valuation, earnings-multiple, or position-sizing evidence.</li>
+      <li>Memory pricing, EDA, and materials are out of scope by design.</li>
+      <li>The AI-attributable share of growth is <b>inferred, not measured</b> <span class="tag t-hyp">HYPOTHESIS</span>.</li>
+      <li>All forward-looking statements are management/third-party forecasts and carry forecast risk.</li>
+      <li>No post-17 November 2026 data; end-of-year facts remain forecasts/scenarios.</li>
+    </ul>
+    <p class="note">Independent risk check verdict: the analysis is <b>substantively sound and safe to present</b>; no material misstatement of any figure or date. Five presentation-level corrections (attribution/date, tag consistency, moving-average labelling, an unverified superlative, and a lost “then-planned/projected” qualifier) have been applied in this deck.</p>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide">
+    <h2>Bottom line</h2>
+    <div class="card" style="border-color:#3a5aa8;background:rgba(91,140,255,.08)">
+      <p style="margin:0;font-size:17px"><span class="tag t-judg">JUDGMENT</span> As of the 17 Nov 2026 cutoff, the semiconductor cycle is <b>strong and AI-linked at the leading edge</b>, and equipment signals point to a <b>possible 2027–28 capex upcycle</b>. But the evidence is nominal, concentrated, and partly forecast-based.</p>
+    </div>
+    <p style="margin-top:16px;font-size:16px">The defensible position is a <b>constructive, leading-edge-tilted, evidence-gated stance</b> — with explicit monitoring of guidance actuals, order books, and unit-level data before any sizing decision.</p>
+    <div class="bar"></div>
+    <p class="src">Sources (all pre-cutoff): TSMC Q3 2026, 15 Oct 2026 · ASML Q3 2026, 14 Oct 2026 · SIA Q3 2026, 3 Nov 2026. Information cutoff 17 Nov 2026. Forecasts are distinguished from observed facts throughout.</p>
+  </section>
+
+</div>
+
+<div class="footer">
+  <div class="progress"><i id="bar"></i></div>
+  <div class="inner">
+    <button id="prev" aria-label="Previous slide">‹ Previous</button>
+    <button id="next" aria-label="Next slide">Next ›</button>
+    <div class="spacer"></div>
+    <div id="counter">1 / 14</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+  var total = slides.length;
+  var idx = 0;
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var counter = document.getElementById('counter');
+  var bar = document.getElementById('bar');
+
+  function render(){
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+    counter.textContent = (idx+1) + ' / ' + total;
+    prev.disabled = (idx===0);
+    next.disabled = (idx===total-1);
+    bar.style.width = ((idx+1)/total*100) + '%';
+    window.scrollTo(0,0);
+  }
+  function go(n){ idx = Math.max(0, Math.min(total-1, n)); render(); }
+
+  prev.addEventListener('click', function(){ go(idx-1); });
+  next.addEventListener('click', function(){ go(idx+1); });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){ e.preventDefault(); go(idx+1); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(idx-1); }
+    else if(e.key==='Home'){ go(0); }
+    else if(e.key==='End'){ go(total-1); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

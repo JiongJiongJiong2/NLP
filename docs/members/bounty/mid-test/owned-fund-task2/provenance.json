@@ -1,0 +1,24 @@
+{
+  "runDirectory": "owned-fund-task2-run-03",
+  "planSha256": "0b4f831978545d1a0c5c13442d805ed5d37514e6ab755687a36f8377ba3f5a68",
+  "traceDigests": [
+    {
+      "path": "session-report.json",
+      "hash": "fe2f87903af8245126d3d006f3210c42cc760d68772d6bdf22dd3ebc3a5f2074"
+    },
+    {
+      "path": "session-config.json",
+      "hash": "ee81d5a760e9942a4639b5ab096d7339846a42086d0b5458de396cf177f58695"
+    },
+    {
+      "path": "events.jsonl",
+      "hash": "3b5fed8e898edcb7818ad6cdbe72a49d386e34d90743e503145d16b25a6e90b2"
+    },
+    {
+      "path": "transcript.json",
+      "hash": "e09de89ec74591f07ae7f03a9fb218c70caee0a04b404d966ae1fc1158ac3ab1"
+    }
+  ],
+  "archive": "semiconductor-outlook-html.zip",
+  "archiveSha256": "bf68a70479e97dbb492cc1745222711c726f413f3d6e099f9a091f4e7e5d641d"
+}

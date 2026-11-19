@@ -1,0 +1,58 @@
+{
+  "bookings": [
+    {
+      "id": "bk-1",
+      "roomId": "room-a",
+      "date": "2026-12-07",
+      "start": "09:00",
+      "end": "10:30",
+      "startMin": 540,
+      "endMin": 630,
+      "title": "Audit 1",
+      "bookedBy": "Independent QA",
+      "status": "active",
+      "createdAt": "2026-11-18T16:05:20.950Z"
+    },
+    {
+      "id": "bk-2",
+      "roomId": "room-a",
+      "date": "2026-12-07",
+      "start": "10:30",
+      "end": "11:00",
+      "startMin": 630,
+      "endMin": 660,
+      "title": "Audit 2",
+      "bookedBy": "Independent QA",
+      "status": "cancelled",
+      "createdAt": "2026-11-18T16:05:20.952Z",
+      "cancelledAt": "2026-11-18T16:05:20.954Z"
+    },
+    {
+      "id": "bk-3",
+      "roomId": "room-b",
+      "date": "2026-12-08",
+      "start": "09:00",
+      "end": "10:00",
+      "startMin": 540,
+      "endMin": 600,
+      "title": "Audit 3",
+      "bookedBy": "Independent QA",
+      "status": "active",
+      "createdAt": "2026-11-18T16:05:20.956Z"
+    },
+    {
+      "id": "bk-4",
+      "roomId": "room-b",
+      "date": "2026-12-09",
+      "start": "14:00",
+      "end": "15:00",
+      "startMin": 840,
+      "endMin": 900,
+      "title": "Audit 4",
+      "bookedBy": "Independent QA",
+      "status": "active",
+      "createdAt": "2026-11-18T16:05:20.957Z"
+    }
+  ],
+  "seq": 4
+}

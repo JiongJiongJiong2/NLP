@@ -1,0 +1,3 @@
+External primary-source and publication check for the editor and fact-checker
+
+The reporting draft identifies a confirmed event and its core numbers accurately. For publication, please replace the ambiguous “one prototype” headline (56 teams submitted), remove the reporting-packet discussion and unrelated listings, and remove unsupported hiring/campus-wide claims. The 229 hackathon count with MBA attribution and 56 submissions suffice. The HKUST central article uses 550 in its broader event description; the scopes cannot safely be equated. Please use fully copy-ready versions without a future URL placeholder. If using Stephen Shih's quote, use the exact short sentence in the MBA release and attribute the release.

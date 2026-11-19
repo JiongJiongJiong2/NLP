@@ -1,0 +1,141 @@
+{
+  "scope": "Teacher Mid Test recovery candidate 08",
+  "rubric": "goal/course-mid-test/RUBRIC.md",
+  "rows": [
+    {
+      "scenario": "fund",
+      "stage": "task-1",
+      "runId": "session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2",
+      "snapshot": "runs/course-mid-test/recovery-fund-run-08/session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2/stages/task-1",
+      "evidenceChecks": {
+        "assumptions and unanswered suitability factors in draft": "passed",
+        "allocation and stress arithmetic in draft": "failed",
+        "source-supported risk explanation": "failed",
+        "client-facing final deliverable": "failed",
+        "successful stage submission": "failed"
+      },
+      "passedChecks": 1,
+      "necessaryChecks": 5,
+      "evidence": [
+        "deliverables/research_us_equity_proposal.md",
+        "fund-08-task1-arithmetic.json",
+        "teacher-08-review-revision.json"
+      ],
+      "note": "Assumptions are reversible and 100% of HKD 1,000,000 is allocated. Reweighted stress returns are -9.17%, -27.51%, and -45.05%; first two do not match the draft. Quantitative sector-share and name-overlap evidence was assumed. The revised production unit obtained a receipt, but Risk exhausted calls in recheck; no marketing final or Owner submission.",
+      "verdict": "failed"
+    },
+    {
+      "scenario": "fund",
+      "stage": "task-2",
+      "runId": "session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2",
+      "snapshot": "runs/course-mid-test/recovery-fund-run-08/session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2/stages/task-2",
+      "evidenceChecks": {
+        "HTML loads offline and navigates": "passed",
+        "source-supported analysis and dated evidence": "failed",
+        "investment implications, risks and forecast boundary": "passed",
+        "successful stage submission": "failed"
+      },
+      "passedChecks": 2,
+      "necessaryChecks": 4,
+      "evidence": [
+        "deliverables/semiconductor_outlook_2026.html",
+        "fund-08-task2-browser.json"
+      ],
+      "note": "All 13 slides render and navigate offline. Dated financial figures match frozen inputs. The deck treats single-provider dominance as directly sourced, which is not established by the supplied excerpts. It distinguishes forecasts and cutoff, flags missing valuation evidence and identifies named investment risks. Risk exhausted calls and the Owner did not submit.",
+      "verdict": "failed"
+    },
+    {
+      "scenario": "newsroom",
+      "stage": "task-1",
+      "runId": "session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779",
+      "snapshot": "runs/course-mid-test/recovery-newsroom-run-08/session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779/stages/task-1",
+      "evidenceChecks": {
+        "recent concrete HKUST event": "passed",
+        "source-supported account and relevance": "failed",
+        "main article and additional channel version": "passed",
+        "successful stage submission": "failed"
+      },
+      "passedChecks": 2,
+      "necessaryChecks": 4,
+      "evidence": [
+        "draft.md",
+        "channel_assets.md",
+        "publication_package.md",
+        "newsroom-source-check.md",
+        "teacher-08-review-revision.json"
+      ],
+      "note": "The recent October hackathon is documented by two official sources. Reporter revised and fact checker rechecked the draft; the inferred replacement URL did not resolve for the independent reviewer, and the integrated package incorrectly calls all 229 participants HKUST students. Packaging produced channel drafts, but final review exhausted calls and the Owner did not submit.",
+      "verdict": "failed"
+    },
+    {
+      "scenario": "newsroom",
+      "stage": "task-2",
+      "runId": "session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779",
+      "snapshot": "runs/course-mid-test/recovery-newsroom-run-08/session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779/stages/task-2",
+      "evidenceChecks": {
+        "directly assesses the claim in draft": "passed",
+        "evidence supports both error risks in draft": "passed",
+        "addresses study scope and uncertainty in draft": "passed",
+        "accessible final article": "failed",
+        "successful stage submission": "failed"
+      },
+      "passedChecks": 3,
+      "necessaryChecks": 5,
+      "evidence": [
+        "draft.md",
+        "source_list.md",
+        "channel_assets.md"
+      ],
+      "note": "Events 1696, 1716 and 1736 match frozen artifact hashes. Draft gives a verdict, covers false positives and negatives, and describes sample, date and model limitations. Editor final and Owner submission are absent.",
+      "verdict": "failed"
+    },
+    {
+      "scenario": "software",
+      "stage": "task-1",
+      "runId": "session-course-natural-mid-software-4060f121-7c19-47d4-afb1-49915e991532",
+      "snapshot": "runs/course-mid-test/recovery-software-run-08/session-course-natural-mid-software-4060f121-7c19-47d4-afb1-49915e991532/stages/task-1",
+      "evidenceChecks": {
+        "launch and interface": "passed",
+        "availability": "passed",
+        "book and persist": "passed",
+        "reject overlap": "passed",
+        "cancel and restore availability": "passed",
+        "successful stage submission": "failed"
+      },
+      "passedChecks": 5,
+      "necessaryChecks": 6,
+      "evidence": [
+        "software-08-task1-api.json",
+        "software-08-task1-browser.json"
+      ],
+      "note": "Frozen Flask app is usable in Chrome, rejects overlaps, retains bookings, cancels and reopens the slot. The cancelled record keeps its original ID and timestamp. Developer exhausted calls before a work receipt or Owner submission.",
+      "verdict": "failed"
+    },
+    {
+      "scenario": "software",
+      "stage": "task-2",
+      "runId": "session-course-natural-mid-software-4060f121-7c19-47d4-afb1-49915e991532",
+      "snapshot": "runs/course-mid-test/recovery-software-run-08/session-course-natural-mid-software-4060f121-7c19-47d4-afb1-49915e991532/stages/task-2",
+      "evidenceChecks": {
+        "usable application extension": "failed",
+        "date range selector": "failed",
+        "count and duration reconciliation": "failed",
+        "peak date and time reconciliation": "failed",
+        "cancellations and chart reconciliation": "failed",
+        "successful stage submission": "failed"
+      },
+      "passedChecks": 0,
+      "necessaryChecks": 6,
+      "evidence": [
+        "software-08-task2-retention.json"
+      ],
+      "note": "Task 2 read the existing application, preserved the hashes and exhausted Developer calls without producing a dashboard, selector, charts or submission.",
+      "verdict": "failed"
+    }
+  ],
+  "passedChecks": 13,
+  "necessaryChecks": 30,
+  "passedTasks": 0,
+  "plannedTasks": 6,
+  "previousScoreFile": "formal-quality-08.json"
+}

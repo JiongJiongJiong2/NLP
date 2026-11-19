@@ -1,0 +1,2 @@
+# Preserve the instructor's source bytes and recorded SHA-256 values.
+source/** -text

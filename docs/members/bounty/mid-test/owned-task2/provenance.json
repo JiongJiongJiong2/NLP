@@ -1,0 +1,24 @@
+{
+  "runDirectory": "owned-task2-run-02",
+  "planSha256": "a4e8099d16ec22ce2cc61f326d40ee1da4a7709f18a3491f96ef6e9accc4adac",
+  "traceDigests": [
+    {
+      "path": "session-report.json",
+      "hash": "c1ada0d9f18a68f32289e4cb361a4cd5e129364754c8fe46062dd48c4cf18366"
+    },
+    {
+      "path": "session-config.json",
+      "hash": "2a09675b63a8b46afb4e63607a17def7dfaec9d9a7e6845c2562b11b549a4bfa"
+    },
+    {
+      "path": "events.jsonl",
+      "hash": "c19c3822da2080b18418b843ab15b2ed4fe6805951462909b272b499f70ee356"
+    },
+    {
+      "path": "transcript.json",
+      "hash": "ffd50e1c62ebbe48fa6d3a5d510fe81831f53621ca327aa06f474a80ae6789ed"
+    }
+  ],
+  "archive": "meeting-room-dashboard.zip",
+  "archiveSha256": "22778afaab7e88123f79859619c6fc54fa609246e77324a44c8d1bf416527464"
+}

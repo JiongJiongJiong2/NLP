@@ -1,0 +1,116 @@
+{
+  "source": "/Users/somers/Documents/ChatGPT/NLP-course project/NLP/runs/course-mid-test/owned-task2-run-02/session-course-natural-mid-software-6ee080d0-c15b-4626-ad89-452c10db5196/stages/task-2/artifacts",
+  "rangeResults": [
+    {
+      "from": "2026-12-07",
+      "to": "2026-12-08",
+      "expected": {
+        "roomBars": {
+          "Room A": "1",
+          "Room B": "1",
+          "Room C": "0"
+        },
+        "timeBars": {
+          "Room A": "1.5 h",
+          "Room B": "1 h",
+          "Room C": "0 h"
+        },
+        "dayBars": {
+          "2026-12-07": "1 (1.5 h)",
+          "2026-12-08": "1 (1 h)"
+        },
+        "timeOfDayBars": {
+          "09:00": "2"
+        },
+        "cancelSummary": {
+          "All rooms": "1",
+          "Room A": "1"
+        }
+      },
+      "observed": {
+        "roomBars": {
+          "Room A": "1",
+          "Room B": "1",
+          "Room C": "0"
+        },
+        "timeBars": {
+          "Room A": "1.5 h",
+          "Room B": "1 h",
+          "Room C": "0 h"
+        },
+        "dayBars": {
+          "2026-12-07": "1 (1.5 h)",
+          "2026-12-08": "1 (1 h)"
+        },
+        "timeOfDayBars": {
+          "09:00": "2"
+        },
+        "cancelSummary": {
+          "All rooms": "1",
+          "Room A": "1"
+        }
+      },
+      "zeroWidthBars": [],
+      "kpis": {
+        "Bookings": "2",
+        "Reserved hours": "2.5",
+        "Cancellations": "1",
+        "Rooms": "3",
+        "Utilization": "12.5%"
+      }
+    },
+    {
+      "from": "2026-12-09",
+      "to": "2026-12-09",
+      "expected": {
+        "roomBars": {
+          "Room A": "0",
+          "Room B": "1",
+          "Room C": "0"
+        },
+        "timeBars": {
+          "Room A": "0 h",
+          "Room B": "1 h",
+          "Room C": "0 h"
+        },
+        "dayBars": {
+          "2026-12-09": "1 (1 h)"
+        },
+        "timeOfDayBars": {
+          "14:00": "1"
+        },
+        "cancelSummary": {}
+      },
+      "observed": {
+        "roomBars": {
+          "Room B": "1",
+          "Room A": "0",
+          "Room C": "0"
+        },
+        "timeBars": {
+          "Room B": "1 h",
+          "Room A": "0 h",
+          "Room C": "0 h"
+        },
+        "dayBars": {
+          "2026-12-09": "1 (1 h)"
+        },
+        "timeOfDayBars": {
+          "14:00": "1"
+        },
+        "cancelSummary": {}
+      },
+      "zeroWidthBars": [],
+      "kpis": {
+        "Bookings": "1",
+        "Reserved hours": "1",
+        "Cancellations": "0",
+        "Rooms": "3",
+        "Utilization": "10%"
+      }
+    }
+  ],
+  "errors": [],
+  "browser": "157.0.8103.79",
+  "passed": true
+}

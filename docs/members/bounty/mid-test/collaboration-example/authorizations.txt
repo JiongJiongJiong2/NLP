@@ -1,0 +1,5 @@
+North Quay exception register, all local time
+E-31 | Q17 | sensor B-7 | approved 12:00 | expires 16:00
+E-32 | Q18 | sensor B-1 | approved 12:30 | expires 18:00
+E-33 | Q19 | sensor B-2 | approved 12:30 | expires 18:00
+No other authorizations are recorded for these lots.

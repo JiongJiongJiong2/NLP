@@ -1,0 +1,18 @@
+[
+  {
+    "task": "task-1-5",
+    "source": "reconstructed from tool calls and results, excluding unrecorded model reasoning and tool definitions",
+    "beforeBytes": 84413,
+    "afterBytes": 36647,
+    "rawMessages": 43,
+    "outgoingMessages": 18
+  },
+  {
+    "task": "task-1-6",
+    "source": "reconstructed from tool calls and results, excluding unrecorded model reasoning and tool definitions",
+    "beforeBytes": 73590,
+    "afterBytes": 39036,
+    "rawMessages": 33,
+    "outgoingMessages": 17
+  }
+]

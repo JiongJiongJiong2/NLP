@@ -1,0 +1,13 @@
+candidate,scenario,stage,runId,execution,verdict,passedChecks,necessaryChecks,elapsedMs,humanWaitMs,logicalReservations,httpAttempts,knownTokens,requestsWithUnknownUsage,executionError
+07,software,task-1,session-course-natural-mid-software-dc94c0d9-a48c-48a5-8761-cc31f81f362f,failed,failed,5,6,355326.22354200005,0.14708299999620067,31,30,321582,1,qa: Model call limit reached (9)
+07,software,task-2,session-course-natural-mid-software-dc94c0d9-a48c-48a5-8761-cc31f81f362f,failed,failed,0,6,111403.693584,0,11,11,81906,0,dev: Model call limit reached (8)
+07,newsroom,task-1,session-course-natural-mid-newsroom-a35057ff-3a03-4666-a434-9e130de5b740,failed,failed,2,4,487266.949,0,31,31,225882,2,fact_checker: Model call limit reached (9)
+07,newsroom,task-2,session-course-natural-mid-newsroom-a35057ff-3a03-4666-a434-9e130de5b740,failed,failed,3,5,316415.56233300007,0,18,18,74716,2,fact_checker: HTTP request timed out
+07,fund,task-1,session-course-natural-mid-fund-8b78a179-43ee-454c-89a8-76d40d5036a6,failed,failed,1,5,459236.949416,0,39,39,297743,2,research: Stage call reserve is held for review and Owner submission.
+07,fund,task-2,session-course-natural-mid-fund-8b78a179-43ee-454c-89a8-76d40d5036a6,failed,failed,3,4,215529.52479200007,0.10216700006276369,20,20,159281,1,risk: Model call limit reached (9)
+08,software,task-1,session-course-natural-mid-software-4060f121-7c19-47d4-afb1-49915e991532,failed,failed,5,6,144665.665,0.1461249999993015,11,11,114318,0,dev: Model call limit reached (8)
+08,software,task-2,session-course-natural-mid-software-4060f121-7c19-47d4-afb1-49915e991532,failed,failed,0,6,104827.402375,0,11,11,81743,0,dev: Model call limit reached (8)
+08,newsroom,task-1,session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779,failed,failed,2,4,608724.881083,0.20166699998662807,46,46,499804,0,fact_checker: Model call limit reached (9)
+08,newsroom,task-2,session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779,failed,failed,0,5,301851.86733300006,0,17,17,185404,1,reporter: Model call limit reached (8)
+08,fund,task-1,session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2,failed,failed,1,5,434799.462791,0,33,33,296063,0,risk: Model call limit reached (9)
+08,fund,task-2,session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2,failed,failed,2,4,197479.31158300006,0,18,18,143564,0,risk: Model call limit reached (9)

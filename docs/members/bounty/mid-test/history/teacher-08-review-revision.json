@@ -1,0 +1,195 @@
+[
+  {
+    "scene": "newsroom",
+    "runId": "session-course-natural-mid-newsroom-22ea163a-834e-456f-b255-e66e4b985779",
+    "artifact": "draft.md",
+    "originalSha256": "7810aca437b66c8014623a751c32ba438f316c4657ff42e57f71a59f51d37512",
+    "revisedSha256": "afb2c826a86ba83cf9e71d377107ddaf6f0edd814855703a8df16952bd53952c",
+    "events": [
+      {
+        "sequence": 202,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-4",
+        "agentId": "reporter",
+        "artifacts": [
+          {
+            "path": "draft.md",
+            "bytes": 6538,
+            "sha256": "7810aca437b66c8014623a751c32ba438f316c4657ff42e57f71a59f51d37512"
+          },
+          {
+            "path": "source_list.md",
+            "bytes": 4528,
+            "sha256": "be258da8689dbe1a2b0a6c22a95a62b73d7287f3b1a3e4c4feffeb9475bda4a7"
+          },
+          {
+            "path": "channel_assets.md",
+            "bytes": 2769,
+            "sha256": "e7dacfe99ca888b45f4e4ba9bd03a589577c9f4e6916d198c8411631f4678dab"
+          }
+        ]
+      },
+      {
+        "sequence": 432,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-5",
+        "agentId": "fact_checker",
+        "artifacts": [
+          {
+            "path": "fact_check_memo.md",
+            "bytes": 6186,
+            "sha256": "b2345f7c9c29c21d919115773243d59e935efcd5415757ca8e8c892c0120c79a"
+          }
+        ]
+      },
+      {
+        "sequence": 686,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-6",
+        "agentId": "reporter",
+        "artifacts": [
+          {
+            "path": "source_list.md",
+            "bytes": 5963,
+            "sha256": "b444cfae921223068c67cac82048266384edc91c5feb151a1eef5754d671f514"
+          },
+          {
+            "path": "draft.md",
+            "bytes": 7036,
+            "sha256": "afb2c826a86ba83cf9e71d377107ddaf6f0edd814855703a8df16952bd53952c"
+          },
+          {
+            "path": "channel_assets.md",
+            "bytes": 3836,
+            "sha256": "b1c88d54c6598b7ee5d650a4bbd08976b049d95a98ae3030e981971aff2a9272"
+          }
+        ]
+      },
+      {
+        "sequence": 852,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-7",
+        "agentId": "fact_checker",
+        "artifacts": [
+          {
+            "path": "source_list.md",
+            "bytes": 5963,
+            "sha256": "b444cfae921223068c67cac82048266384edc91c5feb151a1eef5754d671f514"
+          },
+          {
+            "path": "draft.md",
+            "bytes": 7036,
+            "sha256": "afb2c826a86ba83cf9e71d377107ddaf6f0edd814855703a8df16952bd53952c"
+          },
+          {
+            "path": "channel_assets.md",
+            "bytes": 3836,
+            "sha256": "b1c88d54c6598b7ee5d650a4bbd08976b049d95a98ae3030e981971aff2a9272"
+          },
+          {
+            "path": "sources/campus.md",
+            "bytes": 1517,
+            "sha256": "23b11dc9cdff432de64689a605398bf510b06301c58c385af35f9fb6d69db9c6"
+          }
+        ]
+      },
+      {
+        "sequence": 1063,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-8",
+        "agentId": "editor",
+        "artifacts": [
+          {
+            "path": "publication_package.md",
+            "bytes": 19580,
+            "sha256": "8f89fe61a7e008df7e3bcd8c70b73140db9cce66f56342756699d70de117b68b"
+          }
+        ]
+      },
+      {
+        "sequence": 1307,
+        "type": "task.failed",
+        "taskId": "task-1-9",
+        "agentId": "fact_checker",
+        "artifacts": [],
+        "failure": "Model call limit reached (9)"
+      }
+    ]
+  },
+  {
+    "scene": "fund",
+    "runId": "session-course-natural-mid-fund-5a5026ed-0469-490f-aa3b-f7680b5045d2",
+    "artifact": "deliverables/research_us_equity_proposal.md",
+    "originalSha256": "b1f83ac233b2d0e145b72187d109956a75034b22d9fd8fae89c0cd897d8c8444",
+    "revisedSha256": "7cd0e566fef2350b67ed4742be7dc88d42545e1e017edb32457ae5cb9ec86071",
+    "events": [
+      {
+        "sequence": 157,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-4",
+        "agentId": "research",
+        "artifacts": [
+          {
+            "path": "deliverables/research_us_equity_proposal.md",
+            "bytes": 11801,
+            "sha256": "b1f83ac233b2d0e145b72187d109956a75034b22d9fd8fae89c0cd897d8c8444"
+          }
+        ]
+      },
+      {
+        "sequence": 353,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-5",
+        "agentId": "risk",
+        "artifacts": [
+          {
+            "path": "deliverables/risk_review_us_equity_proposal.md",
+            "bytes": 2103,
+            "sha256": "b39e5a4f87574ea7f223d8644a8c222b49f1a6dc52d37e0675ad02d9a6875aee"
+          },
+          {
+            "path": "deliverables/research_us_equity_proposal.md",
+            "bytes": 11801,
+            "sha256": "b1f83ac233b2d0e145b72187d109956a75034b22d9fd8fae89c0cd897d8c8444"
+          },
+          {
+            "path": "sources/investment.md",
+            "bytes": 1057,
+            "sha256": "4f79a867cdc7f7f9a005856d33162e68e176ee15cad55f5e63de9408134c394c"
+          },
+          {
+            "path": "sources/semiconductors.md",
+            "bytes": 1349,
+            "sha256": "402e8d7c04f5975dcf6c2e0be85bcb9b5fa293b1a96957de29e62a5c85029f18"
+          }
+        ]
+      },
+      {
+        "sequence": 541,
+        "type": "member.bounty.course_work_submitted",
+        "taskId": "task-1-6",
+        "agentId": "research",
+        "artifacts": [
+          {
+            "path": "deliverables/research_us_equity_proposal.md",
+            "bytes": 19121,
+            "sha256": "7cd0e566fef2350b67ed4742be7dc88d42545e1e017edb32457ae5cb9ec86071"
+          },
+          {
+            "path": "deliverables/risk_review_us_equity_proposal.md",
+            "bytes": 3342,
+            "sha256": "a6ff9c2cf9801669130d7143d2aacb5b7dc10dda449455b22551d1ef12ea6684"
+          }
+        ]
+      },
+      {
+        "sequence": 749,
+        "type": "task.failed",
+        "taskId": "task-1-7",
+        "agentId": "risk",
+        "artifacts": [],
+        "failure": "Model call limit reached (9)"
+      }
+    ]
+  }
+]

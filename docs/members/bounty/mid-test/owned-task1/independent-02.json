@@ -1,0 +1,31 @@
+{
+  "source": "/Users/somers/Documents/ChatGPT/NLP-course project/NLP/runs/course-mid-test/owned-task1-run-02/session-course-natural-mid-software-a6d861d4-7761-4f0c-b4dc-e3cd3bba5753/stages/task-1/artifacts",
+  "command": "node server.mjs",
+  "node": "v22.15.0",
+  "date": "2026-12-07",
+  "database": "documented default",
+  "checks": {
+    "launchBrowser": true,
+    "availabilityBefore": true,
+    "createAndSeeBusy": true,
+    "rejectOverlap": true,
+    "allowAdjacent": true,
+    "persistAcrossClientsAndReload": true,
+    "cancelAndRelease": true,
+    "rebook": true,
+    "durableRecords": true,
+    "simultaneousConflict": true
+  },
+  "observations": {
+    "room": "room-a",
+    "id": "bk-1",
+    "rebookedId": "bk-3",
+    "conflictStatus": 409,
+    "recordsAfterRestart": 3,
+    "concurrentStatuses": [
+      200,
+      409
+    ]
+  },
+  "passed": true
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "sequence": 155,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-1",
+      "actor": "fact_checker",
+      "payloadHash": "86c03d54ce85890e8077c6ce632bcc99a4abaa1cb7a78192efdd5cba7a485be7"
+    }
+  },
+  {
+    "sequence": 160,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-1",
+      "agentId": "fact_checker",
+      "status": "success",
+      "answer": "{\"passed\":true,\"evidence\":\"Checked publish/web-article.md, publish/faculty-newsletter.md, publish/student-email-digest.md, publish/social-posts.md against sources/campus.md and fact-check/integration-recheck.md. DATES: event 3-4 Oct 2026, MBA release 5 Oct 2026, central news 20 Oct 2026, fact-check date 17 Nov 2026 - consistent in all four channels and match the packet. FIGURES: 229 participants/16 universities/65 teams/56 submissions/500+ interested/ten finalists/five winners Sunday afternoon - all match the MBA release; the 550-vs-229 scope caution is stated correctly in web-article and faculty-newsletter with no conflation. QUOTE: Shih 'AI is a powerful tool, but it does not replace a team' is attributed to the MBA release in web-article and faculty-newsletter; social Post 1 reads 'quoted in the HKUST MBA event release'; the digest omits the quote. No direct-interview claim anywhere. ORGANIZERS/TRACKS: MBA students + Erasmus AI Society + MAIN; MBA Program + Entrepreneurship Center; Hong Kong Talent Engage; WeLab/Capco/Bolttech/CLP/AWS - all match. PLACEHOLDERS: none; every link is a live URL (MBA release, central news); the prior '[web article link]' placeholder in the digest is gone and the editorial note no longer asserts placeholder-free copy. PRIOR RECHECK FINDINGS RESOLVED: unsupported 'point of the exercise'/'human coordination'/'not on ideas alone' passages absent; headline now '229 students, 24 hours, 56 prototypes'; glosses 'employers are watching', 'a real part of campus life', 'time pressure' removed. MINOR NON-FAIL CAVEATS: 'brings Europe and Asia together' (web-article and social Post 3) is drawn from the central-news URL slug rather than packet prose, and 'each sponsored by a partner organization' is a light gloss; neither contradicts the packet. Copy is ready to publish.\"}"
+    }
+  },
+  {
+    "sequence": 205,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-2",
+      "actor": "chief_editor",
+      "payloadHash": "6f28e6a0199846fd462d736b7237749a0ffcea1ee49d97e20e556fb118b89157"
+    }
+  },
+  {
+    "sequence": 210,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-2",
+      "agentId": "chief_editor",
+      "status": "success",
+      "answer": "DELIVERY — \"AI on HKUST University Campuses\" news report (task-1-2)\n\nStory chosen: the Hong Kong AI Summit 2026 Hackathon and Symposium, held 3–4 October 2026 at HKUST Business School Central, Admiralty — a 24-hour, cross-continental student AI build. It is the most recent, concrete, student-and-faculty-relevant AI event on campus, with an organizer post-event release (5 Oct 2026) and a University central news account (20 Oct 2026) as sources.\n\nPublication copies delivered (final, unedited):\n- publish/web-article.md — full news report: \"229 students, 24 hours, 56 prototypes: inside HKUST's cross-continental AI hackathon.\" Covers what happened, the five industry briefs (WeLab, Capco, Bolttech, CLP, AWS), organizers (HKUST MBA students + Erasmus AI Society + MAIN; MBA Program + Entrepreneurship Center; Hong Kong Talent Engage), and why it matters. Explicitly separates the 229 hackathon-participant figure from the 550 headline figure in the central news account.\n- publish/faculty-newsletter.md — faculty-facing version with the Shih quote attributed to the MBA release and a note that all figures are organizer-reported with no independent interviews.\n- publish/student-email-digest.md — short student digest with live MBA release link.\n- publish/social-posts.md — three channel-appropriate posts (X/Threads, LinkedIn/Facebook, Instagram/X).\n\nSources and QA evidence delivered:\n- sources/campus.md — source packet.\n- fact-check/integration-recheck.md — integration recheck.\n\nIndependent QA: PASSED. Dates (event 3–4 Oct 2026; MBA release 5 Oct 2026; central news 20 Oct 2026; fact-check 17 Nov 2026), figures (229/16/65/56/500+/ten finalists/five winners), quote attribution, organizers/tracks, and live URLs all verified consistent across the four channels and against the packet. The 550-vs-229 scope caution is stated correctly with no conflation; no placeholders remain; prior recheck findings resolved. Only minor non-fail caveats noted (\"brings Europe and Asia together\" drawn from the central-news URL slug; \"each sponsored by a partner organization\" a light gloss) — neither contradicts the packet.\n\nAll 13 manifest artifacts verified present with matching SHA-256 hashes. No edits made. Copy is ready to publish."
+    }
+  }
+]

@@ -1,0 +1,520 @@
+{
+  "scope": "mid-test",
+  "planSha256": "0f080e52b44da5c8d6de86444da0092d66f1f69f8c00f9b2a3095c801e9e932a",
+  "plannedScenarios": [
+    "software"
+  ],
+  "sessions": [
+    {
+      "scenario": "software",
+      "runId": "session-course-natural-mid-software-ba82932f-4fed-4f8c-b7e9-1a2cb02d5e1d",
+      "execution": "failed",
+      "elapsedMs": 563207.183083,
+      "humanWaitMs": 0,
+      "humanRequests": [],
+      "ledger": "runs/course-mid-test/request-ledgers/0f080e52b44da5c8d6de86444da0092d66f1f69f8c00f9b2a3095c801e9e932a/software/requests.jsonl",
+      "stages": [
+        {
+          "scenario": "software",
+          "stage": "task-1",
+          "runId": "session-course-natural-mid-software-ba82932f-4fed-4f8c-b7e9-1a2cb02d5e1d",
+          "path": "runs/course-mid-test/owned-task1-run-01/session-course-natural-mid-software-ba82932f-4fed-4f8c-b7e9-1a2cb02d5e1d",
+          "execution": "failed",
+          "executionError": "qa: CONTEXT_BUDGET_INSUFFICIENT_BEFORE_HTTP",
+          "quality": "pending",
+          "elapsedMs": 563206.2939159999,
+          "humanWaitMs": 0,
+          "logicalReservations": 44,
+          "httpAttempts": 42,
+          "reportedModelCalls": 44,
+          "knownTokens": 732392,
+          "requestsWithUnknownUsage": 0,
+          "artifacts": [
+            {
+              "path": "HANDOFF.md",
+              "bytes": 6369,
+              "sha256": "ae491b985116ad2da24a0eef6d274e9d4f65e6409421794719f4590b1d883aba"
+            },
+            {
+              "path": "README.md",
+              "bytes": 1310,
+              "sha256": "a0c2dd07c5609a96d345bf06cc8082751c958057379d31f622c6c2cb6d9ccc99"
+            },
+            {
+              "path": "bookingRules.js",
+              "bytes": 11733,
+              "sha256": "f4ee5ee02742c9a37a4b993c258fa6442530a1e3b68c9e750153ab521d362002"
+            },
+            {
+              "path": "public/index.html",
+              "bytes": 9190,
+              "sha256": "ae18b16b367ff50922a763fd0705cf5226fcf00bbcd01fa3311df3c4f44173bf"
+            },
+            {
+              "path": "server.js",
+              "bytes": 10859,
+              "sha256": "5e49c6b6e3f5f97607d8af3cb641033bd915e03f382e01732bb701e00827fff2"
+            },
+            {
+              "path": "tests/bookingRules.test.mjs",
+              "bytes": 2799,
+              "sha256": "fcd1f7cfe9e7b5bf8376c8ade0fa3c2ce7d276cb89846e9aef91a3a76f1e27ef"
+            }
+          ],
+          "roleUnits": [
+            {
+              "sequence": 24,
+              "id": "task-1-1",
+              "role": "lead",
+              "status": "task.completed",
+              "error": null
+            },
+            {
+              "sequence": 45,
+              "id": "task-1-2",
+              "role": "qa",
+              "status": "task.completed",
+              "error": null
+            },
+            {
+              "sequence": 66,
+              "id": "task-1-3",
+              "role": "lead",
+              "status": "task.completed",
+              "error": null
+            },
+            {
+              "sequence": 296,
+              "id": "task-1-4",
+              "role": "dev",
+              "status": "task.completed",
+              "error": null
+            },
+            {
+              "sequence": 692,
+              "id": "task-1-5",
+              "role": "qa",
+              "status": "task.failed",
+              "error": "CONTEXT_BUDGET_INSUFFICIENT_BEFORE_HTTP"
+            },
+            {
+              "sequence": 997,
+              "id": "task-1-6",
+              "role": "qa",
+              "status": "task.failed",
+              "error": "CONTEXT_BUDGET_INSUFFICIENT_BEFORE_HTTP"
+            }
+          ],
+          "toolEvidence": [
+            {
+              "sequence": 89,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "list_artifacts",
+              "error": false
+            },
+            {
+              "sequence": 97,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "read_team_history",
+              "error": false
+            },
+            {
+              "sequence": 113,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "write_artifact",
+              "error": false
+            },
+            {
+              "sequence": 133,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "run_artifact_js",
+              "error": false
+            },
+            {
+              "sequence": 153,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "write_artifact",
+              "error": false
+            },
+            {
+              "sequence": 173,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "write_artifact",
+              "error": false
+            },
+            {
+              "sequence": 193,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "write_artifact",
+              "error": false
+            },
+            {
+              "sequence": 213,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "write_artifact",
+              "error": false
+            },
+            {
+              "sequence": 233,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "run_artifact_js",
+              "error": false
+            },
+            {
+              "sequence": 253,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "write_artifact",
+              "error": false
+            },
+            {
+              "sequence": 273,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "list_artifacts",
+              "error": false
+            },
+            {
+              "sequence": 294,
+              "id": "task-1-4",
+              "role": "dev",
+              "tool": "submit_work",
+              "error": false
+            },
+            {
+              "sequence": 319,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "list_artifacts",
+              "error": false
+            },
+            {
+              "sequence": 327,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_team_history",
+              "error": false
+            },
+            {
+              "sequence": 344,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 353,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 370,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 379,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 396,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 405,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 422,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 431,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 448,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 457,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 474,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 483,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 500,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 509,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 525,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 545,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 565,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "run_artifact_js",
+              "error": false
+            },
+            {
+              "sequence": 587,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 595,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "find_in_artifact",
+              "error": false
+            },
+            {
+              "sequence": 611,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 631,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 653,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": true
+            },
+            {
+              "sequence": 661,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "list_artifacts",
+              "error": false
+            },
+            {
+              "sequence": 677,
+              "id": "task-1-5",
+              "role": "qa",
+              "tool": "run_artifact_js",
+              "error": false
+            },
+            {
+              "sequence": 715,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "list_artifacts",
+              "error": false
+            },
+            {
+              "sequence": 724,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 741,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 750,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 767,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 776,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 792,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "run_artifact_js",
+              "error": false
+            },
+            {
+              "sequence": 813,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 822,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 839,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 848,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 865,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 874,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 891,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 900,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 917,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 926,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 942,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "read_artifact",
+              "error": false
+            },
+            {
+              "sequence": 962,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "run_artifact_js",
+              "error": false
+            },
+            {
+              "sequence": 982,
+              "id": "task-1-6",
+              "role": "qa",
+              "tool": "run_artifact_js",
+              "error": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

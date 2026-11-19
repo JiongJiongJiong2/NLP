@@ -1,0 +1,6 @@
+# The ZIPs, submissions and reviews refer to original bytes by SHA-256.
+owned-*/** -text
+owned-*/**/*.png binary
+owned-*/*.png binary
+owned-*/*.zip binary
+RUBRIC.md -text

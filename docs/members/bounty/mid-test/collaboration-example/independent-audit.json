@@ -1,0 +1,52 @@
+{
+  "runId": "92ff26e2-b016-48e1-9363-34f863d81bd9",
+  "root": "cold-room-release",
+  "http": 21,
+  "logical": 21,
+  "usage": {
+    "inputTokens": 126822,
+    "outputTokens": 31221,
+    "totalTokens": 158043,
+    "modelCalls": 21,
+    "toolCalls": 29
+  },
+  "elapsedMs": 321898.2295,
+  "structural": {
+    "negotiated": true,
+    "delegated": true,
+    "rechecked": true,
+    "delivery": true
+  },
+  "fileSHA256": "acefd22cfd5161f25afef5f34a36a869c68b8a27b9cd776b2b3820b40be9b93c",
+  "sequences": {
+    "initial": 73,
+    "counter": 97,
+    "confirm": 121,
+    "executed": 122,
+    "tool": 184,
+    "request": 188,
+    "toolCompleted": 191,
+    "delegationResult": 244,
+    "review": 370,
+    "revision": 421,
+    "recheck": 445,
+    "rootCompletion": 512
+  },
+  "httpErrors": [],
+  "requestsWithUnknownUsage": 0,
+  "unitStatuses": {
+    "cold-room-release.derive": "task.completed",
+    "cold-room-release.plan": "task.completed",
+    "cold-room-release.counterplan": "task.completed",
+    "cold-room-release.confirm": "task.completed",
+    "cold-room-release.work.node0": "task.completed",
+    "cold-room-release.delegated": "task.completed",
+    "cold-room-release.work.node0.continue": "task.completed",
+    "cold-room-release.work.node1": "task.completed",
+    "cold-room-release.review": "task.completed",
+    "cold-room-release.revision": "task.completed",
+    "cold-room-release.recheck": "task.completed",
+    "cold-room-release": "task.completed"
+  },
+  "semantic": "See frozen acceptance.md and independent run review"
+}

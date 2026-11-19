@@ -1,0 +1,6 @@
+{
+  "id": "cold-room-release",
+  "request": "Write one decision.md for the fictional North Quay depot. Determine the authorized disposition of each lot Q17, Q18 and Q19 at the 16:00 decision point. Explain the rule, exception boundaries, evidence joins, and next action for each lot.",
+  "constraints": "Use only the supplied records. Cite named sections and record identifiers. Distinguish a rule threshold, an exception authorization and an actual release. A short decision table with supporting rationale is preferred.",
+  "sources": [{"path":"procedure.md"},{"path":"authorizations.txt"},{"path":"incident.txt"}]
+}

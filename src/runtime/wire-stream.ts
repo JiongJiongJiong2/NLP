@@ -7,6 +7,14 @@ export type ChannelMetrics = { utf16Units:number; utf8Bytes:number; fragments:nu
 export type WireFacts = { finishReason:string|null; doneMarker:boolean; usageAvailable:boolean;
   channels:Record<string,ChannelMetrics>; usageDetails:Record<string,unknown>|null; selectedReasoningFields:string[] };
 export const wireFacts = new WeakMap<object, WireFacts>();
+export const RESPONSE_STREAM_DISCONNECTED = 'RESPONSE_STREAM_DISCONNECTED';
+
+export function isResponseStreamDisconnect(failure: {
+  code: unknown; at: string; aborted: boolean; requestTimeout: boolean;
+}): boolean {
+  return failure.at === 'after_headers' && !failure.aborted && !failure.requestTimeout &&
+    ['UND_ERR_SOCKET', 'ECONNRESET', 'EPIPE'].includes(String(failure.code));
+}
 
 /** Only explicit provider model/deployment errors, never an arbitrary route 404.
  * Error bodies are untrusted and must not become telemetry verbatim.
@@ -27,7 +35,7 @@ export function isExplicitDeploymentError(value:unknown):boolean {
  * One HTTP attempt per logical call. Uses the pinned Pi message converter; no SDK repair.
  */
 export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => void, emit: (type: string, data: Record<string, unknown>) => void = () => {},
-  policy:Pick<RuntimeConfig,'outputTokenPolicy'|'contextReserveTokens'> = {}, observeRequest?: (body:string)=>void): StreamFn {
+  policy:Pick<RuntimeConfig,'outputTokenPolicy'|'contextReserveTokens'> = {}, observeRequest?: (body:string)=>void, requestTimeoutMs?: number): StreamFn {
   return (selected, context, options) => {
     const model = selected as Model<'openai-completions'>;
     const stream = createAssistantMessageEventStream();
@@ -43,14 +51,20 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
     void (async () => {
       let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
       let httpStarted: number | undefined, httpHeadersMs: number | null = null, firstBodyMs: number | null = null;
+      let requestSignal = options?.signal;
       const responseModels = new Set<string>();
+      const systemFingerprints = new Set<string>();
       try {
         const messages=convertMessages(model, context, model.compat as Parameters<typeof convertMessages>[2]);
         const tools=context.tools?.map((tool)=>({type:'function',function:{name:tool.name,description:tool.description,parameters:tool.parameters}}));
         const requested=options?.maxTokens??model.maxTokens;
         const inputUpperBound=Buffer.byteLength(JSON.stringify({messages,tools}));
         const headroom=policy.contextReserveTokens===undefined?null:model.contextWindow-inputUpperBound-policy.contextReserveTokens;
-        if(headroom!==null&&headroom<1)throw new Error('CONTEXT_BUDGET_INSUFFICIENT_BEFORE_HTTP');
+        if(headroom!==null&&headroom<1){
+          emit('pi.context_rejected',{inputBytes:inputUpperBound,limitBytes:model.contextWindow-policy.contextReserveTokens!,
+            messageBytes:Buffer.byteLength(JSON.stringify(messages)),toolBytes:Buffer.byteLength(JSON.stringify(tools??[])),httpSent:false});
+          throw new Error('CONTEXT_BUDGET_INSUFFICIENT_BEFORE_HTTP');
+        }
         const effective=policy.outputTokenPolicy==='provider-default'?null:headroom===null?requested:Math.min(requested,headroom);
         const payload = { model: model.id, stream: true, ...(effective===null?{}:{max_tokens:effective}),
           temperature: options?.temperature, messages,
@@ -62,11 +76,15 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
           sentMaxTokens:effective,configuredContextBudget:model.contextWindow,inputEstimate:inputUpperBound,inputEstimateMethod:'UTF-8 serialized messages/tools byte bound; not model tokenization',
           contextReserveTokens:policy.contextReserveTokens??null,estimatedOutputHeadroom:headroom,temperature:options?.temperature??null,
           omittedParameters:['reasoning_effort','chat_template_kwargs','thinking','top_p'],note:'No provider thinking-disable parameter is sent; Pi thinkingLevel does not establish server thinking mode.'});
+        if (requestTimeoutMs !== undefined) {
+          const timeout = AbortSignal.timeout(requestTimeoutMs);
+          requestSignal = requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout;
+        }
         httpStarted = performance.now();
         emit('pi.http_request.started', { attempt: 1, transport: 'compatible-sse-v2' });
         const response = await fetch(`${model.baseUrl.replace(/\/$/, '')}/chat/completions`, { method: 'POST', redirect: 'manual',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options?.apiKey ?? ''}` },
-          body, signal: options?.signal });
+          body, signal: requestSignal });
         httpHeadersMs = performance.now() - httpStarted;
         emit('pi.http_response', { status: response.status, httpHeadersMs });
         const deploymentError=(value:unknown)=>{
@@ -85,7 +103,13 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         const accept = (data: string) => {
           if (data.trim() === '[DONE]') { facts.doneMarker = true; return; }
           const chunk = JSON.parse(data);
-          if (typeof chunk.model === 'string' && chunk.model.length <= 256) responseModels.add(options?.apiKey ? chunk.model.replaceAll(options.apiKey, '[REDACTED]') : chunk.model);
+          const addIdentifier = (target: Set<string>, value: unknown) => {
+            if (typeof value === 'string' && value.length <= 256 && target.size < 16) {
+              target.add(options?.apiKey ? value.replaceAll(options.apiKey, '[REDACTED]') : value);
+            }
+          };
+          addIdentifier(responseModels, chunk.model);
+          addIdentifier(systemFingerprints, chunk.system_fingerprint);
           if (chunk.error) {
             deploymentError(chunk.error);
             throw new Error(`Provider stream error: ${JSON.stringify(chunk.error).slice(0, 1200)}`);
@@ -166,11 +190,22 @@ export function wireStream(observeUsage: (usage: AssistantMessage['usage']) => v
         if (message.stopReason === 'error') throw new Error(`Unsupported response finish reason: ${facts.finishReason}`);
         stream.push({ type: 'done', reason: message.stopReason, message });
       } catch (error) {
+        let disconnected = false;
+        if (httpStarted !== undefined) {
+          const cause: unknown = error instanceof Error ? error.cause : undefined;
+          const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined;
+          const failure = { code: typeof code === 'string' && /^[A-Z0-9_]{1,80}$/.test(code) ? code : null,
+            at: httpHeadersMs === null ? 'before_headers' : 'after_headers', aborted: !!requestSignal?.aborted,
+            requestTimeout: requestSignal?.reason?.name === 'TimeoutError' };
+          emit('pi.http_error', failure);
+          disconnected = isResponseStreamDisconnect(failure);
+        }
         message.stopReason = options?.signal?.aborted ? 'aborted' : 'error';
-        message.errorMessage = error instanceof Error ? error.message : String(error);
+        message.errorMessage = disconnected ? RESPONSE_STREAM_DISCONNECTED :
+          requestSignal?.reason?.name === 'TimeoutError' ? 'HTTP request timed out' : error instanceof Error ? error.message : String(error);
         stream.push({ type: 'error', reason: message.stopReason, error: message });
       } finally {
-        emit('pi.wire_response',{responseModels:[...responseModels],httpHeadersMs,firstBodyMs,channels:facts.channels,channelSha256:Object.fromEntries([...hashes].map(([k,h])=>[k,h.digest('hex')])),
+        emit('pi.wire_response',{responseModels:[...responseModels],systemFingerprints:[...systemFingerprints],httpHeadersMs,firstBodyMs,channels:facts.channels,channelSha256:Object.fromEntries([...hashes].map(([k,h])=>[k,h.digest('hex')])),
           selectedReasoningFields:facts.selectedReasoningFields,wireFinishReason:facts.finishReason,doneMarker:facts.doneMarker,
           stopReason:message.stopReason,usageAvailability:facts.usageAvailable?'available':'unavailable',providerUsage:facts.usageDetails,
           tokenAttribution:typeof (facts.usageDetails?.completion_tokens_details as any)?.reasoning_tokens==='number'?'provider-reported reasoning_tokens; other channel counts unavailable':'per-channel token counts unavailable; character/byte lengths are not tokens'});

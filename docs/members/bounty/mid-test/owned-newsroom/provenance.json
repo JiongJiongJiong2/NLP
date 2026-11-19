@@ -1,0 +1,24 @@
+{
+  "runDirectory": "owned-newsroom-run-04",
+  "planSha256": "4cc94643b2b8aa3fc07dfc86e84c7bc10faf139a76df47b38d26ac3e7608da31",
+  "traceDigests": [
+    {
+      "path": "session-report.json",
+      "hash": "1c5463578c13b3afb3f066920c13e4bdcc4c5f22710f8c1dd0bc5a7ce7b81aa0"
+    },
+    {
+      "path": "session-config.json",
+      "hash": "76d2f1da97f23103595a738eed00af71466f9e172a68ca1d8193701d4b75c8eb"
+    },
+    {
+      "path": "events.jsonl",
+      "hash": "91d658944409807231956ca8b3df9b48b5cf3048f7c299c1e01a0e0c22ab166e"
+    },
+    {
+      "path": "transcript.json",
+      "hash": "bce939e55517cc7d6e890176ef2639d6b7c5080bfdf1259ee7deff2e1db17763"
+    }
+  ],
+  "archive": "newsroom-publication.zip",
+  "archiveSha256": "e307db104ce101aaffbfe8191eaa832cd82252d76cea6073b7570201df0a8cc8"
+}

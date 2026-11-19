@@ -8,6 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "scenario": "tsx src/scenarios/cli.ts",
+    "scenario:demo": "tsx src/scenarios/cli.ts demo",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",

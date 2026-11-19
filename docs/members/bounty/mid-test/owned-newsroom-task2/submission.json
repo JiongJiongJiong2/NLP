@@ -1,0 +1,43 @@
+{
+  "stageId": "task-2",
+  "execution": "completed",
+  "answer": "Delivered the approved, publication-ready fact-check article and its source notes. No edits made.\n\nManifest verified (5 files, hashes match the provided manifest):\n- fact-check.md — 3315 bytes, sha256 a24a9702b8cbfa17e4586e6034e2ff8902914bd28b69727c946775b261ad4966\n- sources/detectors.md — 2792 bytes, sha256 a4ff53de505082c92138a6000157655b34785c6ee79da55c9c0d2db12aad5017\n- evidence.md — 3584 bytes, sha256 61c0d137fc410d5401eec0236779d111e861b497910dc789a64fb7087a71403f\n- checks.md — 4464 bytes, sha256 a5326899f2e684ecf9d4fbdf92b4b6e40c63d13896bf383d72efe89d3370d100\n- receipt.json — 1581 bytes, sha256 0a7838e28a8df8de31022bf5ac45952955fad30b252df0e223a63f1119a12e93\n\nDeliverable: fact-check.md — standalone ~400-word article for students and faculty. Verdict: \"Not supported\" — no named study validates a per-assignment accuracy figure, and the evidence is indirect for the claim's exact unit of judgment. Covers both error directions (Liang 2023: 61.3% average false-positive rate on 91 TOEFL essays; Weber-Wulff 2023: 13 of 14 tools missed/partially missed at least one unedited AI text, none classified every edited/paraphrased text), the 2026 \"Who wrote this?\" comparison (160 papers, four tools, Pangram best, small GPTZero false-positive rate, separate 1,163-thesis scan with no known authorship), Turnitin's product-guidance caveats (percentage is a share of qualifying prose flagged, not an authorship probability; not sole basis for adverse action), fair-investigation advice, and four correctly cited sources with working DOIs/URLs.\n\nSource notes: sources/detectors.md — primary evidence for each statistic, scope limits, and the editorial verification that the 2026 paper does report error/accuracy measures (Results and Table 3) while its thesis scan lacks labels.\n\nIndependent QA passed: every statistic, scope claim, vendor limit, advice item and publication-readiness check in fact-check.md matches sources/detectors.md; the earlier Pangram \"error rate not reported\" error and the probability-wording issue are both fixed. No corrections needed. Note: the receipt.json on file still records the earlier failed review (pre-correction); the current fact-check.md reflects the corrected, approved version.",
+  "artifacts": [
+    {
+      "path": "checks.md",
+      "bytes": 4464,
+      "sha256": "a5326899f2e684ecf9d4fbdf92b4b6e40c63d13896bf383d72efe89d3370d100"
+    },
+    {
+      "path": "evidence.md",
+      "bytes": 3584,
+      "sha256": "61c0d137fc410d5401eec0236779d111e861b497910dc789a64fb7087a71403f"
+    },
+    {
+      "path": "fact-check.md",
+      "bytes": 3315,
+      "sha256": "a24a9702b8cbfa17e4586e6034e2ff8902914bd28b69727c946775b261ad4966"
+    },
+    {
+      "path": "receipt.json",
+      "bytes": 1581,
+      "sha256": "0a7838e28a8df8de31022bf5ac45952955fad30b252df0e223a63f1119a12e93"
+    },
+    {
+      "path": "sources/detectors.md",
+      "bytes": 2792,
+      "sha256": "a4ff53de505082c92138a6000157655b34785c6ee79da55c9c0d2db12aad5017"
+    }
+  ],
+  "snapshot": "stages/task-2",
+  "usage": {
+    "inputTokens": 89376,
+    "outputTokens": 19751,
+    "totalTokens": 109127,
+    "modelCalls": 17,
+    "toolCalls": 32
+  },
+  "elapsedMs": 152725.904541,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

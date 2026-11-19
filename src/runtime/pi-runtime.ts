@@ -1,5 +1,5 @@
 import { Agent, type AgentTool, type StreamFn } from '@mariozechner/pi-agent-core';
-import { type Model, type AssistantMessage } from '@mariozechner/pi-ai';
+import { type Model, type AssistantMessage, type Context } from '@mariozechner/pi-ai';
 import { Type } from '@sinclair/typebox';
 import { isDeepStrictEqual } from 'node:util';
 import {
@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { ToolDiagnostics, argumentSummary, schemaDiagnostic, executionCode, type ToolDiagnostic, type ToolRecoveryConfig } from './tool-diagnostics.js';
 
 export interface PiRuntimeOptions {
+  captureMessages?: boolean;
   /** Default true. Pure decision phases may supply no built-in tools. */
   includeBuiltInTools?: boolean;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
@@ -29,6 +30,9 @@ export interface PiRuntimeOptions {
   getArtifactVersion?: () => string;
   onToolDiagnostic?: (diagnostic: ToolDiagnostic) => void;
   beforeModelCall?: () => void;
+  requestResourceMessage?: () => string;
+  prepareMessages?: (messages: Context['messages']) => Context['messages'];
+  requestTimeoutMs?: number;
   /** Opt-in audit of the serialized compatible request body; excludes URL/auth headers. Does not mutate transport. */
   onWireRequest?: (request: { logicalCall: number; body: string }) => void;
 }
@@ -162,12 +166,14 @@ export class PiRuntime implements AgentRuntime {
       request = { index: usage.modelCalls, started: performance.now(), firstUpdateMs: null, tokens: { input: 0, output: 0, total: 0 } };
       context.emit('pi.model_request.started', { logicalCall: request.index, maxOutputTokens: this.config.maxOutputTokens, transport: this.config.provider === 'mock' ? 'mock' : 'compatible-sse-v2' }, scope);
       try {
-        const additions = [this.options.resourceMessages && context.budget ? `Actual shared root resources (this request already charged): ${JSON.stringify(context.budget.snapshot())}. Actual work-unit limits: ${JSON.stringify({ remainingModelCallsAfterThisRequest: maxCalls - usage.modelCalls, responseOutputTokens: this.config.maxOutputTokens, remainingWallMs: Math.max(0,this.config.timeoutMs-(Date.now()-started)) })}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` : '',
+        const additions = [this.options.requestResourceMessage?.(), this.options.resourceMessages && context.budget ? `Actual shared root resources (this request already charged): ${JSON.stringify(context.budget.snapshot())}. Actual work-unit limits: ${JSON.stringify({ remainingModelCallsAfterThisRequest: maxCalls - usage.modelCalls, responseOutputTokens: this.config.maxOutputTokens, remainingWallMs: Math.max(0,this.config.timeoutMs-(Date.now()-started)) })}. Tool actions requested in this response still consume tools; no extra prose is needed after service submission.` : '',
           diagnostics.recent.length ? `Structured tool recovery: ${JSON.stringify(diagnostics.feedback())}` : ''].filter(Boolean);
-        const liveContext = additions.length ? { ...messages, systemPrompt: `${messages.systemPrompt ?? ''}\n${additions.join('\n')}` } : messages;
+        const liveContext = { ...messages,
+          messages: this.options.prepareMessages?.(messages.messages) ?? messages.messages,
+          systemPrompt: additions.length ? `${messages.systemPrompt ?? ''}\n${additions.join('\n')}` : messages.systemPrompt };
         const logicalCall=usage.modelCalls;
         const selectedTransport=transport??wireStream(accountTokens,(type,data)=>context.emit(type,{logicalCall,...data},scope),this.config,
-          body=>this.options.onWireRequest?.({logicalCall,body}));
+          body=>this.options.onWireRequest?.({logicalCall,body}),this.options.requestTimeoutMs);
         const response = await selectedTransport(selectedModel, liveContext, {
           ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
@@ -214,6 +220,9 @@ export class PiRuntime implements AgentRuntime {
       }
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
+        if (event.type === 'message_end' && this.options.captureMessages && event.message.role !== 'assistant') {
+          data.message = event.message;
+        }
         if (event.type === 'message_end' && event.message.role === 'assistant') {
           accountTokens(event.message.usage);
           if (request) {
@@ -227,10 +236,12 @@ export class PiRuntime implements AgentRuntime {
       }
       if (event.type === 'tool_execution_start') {
         usage.toolCalls += 1;
+        if (this.options.captureMessages) data.args = event.args;
       }
       if ('toolName' in event) data.toolName = event.toolName;
       if ('toolCallId' in event) data.toolCallId = event.toolCallId;
       if (event.type === 'tool_execution_end') { data.isError = event.isError;
+        if (this.options.captureMessages) data.result = event.result;
         const fact = facts.get(event.toolCallId); if (fact) {
           if(event.isError && !fact.executed && fact.code==='OK') {
             fact.stage='schema';fact.code='TOOL_SCHEMA_INVALID';fact.schemaValid=false;

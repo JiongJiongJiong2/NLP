@@ -1,0 +1,83 @@
+{
+  "stageId": "task-1",
+  "execution": "completed",
+  "answer": "DELIVERY — \"AI on HKUST University Campuses\" news report (task-1-2)\n\nStory chosen: the Hong Kong AI Summit 2026 Hackathon and Symposium, held 3–4 October 2026 at HKUST Business School Central, Admiralty — a 24-hour, cross-continental student AI build. It is the most recent, concrete, student-and-faculty-relevant AI event on campus, with an organizer post-event release (5 Oct 2026) and a University central news account (20 Oct 2026) as sources.\n\nPublication copies delivered (final, unedited):\n- publish/web-article.md — full news report: \"229 students, 24 hours, 56 prototypes: inside HKUST's cross-continental AI hackathon.\" Covers what happened, the five industry briefs (WeLab, Capco, Bolttech, CLP, AWS), organizers (HKUST MBA students + Erasmus AI Society + MAIN; MBA Program + Entrepreneurship Center; Hong Kong Talent Engage), and why it matters. Explicitly separates the 229 hackathon-participant figure from the 550 headline figure in the central news account.\n- publish/faculty-newsletter.md — faculty-facing version with the Shih quote attributed to the MBA release and a note that all figures are organizer-reported with no independent interviews.\n- publish/student-email-digest.md — short student digest with live MBA release link.\n- publish/social-posts.md — three channel-appropriate posts (X/Threads, LinkedIn/Facebook, Instagram/X).\n\nSources and QA evidence delivered:\n- sources/campus.md — source packet.\n- fact-check/integration-recheck.md — integration recheck.\n\nIndependent QA: PASSED. Dates (event 3–4 Oct 2026; MBA release 5 Oct 2026; central news 20 Oct 2026; fact-check 17 Nov 2026), figures (229/16/65/56/500+/ten finalists/five winners), quote attribution, organizers/tracks, and live URLs all verified consistent across the four channels and against the packet. The 550-vs-229 scope caution is stated correctly with no conflation; no placeholders remain; prior recheck findings resolved. Only minor non-fail caveats noted (\"brings Europe and Asia together\" drawn from the central-news URL slug; \"each sponsored by a partner organization\" a light gloss) — neither contradicts the packet.\n\nAll 13 manifest artifacts verified present with matching SHA-256 hashes. No edits made. Copy is ready to publish.",
+  "artifacts": [
+    {
+      "path": "drafts/ai-hackathon-report.md",
+      "bytes": 7582,
+      "sha256": "82d028e8cc0b950baab15bb4482087aab378470213c938071632637c3910ca61"
+    },
+    {
+      "path": "drafts/ai-hackathon-source-notes.md",
+      "bytes": 4315,
+      "sha256": "ccc9d4f3b7c6c44af49122ba77c58373036cf3746ea89ceab9fc137871d657fc"
+    },
+    {
+      "path": "editor/decision-task-1-5.md",
+      "bytes": 3400,
+      "sha256": "f73a928acfe514e3b4747b76b2b1f1dc17857a5afca234ba455aeefae4f44c91"
+    },
+    {
+      "path": "editor/external-copy-review.md",
+      "bytes": 727,
+      "sha256": "7098b3d905a699315aae9316f37de8530dada7e882e36e963d89facb46a9ef17"
+    },
+    {
+      "path": "fact-check/integration-recheck.md",
+      "bytes": 2458,
+      "sha256": "666cdfd6d5453b32d4f281714cdc30072e3ed42cd8b57633825ac79434b53a6f"
+    },
+    {
+      "path": "fact-check/memo-ai-hackathon.md",
+      "bytes": 5947,
+      "sha256": "8ac089ee2d9f0e34cdda1def38581be28c80dbfc5131bba11312b6cc2e53fbff"
+    },
+    {
+      "path": "fact-check/recheck-ai-hackathon.md",
+      "bytes": 3278,
+      "sha256": "d16a79b9ae4e38c5bba5d40b710b40b7e9d8e7fdad2b7c10bac12fd84fcdc964"
+    },
+    {
+      "path": "publish/editorial-note.md",
+      "bytes": 684,
+      "sha256": "1de264a91d1ff3d7331450e7efa423f4a4bc59a39b33dfbf52ea19c7a69a4999"
+    },
+    {
+      "path": "publish/faculty-newsletter.md",
+      "bytes": 1796,
+      "sha256": "934e0a3b885cc910bf25e8950483dd2b25c207cf97ab58760cd14a0476614958"
+    },
+    {
+      "path": "publish/social-posts.md",
+      "bytes": 1287,
+      "sha256": "1cbe0d9ce1b3558529dc6504a66e936a3a3a2aefa398fc1608e0b05ed43c1726"
+    },
+    {
+      "path": "publish/student-email-digest.md",
+      "bytes": 1063,
+      "sha256": "11a1cf3c7a8678b9a2186cac58918881bd4a8043332028596ad7c4bafd225fed"
+    },
+    {
+      "path": "publish/web-article.md",
+      "bytes": 3333,
+      "sha256": "c1f6ee93cef7d22052ba0899696fc385a240338b4d5a3d1560178a651e0f7eaa"
+    },
+    {
+      "path": "sources/campus.md",
+      "bytes": 2767,
+      "sha256": "4838ca10467591d1b2cd17cf53d2b6655481c61243c970e11b45557c5e980786"
+    }
+  ],
+  "snapshot": "stages/task-1",
+  "usage": {
+    "inputTokens": 55868,
+    "outputTokens": 6581,
+    "totalTokens": 62449,
+    "modelCalls": 9,
+    "toolCalls": 12
+  },
+  "elapsedMs": 70168.617958,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

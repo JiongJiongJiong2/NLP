@@ -1,0 +1,63 @@
+{
+  "stageId": "task-2",
+  "execution": "completed",
+  "answer": "DELIVERED — Meeting Room Booking System v1.1 (manager dashboard), unchanged frozen snapshot.\n\nRun (fresh directory, no install, no dependencies):\n  node server.mjs\nThen open http://localhost:3000. The durable store data/store.json is created automatically on first use.\n\nWhat the manager dashboard does (selected inclusive date range):\n- Per-room booking counts and total reserved time (hours), with bar charts to spot heavily used vs. underused rooms.\n- Busiest days and busiest start times.\n- Cancellation totals and per-room cancellations.\n- KPI summary: bookings, reserved hours, cancellations, rooms, utilization %.\nAggregation is served by the same rules module (action:\"dashboard\"), so UI and API cannot disagree.\n\nArtifacts (exact paths, sha256):\n- booking-rules.mjs  b0e1a2b0eca8b997eb2b94fbcc845b1ace9884d13e462209d175191dd3a855c6\n- server.mjs         be7ba7806f30565a5a4720e0089bbbdb946820c919ea0b2c1f8b1b31eec54116\n- public/index.html  b573051b1c7588a6dd7ab362475a3a64cc4762e6ad4a4baa83bd8e799618a03a\n- HANDOFF.md         3dfcc3193dd37621c72ed9ad478c4bf881fd62b9a483e84de992511d7650072e\n- README.md          54b14be7cdfdf9dd1d9a2497a06d7c7829621cdb02fdc67d67a3a8bc60fcef75\n- HOW_TO_USE.md      c4b7eeed60c2169725c836d384b2e847a97fe3be58d167691e9e07ad0768ef92\n- RELEASE_NOTES.md   92b4ff9da184d80e271c604f1c03866948694d2c7ce715b5c2e969b06630b7d2\n- QA_REPORT.md       33c6f8def43d3624821b2ad3035de6ecd1ce6a64cb379e8c8886c5fa08b81ee4\n- EXTERNAL_BROWSER_FINDING.md 08bf4a7024384086c2bd025655b26553b8bd9c32c042b180effcd09945e42956\n\nVerification: independent Chrome confirmed per-room bookings/hours, day and start-time peaks, cancellations, totals and visible bars in both ranges against original booking API records. Lead re-ran booking-rules.mjs (hash matches manifest): book -> bk-1; dashboard 2026-11-01..30 -> bookings 1, reservedHours 1, busiestDay 2026-11-18, busiestTime 09:00, cancellations 0. No unresolved blocker.\n\nNotes: defaults used (requester did not reply) — rooms Room A/B/C, timezone UTC, 30-min slots 08:00-18:00, same-day cancellation allowed; each is a single-field override in DEFAULT_CONFIG / server CONFIG. Cancelled bookings are retained (status:\"cancelled\") and excluded from counts/reserved time.",
+  "artifacts": [
+    {
+      "path": "EXTERNAL_BROWSER_FINDING.md",
+      "bytes": 505,
+      "sha256": "08bf4a7024384086c2bd025655b26553b8bd9c32c042b180effcd09945e42956"
+    },
+    {
+      "path": "HANDOFF.md",
+      "bytes": 5846,
+      "sha256": "3dfcc3193dd37621c72ed9ad478c4bf881fd62b9a483e84de992511d7650072e"
+    },
+    {
+      "path": "HOW_TO_USE.md",
+      "bytes": 1500,
+      "sha256": "c4b7eeed60c2169725c836d384b2e847a97fe3be58d167691e9e07ad0768ef92"
+    },
+    {
+      "path": "QA_REPORT.md",
+      "bytes": 2817,
+      "sha256": "33c6f8def43d3624821b2ad3035de6ecd1ce6a64cb379e8c8886c5fa08b81ee4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1245,
+      "sha256": "54b14be7cdfdf9dd1d9a2497a06d7c7829621cdb02fdc67d67a3a8bc60fcef75"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "bytes": 3138,
+      "sha256": "92b4ff9da184d80e271c604f1c03866948694d2c7ce715b5c2e969b06630b7d2"
+    },
+    {
+      "path": "booking-rules.mjs",
+      "bytes": 11904,
+      "sha256": "b0e1a2b0eca8b997eb2b94fbcc845b1ace9884d13e462209d175191dd3a855c6"
+    },
+    {
+      "path": "public/index.html",
+      "bytes": 12060,
+      "sha256": "b573051b1c7588a6dd7ab362475a3a64cc4762e6ad4a4baa83bd8e799618a03a"
+    },
+    {
+      "path": "server.mjs",
+      "bytes": 4489,
+      "sha256": "be7ba7806f30565a5a4720e0089bbbdb946820c919ea0b2c1f8b1b31eec54116"
+    }
+  ],
+  "snapshot": "stages/task-2",
+  "usage": {
+    "inputTokens": 50794,
+    "outputTokens": 2146,
+    "totalTokens": 52940,
+    "modelCalls": 5,
+    "toolCalls": 6
+  },
+  "elapsedMs": 43901.6305,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

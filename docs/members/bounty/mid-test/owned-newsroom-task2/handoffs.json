@@ -1,0 +1,78 @@
+[
+  {
+    "sequence": 115,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-2-1",
+      "actor": "fact_checker",
+      "payloadHash": "def4a37bcdbe29e3c49995e322cf4cd11796a9f7b3dc5e87175e396139af351e"
+    }
+  },
+  {
+    "sequence": 120,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-2-1",
+      "agentId": "fact_checker",
+      "status": "success",
+      "answer": "{\"passed\":false,\"evidence\":\"Verified fact-check.md against sources/detectors.md. Statistics all match: Liang 2023 seven detectors on 91 TOEFL essays, 61.3% average false-positive rate, US eighth-grade essays classified better (different population/task) OK; Weber-Wulff 2023 13 of 14 tools missed/partially missed at least one unedited AI text and no tool classified every edited/paraphrased text OK; 2026 'Who wrote this?' 160 humanities/social-science papers, four tools (GPTZero, Pangram, Copyleaks, Turnitin), Pangram best, small GPTZero false-positive rate, separate 1,163-thesis scan with no known authorship OK; Turnitin guidance: percentage = qualifying long-form prose, separate from similarity score, not an authorship probability, may misidentify, not sole basis, code/tables/short-answer caveat OK; all four source URLs match OK. CORRECTION NEEDED: fact-check.md states 'Pangram's own error rate is not reported,' but the source's editorial verification states the 2026 paper 'reports error and accuracy measures in Results and Table 3' - so Pangram's error rate IS reported; the article's claim is contradicted and must be fixed. Secondary: fact-check.md says 'Detectors output probabilities, not determinations,' whereas the source says the Turnitin percentage is 'not a probability' (a share of qualifying prose flagged) - reconcile wording. Also the article's absolute 'no study tests real university assignments with independently known authorship' is an inference not stated in the source. Not publication-ready until the Pangram error-rate claim is corrected.\"}"
+    }
+  },
+  {
+    "sequence": 281,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-2-2",
+      "actor": "editor",
+      "payloadHash": "603c4edb957d4d0315b2c7a45fd64321a68100d95925b26f5f2d231881e48902"
+    }
+  },
+  {
+    "sequence": 286,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-2-2",
+      "agentId": "editor",
+      "status": "success",
+      "answer": "Rewrote fact-check.md as a standalone ~400-word English publication for students and faculty, correcting the review findings.\n\nKey fixes:\n1. CORRECTION (Pangram error rate): removed the false statement that \"Pangram's own error rate is not reported.\" The article now states the 2026 paper \"does report error and accuracy measures (Results and Table 3),\" while noting the separate 1,163-thesis scan had no independently known authorship, so accuracy there cannot be calculated.\n2. Secondary (probability wording): replaced \"Detectors output probabilities, not determinations\" with wording reconciled to the source — the Turnitin percentage is \"a share of qualifying long-form prose the system flags... not an authorship probability,\" and \"a detector output is a flag, not a determination.\"\n3. Softened the absolute inference: \"no study tests real university assignments with independently known authorship\" is now framed as \"The named studies do not directly measure real university assignments with independently known authorship, so the evidence is indirect for the claim's exact unit of judgment.\"\n\nThe article retains: the claim and verdict (not supported); both error types (Liang 2023 false positives, 61.3% on 91 TOEFL essays; Weber-Wulff 2023 false negatives, 13 of 14 tools missed/partially missed, no tool classified every edited/paraphrased text); the stronger recent counterevidence and its limits (2026 \"Who wrote this?\", 160 papers, four tools, Pangram best, small GPTZero false-positive rate, differing models); what a report means (Turnitin product guidance, not a probability, not sole basis, code/tables/short-answer caveat); and how to investigate fairly. All four direct source links included."
+    }
+  },
+  {
+    "sequence": 357,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-2-3",
+      "actor": "fact_checker",
+      "payloadHash": "443b235de4d8a9fc4a54decf9a4d2fd242f9c714e97be428f9a1d21fbc01181b"
+    }
+  },
+  {
+    "sequence": 362,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-2-3",
+      "agentId": "fact_checker",
+      "status": "success",
+      "answer": "{\"passed\":true,\"evidence\":\"Checked every statistic, scope claim, vendor limit, advice item and publication readiness in fact-check.md against sources/detectors.md; all match. (1) Liang 2023: article's 'seven then-available detectors on 91 human-written TOEFL essays' and 'average 61.3% false-positive rate' match source exactly; article's caveat that US eighth-grade essays were 'classified far better — a different population and task, not a matched experiment' matches source's 'classified much more accurately... different populations and tasks, not a matched experiment.' (2) Weber-Wulff 2023: '13 of 14 tools missed or partially missed at least one unedited AI text' and 'no tool correctly classified every manually edited or machine-paraphrased AI text' match source verbatim. (3) 2026 'Who wrote this?' (29 June 2026, IJEdIntegrity): 160 humanities/social-science papers, four tools (GPTZero, Pangram, Copyleaks, Turnitin), fully human/fully AI/hybrid/humanised conditions, Pangram best with closer agreement to known AI proportions, other tools underestimated AI, small GPTZero false-positive rate on human texts — all match. Article's corrected statement that the paper 'does report error and accuracy measures (Results and Table 3)' matches source's editorial verification; the separate 1,163 master's-thesis Pangram scan with 'no independently known authorship' and the 'flag rate is neither an error rate nor confirmed prevalence' caveat match. 'Some conditions used different AI models' matches source's 'Different generation models were used for different conditions.' (4) Turnitin: article correctly frames it as 'product guidance, not independent validation'; percentage is 'a share of qualifying long-form prose the system flags — separate from the similarity score and not an authorship probability'; 'may misidentify text and should not be the sole basis for adverse action'; and warns against assuming accuracy on code, tables, short answers or other formats — all match source. (5) Practical advice (treat flag as prompt to look closer, seek corroborating evidence, apply same standard to all students, right to respond before adverse action) is consistent with the source's 'should not be the sole basis for adverse action' and is appropriately framed as guidance, not a study finding. (6) Verdict 'Not supported' with 'no named study validates a per-assignment accuracy figure' and 'evidence is indirect for the claim's exact unit of judgment' is supported by the source. (7) Publication readiness: standalone ~400-word article for students and faculty, clear verdict, four correctly cited sources with working DOIs/URLs, no unsupported statistics, no leftover errors (the earlier Pangram 'error rate not reported' error and the probability-wording issue are both fixed). No corrections needed.\"}"
+    }
+  },
+  {
+    "sequence": 445,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-2-4",
+      "actor": "chief_editor",
+      "payloadHash": "4a457614e9e791222904ac033dce560a3efb0417a06d413eea30db6a1b2ba855"
+    }
+  },
+  {
+    "sequence": 450,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-2-4",
+      "agentId": "chief_editor",
+      "status": "success",
+      "answer": "Delivered the approved, publication-ready fact-check article and its source notes. No edits made.\n\nManifest verified (5 files, hashes match the provided manifest):\n- fact-check.md — 3315 bytes, sha256 a24a9702b8cbfa17e4586e6034e2ff8902914bd28b69727c946775b261ad4966\n- sources/detectors.md — 2792 bytes, sha256 a4ff53de505082c92138a6000157655b34785c6ee79da55c9c0d2db12aad5017\n- evidence.md — 3584 bytes, sha256 61c0d137fc410d5401eec0236779d111e861b497910dc789a64fb7087a71403f\n- checks.md — 4464 bytes, sha256 a5326899f2e684ecf9d4fbdf92b4b6e40c63d13896bf383d72efe89d3370d100\n- receipt.json — 1581 bytes, sha256 0a7838e28a8df8de31022bf5ac45952955fad30b252df0e223a63f1119a12e93\n\nDeliverable: fact-check.md — standalone ~400-word article for students and faculty. Verdict: \"Not supported\" — no named study validates a per-assignment accuracy figure, and the evidence is indirect for the claim's exact unit of judgment. Covers both error directions (Liang 2023: 61.3% average false-positive rate on 91 TOEFL essays; Weber-Wulff 2023: 13 of 14 tools missed/partially missed at least one unedited AI text, none classified every edited/paraphrased text), the 2026 \"Who wrote this?\" comparison (160 papers, four tools, Pangram best, small GPTZero false-positive rate, separate 1,163-thesis scan with no known authorship), Turnitin's product-guidance caveats (percentage is a share of qualifying prose flagged, not an authorship probability; not sole basis for adverse action), fair-investigation advice, and four correctly cited sources with working DOIs/URLs.\n\nSource notes: sources/detectors.md — primary evidence for each statistic, scope limits, and the editorial verification that the 2026 paper does report error/accuracy measures (Results and Table 3) while its thesis scan lacks labels.\n\nIndependent QA passed: every statistic, scope claim, vendor limit, advice item and publication-readiness check in fact-check.md matches sources/detectors.md; the earlier Pangram \"error rate not reported\" error and the probability-wording issue are both fixed. No corrections needed. Note: the receipt.json on file still records the earlier failed review (pre-correction); the current fact-check.md reflects the corrected, approved version."
+    }
+  }
+]

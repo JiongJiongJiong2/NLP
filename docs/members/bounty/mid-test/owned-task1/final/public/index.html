@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Meeting Room Booking</title>
+<style>
+  :root { font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #f4f6f8; color: #1c2733; }
+  header { background: #1f4e79; color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  main { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+  .card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  label { display: block; font-size: 13px; margin: 8px 0 2px; }
+  input, select, button { font: inherit; padding: 7px 9px; border: 1px solid #c3ccd6; border-radius: 5px; }
+  button { background: #1f4e79; color: #fff; border: none; cursor: pointer; }
+  button.secondary { background: #6b7a8c; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .room { border: 1px solid #e0e6ec; border-radius: 6px; padding: 10px; margin-top: 10px; }
+  .room h3 { margin: 0 0 8px; font-size: 15px; }
+  .slots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .slot { font-size: 12px; padding: 4px 7px; border-radius: 4px; border: 1px solid #c3ccd6; background: #eef7ee; }
+  .slot.busy { background: #fdecea; border-color: #e6a9a2; color: #8a2b20; }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.err { color: #b3261e; }
+  .msg.ok { color: #1b6b2f; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e0e6ec; }
+</style>
+</head>
+<body>
+<header><h1>Meeting Room Booking</h1></header>
+<main>
+  <div class="card">
+    <div class="row">
+      <div><label for="date">Date</label><input type="date" id="date" /></div>
+      <div><label for="room">Room</label><select id="room"><option value="">All rooms</option></select></div>
+      <button id="check">Check availability</button>
+    </div>
+    <div id="avail" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Book a room</h3>
+    <div class="row">
+      <div><label for="bRoom">Room</label><select id="bRoom"></select></div>
+      <div><label for="bStart">Start</label><input type="time" id="bStart" step="1800" value="09:00" /></div>
+      <div><label for="bEnd">End</label><input type="time" id="bEnd" step="1800" value="10:00" /></div>
+      <div><label for="bTitle">Title</label><input type="text" id="bTitle" placeholder="Team sync" /></div>
+      <div><label for="bBy">Booked by</label><input type="text" id="bBy" placeholder="your name" /></div>
+      <button id="book">Book</button>
+    </div>
+    <div id="bookMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Bookings for selected date</h3>
+    <table>
+      <thead><tr><th>Room</th><th>Time</th><th>Title</th><th>By</th><th></th></tr></thead>
+      <tbody id="bookings"></tbody>
+    </table>
+    <div id="cancelMsg" class="msg"></div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const today = new Date().toISOString().slice(0, 10);
+$("date").value = today;
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  return res.json();
+}
+
+async function loadConfig() {
+  const { config } = await api("/api/config");
+  for (const sel of [$("room"), $("bRoom")]) {
+    for (const r of config.rooms) {
+      const o = document.createElement("option");
+      o.value = r.id; o.textContent = r.name;
+      sel.appendChild(o);
+    }
+  }
+}
+
+function show(el, text, ok) {
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+async function checkAvailability() {
+  const date = $("date").value;
+  const roomId = $("room").value;
+  const q = new URLSearchParams({ date });
+  if (roomId) q.set("roomId", roomId);
+  const data = await api("/api/availability?" + q);
+  const box = $("avail");
+  if (!data.ok) return show(box, data.error.message, false);
+  box.className = "msg";
+  box.innerHTML = "";
+  for (const room of data.data.rooms) {
+    const div = document.createElement("div");
+    div.className = "room";
+    div.innerHTML = "<h3>" + room.name + "</h3>";
+    const slots = document.createElement("div");
+    slots.className = "slots";
+    for (const s of room.slots) {
+      const sp = document.createElement("span");
+      sp.className = "slot" + (s.available ? "" : " busy");
+      sp.textContent = s.start + "-" + s.end + (s.available ? "" : " " + s.title);
+      slots.appendChild(sp);
+    }
+    div.appendChild(slots);
+    box.appendChild(div);
+  }
+  loadBookings();
+}
+
+async function loadBookings() {
+  const date = $("date").value;
+  const data = await api("/api/bookings?date=" + date);
+  const tbody = $("bookings");
+  tbody.innerHTML = "";
+  for (const b of data.bookings) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + b.roomId + "</td><td>" + b.start + "-" + b.end +
+      "</td><td>" + b.title + "</td><td>" + b.bookedBy + "</td>";
+    const td = document.createElement("td");
+    const btn = document.createElement("button");
+    btn.className = "secondary";
+    btn.textContent = "Cancel";
+    btn.onclick = () => cancelBooking(b.id);
+    td.appendChild(btn);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+}
+
+async function book() {
+  const body = {
+    roomId: $("bRoom").value,
+    date: $("date").value,
+    start: $("bStart").value,
+    end: $("bEnd").value,
+    title: $("bTitle").value,
+    bookedBy: $("bBy").value,
+  };
+  const data = await api("/api/book", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (data.ok) {
+    show($("bookMsg"), "Booked " + data.data.booking.id + " (" + body.start + "-" + body.end + ")", true);
+    checkAvailability();
+  } else {
+    show($("bookMsg"), data.error.message, false);
+  }
+}
+
+async function cancelBooking(id) {
+  const data = await api("/api/cancel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookingId: id }),
+  });
+  if (data.ok) {
+    show($("cancelMsg"), "Cancelled " + id, true);
+    checkAvailability();
+  } else {
+    show($("cancelMsg"), data.error.message, false);
+  }
+}
+
+$("check").onclick = checkAvailability;
+$("book").onclick = book;
+$("date").onchange = checkAvailability;
+loadConfig().then(checkAvailability);
+</script>
+</body>
+</html>

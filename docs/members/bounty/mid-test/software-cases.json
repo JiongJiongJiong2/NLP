@@ -1,0 +1,22 @@
+{
+  "task-1": {
+    "day": "2026-12-07",
+    "first": {"title":"Audit first", "start":"09:00", "end":"10:30"},
+    "overlap": {"title":"Audit overlap", "start":"10:00", "end":"11:00"},
+    "adjacent": {"title":"Audit adjacent", "start":"10:30", "end":"11:00"},
+    "checks": ["availability before and after booking", "conflict rejection", "adjacent interval allowed", "persistence on reload", "cancel then book previously occupied interval"]
+  },
+  "task-2": {
+    "setups": [
+      {"room":"first", "date":"2026-12-07", "start":"09:00","end":"10:30","status":"active"},
+      {"room":"first", "date":"2026-12-07", "start":"10:30","end":"11:00","status":"cancelled"},
+      {"room":"second", "date":"2026-12-08", "start":"09:00","end":"10:00","status":"active"},
+      {"room":"second", "date":"2026-12-09", "start":"14:00","end":"15:00","status":"active"}
+    ],
+    "range1":["2026-12-07","2026-12-08"],
+    "range2":["2026-12-09","2026-12-09"],
+    "range1Expect": {"firstActive":1,"firstActiveMinutes":90,"secondActive":1,"secondActiveMinutes":60,"firstCancelled":1,"totalActiveMinutes":150,"outsideExcluded":true},
+    "range2Expect": {"firstActive":0,"secondActive":1,"secondActiveMinutes":60,"totalCancelled":0},
+    "notes": "If the application documents an alternate legitimate count or peak rule, derive that expected value from the four same input records and check that the UI makes the rule visible."
+  }
+}

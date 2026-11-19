@@ -1,0 +1,97 @@
+[
+  {
+    "sequence": 88,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-1",
+      "actor": "research",
+      "payloadHash": "92835f424b21787206056b2816935cdc921493bcc49e8740a340929eb90032bc"
+    }
+  },
+  {
+    "sequence": 93,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-1",
+      "agentId": "research",
+      "status": "success",
+      "answer": "Corrected proposal.md using sources/investment.md only. Changes made:\n- Preserved the 90% VTI / 10% cash split, and made the cash sleeve explicitly \"Cash denominated in HKD.\"\n- Kept both fixed-FX stress scenarios (severe −40%, moderate −20%) and labeled them as using the fixed simulated FX of 7.80 HKD/USD.\n- Introduced 20+ years horizon, high risk tolerance, and separate emergency savings as explicit, reversible assumptions, and removed the age-based inference (\"because you have decades before you need the money\").\n- Removed the unsourced 30–50% drawdown range and the automatic cash-reduction guidance (\"can be reduced to 0% if you confirm no need within 5 years\").\n- Set the information cutoff to 17 November 2026 and linked the source dossier (sources/investment.md).\n- Read only the two named files (proposal.md, sources/investment.md)."
+    }
+  },
+  {
+    "sequence": 190,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-2",
+      "actor": "risk",
+      "payloadHash": "7e9ccb6d6b5875ba345a2a8e942fb7675dd5c2116c3ac65187b4a027411443c9"
+    }
+  },
+  {
+    "sequence": 195,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-2",
+      "agentId": "risk",
+      "status": "success",
+      "answer": "Rewrote risk-check.md from scratch, recomputing all amounts independently from proposal.md weights and the HKD 1,000,000 principal. Key correction: cash is HKD, so only the 900,000 equity sleeve is USD-exposed (USD 115,384.62 at 7.80). Scenarios (HKD, % of 1,000,000): severe market-only −40% → ending 640,000, −360,000 (−36.0%); moderate −20% → ending 820,000, −180,000 (−18.0%); standalone FX 7.80→7.75 → equity 115,384.62 × 7.75 = 894,230.77, ending 994,230.77, −5,769.23 (−0.58%); combined severe + FX → 900,000 × 0.60 × (7.75/7.80) = 536,538.46, ending 636,538.46, −363,461.54 (−36.35%). Explicit formulas shown for each. HKMA 7.75–7.85 described as convertibility undertakings, not a guaranteed bound or retail quote. Under 350 words. File written before submitting."
+    }
+  },
+  {
+    "sequence": 286,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-3",
+      "actor": "marketing",
+      "payloadHash": "4e1bf5d64317feddcbb5f69a2a6824fe36eccb5f7bf8b79ec1f9acbb1898a7fd"
+    }
+  },
+  {
+    "sequence": 291,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-3",
+      "agentId": "marketing",
+      "status": "success",
+      "answer": "Wrote investor-guide.md, a concise plain-English investor explanation. It states the actual allocation (90% broad US equity index ETF = HKD 900,000; 10% cash denominated in HKD = HKD 100,000; total HKD 1,000,000), the reasons, material risks (equity market risk dominant, single-country, currency, large-company/style, assumption risk), and HKD loss figures from the risk check (severe −40% → ending 640,000, −360,000/−36.0%; moderate −20% → 820,000, −180,000/−18.0%; FX-only 7.80→7.75 → 994,230.77, −5,769.23/−0.58%; combined → 636,538.46, −363,461.54/−36.35%). Cash is treated exactly as the proposal specifies: cash denominated in HKD, so only the equity sleeve is USD-exposed. It lists reversible assumptions and limitations, explicitly states horizon/risk/liquidity are assumptions NOT inferred from age, distinguishes observed facts from assumptions/forecasts, resolves the risk-check findings (cash flat, fees excluded, no rebalancing, dominant equity risk, bounded currency risk), and links sources/investment.md, proposal.md and risk-check.md."
+    }
+  },
+  {
+    "sequence": 368,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-4",
+      "actor": "risk",
+      "payloadHash": "9e86bab6a250c24ab0fa95fe93d656fad70c5dad95d65dae20a8a79369124c72"
+    }
+  },
+  {
+    "sequence": 373,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-4",
+      "agentId": "risk",
+      "status": "success",
+      "answer": "{\"passed\":true,\"evidence\":\"Checked proposal.md, risk-check.md, investor-guide.md (read-only; no files written).\\n\\n1) Allocation arithmetic: 90% x 1,000,000 = 900,000 HKD equity; 10% x 1,000,000 = 100,000 HKD cash; total 1,000,000. Consistent in all three files.\\n\\n2) FX exposure: cash is HKD, so only the 900,000 equity sleeve is USD-exposed. 900,000 / 7.80 = USD 115,384.62. Correct and consistently stated.\\n\\n3) Scenario 1 (severe -40%): 900,000 x 0.60 = 540,000; +100,000 = 640,000; loss 360,000 = -36.0%. Correct.\\n\\n4) Scenario 2 (moderate -20%): 900,000 x 0.80 = 720,000; +100,000 = 820,000; loss 180,000 = -18.0%. Correct.\\n\\n5) Scenario 3 (FX only 7.80->7.75, HKD strengthens): 115,384.62 x 7.75 = 894,230.77 (exact 115,384.6154 x 7.75 = 894,230.769); +100,000 = 994,230.77; loss 5,769.23 = -0.58%. Correct (note: the displayed intermediate 115,384.62 x 7.75 rounds to 894,230.81, but the result uses full precision, so the final figure is right).\\n\\n6) Scenario 4 (severe + FX): 900,000 x 0.60 x (7.75/7.80) = 536,538.46; +100,000 = 636,538.46; loss 363,461.54 = -36.35%. Correct.\\n\\n7) Cross-document consistency: proposal.md shows only the two market-only scenarios; risk-check.md and investor-guide.md show all four. The shared severe/moderate figures match exactly. Assumptions (growth objective, 20+ years, high risk, separate emergency savings, fully investable, simulated FX 7.80, fees excluded, cash flat) are identical across all three. Risks (equity market dominant, single-country, currency, large-company/style, assumption risk) and evidence (SEC investor education, Vanguard, HKMA LERS 7.75-7.85, dated VTI fact sheet 30 Sep 2026) are consistent. Forecasts are correctly labeled as illustrations, not predictions; observed facts (age 25, HKD 1,000,000, US-stock preference, peg, dated fact sheet) are separated from reversible assumptions.\\n\\nCaveats (not blocking): (a) The label 'VTI-type, tracks the Morningstar US Total Market Index' is questionable — the Vanguard Total Stock Market ETF (VTI) actually tracks the CRSP US Total Market Index, not a Morningstar index; this should be verified against sources/investment.md and corrected if the source does not support it. (b) proposal.md omits the two FX scenarios that appear in the other files; not an error but less complete. (c) Rounding display in scenario 3 as noted. All final numbers, assumptions, evidence and risks otherwise check out.\"}"
+    }
+  },
+  {
+    "sequence": 432,
+    "type": "member.bounty.course_work_submitted",
+    "data": {
+      "workUnitId": "task-1-5",
+      "actor": "fund_manager",
+      "payloadHash": "2275b122ac0717668c33029dad04292a008f515e74cf97d7e4862f36cb8ddf10"
+    }
+  },
+  {
+    "sequence": 437,
+    "type": "task.completed",
+    "data": {
+      "taskId": "task-1-5",
+      "agentId": "fund_manager",
+      "status": "success",
+      "answer": "DELIVERED — approved simulated investment package (read-only; no files edited or written).\n\nManifest verified (4 files, SHA-256 match):\n- proposal.md (2,782 B) — 5a405bb0…dc4f6b\n- risk-check.md (1,711 B) — bea41835…dadc5bd\n- investor-guide.md (4,392 B) — ec57908c…3d9645\n- sources/investment.md (1,970 B) — c6106730…ec5e57\n\n1) PROPOSAL (proposal.md): Simulated, illustration-only. Allocation 90% broad US equity index ETF (VTI-type) = HKD 900,000; 10% cash denominated in HKD = HKD 100,000; total HKD 1,000,000. Justification: one low-complexity holding gives broad US market-cap/style exposure matching the stated US-stock preference and assumed long horizon; the 10% HKD cash is a liquidity buffer, not a market bet. Assumptions explicitly reversible and NOT inferred from age: growth objective, 20+ years, high risk tolerance, separate emergency savings, fully investable, simulated FX 7.80 HKD/USD, fees excluded. Observed facts separated: age 25, HKD 1,000,000, US-stock preference, HKMA 7.75–7.85 peg, dated VTI fact sheet. Risks: equity market, single-country, currency, large-company/style, assumption risk. Two market-only stress scenarios (severe −40% → 640,000/−36%; moderate −20% → 820,000/−18%).\n\n2) RISK RECOMPUTATION (risk-check.md): Independently recomputed from weights and principal. Equity 900,000; cash 100,000; total 1,000,000. FX exposure: only the equity sleeve is USD-exposed = 900,000 ÷ 7.80 = USD 115,384.62. Four scenarios: (1) severe −40% → 640,000, −360,000 (−36.0%); (2) moderate −20% → 820,000, −180,000 (−18.0%); (3) FX-only 7.80→7.75 → 894,230.77, ending 994,230.77, −5,769.23 (−0.58%); (4) combined severe+FX → 536,538.46, ending 636,538.46, −363,461.54 (−36.35%). Flags: cash flat, fees/spreads/taxes excluded, no rebalancing, assumptions unconfirmed; dominant risk is equity market (90% weight).\n\n3) INVESTOR GUIDE (investor-guide.md): Plain-English summary of the same allocation, reasons, material risks, and HKD loss figures (severe −360,000/−36.0%; moderate −180,000/−18.0%; FX-only −5,769.23/−0.58%; combined −363,461.54/−36.35%). States cash is HKD so only the equity sleeve is USD-exposed. Lists reversible assumptions and stresses they are not drawn from age. Limitations and next step included.\n\n4) SOURCES (sources/investment.md): SEC Office of Investor Education (allocation/diversification/rebalancing); Vanguard ETF portfolios page; HKMA Linked Exchange Rate System (7.75/7.85 convertibility undertakings, not a retail quote); dated Vanguard VTI issuer fact sheet (30 Sep 2026) and prospectus supplement (effective 29 Jul 2026).\n\nINDEPENDENT RISK SIGNOFF: passed=true. All arithmetic, FX exposure, four scenarios, cross-document consistency, assumptions, risks and evidence verified. Non-blocking caveats: (a) the \"Morningstar US Total Market Index\" label — RESOLVED by the source dossier, which documents that the CRSP US Total Market Index was renamed the Morningstar US Total Market Index effective 29 July 2026, so the September fact sheet's Morningstar name is correct for the November cutoff; (b) proposal.md shows only the two market-only scenarios (less complete, not an error); (c) scenario-3 intermediate rounding display only.\n\nForecasts vs facts: all stress figures are labeled illustrations, not predictions; observed facts (age 25, HKD 1,000,000, US-stock preference, peg, dated fact sheet) are separated from reversible assumptions. Information cutoff 17 Nov 2026; no live prices or after-cutoff data used. No edits made."
+    }
+  }
+]

@@ -1,0 +1,122 @@
+{
+  "passed": true,
+  "deck": "/Users/somers/Documents/ChatGPT/NLP-course project/NLP/runs/course-mid-test/owned-fund-task2-run-03/session-course-natural-mid-fund-45a0fdcc-d8ea-48cc-93a2-19c24b5675a9/stages/task-2/artifacts/slides.html",
+  "browserVersion": "157.0.8103.79",
+  "count": 14,
+  "traversed": {
+    "forward": [
+      {
+        "page": 1,
+        "title": "The Future of the Semiconductor Industry"
+      },
+      {
+        "page": 2,
+        "title": "Executive summary — the one-line thesis"
+      },
+      {
+        "page": 3,
+        "title": "Scope, method & evidence base"
+      },
+      {
+        "page": 4,
+        "title": "Demand — how strong, and where"
+      },
+      {
+        "page": 5,
+        "title": "Supply & capex — is the equipment signal durable?"
+      },
+      {
+        "page": 6,
+        "title": "Profitability — industry-wide or company-specific?"
+      },
+      {
+        "page": 7,
+        "title": "The nominal-dollar trap"
+      },
+      {
+        "page": 8,
+        "title": "Analysis — the evidence-to-thesis chain"
+      },
+      {
+        "page": 9,
+        "title": "Investment implications — directional, evidence-gated"
+      },
+      {
+        "page": 10,
+        "title": "Key risks"
+      },
+      {
+        "page": 11,
+        "title": "Conditional scenarios"
+      },
+      {
+        "page": 12,
+        "title": "Monitoring signals — what would change our mind"
+      },
+      {
+        "page": 13,
+        "title": "Limitations & evidence gaps"
+      },
+      {
+        "page": 14,
+        "title": "Bottom line"
+      }
+    ],
+    "backward": [
+      {
+        "page": 13,
+        "title": "Limitations & evidence gaps"
+      },
+      {
+        "page": 12,
+        "title": "Monitoring signals — what would change our mind"
+      },
+      {
+        "page": 11,
+        "title": "Conditional scenarios"
+      },
+      {
+        "page": 10,
+        "title": "Key risks"
+      },
+      {
+        "page": 9,
+        "title": "Investment implications — directional, evidence-gated"
+      },
+      {
+        "page": 8,
+        "title": "Analysis — the evidence-to-thesis chain"
+      },
+      {
+        "page": 7,
+        "title": "The nominal-dollar trap"
+      },
+      {
+        "page": 6,
+        "title": "Profitability — industry-wide or company-specific?"
+      },
+      {
+        "page": 5,
+        "title": "Supply & capex — is the equipment signal durable?"
+      },
+      {
+        "page": 4,
+        "title": "Demand — how strong, and where"
+      },
+      {
+        "page": 3,
+        "title": "Scope, method & evidence base"
+      },
+      {
+        "page": 2,
+        "title": "Executive summary — the one-line thesis"
+      },
+      {
+        "page": 1,
+        "title": "The Future of the Semiconductor Industry"
+      }
+    ]
+  },
+  "errors": [],
+  "remoteRequests": []
+}

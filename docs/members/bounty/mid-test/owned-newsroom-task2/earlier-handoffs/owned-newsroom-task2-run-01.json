@@ -1,0 +1,157 @@
+{
+  "runId": "session-course-natural-mid-newsroom-b17f3346-7fd0-4716-aff9-0a60c55e0e81",
+  "events": [
+    {
+      "sequence": 82,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-1",
+        "actor": "chief_editor",
+        "payloadHash": "769e6eb84377e0cf4291972ac5dc25a0de1e098b114be09ddd2442596313d13d"
+      }
+    },
+    {
+      "sequence": 87,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-1",
+        "agentId": "chief_editor",
+        "status": "success",
+        "answer": "COMMISSIONING NOTE — Task 2 (fact-check: AI-writing detectors)\n\nHEADLINE QUESTION (single, binding for all four roles):\n\"Can AI-writing detectors reliably determine whether an individual university student's assignment was written by AI?\"\n\nSCOPE (all four roles work to this; no role may narrow or broaden it without editor sign-off):\n- Unit of judgment: one student's individual assignment. Exclude aggregate prevalence, cohort flag rates, and institutional policy questions.\n- \"Reliable\" is defined, per the requester, as accurate enough to determine individual assignment authorship — i.e., a detector result alone can support a determination about who wrote a specific piece. That is the bar the claim must meet; treat it as the operative definition.\n- Evidence base: only the four sources in sources/detectors.md — Liang et al. (2023, Patterns); Weber-Wulff et al. (2023, IJEdIntegrity); \"Who wrote this?\" (29 June 2026, IJEdIntegrity); Turnitin \"Using the AI Writing Report\" (product guidance). Do not import outside studies.\n- Populations/tasks in scope: multilingual/EFL (TOEFL) writers; US 8th-grade essays; humanities/social-science papers; fully human, fully AI, hybrid and humanised conditions.\n- Distinguish forecasts from observed facts; label each finding as observed result vs. projection.\n- Enforce these distinctions: false positives vs false negatives; flag rate ≠ error rate ≠ prevalence; detector percentage ≠ authorship probability; product guidance ≠ independent validation.\n\nPRELIMINARY CONCLUSION (to be tested, not assumed): The claim as stated is not supported. Detectors can flag text, but no tool reliably determines individual authorship; error rates are high for non-native English writers and for edited/paraphrased AI text.\n\nREMAINING UNCERTAINTY: Pangram performed best in one controlled comparison, but no tool was perfect; corpora are small and historical; different generation models were used across conditions; the 1,163-thesis scan had no independently known authorship.\n\nROLE ASSIGNMENTS (four roles): all four share the headline question and scope above. Each role must (a) state the claim's interpretation it is testing, (b) cite only the named sources, and (c) flag any forecast as forecast. Reporter drafts to the headline question; evidence/fact-check role verifies each figure against the source text; data/verification role checks the flag-rate vs error-rate vs prevalence distinctions; editorial/legal role confirms no adverse-action framing beyond what the sources support.\n\nNo files produced (per instruction). Source read: sources/detectors.md."
+      }
+    },
+    {
+      "sequence": 172,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-2",
+        "actor": "reporter",
+        "payloadHash": "7157759d21e538b99e559c8c6ad1572e3092de80b5568ddeb3f66dd937392eb6"
+      }
+    },
+    {
+      "sequence": 177,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-2",
+        "agentId": "reporter",
+        "status": "success",
+        "answer": "Wrote evidence.md (under 450 words) synthesizing the three primary studies, comparing their error types and scope, explaining the vendor guidance, and linking all originals.\n\nKey findings: The claim that a detector result alone can determine an individual student's assignment authorship is NOT supported. Liang et al. (2023) report an average 61.3% false-positive rate on 91 human TOEFL essays (observed), with US 8th-grade essays classified far better — different populations/tasks, not a matched experiment. Weber-Wulff et al. (2023) found 13 of 14 tools missed or partially missed at least one unedited AI text, and no tool correctly classified every edited/paraphrased AI text (observed). \"Who wrote this?\" (29 June 2026) found Pangram best in a controlled 160-paper comparison but no tool perfect; a 1,163-thesis Pangram scan had no independently known authorship, so its flag rate is neither an error rate nor prevalence (observed). Error types differ: Liang foregrounds false positives, Weber-Wulff false negatives. Turnitin's report is product guidance, not independent validation; its percentage is not an authorship probability and should not be the sole basis for adverse action. Remaining uncertainty: small/historical corpora, varied generation models, no validated per-assignment accuracy figure. All findings labeled observed; no forecasts imported."
+      }
+    },
+    {
+      "sequence": 268,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-3",
+        "actor": "fact_checker",
+        "payloadHash": "a6fc9f49ccf0c28f7c553cc2c81f4f684ef9cab56fe00c03e78f69ab2e6e37be"
+      }
+    },
+    {
+      "sequence": 273,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-3",
+        "agentId": "fact_checker",
+        "status": "success",
+        "answer": "Wrote checks.md comparing evidence.md against sources/detectors.md (both read in full; no external sources).\n\nResult: evidence.md is a faithful synthesis — no fabricated numbers, no misattributions, no reversed conclusions. All figures match the source (Liang 61.3% FPR on 91 TOEFL essays; Weber-Wulff 13/14 tools missed ≥1 unedited AI text and no tool caught all edited/paraphrased AI; \"Who wrote this?\" 160 papers, Pangram best, GPTZero small FPR; Turnitin as product guidance, not validation).\n\nFindings by category:\n- False positives: correctly foregrounded and attributed; evidence.md properly uses the Results wording, not the abstract's blanket claim.\n- False negatives: correctly attributed to Weber-Wulff and the \"Who wrote this?\" underestimation; the two studies' differing error types are accurately distinguished.\n- Tools: all tool lists match; the seven Liang detectors remain unnamed in both files (unknown).\n- Writers: populations match, but a scope gap exists — the claim concerns a university assignment, yet the strongest direct evidence is TOEFL test essays and 8th-grade essays, not university coursework.\n- Text types: long-form prose only; evidence.md omits the source's Turnitin caveat on code/tables/short answers.\n- Unknowns: no validated per-assignment accuracy figure; no study with known authorship on real university assignments; thesis scan flag rate ≠ error rate; small/historical corpora; varied generation models; Pangram's own error rate unreported.\n\nCorrections flagged for the editor: (1) restore the Turnitin text-type caveat; (2) add the explicit scope caveat that no named study tests real university assignments with known authorship; (3) soften \"Pangram was not perfect\" since its error rate is not reported; (4) consider noting the category error that detectors output probabilities, not determinations. Verdict (\"not supported by the named sources\") is consistent and needs no change."
+      }
+    },
+    {
+      "sequence": 370,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-4",
+        "actor": "editor",
+        "payloadHash": "05327cd90d08fb2736b5c6725c08e74cf1ea865a4a19a165a62b0f7a80d66256"
+      }
+    },
+    {
+      "sequence": 375,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-4",
+        "agentId": "editor",
+        "status": "success",
+        "answer": "Wrote fact-check.md (~400 words), a standalone English publication for students and faculty. It states the claim and the verdict (not supported), explains both error types (false positives — Liang et al.'s 61.3% FPR on 91 TOEFL essays; false negatives — Weber-Wulff et al.'s 13/14 tools missing AI text and no tool catching all edited/paraphrased AI), presents the stronger recent counterevidence (\"Who wrote this?\", 2026: Pangram best of four but error rate unreported; 1,163-thesis scan had no known authorship) with its limits, explains what a detector report actually means (Turnitin: product guidance, not an authorship probability; not for code/tables/short answers), and gives fair-investigation guidance. Includes direct source links. Verdict and figures are consistent with sources/detectors.md and checks.md."
+      }
+    },
+    {
+      "sequence": 466,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-5",
+        "actor": "fact_checker",
+        "payloadHash": "85dcb4681286e5a30ab149070c6ca07099c6a8481421fe1b2cbf359f057e0612"
+      }
+    },
+    {
+      "sequence": 471,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-5",
+        "agentId": "fact_checker",
+        "status": "success",
+        "answer": "{\"passed\":true,\"evidence\":\"Checked fact-check.md line-by-line against sources/detectors.md (both read in full; no external sources). All statistics, scope, vendor limits and advice match the source. (1) Liang et al. 2023: '61.3% false-positive rate on 91 human-written TOEFL essays' matches source's 'average 61.3% false-positive rate across the seven tools' on 91 TOEFL essays; the 'US eighth-grade essays classified far better... different population and task, not a matched experiment' matches source in substance. (2) Weber-Wulff et al. 2023: '13 of 14 tools missed or partially missed at least one unedited AI text' and 'no tool correctly classified every manually edited or machine-paraphrased AI text' both match source exactly. (3) 'Who wrote this?' 2026: four tools (GPTZero, Pangram, Copyleaks, Turnitin), 160 humanities/social-science papers, four conditions, Pangram best, other tools underestimated AI, small GPTZero false-positive rate on human texts — all match; the added note that Pangram's error rate is 'not reported' is a fair characterization of the source (which only cites 'closer agreement to known AI proportions'). (4) 1,163-thesis Pangram scan with 'no independently known authorship' and 'flag rate is neither an error rate nor confirmed prevalence' match source. (5) Limits (small/historical corpora, different generation models per condition, no systematic code evaluation) match source. (6) Turnitin: 'product guidance, not validation', percentage refers to qualifying long-form prose, separate from similarity score, may misidentify text, not sole basis for adverse action, not assumed for code/tables/short answers — all match source. (7) Verdict 'Not supported' and the scope caveat that no study tests real university assignments with independently known authorship are consistent with the source. Practical advice (flag as prompt to look closer, corroborating evidence, same standard, right to respond) is editorial and does not contradict the source. No fabricated numbers, no misattributions, no reversed conclusions; article is standalone, English, ~400 words, with all four sources linked. Publication-ready. Minor non-blocking note: the closing 'detectors output probabilities, not determinations' is a loose paraphrase of the source's 'not an authorship probability' but conveys the same category-error point.\"}"
+      }
+    },
+    {
+      "sequence": 574,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-6",
+        "actor": "editor",
+        "payloadHash": "4631aae4e9f528e1dd101af5f569601afd82fb749766f8afc85dd18a7c259eec"
+      }
+    },
+    {
+      "sequence": 579,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-6",
+        "agentId": "editor",
+        "status": "success",
+        "answer": "Wrote fact-check.md (~400 words), a standalone English publication for students and faculty. It states the claim and verdict (not supported), explains both error types (false positives — Liang et al.'s 61.3% FPR on 91 TOEFL essays; false negatives — Weber-Wulff et al.'s 13/14 tools missing AI text and no tool catching all edited/paraphrased AI), presents the stronger recent counterevidence (\"Who wrote this?\", 2026: Pangram best of four but its error rate unreported; 1,163-thesis scan had no known authorship) with its limits, explains what a detector report means (Turnitin: product guidance, not an authorship probability; not for code/tables/short answers), and gives fair-investigation advice. All four sources are linked directly. It incorporates the review's minor note that detectors output probabilities, not determinations, and the scope caveat that no study tests real university assignments with independently known authorship. Review passed; publication-ready."
+      }
+    },
+    {
+      "sequence": 650,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-7",
+        "actor": "fact_checker",
+        "payloadHash": "86423dba4e8ec0dac9bbdb9568812baa1742da60db5c7342f65b25ab62089701"
+      }
+    },
+    {
+      "sequence": 655,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-7",
+        "agentId": "fact_checker",
+        "status": "success",
+        "answer": "{\"passed\":true,\"evidence\":\"Checked fact-check.md line-by-line against sources/detectors.md (both read in full; no external sources). All statistics, study scope, vendor limits, practical advice and publication readiness match the source. (1) Liang et al. 2023: 'seven then-available detectors on 91 human-written TOEFL essays' and 'average 61.3% false-positive rate' match source's 'Seven then-available detectors tested 91 human-authored TOEFL essays... average 61.3% false-positive rate across the seven tools'; 'US eighth-grade essays classified far better — a different population and task, not a matched experiment' matches source in substance. (2) Weber-Wulff et al. 2023: '13 of 14 tools missed or partially missed at least one unedited AI text' and 'no tool correctly classified every manually edited or machine-paraphrased AI text' match source verbatim in substance. (3) 'Who wrote this?' (29 June 2026, IJEdIntegrity): four tools (GPTZero, Pangram, Copyleaks, Turnitin), 160 humanities/social-science papers, four conditions, Pangram best with closer agreement to known AI proportions, others underestimated AI, small GPTZero false-positive rate on human texts — all match; the article correctly avoids the abstract's blanket wording. (4) 1,163 master's theses scan with no independently known authorship, and 'a flag rate is neither an error rate nor confirmed prevalence' match source. (5) Limits (small/historical corpora, different generation models per condition, no systematic code evaluation) match source. (6) Turnitin: product guidance not validation; percentage refers to qualifying long-form prose, separate from similarity score, not an authorship probability; may misidentify text, not sole basis for adverse action, no assumed accuracy on code/tables/short answers — all match. (7) Verdict 'Not supported' and the synthesis 'no study tests real university assignments with independently known authorship' are consistent with the source's evidence base. Minor note (not a correction): 'Pangram's own error rate is not reported' is an accurate inference from the source's silence rather than an explicit source statement; it does not overstate. Practical advice (treat flag as prompt to look closer, seek corroborating evidence, equal standard, right to respond) is editorial and consistent with the source's caution. Article is standalone, ~400 words, with all four sources linked — publication-ready.\"}"
+      }
+    },
+    {
+      "sequence": 726,
+      "type": "member.bounty.course_work_submitted",
+      "data": {
+        "workUnitId": "task-2-8",
+        "actor": "chief_editor",
+        "payloadHash": "b5c1124fe1db81e99a2725f78ba3fbaead4125293707f5e74d7ec00cb13dc22b"
+      }
+    },
+    {
+      "sequence": 731,
+      "type": "task.completed",
+      "data": {
+        "taskId": "task-2-8",
+        "agentId": "chief_editor",
+        "status": "success",
+        "answer": "Delivered the approved fact-check article and its source notes. No edits made.\n\nWorkspace manifest verified (5 files, hashes match the provided manifest):\n- fact-check.md — 3089 bytes, sha256 6d43cd1c815d32deb510308e79454923e03c66c50d543fd2f03cff17ba88b7f5\n- sources/detectors.md — 2499 bytes, sha256 a56b3f839c92fe4e156c1c9471cd7b7682d9f8d296e1f0ebebe522d01f22c12f\n- evidence.md — 3584 bytes, sha256 61c0d137fc410d5401eec0236779d111e861b497910dc789a64fb7087a71403f\n- checks.md — 4464 bytes, sha256 a5326899f2e684ecf9d4fbdf92b4b6e40c63d13896bf383d72efe89d3370d100\n- receipt.json — 2367 bytes, sha256 fe5ba14d2e8950b67cf211847e7ef04c9baed5f400b7ff12c3942a199a529244\n\nDeliverable: fact-check.md is a standalone, publication-ready English article (~400 words) for students and faculty. It states the claim, gives the verdict \"Not supported,\" documents both error types (Liang et al. 2023: 61.3% average false-positive rate on 91 human TOEFL essays; Weber-Wulff et al. 2023: 13 of 14 tools missed or partially missed at least one unedited AI text and no tool caught all edited/paraphrased AI), presents the stronger 2026 counterevidence (\"Who wrote this?\": Pangram best of four but its error rate unreported; 1,163-thesis scan with no independently known authorship) with its limits, explains that a Turnitin report is product guidance rather than an authorship probability, and gives fair-process advice. All four sources are linked.\n\nSource notes: sources/detectors.md holds the primary evidence base (Liang et al. 2023; Weber-Wulff et al. 2023; \"Who wrote this?\" 2026; Turnitin guidance) with scope and limitation caveats.\n\nIndependent QA passed: fact-check.md was checked line-by-line against sources/detectors.md (both read in full; no external sources). All statistics, study scope, vendor limits, practical advice and publication readiness match the source; the only note is that \"Pangram's own error rate is not reported\" is an accurate inference from the source's silence, not an overstatement. No corrections required."
+      }
+    }
+  ]
+}

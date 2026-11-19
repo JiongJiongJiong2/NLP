@@ -1,0 +1,24 @@
+{
+  "runDirectory": "owned-fund-task1-run-02",
+  "planSha256": "780b5e7ed1aa59b8ece0d128a80a9b8e35397986759502e040563dbc67278ba1",
+  "traceDigests": [
+    {
+      "path": "session-report.json",
+      "hash": "4de8a412fb1a4db4736b684a4388246f55745c43c11c92552bc9701271fd1a4a"
+    },
+    {
+      "path": "session-config.json",
+      "hash": "928d97ff9a3b10de5537460353ffd111fc3486009ce55e511c03ca33713d25a9"
+    },
+    {
+      "path": "events.jsonl",
+      "hash": "cbb3593923cf3ae6158395ab0106d82754e3e2a2d309f31b707477dcf09ed814"
+    },
+    {
+      "path": "transcript.json",
+      "hash": "db3d256d7899a2b366a7beeddb0620642e7d8060654fe345e4e865a3ea8120c4"
+    }
+  ],
+  "archive": "simulated-investment-proposal.zip",
+  "archiveSha256": "3317fa7681a2cd6961c43bb603e97417f00b6d78a463665eeda676be74ae51bc"
+}

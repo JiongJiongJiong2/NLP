@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-stage-summary",
+  "rows": [
+    {
+      "runId": "session-course-natural-mid-software-a6d861d4-7761-4f0c-b4dc-e3cd3bba5753",
+      "systemId": "course-natural-mid",
+      "scenarioId": "software",
+      "stageId": "task-1",
+      "provider": "ust",
+      "model": "t2_hkgai-v3_fp8_1m_e7",
+      "protocol": "live-human",
+      "informationCutoff": "2026-11-17",
+      "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+      "execution": "completed",
+      "quality": "passed",
+      "rubricSha256": "3c6548f7210fb8aaceb8a4b547edc5234c5c8617bed994f47b213d870998e567",
+      "usageComplete": true,
+      "modelCalls": 41,
+      "toolCalls": 58,
+      "totalTokens": 387367,
+      "elapsedMs": 433489.12575,
+      "humanWaitMs": 0.1874580000003334
+    }
+  ]
+}
