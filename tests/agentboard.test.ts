@@ -22,7 +22,7 @@ async function invoke(request: Record<string, unknown>) {
 test('AgentBoard JSON bridge exercises both systems and includes all coordination usage', async () => {
   const output = mkdtempSync(join(tmpdir(), 'agentboard-bridge-'));
   try {
-    for (const [system, calls] of [['single', 1], ['blackboard', 13]] as const) {
+    for (const [system, calls] of [['single', 1], ['blackboard', 10]] as const) {
       const result = await invoke({ system, provider: 'mock', prompt: 'Goal: go to red ball. Choose a single environment action.',
         maxModelCalls: 60, outputDir: output });
       assert.equal(result.ok, true, result.error);
@@ -34,7 +34,7 @@ test('AgentBoard JSON bridge exercises both systems and includes all coordinatio
       if (system === 'blackboard') {
         const board = JSON.parse(readFileSync(join(result.artifacts, 'board.json'), 'utf8'));
         assert.equal(board.tasks[0].status, 'success');
-        assert.equal(board.tasks[0].bids.length, 2);
+        assert.equal(board.tasks[0].bids.length, 1);
         assert.equal(board.messages.length, 1);
       }
     }

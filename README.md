@@ -75,7 +75,9 @@ GitHub 私有仓库：[JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2
 
 ## 成员扩展：共享任务板
 
-Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行：派发 Agent 发布任务，各 worker 自评适配度，获选者通过工具认领并提交交接消息。默认离线脚本仅验证工具和通讯流程；沿用公共运行器预算，当前仍为串行执行。设计、真实接口入口和边界见 [共享任务板说明](docs/blackboard.md)。
+Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行：派发 Agent 读取任务及 A/B/C 能力，在任务板上明确发布执行人和理由，被派发的 Worker 确认适配度后认领、执行并提交交接消息。默认离线脚本仅验证工具和通讯流程；沿用公共运行器预算，当前仍为串行执行。设计、真实接口入口和边界见 [共享任务板说明](docs/blackboard.md)。
+
+`npm run workspace` 提供显示派发过程、成员对话和人工审查的 [Raft 风格本地工作区](docs/raft-workspace.md)。独立的 [Mid_Test 入口](docs/mid-test.md) 增加自动拆分、角色交接、受限研究工具和产物目录；该能力尚未接入网页入口。实际试运行及恢复记录见 [Mid_Test 报告](docs/mid-test-report.md)，执行完成不等于任务正确。
 
 ## AgentBoard 局部环境接入
 

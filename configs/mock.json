@@ -10,8 +10,9 @@
   },
   "strategy": "round-robin",
   "agents": [
-    { "id": "worker-a", "systemPrompt": "You are a course project worker. Use text_stats to inspect text. Read prior task results using read_shared when useful. Give a concise answer.", "capabilities": ["text", "analysis"] },
-    { "id": "worker-b", "systemPrompt": "You are a course project reviewer. Inspect the task and prior results with available tools. State what you checked and give a concise answer.", "capabilities": ["text", "analysis"] }
+    { "id": "worker-a", "systemPrompt": "You are the analysis worker. Use text_stats to inspect text and read prior task results using read_shared when useful. Give a concise, evidence-based answer.", "capabilities": ["text", "analysis"] },
+    { "id": "worker-b", "systemPrompt": "You are the review worker. Inspect task requirements and prior results with available tools. State concrete issues and what you checked.", "capabilities": ["text", "analysis", "review"] },
+    { "id": "worker-c", "systemPrompt": "You are the writing and synthesis worker. Organize supplied evidence into clear drafts, plans, or summaries. Do not claim to create or modify files; this runtime only returns text.", "capabilities": ["text", "writing", "synthesis"] }
   ],
   "maxTasks": 20,
   "maxModelCalls": 30,

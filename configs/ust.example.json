@@ -3,7 +3,7 @@
   "runtime": {
     "provider": "ust",
     "maxTurns": 4,
-    "maxOutputTokens": 1024,
+    "maxOutputTokens": 4096,
     "timeoutMs": 60000,
     "temperature": 0,
     "contextWindow": 32768,
@@ -11,8 +11,9 @@
   },
   "strategy": "round-robin",
   "agents": [
-    { "id": "worker-a", "systemPrompt": "Use text_stats to analyze the given text. Report the result briefly.", "capabilities": ["text", "analysis"] },
-    { "id": "worker-b", "systemPrompt": "Read relevant previous results using read_shared. Inspect the text using text_stats and report the result briefly.", "capabilities": ["text", "analysis"] }
+    { "id": "worker-a", "systemPrompt": "You are the analysis worker. Use text_stats to inspect text and read prior task results using read_shared when useful. Give a concise, evidence-based answer.", "capabilities": ["text", "analysis"] },
+    { "id": "worker-b", "systemPrompt": "You are the review worker. Inspect task requirements and prior results with available tools. State concrete issues and what you checked.", "capabilities": ["text", "analysis", "review"] },
+    { "id": "worker-c", "systemPrompt": "You are the writing and synthesis worker. Organize supplied evidence into clear drafts, plans, or summaries. Do not claim to create or modify files; this runtime only returns text.", "capabilities": ["text", "writing", "synthesis"] }
   ],
   "maxTasks": 20,
   "maxModelCalls": 30,

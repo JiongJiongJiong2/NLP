@@ -22,12 +22,22 @@ export function createBoardMockStream(board: TaskBoard, task: Task, agentId: str
       output.content.push({ type: 'toolCall', id: `${turn}-${name}`, name, arguments: args });
     };
     if (turn === 1) call('board_read', {});
-    else if (turn === 2 && phase.kind === 'dispatch') call('board_publish', { taskIds: board.snapshot().tasks.map((entry) => entry.task.id) });
+    else if (turn === 2 && phase.kind === 'dispatch') {
+      const workers = board.workerRoster();
+      const assignments = board.snapshot().tasks.map((entry) => {
+        const task = entry.task;
+        const suitable = workers.filter((worker) => (task.requiredCapabilities ?? []).every((capability) => worker.capabilities.includes(capability)));
+        const preferredId = task.agentId
+          ?? (/review|audit|peer review/i.test(`${task.id} ${task.prompt}`) ? 'worker-b'
+            : /write|draft|compose|summar|presentation|html/i.test(`${task.id} ${task.prompt}`) ? 'worker-c' : 'worker-a');
+        const worker = suitable.find((candidate) => candidate.id === preferredId) ?? suitable[0] ?? workers[0];
+        return { taskId: task.id, agentId: worker?.id ?? '', reason: `MOCK dispatcher routed by task intent and declared capabilities to ${worker?.id ?? 'no available worker'}.` };
+      });
+      call('board_publish', { assignments });
+    }
     else if (turn === 2 && phase.kind === 'bid') {
       const target = board.entry(phase.targetId).task;
-      const reviewing = /review/i.test(target.id);
-      const preferred = reviewing ? 'worker-b' : 'worker-a';
-      call('board_bid', { score: scoreFor?.(target.id, agentId) ?? (agentId === preferred ? 0.9 : 0.6),
+      call('board_bid', { score: scoreFor?.(target.id, agentId) ?? 0.9,
         reason: 'MOCK scripted suitability score; not a measured model capability.' });
     } else if (turn === 2 && phase.kind === 'work') call('board_claim', {});
     else if (turn === 3 && phase.kind === 'work') {

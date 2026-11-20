@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'node:http';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { emptyUsage, parseConfig, readJson, PiRuntime, runExperiment,
   type AgentRuntime, type Task, type RunConfig } from '../src/index.js';
 import { TaskBoard } from '../src/strategies/soleil/blackboard/board.js';
@@ -28,11 +31,11 @@ async function run(input = tasks, overrides: Partial<RunConfig> = {}, scoreFor?:
   return { report, system, events };
 }
 
-test('dispatcher publishes, workers self-bid and claim through actual Pi tools; later worker reads earlier messages', async () => {
+test('dispatcher publishes named workers, each dispatched worker confirms and claims through Pi tools', async () => {
   const { report, system, events } = await run();
   assert.equal(report.status, 'success');
   assert.deepEqual(report.results.map((r) => r.agentId), ['worker-a', 'worker-b']);
-  assert.equal(report.usage.modelCalls, 23); // 3 dispatch + 4 assessments * 3 + 2 executions * 4
+  assert.equal(report.usage.modelCalls, 17); // 3 dispatch + 2 assigned-worker assessments * 3 + 2 executions * 4
   assert.equal(report.results.length, 2); // Administrative tasks still consume budget, not root results.
   assert.equal(system.board.snapshot().messages.length, 2);
   assert.match(report.results[1]!.answer, /MOCK handoff from worker-a for inspect/);
@@ -43,19 +46,27 @@ test('dispatcher publishes, workers self-bid and claim through actual Pi tools; 
     assert.ok(events.some((event) => event.type === 'pi.tool_execution_start' && event.data.toolName === name), name);
   }
   const snapshot = system.board.snapshot();
+  assert.equal(snapshot.tasks[0]!.assignedAgentId, 'worker-a');
+  assert.equal(snapshot.tasks[0]!.dispatchReason?.startsWith('MOCK dispatcher'), true);
+  assert.equal(snapshot.tasks[1]!.assignedAgentId, 'worker-b');
+  assert.deepEqual(snapshot.tasks[0]!.bids.map((bid) => bid.agentId), ['worker-a']);
   snapshot.tasks[0]!.status = 'failed';
   assert.equal(system.board.entry('inspect').status, 'success');
 });
 
-test('changing self-assessment scores changes ownership, not fixed round-robin assignment', async () => {
-  const { report } = await run(tasks, {}, (_target, agent) => agent === 'worker-b' ? 0.95 : 0.2);
+test('dispatcher reasons determine routing and are recorded on the board', async () => {
+  const { report, system, events } = await run(tasks);
   assert.equal(report.status, 'success');
-  assert.deepEqual(report.results.map((r) => r.agentId), ['worker-b', 'worker-b']);
+  assert.deepEqual(report.results.map((r) => r.agentId), ['worker-a', 'worker-b']);
+  assert.ok(events.some((event) => event.type.endsWith('.published') && event.data.assignedAgentId === 'worker-a' && typeof event.data.reason === 'string'));
+  assert.equal(system.board.entry('review').dispatchReason?.includes('worker-b'), true);
 });
 
-test('equal bids balance completed work and break remaining ties by ID', async () => {
-  const { report } = await run(tasks, {}, () => 0.5);
-  assert.deepEqual(report.results.map((r) => r.agentId), ['worker-a', 'worker-b']);
+test('dispatcher routes writing tasks to worker-c', async () => {
+  const { report, system } = await run([{ id: 'draft', prompt: 'Write a concise project summary.' }]);
+  assert.equal(report.status, 'success');
+  assert.equal(report.results[0]!.agentId, 'worker-c');
+  assert.deepEqual(system.board.entry('draft').bids.map((bid) => bid.agentId), ['worker-c']);
 });
 
 test('required capabilities and explicit assignment filter who may bid', async () => {
@@ -70,12 +81,16 @@ test('required capabilities and explicit assignment filter who may bid', async (
   assert.equal(assigned.report.results[0]!.agentId, 'worker-b');
 });
 
-test('all abstain or no compatible worker fails task and skips its dependent', async () => {
-  for (const input of [tasks, [{ ...tasks[0]!, requiredCapabilities: ['missing'] }, tasks[1]!]]) {
-    const { report } = await run(input, {}, () => 0);
-    assert.deepEqual(report.results.map((r) => r.status), ['failed', 'skipped']);
-    assert.match(report.results[0]!.error!, /No eligible worker/);
-  }
+test('dispatched worker can abstain; the dependent is skipped', async () => {
+  const { report } = await run(tasks, {}, () => 0);
+  assert.deepEqual(report.results.map((r) => r.status), ['failed', 'skipped']);
+  assert.match(report.results[0]!.error!, /Dispatched worker did not submit/);
+});
+
+test('tasks with no compatible worker fail closed during dispatch', async () => {
+  const { report } = await run([{ ...tasks[0]!, requiredCapabilities: ['missing'] }]);
+  assert.equal(report.results[0]!.status, 'failed');
+  assert.match(report.results[0]!.error!, /Dispatch failed/);
 });
 
 test('dispatcher that answers without publishing cannot silently dispatch', async () => {
@@ -104,7 +119,7 @@ test('unclaimed success is rejected; failed prerequisite never becomes eligible'
   }));
   assert.deepEqual(report.results.map((r) => r.status), ['failed', 'skipped']);
   assert.match(report.results[0]!.error!, /without claiming/);
-  assert.equal(report.usage.modelCalls, 10);
+  assert.equal(report.usage.modelCalls, 7);
 });
 
 test('budget exhaustion and failed assessments terminate without uncounted calls', async () => {
@@ -124,10 +139,14 @@ test('board grants are scoped to phase, identity and lifetime; duplicate claims 
   const cfg = config();
   const a = cfg.agents[0]!, b = cfg.agents[1]!;
   const system = createBlackboardSystem(tasks, () => {});
+  system.board.setWorkers(cfg.agents.filter((agent) => agent.id !== dispatcherAgent.id));
   system.board.begin('dispatch', { kind: 'dispatch', agentId: dispatcherAgent.id });
   const dispatchTools = system.createTools(dispatcherAgent, { id: 'dispatch', prompt: '' });
   assert.deepEqual(dispatchTools.map((tool) => tool.name), ['board_read', 'board_publish']);
-  await dispatchTools[1]!.execute('publish', { taskIds: tasks.map((t) => t.id) });
+  await dispatchTools[1]!.execute('publish', { assignments: [
+    { taskId: 'inspect', agentId: 'worker-a', reason: 'Text analysis role matches.' },
+    { taskId: 'review', agentId: 'worker-b', reason: 'Review role matches.' },
+  ] });
   system.board.end();
   await assert.rejects(dispatchTools[1]!.execute('stale', { taskIds: ['inspect'] }), /outside/);
   system.board.begin('bid', { kind: 'bid', agentId: a.id, targetId: 'inspect' });
@@ -145,6 +164,43 @@ test('board grants are scoped to phase, identity and lifetime; duplicate claims 
   assert.throws(() => system.board.post('inspect', b.id, 'forged'), /owner/);
   assert.throws(() => system.board.claim('review', b), /unavailable/);
   system.board.end();
+});
+
+test('workspace file tools share files but reject paths outside the configured root', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'blackboard-workspace-'));
+  const workspaceRoot = join(directory, 'artifacts');
+  const outsidePath = join(directory, 'outside.txt');
+  try {
+    const task = { id: 'file-task', prompt: 'Create a file.' };
+    const system = createBlackboardSystem([task], () => {}, dispatcherAgent.id, { workspaceRoot });
+    const worker = { id: 'worker-a', capabilities: ['writing'], systemPrompt: 'Write files.' };
+    system.board.setWorkers([worker]);
+    system.board.begin('dispatch', { kind: 'dispatch', agentId: dispatcherAgent.id });
+    system.board.publish([{ taskId: task.id, agentId: worker.id, reason: 'Can write the deliverable.' }]);
+    system.board.end();
+    system.board.begin('bid', { kind: 'bid', agentId: worker.id, targetId: task.id });
+    system.board.bid(task.id, worker, 0.9, 'Suitable.');
+    system.board.end();
+    system.board.begin(task.id, { kind: 'work', agentId: worker.id, targetId: task.id });
+    const tools = system.createTools(worker, task);
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    assert.ok(byName.has('workspace_list'));
+    assert.ok(byName.has('workspace_read'));
+    assert.ok(byName.has('workspace_write'));
+    await byName.get('board_claim')!.execute('claim', {});
+    await byName.get('workspace_write')!.execute('write', { path: 'nested/result.md', content: 'Shared handoff.' });
+    const list = await byName.get('workspace_list')!.execute('list-root', { path: '.' });
+    const listText = list.content[0]; assert.ok(listText?.type === 'text'); assert.match(listText.text, /nested/);
+    await byName.get('workspace_replace')!.execute('replace', { path: 'nested/result.md', find: 'handoff', replace: 'handoff updated' });
+    await assert.rejects(byName.get('workspace_replace')!.execute('ambiguous', { path: 'nested/result.md', find: 'missing', replace: 'no' }), /exactly once/);
+    const read = await byName.get('workspace_read')!.execute('read', { path: 'nested/result.md' });
+    const readContent = read.content[0];
+    assert.ok(readContent?.type === 'text');
+    assert.match(readContent.text, /Shared handoff/);
+    await assert.rejects(byName.get('workspace_write')!.execute('escape', { path: '../outside.txt', content: 'no' }), /invalid segment/);
+    assert.throws(() => readFileSync(outsidePath), /ENOENT/);
+    system.board.end();
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test('cancelled experiments make no calls; each run uses an isolated board', async () => {
@@ -170,7 +226,7 @@ test('live adapter runs the same board protocol against a local streaming server
       let name: string | undefined, args: Record<string, unknown> = {};
       if (!results.length) name = 'board_read';
       else if (results.length === 1) {
-        if (names.includes('board_publish')) { name = 'board_publish'; args = { taskIds: ['live'] }; }
+        if (names.includes('board_publish')) { name = 'board_publish'; args = { assignments: [{ taskId: 'live', agentId: 'worker-a', reason: 'Local protocol test' }] }; }
         else if (names.includes('board_bid')) { name = 'board_bid'; args = { score: 0.8, reason: 'Local protocol test' }; }
         else name = 'board_claim';
       } else if (results.length === 2 && names.includes('board_post')) { name = 'board_post'; args = { content: 'local live handoff' }; }
@@ -197,7 +253,7 @@ test('live adapter runs the same board protocol against a local streaming server
     assert.equal(report.status, 'success', report.results[0]?.error);
     assert.equal(report.results[0]!.answer, 'local streaming final answer');
     assert.equal(system.board.snapshot().messages[0]!.content, 'local live handoff');
-    assert.equal(report.usage.modelCalls, 13);
+    assert.equal(report.usage.modelCalls, 10);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

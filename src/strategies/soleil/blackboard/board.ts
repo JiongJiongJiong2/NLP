@@ -2,10 +2,13 @@ import type { AgentDefinition, EmitEvent, Task, TaskResult } from '../../../inde
 
 export interface Bid { agentId: string; score: number; reason: string }
 export interface BoardMessage { agentId: string; taskId: string; content: string }
+export interface DispatchAssignment { taskId: string; agentId: string; reason: string }
 export interface BoardEntry {
   task: Task;
   status: 'unpublished' | 'pending' | 'running' | 'success' | 'failed' | 'skipped';
   bids: Bid[];
+  assignedAgentId?: string;
+  dispatchReason?: string;
   ownerAgentId?: string;
   result?: TaskResult;
 }
@@ -19,6 +22,7 @@ export class TaskBoard {
   private readonly entries = new Map<string, BoardEntry>();
   private readonly messages: BoardMessage[] = [];
   private active?: { executionId: string; phase: Phase };
+  private workers = new Map<string, AgentDefinition>();
 
   constructor(tasks: readonly Task[], private readonly emit: EmitEvent) {
     for (const task of tasks) {
@@ -38,6 +42,15 @@ export class TaskBoard {
     if (!entry) throw new Error(`Unknown board task: ${id}`);
     return entry;
   }
+  setWorkers(workers: readonly AgentDefinition[]) {
+    if (this.workers.size) throw new Error('Board workers are already configured');
+    const configured = new Map(workers.map((worker) => [worker.id, structuredClone(worker)]));
+    if (!configured.size || configured.size !== workers.length) throw new Error('Board requires unique worker IDs');
+    this.workers = configured;
+  }
+  workerRoster() {
+    return [...this.workers.values()].map(({ id, capabilities }) => ({ id, capabilities: [...capabilities] }));
+  }
   begin(executionId: string, phase: Phase) {
     if (this.active) throw new Error('Another board execution is active');
     this.active = { executionId, phase: structuredClone(phase) };
@@ -52,12 +65,31 @@ export class TaskBoard {
   private event(action: string, data: Record<string, unknown>, taskId?: string, agentId?: string) {
     this.emit(`member.soleil.blackboard.${action}`, data, { taskId, agentId });
   }
-  publish(ids: string[]) {
-    if (!ids.length || new Set(ids).size !== ids.length) throw new Error('Publish unique task IDs');
-    for (const id of ids) if (this.mutable(id).status !== 'unpublished') throw new Error(`Task already published: ${id}`);
-    for (const id of ids) {
-      this.mutable(id).status = 'pending';
-      this.event('published', {}, id, this.active?.phase.agentId);
+  publish(assignments: DispatchAssignment[]) {
+    if (!assignments.length || new Set(assignments.map((item) => item.taskId)).size !== assignments.length) {
+      throw new Error('Publish one assignment for each unique task ID');
+    }
+    const entries = [...this.entries.values()];
+    if (assignments.length !== entries.length || entries.some((entry) => !assignments.some((item) => item.taskId === entry.task.id))) {
+      throw new Error('Dispatcher must publish every task exactly once');
+    }
+    for (const assignment of assignments) {
+      const entry = this.mutable(assignment.taskId);
+      const worker = this.workers.get(assignment.agentId);
+      if (entry.status !== 'unpublished') throw new Error(`Task already published: ${assignment.taskId}`);
+      if (!worker) throw new Error(`Unknown worker assignment: ${assignment.agentId}`);
+      if (entry.task.agentId && entry.task.agentId !== worker.id) throw new Error(`Task ${assignment.taskId} is explicitly assigned to ${entry.task.agentId}`);
+      if (!(entry.task.requiredCapabilities ?? []).every((capability) => worker.capabilities.includes(capability))) {
+        throw new Error(`Worker ${worker.id} does not meet required capabilities for ${assignment.taskId}`);
+      }
+      if (!assignment.reason.trim() || assignment.reason.length > 1000) throw new Error('Assignment reason must contain 1 to 1000 characters');
+    }
+    for (const assignment of assignments) {
+      const entry = this.mutable(assignment.taskId);
+      entry.assignedAgentId = assignment.agentId;
+      entry.dispatchReason = assignment.reason;
+      entry.status = 'pending';
+      this.event('published', { assignedAgentId: assignment.agentId, reason: assignment.reason }, assignment.taskId, this.active?.phase.agentId);
     }
   }
   ready(id: string) {
@@ -65,8 +97,10 @@ export class TaskBoard {
     return entry.status === 'pending' && (entry.task.dependsOn ?? []).every((dependency) => this.mutable(dependency).status === 'success');
   }
   compatible(id: string, agent: AgentDefinition) {
-    const task = this.mutable(id).task;
+    const entry = this.mutable(id);
+    const task = entry.task;
     return (!task.agentId || task.agentId === agent.id)
+      && (!entry.assignedAgentId || entry.assignedAgentId === agent.id)
       && (task.requiredCapabilities ?? []).every((capability) => agent.capabilities.includes(capability));
   }
   bid(id: string, agent: AgentDefinition, score: number, reason: string) {
