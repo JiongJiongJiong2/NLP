@@ -36,6 +36,7 @@ export interface TeacherFullSessionOptions {
   /** Explicit isolated vnext execution only. */
   vnextDeliveryReconciliation?: boolean;
   workContracts?: boolean;
+  orderHandoff?: boolean;
   targetedAcceptance?: boolean;
   scenario: Scenario;
   pack: { id: string; version: string; hash: string };
@@ -251,6 +252,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
           });
           adapter = (dependencies.createAdapter ?? createTeacherFullAdapter)({ scenarioId, collaboration, evidence,
             targetedAcceptance: options.targetedAcceptance,
+            orderHandoff: options.orderHandoff,
             ...(options.workContracts ? { workContracts: true, workContractAudit: { candidatePath: HANDOFF_FIXTURE.path,
               testPath: 'qa/range-total.test.mjs', candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex') } } : {}),
             ...(options.vnextDeliveryReconciliation ? { deliveryReconcile: delivery.reconcile } : {}),

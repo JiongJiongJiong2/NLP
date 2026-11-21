@@ -1138,3 +1138,45 @@ test('MOCK partial native checklist resumes outstanding authoring while global v
  f.options.verifyStage=async request=>++verifications===1?{checks:[{id:'mock.required',status:'unverified',evidence:[],message:'Global missing publication and role evidence'}]}:original(request);
  await createTeacherFullAdapter(f.options).runStage(context);assert(continued);
 });
+
+test('MOCK original opt-in gives owner one ordinary-tool closeout after published work exhausts',async t=>{
+ const f=fixture(t);f.options.orderHandoff=true;f.options.targetedAcceptance=true;
+ const context=f.context();const execute=context.execute;let exhausted=false;let closed=false;
+ context.execute=async(agentId,prompt,view)=>{
+  if(agentId!=='dev'||!prompt.includes('"mode":"work"'))return execute(agentId,prompt,view);
+  const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+  if(exhausted){
+   assert(request.orderCloseout.receiptIds.length);assert.equal(request.repair,undefined);
+   assert.match(prompt,/known issues and actual receipts/);closed=true;
+   return {taskId:'owner-closeout',agentId,status:'success',answer:JSON.stringify({action:'done',summary:'Owner hands off exact current candidate; independent quality pending',evidence:['app.py']}),elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:0}};
+  }
+  exhausted=true;const result=await execute(agentId,prompt,view);
+  return {...result,status:'failed',answer:'',error:'Model call limit reached (6)'};
+ };
+ await assert.rejects(createTeacherFullAdapter(f.options).runStage(context),/Reviewer continuation made no new execution progress/);
+ assert(closed);assert.notEqual(f.board().state,'validated');
+});
+
+test('MOCK original private work gets closeout after second substantive window without automatic success',async t=>{
+ const f=fixture(t);f.options.orderHandoff=true;f.options.targetedAcceptance=true;
+ f.review(async(agentId,request,taskId)=>{f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'sandbox_read',arguments:{path:'app.py'},result:{content:[{type:'text',text:'MOCK inspected exact current version'}]}});return {verdict:'accept',reason:'MOCK scoped inspection'};});
+ const context=f.context();const execute=context.execute;let windows=0;let closeouts=0;
+ context.execute=async(agentId,prompt,view)=>{
+  if(agentId!=='dev'||!prompt.includes('"mode":"work"'))return execute(agentId,prompt,view);
+  const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+  if(request.orderCloseout){
+   closeouts++;assert.equal(windows,2);assert.equal(f.workspace.list().some(a=>a.path==='app.py'),false);
+   assert.equal(request.repair,undefined);
+   const published=await f.collaboration.publish(agentId,['app.py']);
+   const taskId='private-owner-closeout';const workAction={action:'done',summary:'Owner publishes exact partial with known missing cases',evidence:['app.py']};
+   f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'publish_artifacts',arguments:{paths:['app.py']},result:{details:published}});
+   f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'submit_work',arguments:{workAction},result:{details:{workAction}}});
+   return {taskId,agentId,status:'failed',answer:'',error:'Agent produced no text answer',elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:2}};
+  }
+  windows++;const taskId='private-window-'+windows;f.peers.get(agentId)!.files.set('app.py','MOCK private candidate '+windows);
+  f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order.id,mode:'work',toolName:'sandbox_write',arguments:{path:'app.py',content:'MOCK private candidate '+windows},result:{details:{path:'app.py',sha256:digest('MOCK private candidate '+windows)}}});
+  return {taskId,agentId,status:'failed',answer:'',error:'Model call limit reached (6)',elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:6,toolCalls:1}};
+ };
+ await assert.rejects(createTeacherFullAdapter(f.options).runStage(context),/Reviewer continuation made no new execution progress/);assert.equal(closeouts,1);assert.equal(windows,2);
+ assert.notEqual(f.board().state,'validated');assert.equal(f.verifications.length,0);
+});

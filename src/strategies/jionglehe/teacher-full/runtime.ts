@@ -21,6 +21,7 @@ import { checklistEnabled, duplicateChecklistIds } from './checklist.js';
 import type { AgentAcceptanceCheck } from './acceptance.js';
 
 export interface TeacherRequest {
+  reviewScope?: {orderId:string;goal:string;acceptance:string};
   acceptanceChecklist?: { scenarioId: TeacherScenarioId; testerId: string; requirementIds: string[] };
   reviewRecovery?: { kind: 'sandbox-host-loopback-refused'; serviceIds: string[]; receiptIds: string[] };
   currentServices?: readonly { id: string; url: string }[];
@@ -35,6 +36,7 @@ export interface TeacherRequest {
   stageId: string;
   order?: { id: string; owner: string; reviewer?: string };
   repair?: { error: string; previousReply: string };
+  orderCloseout?: { taskId: string; receiptIds: string[] };
   acceptedDelivery?: { acceptanceId?: string; originalTaskId?: string; orderId: string; artifacts: (ArtifactFile & {owner?:string;version?:number;publicationId?:string})[] };
 }
 export interface AgentToolReceipt {
@@ -168,6 +170,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         && config.provider==='ust' && config.thinkingMode==='disabled' && !!config.baseUrl && new URL(config.baseUrl).hostname==='api.deepseek.com';
       if(boundedAcceptedQueue) return {allowedToolNames:['request_github_delivery'],terminalToolName:'request_github_delivery',
         firstToolName:'request_github_delivery',maxModelCalls:2,maxToolCalls:2,maxIdenticalToolCalls:1,concludeBeforeLimit:true};
+      if(request.orderCloseout && request.mode==='work' && request.order?.owner===agent.id && !request.developmentProfile && !request.acceptedDelivery) return {allowedToolNames:['sandbox_list','sandbox_read','sandbox_write','publish_artifacts','submit_work'],terminalToolName:'submit_work',maxModelCalls:3,maxToolCalls:6,maxIdenticalToolCalls:1,concludeBeforeLimit:true};
       const recoveryFirstTool = loopbackReviewRecoveryFirstTool(config, agent.id, request, dependencies.evidence.records())
         ?? finalQaReviewRecoveryFirstTool(config, agent.id, request);
       return { ...(recoveryFirstTool ? {firstToolName: recoveryFirstTool} : {}), ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : [...permitted(request, buildTools(agent.id, request, task.id)), ...(checklistEnabled(request, agent.id) ? ['acceptance_checklist'] : [])].filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
@@ -416,7 +419,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
             if (submitted) throw new Error('Work action already submitted; further tool execution is closed');
             const published = dependencies.collaboration.view?.(agent.id).artifacts;
             if (published) scope.publishedBefore = structuredClone(published);
-            if (['sandbox_write', 'sandbox_exec', 'sandbox_start_service', 'browser_run'].includes(tool.name)) {
+            if (['sandbox_write', 'sandbox_exec', 'sandbox_start_service', 'browser_run'].includes(tool.name) || tool.name==='sandbox_read' && request.mode==='review' && request.reviewScope) {
               try { scope.privateFilesBefore = await dependencies.sandboxes.get(agent.id)!.listFiles(signal); }
               catch (cause) {
                 signal?.throwIfAborted();

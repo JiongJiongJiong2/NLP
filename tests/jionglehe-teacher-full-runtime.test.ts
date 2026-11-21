@@ -465,3 +465,33 @@ for(const variant of ['partial','stale','write-retry'])test('MOCK itemized check
   if(variant==='stale'){assert.equal(writes,0);const last=f.evidence.records().filter(r=>r.toolName==='acceptance_checklist').at(-1)!;assert.deepEqual((last.result as {details:{remaining:string[]}}).details.remaining,[ids[0]]);}
   else {assert.equal(writes,variant==='write-retry'?2:1);assert.deepEqual(JSON.parse(content).checks.map((c:{id:string})=>c.id),ids);assert.ok(f.evidence.records().some(r=>r.toolName==='sandbox_write'&&!r.error&&r.parentToolCallId));assert.ok(f.evidence.records().some(r=>r.toolName==='publish_artifacts'&&!r.error&&r.parentToolCallId));}
 });
+
+for(const blocked of [false,true])test('MOCK original closeout native private publication '+(blocked?'blocked':'exact version'),async t=>{
+ const f=fixture(t);let published=false;
+ const info={...f.sourceInfo,path:'candidate.py'};
+ f.dependencies.collaboration={view:()=>({artifacts:published?[info]:[]}),tools:()=>[{
+  name:'publish_artifacts',label:'MOCK publication',description:'Offline publication boundary',parameters:Type.Object({paths:Type.Array(Type.String())}),
+  execute:async(_id,args)=>{assert.deepEqual(args,{paths:['candidate.py']});if(blocked)throw new Error('Concrete blocker: private candidate absent');published=true;return {content:[],details:[info]};}
+ }]};
+ const action=blocked?{action:'human',summary:'Concrete missing candidate',evidence:[],question:'Recover missing private candidate'}:{action:'done',summary:'Exact draft with known issues; correctness pending',evidence:['candidate.py']};
+ const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>turn===1?[call('submit_work',{workAction:action,...(blocked?{}:{publishPaths:['candidate.py']})})]:[{type:'text',text:'MOCK stopped'}]));
+ const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',orderCloseout:{taskId:'exhausted-private-work',receiptIds:['prior-native-write']},order:{id:'dev-order',owner:'qa'}})}\nEND_TEACHER_FULL_REQUEST`;
+ await runtime.execute(qa,{id:'native-closeout',prompt},{shared:{},emit:()=>{}});
+ const receipt=f.evidence.records().find(r=>r.toolName==='submit_work');assert(receipt);assert.equal(receipt.error,undefined);
+ assert.equal(published,!blocked);assert.equal((receipt.result as {details:{workAction:{action:string}}}).details.workAction.action,blocked?'human':'done');
+});
+
+test('MOCK original closeout packages existing findings once without new research or execution',async t=>{
+ const f=fixture(t);const findings='Agent gathered findings: source A disagrees with B; unresolved date, no pass claimed.';let written='';let published=false;
+ const sandbox=f.dependencies.sandboxes.get('qa')!;
+ sandbox.writeFile=async(path,text)=>{assert.equal(path,'findings.md');written=text;return {...f.sourceInfo,path};};
+ f.dependencies.collaboration={view:()=>({artifacts:[]}),tools:()=>[{
+  name:'publish_artifacts',label:'MOCK publication',description:'Offline',parameters:Type.Object({paths:Type.Array(Type.String())}),execute:async(_id,args)=>{assert.deepEqual(args,{paths:['findings.md']});assert.equal(written,findings);published=true;return {content:[],details:[{...f.sourceInfo,path:'findings.md'}]};}
+ }]};
+ const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>turn===1?[call('sandbox_write',{path:'findings.md',content:findings})]:[call('submit_work',{workAction:{action:'done',summary:'Existing findings packaged with unresolved issues',evidence:['findings.md']},publishPaths:['findings.md']})]));
+ const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',orderCloseout:{taskId:'exhausted-research',receiptIds:['source-A','source-B']},order:{id:'findings-order',owner:'qa'}})}\nEND_TEACHER_FULL_REQUEST`;
+ await runtime.execute(qa,{id:'findings-closeout',prompt},{shared:{},emit:()=>{}});
+ assert(published);assert.equal(written,findings);
+ assert.deepEqual(f.evidence.records().filter(r=>r.taskId==='findings-closeout').map(r=>r.toolName),['sandbox_write','publish_artifacts','submit_work']);
+ assert(f.evidence.records().every(r=>!r.error));
+});
