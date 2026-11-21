@@ -117,6 +117,8 @@ export async function runScenario(config: SessionConfig, scenario: Scenario, ada
   if (!/^\d{4}-\d{2}-\d{2}$/.test(options.informationCutoff) || Number.isNaN(Date.parse(options.informationCutoff)) || new Date(options.informationCutoff).toISOString().slice(0, 10) !== options.informationCutoff) throw new Error('informationCutoff requires YYYY-MM-DD');
   if (config.runtime.provider === 'mock' && options.protocol !== 'mock-plumbing') throw new Error('Mock sessions must use mock-plumbing protocol');
   if (config.runtime.provider !== 'mock' && options.protocol === 'mock-plumbing') throw new Error('Live sessions require live-human or controlled protocol');
+  const reserve = options.protectedFinalStageCalls ?? 0;
+  if (!Number.isSafeInteger(reserve) || reserve < 0 || reserve >= config.maxModelCalls || (reserve > 0 && scenario.stages.length !== 2)) throw new Error('Invalid protected final-stage quota');
   const secrets = [config.runtime.apiKey ?? ''];
   if (options.materials && (!existsSync(options.materials) || !lstatSync(options.materials).isDirectory())) throw new Error('Materials must be an existing directory');
   const clean = <T>(value: T): T => redact(value, secrets) as T;
@@ -191,6 +193,7 @@ export async function runScenario(config: SessionConfig, scenario: Scenario, ada
       humanQueue = pending.then(() => undefined, () => undefined);
       return pending;
     };
+    const stageCallCeiling = config.maxModelCalls - (stage === scenario.stages.at(-1) ? 0 : reserve);
     const execute: StageContext['execute'] = (agentId, prompt, view) => {
       let selection: ExecutionView | undefined;
       // Copy and validate before joining the queue: later caller mutations or tasks cannot grant access.
@@ -208,7 +211,8 @@ export async function runScenario(config: SessionConfig, scenario: Scenario, ada
         if (!agent) throw new Error(`Unknown scenario agent: ${agentId}`);
         if (!prompt.trim()) throw new Error('Execution prompt is empty');
         if (unknownUsage) throw new Error('Runtime usage unknown; subsequent model calls stopped');
-        if (invocations >= config.maxTasks || usage.modelCalls >= config.maxModelCalls) throw new Error('Session budget exhausted');
+        if (invocations >= config.maxTasks) throw new Error('Session invocation budget exhausted');
+        if (usage.modelCalls >= stageCallCeiling) throw new Error(reserve && stage !== scenario.stages.at(-1) ? 'Protected final-stage quota: current stage model-call ceiling exhausted' : 'Session model-call budget exhausted');
         const taskId = `${stage.id}-${++invocations}`;
         const visibleHistory = selection ? history.filter(message => selection.historySequences.includes(message.sequence)) : history;
         const visibleShared = selection ? Object.fromEntries(selection.sharedTaskIds.map(id => [id, shared[id]!])) : shared;
@@ -227,12 +231,12 @@ export async function runScenario(config: SessionConfig, scenario: Scenario, ada
         let accepting = true;
         try {
           const result = await runtime.execute(freeze(structuredClone(agent)), freeze(task), {
-            shared: freeze(structuredClone(visibleShared)), signal: controller.signal, maxModelCalls: config.maxModelCalls - usage.modelCalls,
+            shared: freeze(structuredClone(visibleShared)), signal: controller.signal, maxModelCalls: stageCallCeiling - usage.modelCalls,
             emit: (type, data, eventScope) => { if (accepting) trace.emit(type, data, eventScope); },
           });
           addUsage(usage, result.usage);
           if (result.taskId !== taskId || result.agentId !== agentId || !['success', 'failed', 'skipped'].includes(result.status) || typeof result.answer !== 'string') throw new Error('Invalid runtime result');
-          if (usage.modelCalls > config.maxModelCalls) throw new Error('Runtime exceeded session budget');
+          if (usage.modelCalls > stageCallCeiling) throw new Error('Runtime exceeded supplied stage model-call ceiling');
           shared[taskId] = clean(structuredClone(result));
           append({ stageId: stage.id, agentId, role: 'agent', text: result.status === 'success' ? result.answer : `[${result.status}] ${result.error ?? ''}` });
           trace.emit(`task.${result.status === 'success' ? 'completed' : result.status}`, { ...result }, { taskId, agentId });

@@ -1080,3 +1080,61 @@ test('MOCK prose-only review turns and failed peer diagnosis cannot erase an obs
   assert.equal(turns,4);assert.equal(diagnoses,1);assert.equal(f.verifications.length,0);
   assert(f.board().decisions.some((d:{type:string})=>d.type==='review.recovery-diagnosis-failed'));
 });
+
+test('MOCK targeted acceptance repairs only failed items with the original tester', async t => {
+  const f=fixture(t);
+  let runs=0;
+  const original=f.options.verifyStage;
+  f.options.targetedAcceptance=true;
+  f.options.verifyStage=async request=>{
+    const result=await original(request);
+    if(++runs===1)return {checks:[{id:'mock.required',status:'unverified',evidence:[],message:'Missing current checklist evidence'}]};
+    return result;
+  };
+  await createTeacherFullAdapter(f.options).runStage(f.context());
+  const repairs=f.calls.filter(call=>call.request.mode==='work'&&call.request.order?.id.startsWith('gate-repair-'));
+  assert.equal(repairs.length,1);
+  assert.equal(repairs[0]!.agentId,f.roles.tester);
+  assert.match(repairs[0]!.request.order!.goal,/mock.required.*Missing current checklist evidence/);
+  assert.equal(f.calls.filter(call=>call.request.mode==='plan').length,1);
+  assert.equal(f.verifications[1]!.accepted.length,5);
+});
+
+
+ test('MOCK targeted same-order paid continuation preserves receipt references and never repeats exhausted work',async t=>{
+ const f=fixture(t);f.options.targetedAcceptance=true;
+ const context=f.context();const execute=context.execute;let failed=false;let continued=false;
+ context.execute=async(agentId,prompt,view)=>{
+  if(agentId!=='dev'||!prompt.includes('"mode":"work"'))return execute(agentId,prompt,view);
+  const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+  if(failed){
+   assert(request.progressContinuation);assert(request.progressContinuation.receiptIds.length);
+   assert.equal(request.repair,undefined);assert.match(prompt,/Do not repeat completed side effects/);
+   continued=true;
+   return {taskId:'paid-followup',agentId,status:'success',answer:JSON.stringify({action:'done',summary:'completed using existing sandbox publication',evidence:['app.py']}),elapsedMs:0,usage:{inputTokens:1,outputTokens:1,totalTokens:2,modelCalls:1,toolCalls:0}};
+  }
+  failed=true;const result=await execute(agentId,prompt,view);
+  return {...result,status:'failed',answer:'',error:'Model call limit reached (6)'};
+ };
+ await createTeacherFullAdapter(f.options).runStage(context);
+ assert(continued);assert.equal(f.board().state,'validated');
+ });
+
+test('MOCK partial native checklist resumes outstanding authoring while global verification remains explicit',async t=>{
+ const f=fixture(t);f.options.targetedAcceptance=true;const context=f.context();const execute=context.execute;
+ let recorded=false;let continued=false;let verifications=0;const original=f.options.verifyStage;
+ context.execute=async(agentId,prompt,view)=>{
+  const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+  if(agentId===f.roles.tester&&request.mode==='work'&&request.order.id.startsWith('gate-repair-')){
+   continued=true;assert.deepEqual(request.checklistContinuation.outstandingRequirementIds,['mock.required']);
+   assert.match(request.order.goal,/Global verification limitations/);assert.match(prompt,/not independently passed/);
+  }
+  const result=await execute(agentId,prompt,view);
+  if(!recorded&&agentId===f.roles.tester&&request.mode==='work'){
+   recorded=true;f.options.evidence.add({agentId,taskId:result.taskId,stageId:'task-1',orderId:request.order.id,mode:'work',toolName:'acceptance_checklist',arguments:{checks:[]},result:{details:{remaining:['mock.required'],invalid:[]}},});
+  }
+  return result;
+ };
+ f.options.verifyStage=async request=>++verifications===1?{checks:[{id:'mock.required',status:'unverified',evidence:[],message:'Global missing publication and role evidence'}]}:original(request);
+ await createTeacherFullAdapter(f.options).runStage(context);assert(continued);
+});

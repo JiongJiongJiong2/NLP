@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Value } from '@sinclair/typebox/value';
 import { Type } from '@sinclair/typebox';
 import { parseTeacherWorkReply } from './adapter.js';
@@ -15,8 +16,12 @@ import type { BrowserBroker } from './browser.js';
 import type { ArtifactFile } from '../../../scenarios/workspace.js';
 import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
 import { classifyReviewRecovery } from './review-recovery.js';
+import { currentRequirements, type TeacherScenarioId } from './requirements.js';
+import { checklistEnabled, duplicateChecklistIds } from './checklist.js';
+import type { AgentAcceptanceCheck } from './acceptance.js';
 
 export interface TeacherRequest {
+  acceptanceChecklist?: { scenarioId: TeacherScenarioId; testerId: string; requirementIds: string[] };
   reviewRecovery?: { kind: 'sandbox-host-loopback-refused'; serviceIds: string[]; receiptIds: string[] };
   currentServices?: readonly { id: string; url: string }[];
   qaPublicationReportPath?: string;
@@ -134,6 +139,8 @@ export function loopbackReviewRecoveryFirstTool(config: RuntimeConfig, agentId: 
 
 /** Tool receipts are generated only after a system Agent actually invokes a Pi tool. */
 export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: TeacherRuntimeTools, stream?: StreamFn): PiRuntime {
+  const checklistBindings = new Map<string, Map<string, string>>();
+  const checklistState = new Map<string, Map<string, AgentAcceptanceCheck>>();
   const drain = new TeacherToolDrain({ ...(dependencies.drainErrorFile ? { errorFile: dependencies.drainErrorFile } : {}) });
   const buildTools = (agentId: string, request: TeacherRequest, taskId: string) => {
     const sandbox = dependencies.sandboxes.get(agentId);
@@ -163,7 +170,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         firstToolName:'request_github_delivery',maxModelCalls:2,maxToolCalls:2,maxIdenticalToolCalls:1,concludeBeforeLimit:true};
       const recoveryFirstTool = loopbackReviewRecoveryFirstTool(config, agent.id, request, dependencies.evidence.records())
         ?? finalQaReviewRecoveryFirstTool(config, agent.id, request);
-      return { ...(recoveryFirstTool ? {firstToolName: recoveryFirstTool} : {}), ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
+      return { ...(recoveryFirstTool ? {firstToolName: recoveryFirstTool} : {}), ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : [...permitted(request, buildTools(agent.id, request, task.id)), ...(checklistEnabled(request, agent.id) ? ['acceptance_checklist'] : [])].filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
         maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? (request.developmentProfile==='bounded-handoff-v1' && agent.id==='qa' && request.order?.owner==='dev' && request.order.reviewer==='qa' ? 5 : 3) : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };
     },
@@ -189,6 +196,98 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         message:Type.String({minLength:1,maxLength:12000})},{additionalProperties:false})},{additionalProperties:false});
       const submissionSchema=scopedQaReport?Type.Object({...ordinarySubmissionSchema.properties,workAction:Type.Optional(Type.Union(variants)),qaReport:Type.Optional(qaReportSchema.properties.qaReport)},{additionalProperties:false}):ordinarySubmissionSchema;
       let wrapped: AgentTool[];
+      const checklist = request.acceptanceChecklist;
+      const checklistTools: AgentTool[] = [];
+      if (checklist && checklistEnabled(request, agent.id)) {
+        const requirements = currentRequirements(checklist.scenarioId, request.stageId);
+        const tester = checklist.scenarioId === 'software' ? 'qa' : checklist.scenarioId === 'newsroom' ? 'fact_checker' : 'risk';
+        if (tester !== agent.id || JSON.stringify(checklist.requirementIds) !== JSON.stringify(requirements.map(r => r.id))) throw new Error('Checklist must contain exact current requirement IDs and designated tester');
+        checklistTools.push({ name:'acceptance_checklist', label:'Record itemized acceptance', description:'Submit your own checks with explicit status, evidence references and message. Partial corrections preserve other valid items. Complete valid checks are written and published to acceptance/<stage>.json.',
+          parameters:Type.Object({checks:Type.Array(Type.Object({id:Type.String(),status:Type.Union([Type.Literal('passed'),Type.Literal('failed'),Type.Literal('unverified')]),evidence:Type.Array(Type.String(),{minItems:1,maxItems:100}),message:Type.String({minLength:1,maxLength:8000})},{additionalProperties:false}),{maxItems:100})},{additionalProperties:false}),
+          execute:async(id,args,signal,onUpdate)=>{
+            const key = `${checklist.scenarioId}:${request.stageId}:${agent.id}`;
+            const state = checklistState.get(key) ?? new Map<string, AgentAcceptanceCheck>();
+            checklistState.set(key, state);
+            const bindings = checklistBindings.get(key) ?? new Map<string, string>();
+            checklistBindings.set(key, bindings);
+            const files = dependencies.collaboration.view?.(agent.id).artifacts ?? [];
+            const receipts = dependencies.evidence.records().filter(receipt => receipt.stageId === request.stageId);
+            const validReference = (reference: string) => reference.startsWith('receipt:')
+              ? receipts.some(receipt => receipt.id === reference.slice(8))
+              : files.some(file => file.path === reference);
+            const valid = (check: AgentAcceptanceCheck) => requirements.some(requirement => requirement.id === check.id)
+              && ['passed', 'failed', 'unverified'].includes(check.status)
+              && typeof check.message === 'string' && Boolean(check.message.trim()) && check.message.length <= 8000
+              && Array.isArray(check.evidence) && check.evidence.length > 0 && check.evidence.length <= 100
+              && check.evidence.every(reference => typeof reference === 'string' && validReference(reference));
+            const fingerprint = (check: AgentAcceptanceCheck) => JSON.stringify(check.evidence
+              .filter(reference => !reference.startsWith('receipt:'))
+              .map(reference => files.find(file => file.path === reference)));
+
+            // A previous judgment cannot retain evidence for superseded artifact bytes.
+            for (const [checkId, check] of state) {
+              if (!valid(check) || bindings.get(checkId) !== fingerprint(check)) {
+                state.delete(checkId);
+                bindings.delete(checkId);
+              }
+            }
+            const patch = (args as { checks: AgentAcceptanceCheck[] }).checks;
+            const duplicates = duplicateChecklistIds(patch);
+            const invalid: string[] = [];
+            for (const check of patch) {
+              if (!duplicates.has(check.id) && valid(check)) {
+                state.set(check.id, structuredClone(check));
+                bindings.set(check.id, fingerprint(check));
+              } else {
+                invalid.push(check.id);
+              }
+            }
+            for (const [checkId, check] of state) {
+              if (!valid(check)) state.delete(checkId);
+            }
+            const remaining = requirements.filter(requirement => !state.has(requirement.id)).map(requirement => requirement.id);
+            if (invalid.length || remaining.length) {
+              return {
+                content: [{ type: 'text', text: JSON.stringify({ recorded: [...state.keys()], invalid, remaining }) }],
+                details: { invalid, remaining },
+              };
+            }
+
+            const path = `acceptance/${request.stageId}.json`;
+            const content = JSON.stringify({
+              schemaVersion: 1, scenarioId: checklist.scenarioId, stageId: request.stageId,
+              author: agent.id, checks: requirements.map(requirement => state.get(requirement.id)),
+            }, null, 2) + '\n';
+            const expectedHash = createHash('sha256').update(content).digest('hex');
+            const confirmed = () => dependencies.collaboration.view?.(agent.id).artifacts.some(file =>
+              file.path === path && file.sha256 === expectedHash
+              && file.bytes === Buffer.byteLength(content) && file.owner === agent.id);
+            if (confirmed()) {
+              return {
+                content: [{ type: 'text', text: 'Canonical acceptance matrix already published: ' + path }],
+                details: { path, remaining: [] },
+              };
+            }
+            parentToolCallId = id;
+            try {
+              const operations = [
+                ['sandbox_write', { path, content }],
+                ['publish_artifacts', { paths: [path] }],
+              ] as const;
+              for (const [name, values] of operations) {
+                const result = await wrapped.find(tool => tool.name === name)!.execute(id + ':' + name, values, signal, onUpdate);
+                if ((result as { isError?: boolean }).isError) throw new Error('Checklist ' + name + ' failed');
+              }
+            } finally {
+              parentToolCallId = undefined;
+            }
+            if (!confirmed()) throw new Error('Checklist publication did not confirm canonical path, hash and author');
+            return {
+              content: [{ type: 'text', text: 'Agent-authored complete acceptance matrix published: ' + path }],
+              details: { path, remaining: [] },
+            };
+          }});
+      }
       let parentToolCallId: string | undefined;
       let submissionPrivateFiles: ArtifactFile[] | undefined;
       const submission: AgentTool = {
@@ -295,7 +394,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
           return { content: [{ type: 'text', text: 'Structured work action recorded. Return the same action as JSON.' }], details: { workAction, ...(reusedPublications.length ? {reusedPublications} : {}) } };
         },
       };
-      wrapped = [...buildTools(agent.id, request, task.id), ...(request.mode === 'work' ? [submission] : [])].map(tool => ({
+      wrapped = [...buildTools(agent.id, request, task.id), ...checklistTools, ...(request.mode === 'work' ? [submission] : [])].map(tool => ({
         ...tool,
         execute: async (id, args, signal, onUpdate) => drain.track({ agentId: agent.id, taskId: task.id, toolName: tool.name }, async () => {
           const scope: Omit<AgentToolReceipt, 'id' | 'observedAt'> = {
@@ -317,7 +416,7 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
             if (submitted) throw new Error('Work action already submitted; further tool execution is closed');
             const published = dependencies.collaboration.view?.(agent.id).artifacts;
             if (published) scope.publishedBefore = structuredClone(published);
-            if (['sandbox_exec', 'sandbox_start_service', 'browser_run'].includes(tool.name)) {
+            if (['sandbox_write', 'sandbox_exec', 'sandbox_start_service', 'browser_run'].includes(tool.name)) {
               try { scope.privateFilesBefore = await dependencies.sandboxes.get(agent.id)!.listFiles(signal); }
               catch (cause) {
                 signal?.throwIfAborted();

@@ -447,3 +447,21 @@ test('native final review recovery constrains only a trusted stalled observation
  assert.equal(finalQaReviewRecoveryFirstTool({...native,thinkingMode:undefined},'lead',request),undefined);
  assert.equal(finalQaReviewRecoveryFirstTool({...native,baseUrl:'https://example.com'},'lead',request),undefined);
 });
+
+for(const variant of ['partial','stale','write-retry'])test('MOCK itemized checklist '+variant,async t=>{
+  const f=fixture(t);let artifacts=[f.sourceInfo];let writes=0;let content='';
+  const sandbox=f.dependencies.sandboxes.get('qa')!;
+  sandbox.writeFile=async(path,text)=>{writes++;if(variant==='write-retry'&&writes===1)throw new Error('MOCK write failure');content=text;return {path,sha256:createHash('sha256').update(text).digest('hex'),bytes:Buffer.byteLength(text)};};
+  f.dependencies.collaboration={view:()=>({artifacts}),tools:()=>[{name:'publish_artifacts',label:'MOCK publication',description:'offline',parameters:Type.Object({paths:Type.Array(Type.String())}),execute:async()=>{artifacts=[...artifacts,{path:'acceptance/task-1.json',sha256:createHash('sha256').update(content).digest('hex'),bytes:Buffer.byteLength(content),owner:'qa'} as typeof f.sourceInfo];return {content:[],details:[]};}}]};
+  const ids=(await import('../src/strategies/jionglehe/teacher-full/requirements.js')).currentRequirements('software','task-1').map(r=>r.id);
+  const check=(id:string)=>({id,status:'passed',message:'MOCK explicit judgment',evidence:[f.sourceInfo.path]});
+  const runtime=createTeacherFullRuntime(config,f.dependencies,stream((_context,turn)=>{
+    if(turn===1)return [call('acceptance_checklist',{checks:variant==='write-retry'?ids.map(check):[check(ids[0]!),{...check('unknown')}]})];
+    if(turn===2){if(variant==='stale')artifacts=[{...f.sourceInfo,sha256:'f'.repeat(64)}];return [call('acceptance_checklist',{checks:variant==='write-retry'?[]:ids.slice(1).map(check)})];}
+    return [{type:'text',text:'MOCK complete'}];
+  }));
+  const prompt=`TEACHER_FULL_REQUEST\n${JSON.stringify({mode:'work',stageId:'task-1',order:{id:'qa-functional',owner:'qa'},acceptanceChecklist:{scenarioId:'software',testerId:'qa',requirementIds:ids}})}\nEND_TEACHER_FULL_REQUEST`;
+  await runtime.execute(qa,{id:'checklist-'+variant,prompt},{shared:{},emit:()=>{}});
+  if(variant==='stale'){assert.equal(writes,0);const last=f.evidence.records().filter(r=>r.toolName==='acceptance_checklist').at(-1)!;assert.deepEqual((last.result as {details:{remaining:string[]}}).details.remaining,[ids[0]]);}
+  else {assert.equal(writes,variant==='write-retry'?2:1);assert.deepEqual(JSON.parse(content).checks.map((c:{id:string})=>c.id),ids);assert.ok(f.evidence.records().some(r=>r.toolName==='sandbox_write'&&!r.error&&r.parentToolCallId));assert.ok(f.evidence.records().some(r=>r.toolName==='publish_artifacts'&&!r.error&&r.parentToolCallId));}
+});

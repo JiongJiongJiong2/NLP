@@ -185,3 +185,14 @@ test('reading a tampered final reply revalidates required delivery paths',async 
   const result=await broker.verifyStage(f.input);
   assert.equal(result.status,'unverified');assert.match(result.checks[0]!.message,/Independent acceptance reply/);
 });
+
+test('real broker narrows repair diagnostics without converting unaudited rows into passes; globals expand scope',async t=>{
+  for(const global of [false,true]){
+    const f=fixture(t);f.matrix.checks[0]!.status='failed';f.publish();
+    if(global)f.input.accepted=f.input.accepted.slice(1);
+    const result=await new TeacherAcceptanceBroker(join(f.root,'audit')).verifyStage(f.input);
+    assert.equal(result.passed,false);assert.ok(result.checks.every(check=>check.status!=='passed'));
+    assert.deepEqual(result.repairChecks?.map(check=>check.id),global?f.input.requirements.map(r=>r.id):[f.matrix.checks[0]!.id]);
+    assert.ok(result.repairChecks?.every(check=>check.status!=='passed'));
+  }
+});

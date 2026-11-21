@@ -32,6 +32,8 @@ export interface AcceptanceAuditReply {
 }
 export interface TeacherAcceptanceResult {
   passed: boolean; status: AcceptanceStatus; checks: AgentAcceptanceCheck[];
+  /** Diagnostic repair scope only; never an independent passing verdict. */
+  repairChecks?: AgentAcceptanceCheck[];
   artifacts: ArtifactFile[]; missingAgentTestActions: string[]; evidenceFile: string;
   source: 'agent-prerequisites' | 'independent-audit'; auditId?: string; snapshotSha256?: string;
   auditWaitMs: number; requiredDeliveryPaths?: string[];
@@ -218,7 +220,7 @@ export class TeacherAcceptanceBroker {
       this.immutable(evidenceFile,encoded(result));return result;
     };
     if(reasons.length)return finish(requirements.map(requirement=>({id:requirement.id,status:failedIds.has(requirement.id)?'failed':'unverified',
-      evidence:matrixArtifact?[matrixPath]:[],message:reasons.join('\n').slice(0,12000)})),'agent-prerequisites');
+      evidence:matrixArtifact?[matrixPath]:[],message:reasons.join('\n').slice(0,12000)})),'agent-prerequisites', {repairChecks: reasons.every(reason=>reason==='System Agent matrix still contains failed or unverified requirements.') && matrix ? matrix.checks.filter(check=>check.status!=='passed').map(check=>structuredClone(check)) : requirements.map(requirement=>({id:requirement.id,status:'unverified',evidence:matrixArtifact?[matrixPath]:[],message:reasons.join('\n').slice(0,12000)}))});
     const frozen=input.workspace.snapshot(join(attemptRoot,'snapshot'));
     if(!sameArtifacts(artifacts,frozen))throw new Error('Public candidate changed during acceptance snapshot');
     const request:AcceptanceAuditRequest={schemaVersion:1,id,createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+this.timeoutMs).toISOString(),

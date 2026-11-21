@@ -6,7 +6,7 @@ import { parseConfig, readJson } from '../src/config.js';
 import { loadScenarioPack, safeId } from '../src/scenarios/pack.js';
 import { assertArtifactPathNoLinks } from '../src/scenarios/workspace.js';
 import { redact } from '../src/trace.js';
-import { TeacherFullBudgetLedger, RECOVERY_SUITE_STATE, RECOVERY_SUITE_AUTHORIZATION_REF, TEACHER_FULL_AUTHORIZATION_REF, type TeacherScenario, type FinalScenarioCalls } from '../src/strategies/jionglehe/teacher-full/budget.js';
+import { TeacherFullBudgetLedger, TARGETED_SUITE_STATE, TARGETED_SUITE_AUTHORIZATION_REF, RECOVERY_SUITE_STATE, RECOVERY_SUITE_AUTHORIZATION_REF, TEACHER_FULL_AUTHORIZATION_REF, type TeacherScenario, type FinalScenarioCalls } from '../src/strategies/jionglehe/teacher-full/budget.js';
 import { HumanInbox } from '../src/strategies/jionglehe/teacher-full/human.js';
 import { FileSearchRelay, type SearchServiceEvidence } from '../src/strategies/jionglehe/teacher-full/search-relay.js';
 import { extractInstalledSearchResponse } from '../src/strategies/jionglehe/teacher-full/installed-search.js';
@@ -28,7 +28,7 @@ function attemptRoot(id: string, mustExist = false, stateRoot = TEACHER_STATE) {
 }
 export async function main(args = process.argv.slice(2)) {
   const { values } = parseArgs({ args, options: {
-    'recovery-suite-budget': { type: 'boolean' }, help: { type: 'boolean' }, live: { type: 'boolean' },
+    'targeted-suite-budget': { type: 'boolean' }, 'recovery-suite-budget': { type: 'boolean' }, help: { type: 'boolean' }, live: { type: 'boolean' },
     'initialize-budget': { type: 'boolean' }, 'authorization-ref': { type: 'string' }, 'show-budget': { type: 'boolean' },
     pending: { type: 'string' }, 'answer-human': { type: 'string' }, 'answer-search': { type: 'string' }, 'answer-audit': { type: 'string' },
     'answer-file': { type: 'string' }, 'raw-file': { type: 'string' },
@@ -38,8 +38,11 @@ export async function main(args = process.argv.slice(2)) {
     scenario: { type: 'string' }, attempt: { type: 'string' }, phase: { type: 'string' }, suite: { type: 'string' },
     'max-calls': { type: 'string' }, config: { type: 'string' },
   } });
-  const recovery = values['recovery-suite-budget'] === true;
-  const stateRoot = recovery ? RECOVERY_SUITE_STATE : TEACHER_STATE;
+  const targeted = values['targeted-suite-budget'] === true;
+  if(targeted && values['recovery-suite-budget'])throw new Error('Select exactly one budget namespace');
+  const recovery = targeted || values['recovery-suite-budget'] === true;
+  const budgetProfile = targeted ? 'targeted' as const : recovery;
+  const stateRoot = targeted ? TARGETED_SUITE_STATE : recovery ? RECOVERY_SUITE_STATE : TEACHER_STATE;
   const ledgerFile = recovery ? join(stateRoot, 'live-budget.json') : TEACHER_LEDGER;
   const rootFor = (id: string, mustExist = false) => attemptRoot(id, mustExist, stateRoot);
   if (recovery && !values.help) {
@@ -54,8 +57,9 @@ export async function main(args = process.argv.slice(2)) {
     values['answer-audit'], values['begin-suite'], values['close-suite'], values['configure-final'], values['deliver-suite'], values['report-suite']].filter(Boolean);
   if (modes.length > 1) throw new Error('Choose exactly one teacher-full operation');
   if (values.help || !modes.length) {
-    if (Object.keys(values).some(key => key !== 'help' && !(values.help && key === 'recovery-suite-budget'))) throw new Error('Arguments require an explicit operation');
+    if (Object.keys(values).some(key => key !== 'help' && !(values.help && (key === 'recovery-suite-budget' || key === 'targeted-suite-budget')))) throw new Error('Arguments require an explicit operation');
     console.log('Teacher-full defaults offline. No environment file or model is loaded by help/budget/inbox operations.');
+    console.log('--targeted-suite-budget selects the separate targeted acceptance one-shot 384-call namespace');
     console.log('--recovery-suite-budget selects the separate one-shot 384-call final suite namespace for every operation');
     console.log('--initialize-budget --authorization-ref REF | --show-budget | --pending ATTEMPT');
     console.log('--live --phase dev|final --scenario software|newsroom|fund --attempt UNIQUE [--max-calls 128] [--suite ID]');
@@ -68,8 +72,8 @@ export async function main(args = process.argv.slice(2)) {
   }
   if (values['authorization-ref'] && !values['initialize-budget']) throw new Error('Authorization reference is only for explicit budget initialization');
   if (values['initialize-budget']) {
-    const ledger = TeacherFullBudgetLedger.initialize(ledgerFile, values['authorization-ref'] ?? '', recovery);
-    console.log(JSON.stringify({ kind: 'teacher-full-budget', limit: ledger.snapshot().totalLimit, remaining: ledger.remaining(), authorization: recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF })); return;
+    const ledger = TeacherFullBudgetLedger.initialize(ledgerFile, values['authorization-ref'] ?? '', budgetProfile);
+    console.log(JSON.stringify({ kind: 'teacher-full-budget', limit: ledger.snapshot().totalLimit, remaining: ledger.remaining(), authorization: targeted ? TARGETED_SUITE_AUTHORIZATION_REF : recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF })); return;
   }
   if (values.pending) {
     const root = rootFor(values.pending, true);
@@ -100,7 +104,7 @@ export async function main(args = process.argv.slice(2)) {
     }
     return;
   }
-  const ledger = new TeacherFullBudgetLedger(ledgerFile, recovery);
+  const ledger = new TeacherFullBudgetLedger(ledgerFile, budgetProfile);
   if (values['report-suite']) {
     const suiteId = safeId(values['report-suite'], 'suite');
     const state = ledger.snapshot();
@@ -203,7 +207,7 @@ export async function main(args = process.argv.slice(2)) {
   const controller = new AbortController(); const cancel = () => controller.abort(new Error('Teacher-full run cancelled'));
   process.once('SIGINT', cancel); process.once('SIGTERM', cancel);
   try {
-    const result = await runTeacherFullSession({ config, scenario, pack: { id: pack.id, version: pack.version, hash: packHash }, attemptId,
+    const result = await runTeacherFullSession({ targetedAcceptance:targeted, config, scenario, pack: { id: pack.id, version: pack.version, hash: packHash }, attemptId,
       phase: phase as 'dev' | 'final', ledger, maxCalls, stateRoot: root, informationCutoff: teacherInformationCutoff(),
       ...(suite ? { suiteId: suite.suiteId, freeze: suite.freeze } : {}), signal: controller.signal,
       onProgress: event => console.log(JSON.stringify(event)) });

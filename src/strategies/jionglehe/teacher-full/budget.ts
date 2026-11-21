@@ -8,6 +8,10 @@ export const TEACHER_FULL_BUDGET = 1024;
 export const RECOVERY_SUITE_AUTHORIZATION_REF = 'user-authorized-recovery-suite-384-one-shot';
 export const RECOVERY_SUITE_GOAL_ID = 'jionglehe-teacher-full-recovery-suite-384';
 export const RECOVERY_SUITE_STATE = '.cache/jionglehe-teacher-full-recovery-suite-384';
+export const TARGETED_SUITE_AUTHORIZATION_REF = 'user-authorized-targeted-suite-384-one-shot';
+export const TARGETED_SUITE_GOAL_ID = 'jionglehe-teacher-full-targeted-suite-384';
+export const TARGETED_SUITE_STATE = '.cache/jionglehe-teacher-full-targeted-suite-384';
+type BudgetProfile = boolean | 'targeted';
 export type TeacherScenario = 'software' | 'newsroom' | 'fund';
 export type TeacherPhase = 'probe' | 'dev' | 'final';
 export type FinalScenarioCalls = Record<TeacherScenario, number>;
@@ -94,10 +98,10 @@ function scenarioRemaining(state: TeacherFullBudgetState, suite: FinalSuite, sce
 function activeReservation(state: TeacherFullBudgetState) {
   return state.suites.filter(s => s.state === 'active').reduce((n,s) => n + scenarios.reduce((m,id) => m + scenarioRemaining(state,s,id), 0), 0);
 }
-function validate(state: TeacherFullBudgetState, identity: Identity, recovery = false) {
-  const expectedGoal = recovery ? RECOVERY_SUITE_GOAL_ID : goalId;
+function validate(state: TeacherFullBudgetState, identity: Identity, recovery: BudgetProfile = false) {
+  const expectedGoal = recovery === 'targeted' ? TARGETED_SUITE_GOAL_ID : recovery ? RECOVERY_SUITE_GOAL_ID : goalId;
   const expectedLimit = recovery ? 384 : TEACHER_FULL_BUDGET;
-  const expectedAuthorization = recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF;
+  const expectedAuthorization = recovery === 'targeted' ? TARGETED_SUITE_AUTHORIZATION_REF : recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF;
   if (!state || state.schemaVersion !== 1 || state.goalId !== expectedGoal || state.instanceId !== identity.instanceId
       || state.totalLimit !== expectedLimit || state.authorization?.source !== expectedAuthorization
       || !date(state.authorization?.at) || !Array.isArray(state.attempts) || !Array.isArray(state.suites)
@@ -180,10 +184,10 @@ function acquireLock(file: string) {
 /** One authorized goal budget. All failed attempts and each suite's costs stay in the same history. */
 export class TeacherFullBudgetLedger {
   readonly file: string;
-  constructor(file: string, readonly recovery = false) { this.file = target(file); this.transaction(() => undefined, false); }
-  static initialize(file: string, source: string, recovery = false) {
-    const authorization = recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF;
-    const selectedGoal = recovery ? RECOVERY_SUITE_GOAL_ID : goalId;
+  constructor(file: string, readonly recovery: BudgetProfile = false) { this.file = target(file); this.transaction(() => undefined, false); }
+  static initialize(file: string, source: string, recovery: BudgetProfile = false) {
+    const authorization = recovery === 'targeted' ? TARGETED_SUITE_AUTHORIZATION_REF : recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF;
+    const selectedGoal = recovery === 'targeted' ? TARGETED_SUITE_GOAL_ID : recovery ? RECOVERY_SUITE_GOAL_ID : goalId;
     if (source !== authorization) throw new Error('Explicit teacher-full authorization required');
     const absolute = target(file); mkdirSync(dirname(absolute), {recursive:true});
     const fd = acquireLock(absolute+'.lock');
@@ -205,7 +209,7 @@ export class TeacherFullBudgetLedger {
     const fd=acquireLock(this.file+'.lock');
     try {
       const text=readFileSync(this.file,'utf8'); const identity=JSON.parse(readFileSync(marker,'utf8')) as Identity;
-      if (identity.goalId!==(this.recovery ? RECOVERY_SUITE_GOAL_ID : goalId) || identity.stateSha256!==sha(text)) throw new Error('Teacher-full budget identity mismatch; no automatic refund');
+      if (identity.goalId!==(this.recovery === 'targeted' ? TARGETED_SUITE_GOAL_ID : this.recovery ? RECOVERY_SUITE_GOAL_ID : goalId) || identity.stateSha256!==sha(text)) throw new Error('Teacher-full budget identity mismatch; no automatic refund');
       const state=JSON.parse(text) as TeacherFullBudgetState; validate(state,identity,this.recovery);
       const result=fn(state); validate(state,identity,this.recovery);
       if(mutate){const next=encode(state);atomic(this.file,next);atomic(marker,encode({...identity,stateSha256:sha(next)}));}

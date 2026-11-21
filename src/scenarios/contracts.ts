@@ -81,6 +81,8 @@ export interface SessionReport {
   stages: StageReport[];
 }
 export interface SessionOptions {
+  /** Protect this many model calls for the final stage, including runtime tool loops. */
+  protectedFinalStageCalls?: number;
   systemId: string;
   packId: string;
   packVersion: string;

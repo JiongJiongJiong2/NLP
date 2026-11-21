@@ -36,6 +36,7 @@ export interface TeacherFullSessionOptions {
   /** Explicit isolated vnext execution only. */
   vnextDeliveryReconciliation?: boolean;
   workContracts?: boolean;
+  targetedAcceptance?: boolean;
   scenario: Scenario;
   pack: { id: string; version: string; hash: string };
   attemptId: string;
@@ -118,6 +119,7 @@ function validate(options: TeacherFullSessionOptions): TeacherScenario {
   const expected = roles[scenarioId];
   if (!expected || options.scenario.agents.length !== 4 || new Set(options.scenario.agents.map(agent => agent.id)).size !== 4
       || options.scenario.agents.some(agent => !expected.includes(agent.id))) throw new Error('A complete original four-role teacher scenario is required');
+  if (options.targetedAcceptance && options.developmentProfile) throw new Error('Targeted acceptance requires the original two-stage teacher path');
   const development = options.developmentProfile === 'bounded-handoff-v1';
   if (options.developmentProfile && (!development || options.phase !== 'dev' || scenarioId !== 'software' || options.pack.id !== HANDOFF_PACK_ID || options.suiteId || options.freeze
       || options.scenario.stages.length !== 1 || options.scenario.stages[0]?.id !== 'task-1')) throw new Error('Bounded development requires its separate pack, dev software and one task-1');
@@ -248,6 +250,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
             drainErrorFile: join(stateDirectory, 'evidence', 'tool-drain-error.json'),
           });
           adapter = (dependencies.createAdapter ?? createTeacherFullAdapter)({ scenarioId, collaboration, evidence,
+            targetedAcceptance: options.targetedAcceptance,
             ...(options.workContracts ? { workContracts: true, workContractAudit: { candidatePath: HANDOFF_FIXTURE.path,
               testPath: 'qa/range-total.test.mjs', candidateASha256: createHash('sha256').update(HANDOFF_FIXTURE.content).digest('hex') } } : {}),
             ...(options.vnextDeliveryReconciliation ? { deliveryReconcile: delivery.reconcile } : {}),
@@ -268,7 +271,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
               }
               const result = await acceptance.verifyStage({...input,requireDeliveryManifest:options.phase==='final'});
               stages.set(input.stageId, { ...result, stageId: input.stageId });
-              return { checks: result.checks, evidenceFile: result.evidenceFile };
+              return { checks: result.checks, repairChecks: result.repairChecks, evidenceFile: result.evidenceFile };
             },
           });
         }
@@ -279,6 +282,7 @@ export async function runTeacherFullSession(options: TeacherFullSessionOptions, 
     progress('ready', { stateDirectory, environment, agentIds: [...sandboxes.keys()] });
     const outcome = await (dependencies.run ?? runScenario)({ ...options.config, maxModelCalls: options.maxCalls,
       outputDir: join(stateDirectory, 'runs') }, structuredClone(options.scenario), lazyAdapter, {
+      ...(options.targetedAcceptance ? { protectedFinalStageCalls: Math.ceil(options.maxCalls / 3) } : {}),
       systemId: 'jionglehe-teacher-full', packId: options.pack.id, packVersion: options.pack.version, packSha256: options.pack.hash,
       informationCutoff: options.informationCutoff, protocol: metadata.protocol as SessionReport['protocol'],
       human: human.asResponder({ attemptId: options.attemptId, scenarioId }), signal: options.signal,

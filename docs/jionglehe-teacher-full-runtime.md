@@ -24,6 +24,8 @@
 
 ## 入口与人工响应
 
+逐项验收版本使用 `--targeted-suite-budget`。角色填表、局部退回、按实际进展续办和两阶段额度见[版本计划和验收记录](jionglehe-targeted-acceptance.md)。
+
 2026-11-21 的审阅恢复版另设 `--recovery-suite-budget`。该开关适用于初始化、冻结、实跑、查看待回应请求、回填与出报告。首次初始化使用 `--initialize-budget --authorization-ref user-authorized-recovery-suite-384-one-shot`。软件、新闻、基金各运行一次，每场景最多 128 次；配置、证据及报告单独保存。原版测试题、四个项目角色的职责及独立验收规则沿用原入口。
 
 本版对已经取证的原审阅者开放一次无工具裁决恢复。触发条件、研究来源和本次验证设计见[审阅恢复研究与本版 Goal](jionglehe-recovery-research.md)。出现 `pi.response_only.recovery` 事件时，可用其中的 `evidenceReceiptIds` 核查原角色、原工单和已执行的观察，再检查该角色后续是否确实给出有效裁决。

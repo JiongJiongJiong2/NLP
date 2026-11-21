@@ -1,3 +1,4 @@
+import { novelWorkProgress } from './work-progress.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,8 +44,9 @@ export interface TeacherFullAdapterOptions {
   evidence: AgentToolEvidence;
   services: () => readonly { id: string; url: string; agentId?: string }[];
   stateDirectory: string;
+  targetedAcceptance?: boolean;
   requirements?: (stageId: string) => readonly TeacherRequirement[];
-  verifyStage: (request: TeacherStageVerification) => Promise<readonly TeacherStageCheck[] | { checks: readonly TeacherStageCheck[]; evidenceFile?: string }>;
+  verifyStage: (request: TeacherStageVerification) => Promise<readonly TeacherStageCheck[] | { checks: readonly TeacherStageCheck[]; repairChecks?: readonly TeacherStageCheck[]; evidenceFile?: string }>;
   maxModelCalls?: number;
   requireGitDelivery?: boolean;
   deliveryReconcile?: ReturnType<typeof createGitDeliveryBroker>['reconcile'];
@@ -323,10 +325,25 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
         if(modelCalls>=limit)throw new Error('Complete-scenario model budget exhausted');
       };
       const qaRevisedOrders = new Set<string>();
+      const progressContinuations = new Set<string>();
+      // Native partial checklist receipts describe unfinished authoring, never independent acceptance.
+      const checklistContinuation = (orderId?: string) => {
+        if(!options.targetedAcceptance)return undefined;
+        const receipt=stageReceipts().filter(r=>r.agentId===roles.tester && r.mode==='work' && r.orderId && (!orderId||r.orderId===orderId)
+          && r.toolName==='acceptance_checklist' && !r.error && !(r.result as {isError?:boolean})?.isError).at(-1);
+        const details=(receipt?.result as {details?:{remaining?:unknown;invalid?:unknown}})?.details;
+        if(!receipt||!Array.isArray(details?.remaining)||!Array.isArray(details?.invalid))return undefined;
+        const allowed=new Set(requirements().map(r=>r.id));
+        const outstanding=[...new Set([...details.remaining,...details.invalid].filter((id):id is string=>typeof id==='string'&&allowed.has(id)))];
+        return outstanding.length ? {receiptId:receipt.id,orderId:receipt.orderId,outstandingRequirementIds:outstanding,
+          instruction:'Continue filling where you stopped. Update only these outstanding or invalid requirement IDs. Existing partial rows are agent-authored proposals, not independently passed checks. Global role, test-action, publication and evidence blockers still require repair.'} : undefined;
+      };
       const firstQaSubmissions = new Set<string>();
       const call = async <T>(agentId:string,mode:'plan'|'work'|'review'|'help',data:Record<string,unknown>,parse:(text:string)=>T):Promise<T> => {
         let repair: { error:string; previousReply:string }|undefined;
         let repairAttempts = 0;
+
+        let progressContinuation: { taskId: string; receiptIds: string[] } | undefined;
         let qaReportRecovery: { reportPath: string; executionReceiptId: string } | undefined;
         let qaReportRecoveryAttempts = 0;
         const schemaErrors = new Map<string,string>();
@@ -341,9 +358,11 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
           const acceptedReceiptId=priorQaReview?.currentVerification?.acceptedReviewReceiptId;
           const renderedOrder=options.workContracts && data.order
             ? renderWorkContractOrder(data.order as WorkOrder,mode,context.stage.id) : undefined;
-          const request={...(options.workContracts && data.order ? {workContract:workContractContext(data.order as WorkOrder,mode,{stageId:context.stage.id,
+          const request={...(progressContinuation ? {progressContinuation} : {}),...(options.workContracts && data.order ? {workContract:workContractContext(data.order as WorkOrder,mode,{stageId:context.stage.id,
             ...(acceptedReceiptId?{acceptedReceipt:options.evidence.get(acceptedReceiptId)!}:{})})} : {}),mode,scenarioId:options.scenarioId,stageId:context.stage.id,...data,
             ...(renderedOrder ?? {}),
+            ...(mode==='work' && agentId===roles.tester ? {checklistContinuation:checklistContinuation((data.order as WorkOrder|undefined)?.id.startsWith('gate-repair-')?undefined:(data.order as WorkOrder|undefined)?.id)} : {}),
+            ...(options.targetedAcceptance ? {acceptanceChecklist:{scenarioId:options.scenarioId,testerId:roles.tester,requirementIds:requirements().map(item=>item.id)}} : {}),
             ...(qaReportRecovery ? {qaReportRecovery} : {}),
             ...(options.workContracts && agentId === 'qa' && mode === 'work' && !data.acceptedDelivery && renderedOrder?.roleContract?.kind==='final-qa-current-candidate' ? { qaPublicationReportPath: renderedOrder.roleContract.reportPath } : {}),
             ...(options.developmentProfile ? {developmentProfile:options.developmentProfile,devOrderPhase:data.acceptedDelivery?'postaccept':qaRevisedOrders.has((data.order as WorkOrder|undefined)?.id??'')?'repairing-after-qa-revise':'awaiting-initial-review'} : {}),
@@ -356,6 +375,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             ...(mode==='plan'?{requiredOrderPrefix:`w${wave}-`}:{}),
           };
           const prompt=[
+            request.checklistContinuation ? JSON.stringify(request.checklistContinuation) : '',
             qaReportRecovery ? `Your actual current-order B execution bare ID is ${qaReportRecovery.executionReceiptId}. Submit it with submit_work({qaReport:{executionReceiptId:"${qaReportRecovery.executionReceiptId}",status:"your judged passed|failed|unverified",message:"your observed results and limits"}}). Preserve source/test bytes; do not rerun completed checks.` : '',
             request.qaPublicationReportPath ? 'Primary final-QA route: after your actual unchanged test invocation, call submit_work({qaReport:{executionReceiptId:"actual-bare-tool-ID",status:"passed|failed|unverified",message:"your QA-authored observations and limits"}}). Choose the status from observed evidence. The tool publishes your typed report. Choose exactly one submission form: qaReport alone; never add workAction, publishPaths or githubDelivery to this typed call. Preserve your own status/message. Optional hand-authored matrix/history remains supported; no extra history or private file is required for typed submission.' : '',
             options.workContracts ? 'The workContract and typed roleContract scope this turn. request.order is the operative current duty for its owner, reviewer and helper. sourcePlanOrder identifies board provenance only; it does not assign unfinished work. Final QA verifies the accepted current candidate with its own current-order tools and publishes its own report. Earlier A/B review observations are historical context only; do not reproduce historical candidate A after the accepted repair. Help remains advisory and must preserve owner, mode, order, and evidence provenance.' : '',
@@ -367,9 +387,11 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             options.requireGitDelivery ? 'When request_github_delivery is available, only when acceptedDelivery is supplied, queue exactly those peer-accepted artifact versions for controlled GitHub delivery. This makes a real private Git commit and returns pending-not-pushed. Do not claim a push; the controller exports only after all six final stages are independently accepted.' : 'When request_github_delivery is available you may explicitly queue your published deliverables for controlled delivery. Report pending-not-pushed; this tool never pushes.',
             options.developmentProfile ? 'For this profile dev initially creates exact candidate A once and hands it to QA. Before a real QA revise, do not change source to candidate B. Controller JSON/evidence rejection only asks for submission repair and never authorizes source repair. For dev work only: once published, cite the current path only; never repeat publishPaths in submit_work or republish unchanged files. Only devOrderPhase=repairing-after-qa-revise authorizes the requested source fix. For the dev order, action=done hands off your published draft to QA; it does not assert QA acceptance. Publish the candidate and return done with its evidence. QA receives the next review turn. Do not poll or wait for QA in developer turns, and do not require QA results before developer handoff. After a revision, publish a fresh candidate before handing off again.' : '',
             options.developmentProfile ? (data.acceptedDelivery ? (options.workContracts ? 'Postaccept: invoke request_github_delivery once for these exact accepted versions. A successful durable queue completes this invocation; no submit_work is needed. Preserve accepted files and report pending-not-pushed.' : 'Postaccept: invoke the actual request_github_delivery tool immediately for these accepted exact versions, or submit_work with githubDelivery and workAction done. Do not merely promise to queue. Then submit done. Do not inspect, edit, republish, or rerun accepted checks.') : mode==='plan' ? 'Prefer the dev code order first, then release documentation depending on dev; final whole-project QA follows producer work and lead summary follows QA. Return the plan directly.' : mode==='review' ? 'Inspect current candidate and execute your own relevant checks; batch reading, test writing and execution when practical. Return a concrete accept/revise verdict promptly. Evidence format feedback from the controller is not a peer verdict.' : agentId==='dev' ? 'Use devOrderPhase to distinguish initial handoff from an actual QA-requested repair. Batch implementation and publication; submit the current path once and stop for QA.' : agentId==='qa' ? (options.workContracts ? 'Execute your unchanged accepted test on exact current B, then submit_work qaReport with its bare execution tool ID and your judged status/message. Reuse actual current receipts without redundant checks.' : 'Choose, write and execute your own whole-project tests on current producer artifacts; publish your results and acceptance matrix, then submit done.') : 'Complete this assigned order using current dependency artifacts; batch tool operations and submit done promptly.') : '',
+            progressContinuation ? 'This is your single paid continuation of the same work order in the same sandbox. Resume from the referenced actual receipts. Do not repeat completed side effects. Finish missing work and submit your own observed action; the preceding limit remains a failed invocation, not a successful task.' : '',
             'Every done action must cite actual published file paths and/or your own successful receipt:tool-ID values for this work order. Inspection and empty/failed tests cannot be called passed.',
             'Return one JSON object without prefatory text. Prefer at most 8 work evidence references; the maximum is 24. If several files were published or queued together, cite the successful receipt for that batch and name key deliverables in the summary.',
             options.workContracts ? 'Messages and memory notes are optional. Prioritize the assigned artifact, actual checks, publication and handoff; batch independent tools and avoid repeated unchanged inventories when exact current publication manifests are supplied. For release/lead documents, choose one publication: either publish_artifacts then submit_work with workAction and current path (omit publishPaths), or submit_work with workAction and publishPaths for the unpublished document.' : 'Use send_message for actual group/private collaboration. Save meaningful private experience with memory_note and actual evidence. A provisional lesson is not a validated result.',
+            options.targetedAcceptance ? 'The designated tester must use acceptance_checklist for the exact supplied requirementIds after actual native checks. Record observed failures or unverified items honestly; cite real evidence. On targeted gate repair, update only failed/missing items and preserve unrelated accepted work.' : '',
             'For ambiguity affecting acceptance return a human action. The controller asks the real requester outside model execution. Never fabricate a reply or assume that a past user response applies to a changed question.',
             'The final testing role must follow actual producer deliverables; the coordinator final coverage work must depend on the remaining work. Any earlier coordinator design order is separate from its final coverage order. Do not describe future documents as already present or tested.',
             'Current stage only. Stage two can modify the application and data through explicit artifact versions; preserve required actual records and functions. Newsroom and fund tasks retain group context even after a failed prior task.',
@@ -440,6 +462,17 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
               &&receipt.orderId===(data.order as WorkOrder|undefined)?.id&&receipt.mode==='work'
               &&['publish_artifacts','sandbox_write','sandbox_exec','browser_run','fetch_source','search_web'].includes(receipt.toolName)
               &&observedSuccess(receipt));
+          if(options.targetedAcceptance && result.status==='failed' && mode==='work' && !data.acceptedDelivery
+              && /^Model call limit reached \(\d+\)$/.test(result.error??'')) {
+            const receiptIds=novelWorkProgress(stageReceipts(),result.taskId,agentId,context.stage.id,(data.order as WorkOrder).id);
+            const continuationKey=context.stage.id+'/'+agentId+'/'+(data.order as WorkOrder).id;
+            if(progressContinuations.has(continuationKey) || context.signal?.aborted || !receiptIds.length) throw new Error('System Agent execution failed: '+result.error);
+            progressContinuations.add(continuationKey);
+            progressContinuation={taskId:result.taskId,receiptIds};
+            repair=undefined;
+            log('work.progress-continuation',{agentId,orderId:(data.order as WorkOrder).id,...progressContinuation});
+            continue;
+          }
           if(result.status!=='success'&&!emptyReply&&!exhaustedWork)throw new Error('System Agent execution failed: '+(result.error??'see runtime receipt'));
           try{
             if(exhaustedWork)throw new Error('The execution reached its model-call limit after actual work. Submit your structured work action using only submit_work and your observed receipts; do not request additional execution tools.');
@@ -766,6 +799,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
           }
           const receipts=stageReceipts().filter(receipt=>!reviewDiagnosticTaskIds.has(receipt.taskId));
           const missing=options.missingAgentTestActions?.(receipts,context.stage.id) ?? missingAgentTestActions(options.scenarioId,context.stage.id,receipts);
+          let targetedRepairFailure: string | undefined;
           if(missing.length) {
             checks=[{id:'execution.system-agent-tests',status:'failed',evidence:[],message:missing.join(' ')}];
           }else {
@@ -773,6 +807,10 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
               requirements:requirements(),receipts,accepted:accepted.filter(evidenceCurrent),signal:context.signal});
             const returnedChecks=Array.isArray(actual)?actual:(actual as {checks:readonly TeacherStageCheck[]}).checks;
             checks=normalizeChecks(returnedChecks,requirements(),references=>artifactEvidence(references));
+            if(options.targetedAcceptance && !Array.isArray(actual)) {
+              const diagnostic=(actual as {repairChecks?:readonly TeacherStageCheck[]}).repairChecks;
+              if(diagnostic?.length) targetedRepairFailure=diagnostic.filter(check=>check.status!=='passed').map(check=>check.id+': '+check.message).join('\n');
+            }
           }
           log('stage.verification',{checks,artifacts:currentFiles()});
           const allPassed=!missing.length&&checks.every(check=>check.status==='passed')
@@ -795,7 +833,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
           // New coordination notes do not constitute progress on a missing real test action.
           const signature=missing.length?fingerprint(['missing-system-Agent-actions',missing])
             :fingerprint([[...new Set(currentFiles().map(file=>file.sha256))].sort(),checks.map(check=>[check.id,check.status,check.message])]);
-          const failure=checks.filter(check=>check.status!=='passed').map(check=>check.id+': '+check.message).join('\n');
+          const failure=targetedRepairFailure ?? checks.filter(check=>check.status!=='passed').map(check=>check.id+': '+check.message).join('\n');
           let diagnosis='';
           if(signatures.get('@gate')===signature) {
             const order:WorkOrder={id:'gate-'+wave,owner:roles.coordinator,reviewer:roles.tester,goal:'Repair current original-task requirements',acceptance:'Required Agent evidence and checks pass',dependsOn:[]};
@@ -803,7 +841,15 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             helped.add('@gate');diagnosis=await helper(order,failure);
           }
           signatures.set('@gate',signature);
-          await freshPlan('Required verification failed or remains unverified. Make new repair orders and actually execute the missing system-Agent checks.\n'+failure+'\n'+diagnosis);
+          if(options.targetedAcceptance){
+            wave++;
+            const order:WorkOrder={id:'gate-repair-'+wave,owner:roles.tester,reviewer:roles.coordinator,
+              goal:(checklistContinuation() ? 'Continue partial checklist using your own actual tools. Outstanding or invalid requirement IDs: '+checklistContinuation()!.outstandingRequirementIds.join(', ')+'. Do not rewrite already recorded partial rows. Global verification limitations remain explicit below:\n' : 'Repair only these failed or missing verification items using your own actual tools:\n')+failure+'\n'+diagnosis,
+              acceptance:'Submit authentic current evidence for the listed items. Preserve already accepted unrelated work; use acceptance_checklist to update only listed requirements. If a product or dependency defect needs its original owner, identify that precise blocker for targeted escalation.',dependsOn:[]};
+            pending=[order];waveAccepted=[];state='working';log('plan.created',{wave,plan:{orders:pending},targetedGateRepair:true});
+          }else{
+            await freshPlan('Required verification failed or remains unverified. Make new repair orders and actually execute the missing system-Agent checks.\n'+failure+'\n'+diagnosis);
+          }
         }
       }catch(error){
         state='failed';const message=error instanceof Error?error.message:String(error);save(message);

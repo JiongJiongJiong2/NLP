@@ -336,3 +336,21 @@ test('original four-role two-stage pack runs real offline Pi tools with evidence
     assert.ok(events.some(event => event.type === 'pi.tool_execution_end' && event.data.toolName === 'read_artifact' && event.data.result));
   });
 });
+
+
+test('protected final-stage quota survives a failed first invocation and transfers unused calls', async () => {
+ await temporary(async outputDir=>{
+  const seen:number[]=[];
+  const adapter:ScenarioAdapter={id:'reserve-fixture',async runStage(context){
+    const result=await context.execute('lead','fixture');
+    if(context.stage.id==='task-1') throw new Error('stage one failed: '+result.status);
+    return {answer:'stage two ran'};
+  }};
+  const result=await runScenario(config(outputDir,{maxModelCalls:128}),tinyScenario(),adapter,options({protectedFinalStageCalls:43,runtimeFactory:()=>fakeRuntime((agent,task,context)=>{
+    seen.push(context.maxModelCalls!);
+    return {...success(agent,task,task.id.startsWith('task-1')?85:43),status:'failed',error:'Model call limit reached (85)'};
+  })}));
+  assert.deepEqual(seen,[85,43]);
+  assert.equal(result.report.usage.modelCalls,128);
+ });
+});
