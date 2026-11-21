@@ -22,6 +22,8 @@ export interface RuntimeExecutionPolicy {
 }
 
 export interface PiRuntimeOptions {
+  /** Opt in to one evidence-preserving response-only retry of a classified interruption. */
+  recoverResponseOnlyError?: (agent: AgentDefinition, task: Task, error: string) => boolean | readonly string[];
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
   /** Include redacted message bodies and tool inputs/outputs in the existing Pi events. */
@@ -166,6 +168,10 @@ export class PiRuntime implements AgentRuntime {
     }
     const transport = this.config.provider === 'mock' ? this.options.stream ?? createMockStream(task) : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns, policy?.maxModelCalls ?? this.config.maxTurns);
+    const hardMaxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
+    let recovery = false;
+    let recoveryCallLimit = 0;
+    let finalTurnToolCalls = 0;
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (terminalSubmitted) {
         context.emit('pi.policy.terminal_handoff', { toolName: policy?.terminalToolName, outboundRequest: false, modelCall: false, source: 'local-tool-arguments' }, scope);
@@ -174,10 +180,12 @@ export class PiRuntime implements AgentRuntime {
         const completed = createAssistantMessageEventStream(); completed.push({ type: 'done', reason: 'stop', message }); completed.end(); return completed;
       }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
-      if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
-      const modelCallsRemaining = maxCalls - usage.modelCalls;
+      const effectiveMaxCalls = recovery ? recoveryCallLimit : maxCalls;
+      if (usage.modelCalls >= effectiveMaxCalls) return failureStream(selectedModel, `Model call limit reached (${effectiveMaxCalls})`);
+      const modelCallsRemaining = effectiveMaxCalls - usage.modelCalls;
       const toolCallsRemaining = policy?.maxToolCalls === undefined ? undefined : Math.max(0, policy.maxToolCalls - Math.max(guardedToolRequests, usage.toolCalls));
-      toolsClosed = Boolean(policy && ((policy.concludeBeforeLimit && modelCallsRemaining === 1) || toolCallsRemaining === 0));
+      toolsClosed = recovery || Boolean(policy && ((policy.concludeBeforeLimit && modelCallsRemaining === 1) || toolCallsRemaining === 0));
+      if (toolsClosed) finalTurnToolCalls = usage.toolCalls;
       const turnContext = policy ? { ...messages,
         tools: toolsClosed ? messages.tools?.filter(tool => tool.name === policy?.terminalToolName) ?? [] : messages.tools,
         systemPrompt: [messages.systemPrompt,
@@ -259,6 +267,24 @@ export class PiRuntime implements AgentRuntime {
       if (context.signal?.aborted) onAbort();
       await Promise.race([running, stopped]);
       if (stopReason) return failed(stopReason);
+      const interrupted = agent.state.messages.filter(item => item.role === 'assistant').at(-1);
+      const interruption = agent.state.error ?? interrupted?.errorMessage;
+      const recoveryEvidence = toolsClosed && interruption === 'terminated'
+        ? this.options.recoverResponseOnlyError?.(definition, task, interruption) : undefined;
+      if (toolsClosed && !policy?.terminalToolName && interruption === 'terminated'
+          && interrupted?.stopReason === 'error' && usage.toolCalls === finalTurnToolCalls
+          && !context.signal?.aborted && usage.modelCalls < hardMaxCalls
+          && recoveryEvidence && (!Array.isArray(recoveryEvidence) || recoveryEvidence.length > 0)) {
+        recovery = true;
+        recoveryCallLimit = usage.modelCalls + 1;
+        agent.setTools([]);
+        agent.replaceMessages(agent.state.messages.filter(message => message !== interrupted));
+        context.emit('pi.response_only.recovery', { reason: 'terminated', attempt: 1, replayTools: false,
+          evidenceReceiptIds: Array.isArray(recoveryEvidence) ? recoveryEvidence : [] }, scope);
+        if (stopReason || context.signal?.aborted) return failed(stopReason ?? 'Task cancelled');
+        await Promise.race([agent.prompt('The response-only decision was interrupted. Return the requested final decision using only the observed evidence already in this conversation. Tools are unavailable. Do not infer a successful check from missing evidence.'), stopped]);
+        if (stopReason) return failed(stopReason);
+      }
       const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
       if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
         return failed(agent.state.error ?? last?.errorMessage ?? 'Agent produced no successful response');

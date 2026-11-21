@@ -5,6 +5,9 @@ import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 
 export const TEACHER_FULL_AUTHORIZATION_REF = 'user-goal-teacher-full: 新增1024；完整原版Mid_Test三场景六任务；保留旧账本';
 export const TEACHER_FULL_BUDGET = 1024;
+export const RECOVERY_SUITE_AUTHORIZATION_REF = 'user-authorized-recovery-suite-384-one-shot';
+export const RECOVERY_SUITE_GOAL_ID = 'jionglehe-teacher-full-recovery-suite-384';
+export const RECOVERY_SUITE_STATE = '.cache/jionglehe-teacher-full-recovery-suite-384';
 export type TeacherScenario = 'software' | 'newsroom' | 'fund';
 export type TeacherPhase = 'probe' | 'dev' | 'final';
 export type FinalScenarioCalls = Record<TeacherScenario, number>;
@@ -43,10 +46,10 @@ interface FinalSuite {
 }
 export interface TeacherFullBudgetState {
   schemaVersion: 1;
-  goalId: 'jionglehe-teacher-full-1024';
+  goalId: string;
   instanceId: string;
-  authorization: { source: typeof TEACHER_FULL_AUTHORIZATION_REF; at: string };
-  totalLimit: 1024;
+  authorization: { source: string; at: string };
+  totalLimit: number;
   finalScenarioCalls: FinalScenarioCalls;
   reservationChanges: { previous: FinalScenarioCalls; next: FinalScenarioCalls; reason: string; at: string }[];
   suites: FinalSuite[];
@@ -91,11 +94,28 @@ function scenarioRemaining(state: TeacherFullBudgetState, suite: FinalSuite, sce
 function activeReservation(state: TeacherFullBudgetState) {
   return state.suites.filter(s => s.state === 'active').reduce((n,s) => n + scenarios.reduce((m,id) => m + scenarioRemaining(state,s,id), 0), 0);
 }
-function validate(state: TeacherFullBudgetState, identity: Identity) {
-  if (!state || state.schemaVersion !== 1 || state.goalId !== goalId || state.instanceId !== identity.instanceId
-      || state.totalLimit !== TEACHER_FULL_BUDGET || state.authorization?.source !== TEACHER_FULL_AUTHORIZATION_REF
+function validate(state: TeacherFullBudgetState, identity: Identity, recovery = false) {
+  const expectedGoal = recovery ? RECOVERY_SUITE_GOAL_ID : goalId;
+  const expectedLimit = recovery ? 384 : TEACHER_FULL_BUDGET;
+  const expectedAuthorization = recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF;
+  if (!state || state.schemaVersion !== 1 || state.goalId !== expectedGoal || state.instanceId !== identity.instanceId
+      || state.totalLimit !== expectedLimit || state.authorization?.source !== expectedAuthorization
       || !date(state.authorization?.at) || !Array.isArray(state.attempts) || !Array.isArray(state.suites)
       || !Array.isArray(state.reservationChanges)) throw new Error('Wrong or modified teacher-full budget');
+  if (recovery) {
+    if (state.reservationChanges.length || !equal(state.finalScenarioCalls, defaults)) {
+      throw new Error('Recovery final reservations are fixed at 128 calls per scenario');
+    }
+    if (state.suites.length > 1 || state.suites.some(suite => !equal(suite.scenarioCalls, defaults))) {
+      throw new Error('Recovery authorization permits exactly one fixed final suite');
+    }
+    if (state.attempts.some(attempt => attempt.phase !== 'final' || attempt.maxCalls !== 128)) {
+      throw new Error('Recovery attempts must be final with a 128-call cap');
+    }
+    if (scenarios.some(id => state.attempts.filter(attempt => attempt.scenarioId === id).length > 1)) {
+      throw new Error('Recovery authorization permits one attempt per scenario, including failures');
+    }
+  }
   callsValid(state.finalScenarioCalls);
   let previous = defaults;
   for (const change of state.reservationChanges) {
@@ -160,21 +180,23 @@ function acquireLock(file: string) {
 /** One authorized goal budget. All failed attempts and each suite's costs stay in the same history. */
 export class TeacherFullBudgetLedger {
   readonly file: string;
-  constructor(file: string) { this.file = target(file); this.transaction(() => undefined, false); }
-  static initialize(file: string, source: string) {
-    if (source !== TEACHER_FULL_AUTHORIZATION_REF) throw new Error('Explicit teacher-full authorization required');
+  constructor(file: string, readonly recovery = false) { this.file = target(file); this.transaction(() => undefined, false); }
+  static initialize(file: string, source: string, recovery = false) {
+    const authorization = recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF;
+    const selectedGoal = recovery ? RECOVERY_SUITE_GOAL_ID : goalId;
+    if (source !== authorization) throw new Error('Explicit teacher-full authorization required');
     const absolute = target(file); mkdirSync(dirname(absolute), {recursive:true});
     const fd = acquireLock(absolute+'.lock');
     try {
       if (existsSync(absolute) || existsSync(absolute+'.identity')) throw new Error('Teacher-full ledger already exists; reset refused');
-      const state: TeacherFullBudgetState = {schemaVersion:1,goalId,instanceId:randomUUID(),
-        authorization:{source:TEACHER_FULL_AUTHORIZATION_REF,at:now()},totalLimit:1024,
+      const state: TeacherFullBudgetState = {schemaVersion:1,goalId:selectedGoal,instanceId:randomUUID(),
+        authorization:{source:authorization,at:now()},totalLimit:recovery ? 384 : 1024,
         finalScenarioCalls:{...defaults},reservationChanges:[],suites:[],attempts:[]};
       const text = encode(state);
-      atomic(absolute+'.identity',encode({goalId,instanceId:state.instanceId,stateSha256:sha(text)}));
+      atomic(absolute+'.identity',encode({goalId:selectedGoal,instanceId:state.instanceId,stateSha256:sha(text)}));
       atomic(absolute,text);
     } finally { closeSync(fd); unlinkSync(absolute+'.lock'); }
-    return new TeacherFullBudgetLedger(absolute);
+    return new TeacherFullBudgetLedger(absolute, recovery);
   }
   private transaction<T>(fn: (state:TeacherFullBudgetState)=>T, mutate:boolean):T {
     const marker=this.file+'.identity';
@@ -183,9 +205,9 @@ export class TeacherFullBudgetLedger {
     const fd=acquireLock(this.file+'.lock');
     try {
       const text=readFileSync(this.file,'utf8'); const identity=JSON.parse(readFileSync(marker,'utf8')) as Identity;
-      if (identity.goalId!==goalId || identity.stateSha256!==sha(text)) throw new Error('Teacher-full budget identity mismatch; no automatic refund');
-      const state=JSON.parse(text) as TeacherFullBudgetState; validate(state,identity);
-      const result=fn(state); validate(state,identity);
+      if (identity.goalId!==(this.recovery ? RECOVERY_SUITE_GOAL_ID : goalId) || identity.stateSha256!==sha(text)) throw new Error('Teacher-full budget identity mismatch; no automatic refund');
+      const state=JSON.parse(text) as TeacherFullBudgetState; validate(state,identity,this.recovery);
+      const result=fn(state); validate(state,identity,this.recovery);
       if(mutate){const next=encode(state);atomic(this.file,next);atomic(marker,encode({...identity,stateSha256:sha(next)}));}
       return structuredClone(result);
     } finally {closeSync(fd);unlinkSync(this.file+'.lock');}

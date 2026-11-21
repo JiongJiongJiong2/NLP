@@ -278,3 +278,116 @@ for(const cap of [1,4])test(`HTTP first native tool is forced only on first open
   else {assert.equal(requests[1]!.tool_choice,undefined);assert.equal(requests[1]!.response_format,undefined);}
  });
 });
+
+test('scoped response-only interruption retry is bounded and excludes permanent failures', async () => {
+  for (const scenario of [
+    { error: 'terminated', optIn: true, budget: 2, expected: 'success', calls: 2 },
+    { error: 'terminated', optIn: false, budget: 2, expected: 'failed', calls: 1 },
+    { error: 'terminated', optIn: true, budget: 1, expected: 'failed', calls: 1 },
+    { error: '401 Unauthorized', optIn: true, budget: 2, expected: 'failed', calls: 1 },
+    { error: 'Task cancelled', optIn: true, budget: 2, expected: 'failed', calls: 1 },
+  ]) {
+    let calls = 0;
+    const stream: StreamFn = (model, context) => {
+      calls++;
+      assert.equal(context.tools?.length ?? 0, 0);
+      const message: AssistantMessage = { role: 'assistant', api: model.api, provider: model.provider, model: model.id,
+        content: calls === 1 ? [] : text('observed decision'), stopReason: calls === 1 ? 'error' : 'stop',
+        ...(calls === 1 ? { errorMessage: scenario.error } : {}), timestamp: Date.now(),
+        usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
+      const output = createAssistantMessageEventStream();
+      if (calls === 1) output.push({ type: 'error', reason: 'error', error: message });
+      else output.push({ type: 'done', reason: 'stop', message });
+      output.end();
+      return output;
+    };
+    const result = await new PiRuntime(config, { stream,
+      policyForTask: () => ({ maxModelCalls: 1, concludeBeforeLimit: true }),
+      recoverResponseOnlyError: () => scenario.optIn,
+    }).execute(definition, task, { shared: {}, emit: noOp, maxModelCalls: scenario.budget });
+    assert.equal(result.status, scenario.expected, JSON.stringify(scenario));
+    assert.equal(calls, scenario.calls);
+    assert.equal(result.usage.modelCalls, scenario.calls);
+    assert.equal(result.usage.toolCalls, 0);
+  }
+});
+
+test('review interruption preserves observed tool evidence and retries at most once after early tool closure', async () => {
+  for (const failAgain of [false, true]) {
+    let calls = 0;
+    let reads = 0;
+    let writes = 0;
+    const stream: StreamFn = (model, context) => {
+      calls++;
+      if (calls > 1) {
+        assert.equal(context.tools?.length ?? 0, 0);
+        assert.ok(context.messages.some(message => message.role === 'toolResult' && JSON.stringify(message).includes('observed evidence')));
+      }
+      if (calls === 3) assert.ok(!JSON.stringify(context.messages).includes('partial-untrusted-verdict-marker'));
+      const error = calls === 2 || (calls === 3 && failAgain);
+      const message: AssistantMessage = { role: 'assistant', api: model.api, provider: model.provider, model: model.id,
+        content: calls === 1 ? [tool('actual-read', 'read_evidence', { path: 'report.json' })] : error ? text('partial-untrusted-verdict-marker') : text('{"verdict":"revise","reason":"observed evidence does not establish acceptance"}'),
+        stopReason: calls === 1 ? 'toolUse' : error ? 'error' : 'stop', ...(error ? { errorMessage: 'terminated' } : {}), timestamp: Date.now(),
+        usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
+      const output = createAssistantMessageEventStream();
+      if (error) output.push({ type: 'error', reason: 'error', error: message });
+      else if (calls === 1) output.push({ type: 'done', reason: 'toolUse', message });
+      else output.push({ type: 'done', reason: 'stop', message });
+      output.end();
+      return output;
+    };
+    const result = await new PiRuntime(config, {
+      stream, createTools: () => tools(() => reads++, () => writes++),
+      policyForTask: () => ({ maxModelCalls: 5, maxToolCalls: 1 }),
+      recoverResponseOnlyError: () => true,
+    }).execute(definition, task, { shared: {}, emit: noOp });
+    assert.equal(result.status, failAgain ? 'failed' : 'success', result.error);
+    assert.equal(calls, 3);
+    assert.equal(reads, 1);
+    assert.equal(writes, 0);
+    assert.equal(result.usage.toolCalls, 1);
+    assert.equal(result.usage.modelCalls, 3);
+    if (!failAgain) assert.equal(JSON.parse(result.answer).verdict, 'revise');
+  }
+});
+
+test('observer cancellation at recovery prevents another model dispatch', async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  let recoveries = 0;
+  const stream: StreamFn = model => {
+    calls++;
+    const message: AssistantMessage = {
+      role: 'assistant', api: model.api, provider: model.provider, model: model.id,
+      content: text('partial interrupted decision'), stopReason: 'error', errorMessage: 'terminated',
+      timestamp: Date.now(),
+      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+    };
+    const output = createAssistantMessageEventStream();
+    output.push({ type: 'error', reason: 'error', error: message });
+    output.end();
+    return output;
+  };
+  const result = await new PiRuntime(config, {
+    stream,
+    policyForTask: () => ({ maxModelCalls: 1, concludeBeforeLimit: true }),
+    recoverResponseOnlyError: () => true,
+  }).execute(definition, task, {
+    shared: {}, signal: controller.signal,
+    emit: type => {
+      if (type === 'pi.response_only.recovery') {
+        recoveries++;
+        controller.abort();
+      }
+    },
+  });
+  assert.equal(result.status, 'failed');
+  assert.match(result.error ?? '', /cancelled/i);
+  assert.equal(recoveries, 1);
+  assert.equal(calls, 1);
+  assert.equal(result.usage.modelCalls, 1);
+  assert.equal(result.usage.toolCalls, 0);
+});

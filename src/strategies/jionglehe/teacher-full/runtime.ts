@@ -42,6 +42,16 @@ export interface AgentToolReceipt {
   privateFilesBefore?: readonly ArtifactFile[];
   contextWarning?: string;
 }
+/** Observations establish recovery context, never a passing application verdict. */
+export function responseOnlyReviewRecoveryEvidence(agentId: string, taskId: string, request: TeacherRequest,
+  receipts: readonly AgentToolReceipt[]): string[] {
+  if (request.mode !== 'review' || request.order?.reviewer !== agentId || request.repair || request.acceptedDelivery) return [];
+  const observations = new Set(['sandbox_read', 'import_artifacts', 'browser_run', 'sandbox_exec',
+    'sandbox_service_logs', 'sandbox_git_diff', 'fetch_source', 'search_web']);
+  return receipts.filter(receipt => receipt.agentId === agentId && receipt.taskId === taskId
+    && receipt.stageId === request.stageId && receipt.orderId === request.order?.id && receipt.mode === 'review'
+    && observations.has(receipt.toolName) && !receipt.error && receipt.result !== undefined).map(receipt => receipt.id);
+}
 export class AgentToolEvidence {
   private readonly receipts: AgentToolReceipt[] = [];
   constructor(private readonly directory: string, private readonly secrets: readonly string[] = []) {}
@@ -135,6 +145,10 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
   };
   const runtime = new PiRuntime(config, {
     captureMessages: true,
+    recoverResponseOnlyError: (agent, task) => {
+      const request = requestFrom(task.prompt, agent.id);
+      return responseOnlyReviewRecoveryEvidence(agent.id, task.id, request, dependencies.evidence.records());
+    },
     jsonOnResponseOnlyTurn: config.provider === 'ust' && Boolean(config.baseUrl && new URL(config.baseUrl).hostname === 'api.deepseek.com'),
     policyForTask: (agent, task) => {
       const request = requestFrom(task.prompt, agent.id);

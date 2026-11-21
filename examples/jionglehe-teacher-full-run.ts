@@ -6,7 +6,7 @@ import { parseConfig, readJson } from '../src/config.js';
 import { loadScenarioPack, safeId } from '../src/scenarios/pack.js';
 import { assertArtifactPathNoLinks } from '../src/scenarios/workspace.js';
 import { redact } from '../src/trace.js';
-import { TeacherFullBudgetLedger, TEACHER_FULL_AUTHORIZATION_REF, type TeacherScenario, type FinalScenarioCalls } from '../src/strategies/jionglehe/teacher-full/budget.js';
+import { TeacherFullBudgetLedger, RECOVERY_SUITE_STATE, RECOVERY_SUITE_AUTHORIZATION_REF, TEACHER_FULL_AUTHORIZATION_REF, type TeacherScenario, type FinalScenarioCalls } from '../src/strategies/jionglehe/teacher-full/budget.js';
 import { HumanInbox } from '../src/strategies/jionglehe/teacher-full/human.js';
 import { FileSearchRelay, type SearchServiceEvidence } from '../src/strategies/jionglehe/teacher-full/search-relay.js';
 import { extractInstalledSearchResponse } from '../src/strategies/jionglehe/teacher-full/installed-search.js';
@@ -20,15 +20,15 @@ import type { TeacherSessionQuality } from '../src/strategies/jionglehe/teacher-
 import { requireTeacherDeliverySelection, requireTeacherExportSelection } from '../src/strategies/jionglehe/teacher-full/selection.js';
 import { buildTeacherSuiteReport, writeTeacherSuiteReport } from '../src/strategies/jionglehe/teacher-full/report.js';
 
-function attemptRoot(id: string, mustExist = false) {
-  safeId(id, 'attempt'); const target = resolve(TEACHER_STATE, 'attempts', id);
+function attemptRoot(id: string, mustExist = false, stateRoot = TEACHER_STATE) {
+  safeId(id, 'attempt'); const target = resolve(stateRoot, 'attempts', id);
   assertArtifactPathNoLinks(target);
   if (mustExist && !existsSync(target)) throw new Error('Unknown teacher-full attempt');
   return target;
 }
 export async function main(args = process.argv.slice(2)) {
   const { values } = parseArgs({ args, options: {
-    help: { type: 'boolean' }, live: { type: 'boolean' },
+    'recovery-suite-budget': { type: 'boolean' }, help: { type: 'boolean' }, live: { type: 'boolean' },
     'initialize-budget': { type: 'boolean' }, 'authorization-ref': { type: 'string' }, 'show-budget': { type: 'boolean' },
     pending: { type: 'string' }, 'answer-human': { type: 'string' }, 'answer-search': { type: 'string' }, 'answer-audit': { type: 'string' },
     'answer-file': { type: 'string' }, 'raw-file': { type: 'string' },
@@ -38,12 +38,25 @@ export async function main(args = process.argv.slice(2)) {
     scenario: { type: 'string' }, attempt: { type: 'string' }, phase: { type: 'string' }, suite: { type: 'string' },
     'max-calls': { type: 'string' }, config: { type: 'string' },
   } });
+  const recovery = values['recovery-suite-budget'] === true;
+  const stateRoot = recovery ? RECOVERY_SUITE_STATE : TEACHER_STATE;
+  const ledgerFile = recovery ? join(stateRoot, 'live-budget.json') : TEACHER_LEDGER;
+  const rootFor = (id: string, mustExist = false) => attemptRoot(id, mustExist, stateRoot);
+  if (recovery && !values.help) {
+    if (values['configure-final'] || (values.live && values.phase !== 'final')) {
+      throw new Error('Recovery budget permits final runs with fixed reservations only');
+    }
+    if ((values.live || values['begin-suite']) && Number(values['max-calls'] ?? 128) !== 128) {
+      throw new Error('Recovery suite requires a fixed 128-call cap');
+    }
+  }
   const modes = [values.live, values['initialize-budget'], values['show-budget'], values.pending, values['answer-human'], values['answer-search'],
     values['answer-audit'], values['begin-suite'], values['close-suite'], values['configure-final'], values['deliver-suite'], values['report-suite']].filter(Boolean);
   if (modes.length > 1) throw new Error('Choose exactly one teacher-full operation');
   if (values.help || !modes.length) {
-    if (Object.keys(values).some(key => key !== 'help')) throw new Error('Arguments require an explicit operation');
+    if (Object.keys(values).some(key => key !== 'help' && !(values.help && key === 'recovery-suite-budget'))) throw new Error('Arguments require an explicit operation');
     console.log('Teacher-full defaults offline. No environment file or model is loaded by help/budget/inbox operations.');
+    console.log('--recovery-suite-budget selects the separate one-shot 384-call final suite namespace for every operation');
     console.log('--initialize-budget --authorization-ref REF | --show-budget | --pending ATTEMPT');
     console.log('--live --phase dev|final --scenario software|newsroom|fund --attempt UNIQUE [--max-calls 128] [--suite ID]');
     console.log('--begin-suite ID | --close-suite ID --reason TEXT | --configure-final JSON_FILE --reason TEXT');
@@ -55,17 +68,17 @@ export async function main(args = process.argv.slice(2)) {
   }
   if (values['authorization-ref'] && !values['initialize-budget']) throw new Error('Authorization reference is only for explicit budget initialization');
   if (values['initialize-budget']) {
-    const ledger = TeacherFullBudgetLedger.initialize(TEACHER_LEDGER, values['authorization-ref'] ?? '');
-    console.log(JSON.stringify({ kind: 'teacher-full-budget', limit: ledger.snapshot().totalLimit, remaining: ledger.remaining(), authorization: TEACHER_FULL_AUTHORIZATION_REF })); return;
+    const ledger = TeacherFullBudgetLedger.initialize(ledgerFile, values['authorization-ref'] ?? '', recovery);
+    console.log(JSON.stringify({ kind: 'teacher-full-budget', limit: ledger.snapshot().totalLimit, remaining: ledger.remaining(), authorization: recovery ? RECOVERY_SUITE_AUTHORIZATION_REF : TEACHER_FULL_AUTHORIZATION_REF })); return;
   }
   if (values.pending) {
-    const root = attemptRoot(values.pending, true);
+    const root = rootFor(values.pending, true);
     console.log(JSON.stringify({ human: new HumanInbox(join(root, 'human')).pending(), search: new FileSearchRelay(join(root, 'search')).pending(),
       audit: new TeacherAcceptanceBroker(join(root, 'audit')).pending().map(request => ({ id: request.id, scenarioId: request.scenarioId,
         stageId: request.stageId, snapshotRoot: request.snapshotRoot, snapshotSha256: request.snapshotSha256, requirements: request.requirements, requireDeliveryManifest: request.requireDeliveryManifest, expiresAt: request.expiresAt })) })); return;
   }
   if (values['answer-human'] || values['answer-search'] || values['answer-audit']) {
-    const root = attemptRoot(values.attempt ?? '', true);
+    const root = rootFor(values.attempt ?? '', true);
     if (values['answer-human']) {
       if (!values['answer-file']) throw new Error('A file containing the actual user reply is required');
       const reply = new HumanInbox(join(root, 'human')).answer(values['answer-human'], readFileSync(values['answer-file'], 'utf8'));
@@ -87,15 +100,15 @@ export async function main(args = process.argv.slice(2)) {
     }
     return;
   }
-  const ledger = new TeacherFullBudgetLedger(TEACHER_LEDGER);
+  const ledger = new TeacherFullBudgetLedger(ledgerFile, recovery);
   if (values['report-suite']) {
     const suiteId = safeId(values['report-suite'], 'suite');
     const state = ledger.snapshot();
     const attemptDirectories = Object.fromEntries(state.attempts.filter(attempt => attempt.suiteId === suiteId)
-      .map(attempt => [attempt.attemptId, attemptRoot(attempt.attemptId)]));
+      .map(attempt => [attempt.attemptId, rootFor(attempt.attemptId)]));
     if (existsSync('.env')) process.loadEnvFile('.env');
     const report = buildTeacherSuiteReport({ suiteId, ledger: state, attemptDirectories, secrets: [process.env.UST_API_KEY ?? ''] });
-    const files = writeTeacherSuiteReport(report, resolve(TEACHER_STATE, 'reports', suiteId + '-' + Date.now()));
+    const files = writeTeacherSuiteReport(report, resolve(stateRoot, 'reports', suiteId + '-' + Date.now()));
     console.log(JSON.stringify({ kind: 'teacher-full-suite-report', validation: report.validation, metrics: report.metrics, ...files })); return;
   }
   if (values['show-budget']) { console.log(JSON.stringify({ remaining: ledger.remaining(), developmentAvailable: ledger.available('dev'), state: ledger.snapshot() })); return; }
@@ -121,7 +134,7 @@ export async function main(args = process.argv.slice(2)) {
     if (!suite) throw new Error('An active complete final suite is required for delivery');
     const selectedAttempts = requireTeacherDeliverySelection(state.attempts, suiteId);
     const selectedAttemptIds = selectedAttempts.map(attempt => attempt.attemptId);
-    const exportState = resolve(TEACHER_STATE, 'delivery-export-' + suiteId + '.json');
+    const exportState = resolve(stateRoot, 'delivery-export-' + suiteId + '.json');
     const prepared = existsSync(exportState) ? readJson(exportState) as TeacherDeliveryExport & { selectedAttemptIds?: string[] } : undefined;
     if (prepared) requireTeacherExportSelection(prepared, selectedAttemptIds);
     const ready = await new DockerSandboxManager({ runId: 'delivery-check-' + Date.now() }).ensureReady();
@@ -132,7 +145,7 @@ export async function main(args = process.argv.slice(2)) {
       const exported = prepared;
       const pushed = await commitTeacherDeliverables({ repositoryRoot: process.cwd(), exportDirectory: exported.directory, expectedExportSha256: exported.sha256,
         expectedOriginUrl: 'https://github.com/JiongJiongJiong2/NLP.git', message: `feat(jionglehe): deliver validated teacher Mid_Test suite ${suiteId}`, push: true });
-      writeFileSync(resolve(TEACHER_STATE, 'delivery-' + suiteId + '.json'), JSON.stringify({ exported, pushed }, null, 2));
+      writeFileSync(resolve(stateRoot, 'delivery-' + suiteId + '.json'), JSON.stringify({ exported, pushed }, null, 2));
       console.log(JSON.stringify({ kind: 'teacher-full-delivery', directory: exported.directory, ...pushed })); return;
     }
     assertTeacherFreeze(suite.freeze, createTeacherFreeze(config, ready.imageId));
@@ -140,7 +153,7 @@ export async function main(args = process.argv.slice(2)) {
     for (const scenarioId of ['software', 'newsroom', 'fund'] as const) {
       const attempt = selectedAttempts.find(item => item.scenarioId === scenarioId);
       if (!attempt) throw new Error('Final scenario has no validated result: ' + scenarioId);
-      const root = attemptRoot(attempt.attemptId, true);
+      const root = rootFor(attempt.attemptId, true);
       const saved = readJson(join(root, 'session-state.json')) as { state: string; quality: TeacherSessionQuality };
       if (saved.state !== 'settled' || !saved.quality.passed) throw new Error('A final session is not independently accepted');
       const receiptDirectory = join(root, 'evidence');
@@ -172,11 +185,11 @@ export async function main(args = process.argv.slice(2)) {
     writeFileSync(exportState, JSON.stringify({ ...exported, selectedAttemptIds }, null, 2), { flag: 'wx' });
     const pushed = await commitTeacherDeliverables({ repositoryRoot: process.cwd(), exportDirectory: exported.directory, expectedExportSha256: exported.sha256,
       expectedOriginUrl: 'https://github.com/JiongJiongJiong2/NLP.git', message: `feat(jionglehe): deliver validated teacher Mid_Test suite ${suiteId}`, push: true });
-    writeFileSync(resolve(TEACHER_STATE, 'delivery-' + suiteId + '.json'), JSON.stringify({ exported, pushed }, null, 2), { flag: 'wx' });
+    writeFileSync(resolve(stateRoot, 'delivery-' + suiteId + '.json'), JSON.stringify({ exported, pushed }, null, 2), { flag: 'wx' });
     console.log(JSON.stringify({ kind: 'teacher-full-delivery', directory: exported.directory, ...pushed })); return;
   }
   const attemptId = safeId(values.attempt, 'attempt');
-  const root = attemptRoot(attemptId); mkdirSync(root, { recursive: true });
+  const root = rootFor(attemptId); mkdirSync(root, { recursive: true });
   const { pack, hash: packHash } = loadScenarioPack(TEACHER_PACK);
   const scenario = pack.scenarios.find(item => item.id === values.scenario)!;
   const suite = values.suite ? ledger.snapshot().suites.find(item => item.suiteId === values.suite && item.state === 'active') : undefined;
