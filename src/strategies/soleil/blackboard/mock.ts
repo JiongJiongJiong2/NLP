@@ -5,7 +5,7 @@ import type { TaskBoard } from './board.js';
 
 /** Scripted offline transport only: exercises actual Pi tools, never measures model competence. */
 export function createBoardMockStream(board: TaskBoard, task: Task, agentId: string,
-  scoreFor?: (targetId: string, agentId: string) => number): StreamFn {
+  scoreFor?: (targetId: string, agentId: string) => number, combinedAssessment = false): StreamFn {
   const phase = board.phase(task.id, agentId);
   let turn = 0;
   return (model, context) => {
@@ -39,7 +39,10 @@ export function createBoardMockStream(board: TaskBoard, task: Task, agentId: str
       const target = board.entry(phase.targetId).task;
       call('board_bid', { score: scoreFor?.(target.id, agentId) ?? 0.9,
         reason: 'MOCK scripted suitability score; not a measured model capability.' });
-    } else if (turn === 2 && phase.kind === 'work') call('board_claim', {});
+    } else if (turn === 2 && phase.kind === 'work') {
+      if (combinedAssessment) call('board_bid', { score: scoreFor?.(phase.targetId, agentId) ?? 0.9, reason: 'MOCK assessment within the claimed-work execution; not a capability measurement.' });
+      call('board_claim', {});
+    }
     else if (turn === 3 && phase.kind === 'work') {
       call('text_stats', { text: task.prompt });
       for (const taskId of task.dependsOn ?? []) call('read_shared', { taskId });

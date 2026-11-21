@@ -20,6 +20,8 @@
 
 `run(context)` 接收只读任务和 Agent 定义，通过 `context.execute(task, agent)` 请求执行，最后为每个输入任务返回一份结果。角色需要事先配置注册；当前运行中不能动态增加注册角色。输入任务和依赖 ID 要保持一致，依赖必须存在且无环。
 
+向后兼容的第三个可选参数 `ExecutionLimits` 支持 `maxModelCalls`、`reserveModelCalls`、`phase`。它只细分原预算；不能提高 `runtime.maxTurns` 或整次运行额度。预留在实际串行执行时扣除后才授权给 runtime，调用方排队后修改传入对象不会改变已提交的限制。可选 `getBudget()` 返回冻结的预算快照；运行器提供此方法，旧的自建上下文可继续省略。分配、审查、交付预留以及事件见 [固定预算机制](budget-control.md)。
+
 可以创建唯一 ID 的子任务，子任务同样计入预算。同一次运行不能以同一任务 ID 重复执行；需要重试时为每次子任务分配独立 ID。当前实现要求成功的根任务结果与该根任务实际 runtime 返回值一致，不能把子任务答案改名当作根结果，也不能绕过 runtime 虚构成功。确定性聚合直接提交产物的能力尚未实现；需要这种能力时应提出公共接口改动，而不是额外伪造一条模型调用记录。
 
 `context.execute()` 当前会串行执行调用，策略中使用 `Promise.all()` 也不会产生并发模型请求。研究并发收益前，需要先改造公共预算预留、结果可见性及运行测试。此限制应写进受影响实验的记录。
@@ -31,7 +33,7 @@
 | `AgentDefinition` | `id`、`systemPrompt`、`capabilities`；能力标签用于路由，不是已测量的能力声明 |
 | `Task` | `id` 与 `prompt` 必填；`agentId` 指定角色，`requiredCapabilities` 要求全部匹配，`dependsOn` 声明前置任务 |
 | `Task.expectedContains` | 大小写敏感的文本包含检查，仅供简单断言，不能代替真实任务验证器 |
-| `TaskResult` | 任务与角色 ID、`success / failed / skipped`、答案、可选错误、耗时与用量；ID 必须对应实际执行 |
+| `TaskResult` | 任务与角色 ID、`success / failed / skipped`、答案、可选错误、耗时与用量；ID 必须对应实际执行。可选 `partialAnswer` 保存失败时已收集的不完整文字，`outputRecovery` 记录截断和续接次数，不代表验收通过 |
 | `RuntimeContext.shared` | 任务开始时已完成结果的不可变快照；不会自动共享其他 Agent 的私有对话历史 |
 | `RunReport` | 汇总执行、用量和已配置断言；`evaluation.successRate` 在没有断言时为 `null` |
 
@@ -51,7 +53,11 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 `maxTasks` 限制一次运行实际派发的任务数，包含子任务；运行器也会拒绝输入任务数量超过上限的运行。`maxModelCalls` 是整次运行的逻辑模型调用预算，剩余额度通过 `RuntimeContext.maxModelCalls` 传给 runtime。`runtime.maxTurns` 是每任务的逻辑调用上限，`maxOutputTokens` 是单次响应的输出上限。
 
+可选 `runtime.maxOutputContinuations` 默认 2，范围 0–5，控制输出截断后的额外续接提示数；0 关闭。它不会增加原有调用或超时预算。UST 默认单次输出上限为 16384，可通过 `UST_MAX_OUTPUT_TOKENS` / `UST_MAX_OUTPUT_CONTINUATIONS` 覆盖；mock 不读取这两个变量。截断的工具调用整批不执行，成功工具状态在同一 Agent 中保留；失败的部分文字不作为成功答案返回。新增 `runtime.output_*` 恢复事件沿用 v1 外层，原有事件及必填字段不变。配置、调用方及本机流式回归同步更新，详见 [输出恢复说明](output-recovery.md)。
+
 `timeoutMs` 限制 PiRuntime 中模型与工具执行阶段的等待时间，不是整个自定义策略的总超时，也不覆盖任意同步 `createTools` 工厂。策略和工厂应保持可终止，工具应处理取消信号；不要把该字段当成所有扩展代码都会被强制中断的保证。
+
+PiRuntime 在原调用与时间上限内发送预算收尾提示；真实流式请求可在无进展时中断并最多重试一次，不增加测试参数。`PiRuntimeOptions.streamIdleTimeoutMs` 可供适配层或本机测试调整空闲检测，始终受原任务截止时间限制。重试移除该次中断的 assistant 响应并保留此前工具结果；可选 `TaskResult.requestRecovery` 记录次数。新增 `runtime.model_call_*`、`runtime.budget_warning`、`runtime.time_budget_warning` 元数据事件保留 v1 外层，不含输出正文。完整边界见 [固定预算机制](budget-control.md)。
 
 这些限制不是精确费用预算。上游 SDK 可能重试一次逻辑调用，token 为零也可能表示没有取得 usage；不能解释为零成本。`Usage` 各数值应保留真实计量并为非负安全整数，耗时以毫秒记录。调用失败、取消、超时也必须保留已知消耗，不能为使方案显得便宜而删掉记录。
 

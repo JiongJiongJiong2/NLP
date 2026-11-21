@@ -6,6 +6,7 @@ import {
   type AgentRuntime,
   type CollaborationStrategy,
   type EmitEvent,
+  type ExecutionLimits,
   type RunConfig,
   type RunReport,
   type Task,
@@ -78,7 +79,10 @@ export async function runExperiment(
 
   emit('run.started', { runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model, strategy: strategy.id, taskCount: tasks.length });
 
-  async function executeOne(task: Task, requestedAgent: AgentDefinition): Promise<TaskResult> {
+  const getBudget = () => Object.freeze({ maxModelCalls: config.maxModelCalls, usedModelCalls: usage.modelCalls,
+    remainingModelCalls: Math.max(0, config.maxModelCalls - usage.modelCalls), remainingTasks: Math.max(0, config.maxTasks - attempts) });
+
+  async function executeOne(task: Task, requestedAgent: AgentDefinition, limits: ExecutionLimits): Promise<TaskResult> {
     if (!task.id.trim()) throw new Error('Task IDs must not be empty.');
     if (invoked.has(task.id)) throw new Error(`Task ${task.id} was already executed; use a unique subtask ID.`);
     invoked.add(task.id);
@@ -86,6 +90,9 @@ export async function runExperiment(
     const scope = { taskId: task.id, agentId: agent.id };
     let result: TaskResult;
     const prerequisite = (task.dependsOn ?? []).find((id) => completed.get(id)?.status !== 'success');
+    const reserved = limits.reserveModelCalls ?? 0;
+    const available = Math.max(0, config.maxModelCalls - usage.modelCalls - reserved);
+    const remainingCalls = Math.min(available, limits.maxModelCalls === undefined ? available : Math.min(limits.maxModelCalls, config.runtime.maxTurns));
     if (options.signal?.aborted) {
       result = failure(task, agent.id, 'Run cancelled.', 'skipped');
     } else if (prerequisite) {
@@ -100,16 +107,19 @@ export async function runExperiment(
       result = failure(task, agent.id, 'Runtime threw unexpectedly; further calls stopped because usage is unknown.');
     } else if (usage.modelCalls >= config.maxModelCalls) {
       result = failure(task, agent.id, 'Run maxModelCalls budget exhausted.');
+    } else if (!remainingCalls) {
+      result = failure(task, agent.id, 'Remaining model calls are reserved for later stages.');
     } else {
       attempts++;
-      const remainingCalls = config.maxModelCalls - usage.modelCalls;
       const shared = Object.fromEntries([...completed].map(([id, value]) => [id, structuredClone(value)]));
       // Each execution sees an immutable snapshot, never another agent's private transcript.
       Object.setPrototypeOf(shared, null);
-      emit('task.started', { remainingModelCalls: remainingCalls }, scope);
+      emit('task.started', { remainingModelCalls: remainingCalls, runRemainingModelCalls: config.maxModelCalls - usage.modelCalls,
+        reservedModelCalls: reserved, ...(limits.phase ? { budgetPhase: limits.phase } : {}) }, scope);
       try {
         result = await runtime.execute(agent, freezeDeep(structuredClone(task)), {
           shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls,
+          ...(limits.phase ? { budgetPhase: limits.phase } : {}),
         });
         validateResult(result);
         if (result.taskId !== task.id || result.agentId !== agent.id) throw new Error('Runtime returned mismatched task/agent IDs.');
@@ -130,15 +140,19 @@ export async function runExperiment(
   }
 
   // Serializing this boundary also keeps Promise.all-based plugins within one exact run budget.
-  function execute(task: Task, agent: AgentDefinition): Promise<TaskResult> {
-    const next = queue.then(() => executeOne(task, agent));
+  function execute(task: Task, agent: AgentDefinition, limits: ExecutionLimits = {}): Promise<TaskResult> {
+    const savedLimits = structuredClone(limits);
+    if (savedLimits.maxModelCalls !== undefined && (!Number.isSafeInteger(savedLimits.maxModelCalls) || savedLimits.maxModelCalls < 1)) throw new Error('Execution maxModelCalls must be a positive integer.');
+    if (savedLimits.reserveModelCalls !== undefined && (!Number.isSafeInteger(savedLimits.reserveModelCalls) || savedLimits.reserveModelCalls < 0)) throw new Error('Execution reserveModelCalls must be a non-negative integer.');
+    if (savedLimits.phase !== undefined && (typeof savedLimits.phase !== 'string' || !savedLimits.phase.trim() || savedLimits.phase.length > 80)) throw new Error('Invalid execution budget phase.');
+    const next = queue.then(() => executeOne(task, agent, savedLimits));
     queue = next.then(() => undefined, () => undefined);
     return next;
   }
 
   let results: TaskResult[];
   try {
-    results = await strategy.run({ tasks: input, agents: registry.list(), execute, emit, signal: options.signal });
+    results = await strategy.run({ tasks: input, agents: registry.list(), execute, getBudget, emit, signal: options.signal });
     await queue;
     const ids = new Set<string>();
     for (const result of results) {

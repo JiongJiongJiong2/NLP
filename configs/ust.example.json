@@ -3,7 +3,8 @@
   "runtime": {
     "provider": "ust",
     "maxTurns": 4,
-    "maxOutputTokens": 4096,
+    "maxOutputTokens": 16384,
+    "maxOutputContinuations": 2,
     "timeoutMs": 60000,
     "temperature": 0,
     "contextWindow": 32768,

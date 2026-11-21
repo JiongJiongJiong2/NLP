@@ -79,6 +79,10 @@ Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行�
 
 `npm run workspace` 提供显示派发过程、成员对话和人工审查的 [Raft 风格本地工作区](docs/raft-workspace.md)。独立的 [Mid_Test 入口](docs/mid-test.md) 增加自动拆分、角色交接、受限研究工具和产物目录；该能力尚未接入网页入口。实际试运行及恢复记录见 [Mid_Test 报告](docs/mid-test-report.md)，执行完成不等于任务正确。
 
+真实模式默认单次输出上限为 16384 tokens，截断后最多自动续接 2 次，保留已执行工具与产物，所有续接计入原预算；配置覆盖、部分回复记录及限制见 [输出恢复说明](docs/output-recovery.md)。
+
+通用计划层在原预算内为后续任务及交付预留调用，复用已发布分工并合并 Worker 自评与认领，减少重复协调。运行层增加流式进度诊断、收尾提示和受原截止时间限制的停流重试；Mid_Test 运行参数保持不变，见 [固定预算机制](docs/budget-control.md)。
+
 ## AgentBoard 局部环境接入
 
 共享任务板与单 Agent 可通过 Python 适配器进入官方 BabyAI 环境。离线冒烟只验证接口，真实能力测评需要模型凭据。安装、命令、指标边界见 [AgentBoard 接入说明](docs/agentboard.md)。

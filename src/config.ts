@@ -42,8 +42,13 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
   if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error('temperature must be between 0 and 2');
   if (runtime.supportsUsageInStreaming !== undefined && typeof runtime.supportsUsageInStreaming !== 'boolean') throw new Error('supportsUsageInStreaming must be a boolean');
   const contextWindow = integer(runtime.contextWindow, 32768, 'contextWindow');
-  const maxOutputTokens = integer(runtime.maxOutputTokens, 1024, 'maxOutputTokens');
+  const live = runtime.provider === 'ust';
+  const outputOverride = live ? env.UST_MAX_OUTPUT_TOKENS : undefined;
+  const continuationOverride = live ? env.UST_MAX_OUTPUT_CONTINUATIONS : undefined;
+  const maxOutputTokens = integer(outputOverride === undefined ? runtime.maxOutputTokens : Number(outputOverride), live ? 16384 : 1024, 'maxOutputTokens');
   if (maxOutputTokens > contextWindow) throw new Error('maxOutputTokens must not exceed contextWindow');
+  const maxOutputContinuations = continuationOverride === undefined ? (runtime.maxOutputContinuations ?? 2) : Number(continuationOverride);
+  if (typeof maxOutputContinuations !== 'number' || !Number.isSafeInteger(maxOutputContinuations) || maxOutputContinuations < 0 || maxOutputContinuations > 5) throw new Error('maxOutputContinuations must be an integer between 0 and 5');
   const config: RunConfig = {
     name: text(input.name, 'name'),
     strategy: input.strategy,
@@ -55,7 +60,7 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
       provider: runtime.provider,
       model: runtime.provider === 'mock' ? 'mock-tool-agent' : text(env.UST_MODEL, 'UST_MODEL'),
       maxTurns: integer(runtime.maxTurns, 4, 'maxTurns'),
-      maxOutputTokens, contextWindow,
+      maxOutputTokens, maxOutputContinuations, contextWindow,
       timeoutMs: integer(runtime.timeoutMs, 30000, 'timeoutMs'),
       temperature,
       supportsUsageInStreaming: runtime.supportsUsageInStreaming ?? false,

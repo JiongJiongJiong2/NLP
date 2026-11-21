@@ -14,7 +14,7 @@ npm run run:mid-test -- --provider mock --test-dir /path/to/Mid_Test
 npm run run:mid-test -- --provider ust --test-dir /path/to/Mid_Test --max-model-calls 100
 ```
 
-可加 `--scenario 1`、`2` 或 `3` 单独试运行。每组有独立总预算，计划、派发、自评和执行都通过原生 `runExperiment` / `PiRuntime` 计量；默认每组最多 100 次逻辑模型调用，单次回答最多 8192 tokens，每次角色执行最多 24 轮、180 秒。上限不代表预期实际消耗。
+可加 `--scenario 1`、`2` 或 `3` 单独试运行。每组有独立总预算，计划、派发、自评和执行都通过原生 `runExperiment` / `PiRuntime` 计量；默认每组最多 100 次逻辑模型调用，每次角色执行最多 24 轮、180 秒。真实模式单次回复继承 UST 配置，默认 16384 tokens，最多自动续接 2 次，续接计入原有调用和超时预算；mock 仍为 1024 tokens。详见 [输出恢复说明](output-recovery.md)。上限不代表预期实际消耗。
 
 `--scenario 1 --resume runs/<previous-scenario-run>` 可把先前产物复制到新一轮受限工作区，要求 Agent 保留有效文件并补修。来源必须属于同一场景。新运行记录 `resumedFrom` 和继承的研究记录；前一轮失败日志保持完整。恢复运行仍会计入新的调用预算，不能覆盖或伪装成首次独立通过。
 

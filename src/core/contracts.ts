@@ -27,6 +27,10 @@ export interface TaskResult {
   status: 'success' | 'failed' | 'skipped';
   answer: string;
   error?: string;
+  /** Incomplete text retained on failure; never a validated answer. */
+  partialAnswer?: string;
+  outputRecovery?: { truncations: number; continuations: number };
+  requestRecovery?: { idleRetries: number };
   elapsedMs: number;
   usage: Usage;
 }
@@ -49,6 +53,21 @@ export interface RuntimeContext {
   emit: EmitEvent;
   signal?: AbortSignal;
   maxModelCalls?: number;
+  budgetPhase?: string;
+}
+
+/** A strategy may partition the existing run budget, never increase it. */
+export interface ExecutionLimits {
+  maxModelCalls?: number;
+  reserveModelCalls?: number;
+  phase?: string;
+}
+
+export interface BudgetSnapshot {
+  maxModelCalls: number;
+  usedModelCalls: number;
+  remainingModelCalls: number;
+  remainingTasks: number;
 }
 
 export interface AgentRuntime {
@@ -58,7 +77,8 @@ export interface AgentRuntime {
 export interface StrategyContext {
   tasks: readonly Task[];
   agents: readonly AgentDefinition[];
-  execute(task: Task, agent: AgentDefinition): Promise<TaskResult>;
+  execute(task: Task, agent: AgentDefinition, limits?: ExecutionLimits): Promise<TaskResult>;
+  getBudget?(): Readonly<BudgetSnapshot>;
   emit: EmitEvent;
   signal?: AbortSignal;
 }
@@ -75,6 +95,8 @@ export interface RuntimeConfig {
   apiKey?: string;
   maxTurns: number;
   maxOutputTokens: number;
+  /** Additional prompts after output truncation, within the original call/time limits. */
+  maxOutputContinuations?: number;
   timeoutMs: number;
   temperature: number;
   contextWindow: number;

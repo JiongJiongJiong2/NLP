@@ -45,7 +45,7 @@ export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', 
   const config = parseConfig(readJson(provider === 'ust' ? 'configs/ust.example.json' : 'configs/mock.json'));
   const { agents, dispatcher } = scenarioTeam(scenario);
   config.agents = agents; config.name = `Mid_Test ${scenario.id}`; config.maxTasks = 40; config.maxModelCalls = maxModelCalls;
-  config.runtime.maxTurns = 24; config.runtime.maxOutputTokens = 8192; config.runtime.timeoutMs = 180000;
+  config.runtime.maxTurns = 24; config.runtime.timeoutMs = 180000;
   config.outputDir = outputDir;
   const trace = new TraceRecorder(runId, outputDir, [config.runtime.apiKey ?? '']);
   const workspaceRoot = join(trace.directory, 'artifacts'); mkdirSync(workspaceRoot, { recursive: true });

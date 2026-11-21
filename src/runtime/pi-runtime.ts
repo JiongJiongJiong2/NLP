@@ -1,33 +1,56 @@
 import { Agent, type AgentTool, type StreamFn } from '@mariozechner/pi-agent-core';
-import { streamSimple, type Model } from '@mariozechner/pi-ai';
+import { createAssistantMessageEventStream, streamSimple, type Model } from '@mariozechner/pi-ai';
 import { Type } from '@sinclair/typebox';
+import { performance } from 'node:perf_hooks';
 import {
   emptyUsage, type AgentDefinition, type AgentRuntime, type RuntimeConfig,
   type RuntimeContext, type Task, type TaskResult,
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
+import { ExecutionDeadline } from './deadline.js';
+
+// Fallback only when the provider supplies no input usage. Leave context headroom;
+// this is an estimate, not a tokenizer or a guarantee about gateway limits.
+function estimateTokens(value: unknown): number {
+  const text = JSON.stringify(value);
+  const ascii = text.match(/[\x00-\x7f]/g)?.length ?? 0;
+  return Math.ceil(ascii / 3 + (text.length - ascii) * 2);
+}
 
 export interface PiRuntimeOptions {
   /** Offline fixture injection only; ignored by the live UST transport. */
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
+  /** Transport inactivity threshold, bounded by the original task timeout. */
+  streamIdleTimeoutMs?: number;
 }
 
 export class PiRuntime implements AgentRuntime {
   constructor(private readonly config: RuntimeConfig, private readonly options: PiRuntimeOptions = {}) {}
 
   async execute(definition: AgentDefinition, task: Task, context: RuntimeContext): Promise<TaskResult> {
-    const started = Date.now();
+    const started = performance.now();
+    const deadline = new ExecutionDeadline(this.config.timeoutMs);
+    const timeoutReason = `Task timed out after ${this.config.timeoutMs} ms`;
     const usage = emptyUsage();
+    const fragments: string[] = [];
+    let truncations = 0;
+    let continuations = 0;
+    let truncatedToolCalls = false;
+    let idleRetries = 0;
+    let idleInterrupted = false;
+    const maxContinuations = this.config.maxOutputContinuations ?? 2;
     const scope = { taskId: task.id, agentId: definition.id };
+    const cleanText = (text: string): string => this.config.apiKey ? text.split(this.config.apiKey).join('[REDACTED]') : text;
     const cleanError = (value: unknown): string => {
-      let text = value instanceof Error ? value.message : String(value);
-      if (this.config.apiKey) text = text.split(this.config.apiKey).join('[REDACTED]');
-      return text.slice(0, 2000);
+      return cleanText(value instanceof Error ? value.message : String(value)).slice(0, 2000);
     };
     const failed = (error: unknown): TaskResult => ({
-      ...scope, status: 'failed', answer: '', error: cleanError(error), elapsedMs: Date.now() - started, usage,
+      ...scope, status: 'failed', answer: '', error: cleanError(error), elapsedMs: performance.now() - started, usage,
+      ...(fragments.length ? { partialAnswer: cleanText(fragments.join('')) } : {}),
+      ...(truncations ? { outputRecovery: { truncations, continuations } } : {}),
+      ...(idleRetries ? { requestRecovery: { idleRetries } } : {}),
     });
     if (context.signal?.aborted) return failed('Task cancelled');
     if (this.config.provider === 'ust' && (!this.config.apiKey || !this.config.baseUrl)) {
@@ -87,15 +110,94 @@ export class PiRuntime implements AgentRuntime {
       ? (this.options.createMockStream?.(definition, task) ?? createMockStream(task))
       : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
+    const idleMs = this.options.streamIdleTimeoutMs ?? (this.config.timeoutMs >= 3000 ? Math.min(30000, Math.floor(this.config.timeoutMs / 3)) : undefined);
+    if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs < 1)) return failed('streamIdleTimeoutMs must be a positive integer');
+    let executionClosed = false;
+    let activeCall: { modelCall: number; startedAt: number; lastProgressAt: number; firstProgressMs?: number; streamedCharacters: number } | undefined;
+    let callWarningEmitted = false;
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
+      if (deadline.expired()) { cancel(timeoutReason); return failureStream(selectedModel, timeoutReason, true); }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
+      const remainingCalls = maxCalls - usage.modelCalls;
+      const remainingMs = deadline.remainingMs();
+      const closing = remainingCalls <= 2 || remainingMs <= this.config.timeoutMs * 0.2;
+      if (closing && !callWarningEmitted) {
+        callWarningEmitted = true;
+        context.emit('runtime.budget_warning', { remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
+      }
+      const budgetNotice = `\n\nRuntime budget: ${remainingCalls} model responses remain in this execution; ${remainingMs} ms remain before its original deadline.${closing ? ' Budget is nearly exhausted. Stop optional research and repeated reads. Save completed work, publish a concise handoff using the board when available, and finish. State unfinished requirements honestly; do not claim correctness or completion without evidence.' : ''}`;
+      let maxTokens = this.config.maxOutputTokens;
+      if (continuations > 0) {
+        let inputTokens: number | undefined;
+        for (let index = messages.messages.length - 1; index >= 0; index--) {
+          const prior = messages.messages[index]!;
+          if (prior.role !== 'assistant') continue;
+          const input = prior.usage.input + prior.usage.cacheRead + prior.usage.cacheWrite;
+          if (!input) continue;
+          inputTokens = input + prior.usage.output + estimateTokens(messages.messages.slice(index + 1).map(({ role, content }) => ({ role, content })));
+          break;
+        }
+        inputTokens ??= estimateTokens({ systemPrompt: messages.systemPrompt, tools: messages.tools, messages: messages.messages.map(({ role, content }) => ({ role, content })) });
+        maxTokens = Math.min(maxTokens, this.config.contextWindow - inputTokens - 256);
+        if (maxTokens < 1) return failureStream(selectedModel, 'Output token limit recovery stopped: insufficient context space for continuation');
+        if (maxTokens !== this.config.maxOutputTokens) context.emit('runtime.output_tokens_adjusted', { maxOutputTokens: maxTokens, configuredMaxOutputTokens: this.config.maxOutputTokens }, scope);
+      }
       usage.modelCalls += 1;
+      truncatedToolCalls = false;
+      idleInterrupted = false;
+      const call = { modelCall: usage.modelCalls, startedAt: performance.now(), lastProgressAt: performance.now(), firstProgressMs: undefined as number | undefined, streamedCharacters: 0 };
+      activeCall = call;
+      const requestAbort = new AbortController();
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
+      const armIdle = () => {
+        clearTimeout(idleTimer);
+        const delay = idleMs === undefined ? undefined : deadline.idleDelayMs(idleMs);
+        if (delay !== undefined && this.config.provider === 'ust') idleTimer = setTimeout(() => {
+          // An event-loop delay can make an earlier idle callback arrive after
+          // the deadline. Classify that as task timeout regardless of timer order.
+          if (deadline.expired()) { cancel(timeoutReason); return; }
+          idleInterrupted = true;
+          requestAbort.abort();
+        }, delay);
+      };
+      const finishCall = () => {
+        clearTimeout(idleTimer);
+        if (activeCall === call) activeCall = undefined;
+        if (!executionClosed) context.emit('runtime.model_call_finished', { modelCall: call.modelCall, elapsedMs: performance.now() - call.startedAt,
+          firstProgressMs: call.firstProgressMs, idleMs: performance.now() - call.lastProgressAt, streamedCharacters: call.streamedCharacters, idleInterrupted }, scope);
+      };
+      context.emit('runtime.model_call_started', { modelCall: call.modelCall, remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
+      armIdle();
       try {
-        return await transport(selectedModel, messages, {
-          ...options, maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
+        const response = await transport(selectedModel, { ...messages, systemPrompt: (messages.systemPrompt ?? '') + budgetNotice }, {
+          ...options, signal: options?.signal ? AbortSignal.any([options.signal, requestAbort.signal]) : requestAbort.signal,
+          maxTokens, temperature: this.config.temperature,
         });
+        const protectedStream = createAssistantMessageEventStream();
+        void (async () => {
+          try {
+            for await (const event of response) {
+              if ('delta' in event && typeof event.delta === 'string' && event.delta.length) {
+                const now = performance.now(); call.firstProgressMs ??= now - call.startedAt;
+                call.lastProgressAt = now; call.streamedCharacters += event.delta.length; armIdle();
+              }
+              if (event.type === 'done' && event.message.stopReason === 'length') {
+                // Pi otherwise executes even syntactically valid but truncated tool
+                // arguments. Remove the entire batch before Pi can run any tool.
+                truncatedToolCalls = event.message.content.some((part) => part.type === 'toolCall');
+                const content = event.message.content.filter((part) => part.type !== 'toolCall');
+                if (!content.some((part) => part.type === 'text' && part.text)) content.push({ type: 'text', text: '[Response truncated; no tools from this response were executed.]' });
+                protectedStream.push({ ...event, message: { ...event.message, content } });
+              } else protectedStream.push(event);
+            }
+          } catch (error) {
+            for await (const event of failureStream(selectedModel, cleanError(error))) protectedStream.push(event);
+          } finally { finishCall(); protectedStream.end(); }
+        })();
+        return protectedStream;
       } catch (error) {
+        finishCall();
         return failureStream(selectedModel, cleanError(error));
       }
     };
@@ -125,30 +227,81 @@ export class PiRuntime implements AgentRuntime {
     let stopReason: string | undefined;
     let stop!: () => void;
     const stopped = new Promise<void>((resolve) => { stop = resolve; });
-    const cancel = (reason: string) => { stopReason = reason; agent.abort(); stop(); };
+    const cancel = (reason: string) => {
+      if (stopReason) return;
+      stopReason = reason;
+      if (activeCall) context.emit('runtime.model_call_interrupted', { modelCall: activeCall.modelCall,
+        elapsedMs: performance.now() - activeCall.startedAt, firstProgressMs: activeCall.firstProgressMs,
+        idleMs: performance.now() - activeCall.lastProgressAt, streamedCharacters: activeCall.streamedCharacters, reason }, scope);
+      agent.abort(); stop();
+    };
     const onAbort = () => cancel('Task cancelled');
     context.signal?.addEventListener('abort', onAbort, { once: true });
-    const timeout = setTimeout(() => cancel(`Task timed out after ${this.config.timeoutMs} ms`), this.config.timeoutMs);
+    const timeout = setTimeout(() => cancel(timeoutReason), Math.ceil(deadline.remainingMs()));
+    const warning = setTimeout(() => {
+      if (!agent.state.isStreaming || stopReason || deadline.expired()) return;
+      const remainingMs = deadline.remainingMs();
+      context.emit('runtime.time_budget_warning', { remainingMs, budgetPhase: context.budgetPhase }, scope);
+      agent.steer({ role: 'user', content: [{ type: 'text', text: 'The original task deadline is approaching. Stop optional investigation, preserve saved artifacts, publish a short handoff, and finish with verified results and explicit unfinished items. The deadline has not been extended.' }], timestamp: Date.now() });
+    }, Math.max(0, deadline.remainingMs() - this.config.timeoutMs * 0.2));
     try {
       const sharedIds = Object.keys(context.shared);
       const prompt = `${task.prompt}\n\nTask ID: ${task.id}\nAvailable shared task IDs: ${JSON.stringify(sharedIds)}`;
-      const running = agent.prompt(prompt);
-      // Recheck after attaching the handler, including cancellation from a trace observer.
-      if (context.signal?.aborted) onAbort();
-      await Promise.race([running, stopped]);
-      if (stopReason) return failed(stopReason);
-      const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
-      if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
-        return failed(agent.state.error ?? last?.errorMessage ?? 'Agent produced no successful response');
+      let nextPrompt = prompt;
+      while (true) {
+        if (deadline.expired()) cancel(timeoutReason);
+        if (stopReason) return failed(stopReason);
+        const running = agent.prompt(nextPrompt);
+        // Recheck after attaching the handler, including cancellation from a trace observer.
+        if (context.signal?.aborted) onAbort();
+        await Promise.race([running, stopped]);
+        if (deadline.expired()) cancel(timeoutReason);
+        if (stopReason) return failed(stopReason);
+        const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
+        if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
+          if (idleInterrupted) {
+            if (idleRetries < 1 && usage.modelCalls < maxCalls && !deadline.expired()) {
+              idleRetries++;
+              // Pi never executes calls from an aborted/error response. Remove
+              // that response so incomplete tool arguments cannot enter a retry.
+              if (agent.state.messages.at(-1)?.role === 'assistant') agent.replaceMessages(agent.state.messages.slice(0, -1));
+              context.emit('runtime.model_call_retry', { idleRetries, remainingModelCalls: maxCalls - usage.modelCalls,
+                remainingMs: deadline.remainingMs() }, scope);
+              nextPrompt = 'The previous model stream stopped making progress and was interrupted. No tools from that interrupted response were executed. Continue the original task using prior completed tool results and saved files; do not repeat completed writes or board claims. Finish with a concise, evidence-based handoff.';
+              continue;
+            }
+            return failed('Model stream idle timeout; no further retry within the original budget');
+          }
+          return failed(agent.state.error ?? last?.errorMessage ?? 'Agent produced no successful response');
+        }
+        const text = last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\n');
+        if (last.stopReason !== 'length') {
+          if (!text.trim()) return failed('Agent produced no text answer');
+          const answer = [...fragments, text].join('');
+          if (truncations) context.emit('runtime.output_recovered', { truncations, continuations }, scope);
+          return { ...scope, status: 'success', answer, elapsedMs: performance.now() - started, usage,
+            ...(truncations ? { outputRecovery: { truncations, continuations } } : {}),
+            ...(idleRetries ? { requestRecovery: { idleRetries } } : {}) };
+        }
+        truncations++;
+        if (!truncatedToolCalls && text.trim()) fragments.push(text);
+        context.emit('runtime.output_truncated', { truncations, continuations, maxContinuations, discardedToolCalls: truncatedToolCalls }, scope);
+        if (continuations >= maxContinuations) return failed(`Model output token limit reached; output continuation limit reached (${maxContinuations})`);
+        if (usage.modelCalls >= maxCalls) return failed('Model output token limit reached; no remaining model calls for continuation');
+        if (stopReason) return failed(stopReason);
+        continuations++;
+        context.emit('runtime.output_continuation', { continuations, remainingModelCalls: maxCalls - usage.modelCalls }, scope);
+        nextPrompt = truncatedToolCalls
+          ? 'Your last response was cut off during a tool call. NO tools from that response were executed. Reissue the unfinished work as smaller, complete tool calls. Inspect existing files and preserve all prior completed tool results; do not repeat completed writes or claims. Finish the original task with a brief handoff.'
+          : 'Your last text response was cut off at the output limit. Continue exactly where it ended, without repeating or restarting the earlier text. Preserve completed work and existing files. Finish the original task; avoid recopying files or source code into the final handoff.';
       }
-      if (last.stopReason === 'length') return failed('Model output token limit reached before completion');
-      const answer = last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\n');
-      if (!answer.trim()) return failed('Agent produced no text answer');
-      return { ...scope, status: 'success', answer, elapsedMs: Date.now() - started, usage };
     } catch (error) {
-      return failed(error);
+      if (deadline.expired()) cancel(timeoutReason);
+      return failed(stopReason ?? error);
     } finally {
+      executionClosed = true;
       clearTimeout(timeout);
+      clearTimeout(warning);
       context.signal?.removeEventListener('abort', onAbort);
       unsubscribe();
       agent.abort();
