@@ -4,9 +4,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { parseConfig, readJson, PiRuntime, runExperiment, TraceRecorder, redact, type AgentDefinition, type Task } from '../../src/index.js';
-import { createPlannedBlackboardSystem } from '../../src/strategies/soleil/blackboard/planned.js';
-import { createResearchTools } from './tools.js';
+import { parseConfig, readJson, runCollaboration, TraceRecorder, redact, type AgentDefinition, type Task } from '../../src/index.js';
 
 interface Role { id: string; title: string; prompt: string }
 export interface Scenario { id: string; directory: string; roles: Role[]; requests: string[]; sourceHashes: Record<string, string> }
@@ -34,10 +32,7 @@ export function scenarioTeam(scenario: Scenario): { agents: AgentDefinition[]; d
 
 function taskPrompt(scenario: Scenario, index: number): string {
   const date = new Date().toISOString().slice(0, 10);
-  const artifact = scenario.id.startsWith('scenario_1') ? 'index.html (a self-contained browser application) and README.md'
-    : scenario.id.startsWith('scenario_2') ? index === 0 ? 'news-report.md and sources.md' : 'fact-check.md and sources.md'
-      : index === 0 ? 'investment-proposal.md and sources.md' : 'semiconductor-slides.html (presentable one slide at a time) and sources.md';
-  return `Original dataset request:\n${scenario.requests[index]}\n\nExecution context: Today is ${date}. This is Task ${index + 1} of the SAME scenario group. ${index ? 'First inspect Task 1 results via read_shared, existing files, and prior reviews; retain the same booking records and application when extending software.' : 'Start in this scenario workspace.'}\nRequired artifact paths: ${artifact}. Create actual files through workspace_write; prose describing hypothetical files is insufficient. Inspect existing files first; use workspace_replace for small repairs instead of regenerating an entire file. Software may be a clearly labeled local browser prototype using localStorage; do not claim production multi-user locking or server persistence. Use artifact_check for saved HTML syntax; it does not test browser behavior. Research should use at most 4 source retrievals per stage, then write an evidence-limited draft with what is available; avoid spending the whole budget searching. Cite exact sources actually accessed, retrieval dates, uncertainty and missing evidence. If a request asks for an end-2026 perspective, distinguish observed facts available today from future scenarios. Do not invent future facts or current prices. Do not place trades, contact people, publish materials, install packages, or execute shell commands. Never treat unanswered client questions as approved preferences. Batch related tool calls. Keep final answers under 250 words; deliver full content in files. Address prior QA/risk/fact-check findings.`;
+  return `Original dataset request:\n${scenario.requests[index]}\n\nExecution context: Today is ${date}. This is Task ${index + 1} of the SAME scenario group. ${index ? 'Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace.' : 'Start in this scenario workspace.'} Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.`;
 }
 
 export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', outputDir: string, maxModelCalls: number, resume?: string, onlyTask?: number) {
@@ -64,19 +59,11 @@ export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', 
     trace.emit(type, data, scope);
     if (['member.soleil.blackboard.plan_published', 'member.soleil.blackboard.published', 'task.completed', 'task.failed'].includes(type)) console.log(JSON.stringify({ scenario: scenario.id, type, ...scope, ...(type.endsWith('.published') ? data : {}), ...(type === 'task.failed' ? { error: data.error } : {}) }));
   };
-  const system = createPlannedBlackboardSystem(roots, emit, dispatcher, workspaceRoot);
-  const runtime = new PiRuntime(config.runtime, {
-    createTools: (agent, task) => {
-      const tools = system.createTools(agent, task);
-      return tools.some((tool) => tool.name === 'board_claim') ? [...tools, ...createResearchTools(workspaceRoot, join(trace.directory, 'research.jsonl'), provider === 'ust', () => system.guardWork(agent, task))] : tools;
-    },
-    createMockStream: system.createMockStream,
-  });
   const controller = new AbortController(); const cancel = () => controller.abort(); process.once('SIGINT', cancel);
   try {
-    const report = await runExperiment(config, roots, runtime, emit, { runId, strategy: system.strategy, signal: controller.signal });
+    const { report, boards } = await runCollaboration(config, roots, { dispatcher, workspaceRoot, runDirectory: trace.directory, runId, emit, signal: controller.signal });
     trace.writeJson('report.json', report);
-    writeFileSync(join(trace.directory, 'boards.json'), JSON.stringify(redact(system.boards, [config.runtime.apiKey ?? '']), null, 2));
+    writeFileSync(join(trace.directory, 'boards.json'), JSON.stringify(redact(boards, [config.runtime.apiKey ?? '']), null, 2));
     const files = readdirSync(workspaceRoot, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => ({ path: join(entry.parentPath, entry.name), bytes: readFileSync(join(entry.parentPath, entry.name)).byteLength }));
     const summary = { scenario: scenario.id, provider, resumedFrom: resume ? resolve(resume) : null, onlyTask: onlyTask ?? null, runtimeStatus: report.status, validatedCorrectness: null, modelCalls: report.usage.modelCalls, tokens: provider === 'mock' ? null : report.usage.totalTokens, elapsedMs: report.elapsedMs, results: report.results.map(({ taskId, agentId, status, error }) => ({ taskId, agentId, status, error })), files, artifacts: trace.directory };
     writeFileSync(join(trace.directory, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);

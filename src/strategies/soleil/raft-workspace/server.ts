@@ -1,14 +1,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
-import { createAssistantMessageEventStream, type AssistantMessage } from '@mariozechner/pi-ai';
-import type { StreamFn } from '@mariozechner/pi-agent-core';
-import { parseConfig, readJson, PiRuntime, runExperiment, TraceRecorder, type Task } from '../../../index.js';
-import { createBlackboardSystem, dispatcherAgent } from '../blackboard/system.js';
-import { createBoardMockStream } from '../blackboard/mock.js';
-import { WorkspaceService, type WorkspaceTask, type WorkspaceResult } from './workspace.js';
+import { dirname, join, resolve } from 'node:path';
+import { parseConfig, readJson, TraceRecorder, redact, runCollaboration, type Task } from '../../../index.js';
+import { dispatcherAgent } from '../blackboard/system.js';
+import { WorkspaceService, type WorkspaceMessage, type WorkspaceTask, type WorkspaceResult } from './workspace.js';
 
 const webRoot = new URL('./web/', import.meta.url);
 function json(response: ServerResponse, status: number, value: unknown): void {
@@ -16,103 +13,70 @@ function json(response: ServerResponse, status: number, value: unknown): void {
   response.end(JSON.stringify(value));
 }
 async function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
-  let body = '';
+  const chunks: Buffer[] = []; let bytes = 0;
   for await (const part of request) {
-    body += part;
-    if (body.length > 20000) throw new Error('Request body is too large');
+    const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part);
+    bytes += chunk.length;
+    if (bytes > 50000) throw new Error('Request body is too large');
+    chunks.push(chunk);
   }
-  const value: unknown = JSON.parse(body || '{}');
+  const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Request body must be a JSON object');
   return value as Record<string, unknown>;
 }
 
-function makeRuntime(config: ReturnType<typeof parseConfig>, tasks: Task[], runId: string, onEvent: (type: string, data: Record<string, unknown>) => void) {
-  if (config.agents.some((agent) => agent.id === dispatcherAgent.id)) throw new Error('Dispatcher ID collides with a worker');
-  config.agents.push(structuredClone(dispatcherAgent));
-  const trace = new TraceRecorder(runId, config.outputDir, [config.runtime.apiKey ?? '']);
-  trace.writeJson('config.json', config);
-  trace.writeJson('tasks.json', tasks);
-  const emit = (type: string, data: Record<string, unknown>, scope?: { taskId?: string; agentId?: string }) => {
-    trace.emit(type, data, scope);
-    onEvent(type, { ...scope, ...data });
-  };
-  const system = createBlackboardSystem(tasks, emit);
-  const runtime = new PiRuntime(config.runtime, {
-    createTools: system.createTools,
-    createMockStream: (agent, task) => createBoardMockStream(system.board, task, agent.id),
-  });
-  return { trace, system, runtime, emit };
-}
-
 export function createWorkspaceService(statePath = '.cache/raft-workspace/state.json'): WorkspaceService {
   if (existsSync('.env')) loadEnvFile('.env');
-  const raw = readJson(process.env.RAFT_WORKSPACE_PROVIDER === 'ust' ? 'configs/ust.example.json' : 'configs/mock.json');
+  const raw = readJson('configs/collaboration.mock.json') as { runtime: Record<string, unknown> };
+  if (process.env.RAFT_WORKSPACE_PROVIDER === 'ust') {
+    raw.runtime.provider = 'ust';
+    // Inherit the live provider's output/context defaults rather than the mock allowance.
+    delete raw.runtime.maxOutputTokens; delete raw.runtime.contextWindow;
+  }
   const config = parseConfig(raw);
-  config.maxModelCalls = 60;
-  config.maxTasks = 20;
-  config.runtime.maxTurns = 6;
-  const workers = [
-    { id: dispatcherAgent.id, capabilities: [...dispatcherAgent.capabilities] },
-    ...config.agents.map(({ id, capabilities }) => ({ id, capabilities })),
-  ];
-  const runTask = async (workspaceTask: WorkspaceTask, emit: (type: string, data: Record<string, unknown>) => void): Promise<WorkspaceResult> => {
-    const task: Task = { id: workspaceTask.id, prompt: workspaceTask.prompt,
-      ...(workspaceTask.assignedAgentId ? { agentId: workspaceTask.assignedAgentId } : {}) };
-    const runId = `workspace-${workspaceTask.id}-${randomUUID().slice(0, 8)}`;
-    const { trace, system, runtime, emit: runEmit } = makeRuntime(structuredClone(config), [task], runId, emit);
-    const report = await runExperiment({ ...config, agents: [...config.agents, structuredClone(dispatcherAgent)] }, [task], runtime, runEmit,
-      { runId, strategy: system.strategy });
-    trace.writeJson('report.json', report);
-    const assignment = system.board.entry(task.id);
-    return { answer: report.results[0]?.answer ?? '', elapsedMs: report.elapsedMs,
-      ...(assignment.assignedAgentId ? { assignedAgentId: assignment.assignedAgentId } : {}),
-      ...(assignment.dispatchReason ? { dispatchReason: assignment.dispatchReason } : {}),
-      ...(report.status !== 'success' ? { error: report.results[0]?.error ?? 'Task did not complete successfully' } : {}) };
+  config.agents.push(structuredClone(dispatcherAgent));
+  const workspaceRoot = resolve(dirname(statePath), 'artifacts');
+  let service: WorkspaceService;
+  const run = async (workspaceTask: WorkspaceTask, emit: (type: string, data: Record<string, unknown>) => void, history: WorkspaceMessage[], review = false): Promise<WorkspaceResult> => {
+    const task: Task = { id: review ? `review-${workspaceTask.id}-${randomUUID().slice(0, 8)}` : workspaceTask.id,
+      prompt: review ? `Independently review the actual saved artifacts and evidence for this request. Identify missing requirements and concrete defects. Distinguish model execution, syntax checks, and verified behavior; do not claim acceptance without evidence. Do not rebuild working files.\nRequest:\n${workspaceTask.prompt}\nWorker answer:\n${workspaceTask.answer ?? ''}` : workspaceTask.prompt,
+      ...(review ? { agentId: 'worker-b' } : workspaceTask.assignedAgentId && workspaceTask.assignedAgentId !== dispatcherAgent.id ? { agentId: workspaceTask.assignedAgentId } : {}) };
+    const runId = `workspace-${task.id}-${randomUUID().slice(0, 8)}`;
+    const trace = new TraceRecorder(runId, config.outputDir, [config.runtime.apiKey ?? '']);
+    trace.writeJson('config.json', config); trace.writeJson('tasks.json', [task]);
+    const result = await runCollaboration(structuredClone(config), [task], {
+      dispatcher: dispatcherAgent, workspaceRoot, runDirectory: trace.directory, runId, history,
+      emit: (type, data, scope) => { trace.emit(type, data, scope); emit(type, redact({ ...scope, ...data }, [config.runtime.apiKey ?? '']) as Record<string, unknown>); },
+      askHuman: ({ agentId, text }, signal) => service.askHuman(workspaceTask.id, agentId, text, signal),
+    });
+    trace.writeJson('report.json', result.report); writeFileSync(join(trace.directory, 'boards.json'), JSON.stringify(redact(result.boards, [config.runtime.apiKey ?? '']), null, 2), { mode: 0o600 });
+    const output = result.report.results[0];
+    return { answer: output?.answer || (output?.partialAnswer ? `Incomplete output from failed execution:\n${output.partialAnswer}` : ''), elapsedMs: result.report.elapsedMs,
+      assignedAgentId: output?.agentId && output.agentId !== dispatcherAgent.id ? output.agentId : workspaceTask.assignedAgentId !== dispatcherAgent.id ? workspaceTask.assignedAgentId : undefined,
+      dispatchReason: result.boards.at(-1)?.plan.reason,
+      ...(result.report.status !== 'success' ? { error: output?.error ?? 'Task did not complete successfully' } : {}) };
   };
-  const reviewTask = async (task: WorkspaceTask, emit: (type: string, data: Record<string, unknown>) => void): Promise<WorkspaceResult> => {
-    const reviewer = config.agents.find((agent) => agent.id === 'worker-b');
-    if (!reviewer) return { answer: '', elapsedMs: 0, error: 'No worker-b reviewer is configured' };
-    const reviewConfig = structuredClone(config);
-    reviewConfig.runtime.maxTurns = 4;
-    const runId = `workspace-review-${task.id}-${randomUUID().slice(0, 8)}`;
-    const { trace, runtime, runEmit } = makeReviewRuntime(reviewConfig, runId, emit);
-    const result = await runtime.execute(reviewer, {
-      id: `review-${task.id}`,
-      prompt: `Review this completed task. Identify concrete correctness issues, missing requirements, and evidence. If the supplied answer is only a mock fixture, say that it cannot validate correctness.\n\nTask:\n${task.prompt}\n\nWorker answer:\n${task.answer ?? ''}`,
-    }, { shared: {}, emit: runEmit });
-    trace.writeJson('report.json', { taskId: task.id, reviewer: reviewer.id, result });
-    return { answer: result.answer, elapsedMs: result.elapsedMs, ...(result.status !== 'success' ? { error: result.error ?? 'Review failed' } : {}) };
-  };
-  return new WorkspaceService({ path: statePath, agents: workers, provider: config.runtime.provider, model: config.runtime.model, executeTask: runTask, reviewTask });
-}
-
-function makeReviewRuntime(config: ReturnType<typeof parseConfig>, runId: string, onEvent: (type: string, data: Record<string, unknown>) => void) {
-  const trace = new TraceRecorder(runId, config.outputDir, [config.runtime.apiKey ?? '']);
-  trace.writeJson('config.json', config);
-  const runEmit = (type: string, data: Record<string, unknown>, scope?: { taskId?: string; agentId?: string }) => {
-    trace.emit(type, data, scope);
-    onEvent(type, { ...scope, ...data });
-  };
-  const createMockStream = (): StreamFn => (model) => {
-    const stream = createAssistantMessageEventStream();
-    const message: AssistantMessage = { role: 'assistant', api: model.api, model: model.id, provider: model.provider,
-      timestamp: Date.now(), stopReason: 'stop', content: [{ type: 'text', text: 'MOCK review fixture: the review flow ran offline. This is not an assessment of answer correctness.' }],
-      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
-    stream.push({ type: 'start', partial: message });
-    stream.push({ type: 'done', reason: 'stop', message });
-    stream.end();
-    return stream;
-  };
-  const runtime = new PiRuntime(config.runtime, { createMockStream });
-  return { trace, runtime, runEmit };
+  service = new WorkspaceService({ path: statePath, artifactRoot: workspaceRoot, sanitizeText: (text) => redact(text, [config.runtime.apiKey ?? '']) as string,
+    agents: config.agents.map(({ id, capabilities }) => ({ id, capabilities })), provider: config.runtime.provider, model: config.runtime.model,
+    executeTask: (task, emit, history) => run(task, emit, history),
+    reviewTask: (task, emit, history) => run(task, emit, history, true),
+  });
+  return service;
 }
 
 export function createWorkspaceServer(service = createWorkspaceService()) {
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? '/', 'http://localhost');
+      if (request.method === 'POST' && request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) return json(response, 403, { error: 'Cross-origin writes are not allowed' });
       if (request.method === 'GET' && url.pathname === '/api/state') return json(response, 200, service.snapshot());
+      if (request.method === 'GET' && url.pathname === '/api/artifacts') return json(response, 200, service.snapshot().artifacts);
+      if (request.method === 'GET' && url.pathname === '/api/artifact') {
+        const path = url.searchParams.get('path') ?? '';
+        const file = service.artifact(path);
+        response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(path.split('/').at(-1) ?? 'artifact')}`, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
+        response.end(file); return;
+      }
       if (request.method === 'GET' && url.pathname === '/api/events') {
         response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
         response.write(`event: state\ndata: ${JSON.stringify(service.snapshot())}\n\n`);
@@ -126,10 +90,17 @@ export function createWorkspaceServer(service = createWorkspaceService()) {
         if (typeof body.text !== 'string') return json(response, 400, { error: 'text must be a string' });
         return json(response, 202, service.postMessage(body.text));
       }
-      const taskMatch = url.pathname.match(/^\/api\/tasks\/([a-zA-Z0-9_-]+)\/(review|decision|close)$/);
+      const questionMatch = url.pathname.match(/^\/api\/questions\/(question-[a-zA-Z0-9_-]+)\/answer$/);
+      if (request.method === 'POST' && questionMatch) {
+        const body = await readBody(request);
+        if (typeof body.answer !== 'string') return json(response, 400, { error: 'answer must be a string' });
+        return json(response, 200, service.answerQuestion(questionMatch[1]!, body.answer));
+      }
+      const taskMatch = url.pathname.match(/^\/api\/tasks\/([a-zA-Z0-9_-]+)\/(review|decision|close|continue)$/);
       if (request.method === 'POST' && taskMatch) {
         const [, taskId, action] = taskMatch;
         if (action === 'review') return json(response, 202, service.requestReview(taskId!));
+        if (action === 'continue') return json(response, 202, service.continueTask(taskId!));
         if (action === 'close') return json(response, 200, service.close(taskId!));
         const body = await readBody(request);
         if (body.decision !== 'approve' && body.decision !== 'changes') return json(response, 400, { error: 'decision must be approve or changes' });
@@ -137,8 +108,7 @@ export function createWorkspaceServer(service = createWorkspaceService()) {
       }
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-        response.end(readFileSync(new URL('index.html', webRoot)));
-        return;
+        response.end(readFileSync(new URL('index.html', webRoot))); return;
       }
       json(response, 404, { error: 'Not found' });
     } catch (error) {

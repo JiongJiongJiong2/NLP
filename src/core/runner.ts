@@ -47,6 +47,8 @@ export interface RunOptions {
   strategy?: CollaborationStrategy;
   /** Supply the trace writer's ID so report and JSONL events share one identity. */
   runId?: string;
+  /** Historical results are readable context, never charged as new executions. */
+  initialShared?: readonly TaskResult[];
 }
 
 /** Executes strategies through one bounded, sequential runtime gateway. */
@@ -70,6 +72,12 @@ export async function runExperiment(
   const startedAt = new Date().toISOString();
   const usage = emptyUsage();
   const completed = new Map<string, TaskResult>();
+  for (const result of options.initialShared ?? []) {
+    validateResult(result);
+    if (typeof result.taskId !== 'string' || !result.taskId.trim() || typeof result.agentId !== 'string') throw new Error('Invalid historical result identity.');
+    if (tasks.some((task) => task.id === result.taskId) || completed.has(result.taskId)) throw new Error('Historical task IDs must be unique and distinct from new root IDs.');
+    completed.set(result.taskId, freezeDeep(structuredClone(result)));
+  }
   const invoked = new Set<string>();
   let attempts = 0;
   let runtimeFault = false;

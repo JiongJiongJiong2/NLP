@@ -21,6 +21,8 @@ test('model plans reject invented workers, cycles and missing dependencies befor
   assert.equal(valid.at(-1)!.id, root.id);
   assert.equal(valid.at(-1)!.agentId, 'release');
   assert.deepEqual(valid.at(-1)!.dependsOn, ['task-1-build', 'task-1-review']);
+  assert.throws(() => compilePlan({ ...root, requiredCapabilities: ['unregistered-capability'] }, proposal, workers), /lacks required capabilities/);
+  assert.throws(() => compilePlan({ ...root, agentId: 'qa' }, proposal, workers), /explicitly requested/);
   assert.throws(() => compilePlan(root, { ...proposal, finalAgentId: 'invented' }, workers), /Final worker/);
   assert.throws(() => compilePlan(root, { ...proposal, steps: [{ ...proposal.steps[0]!, dependsOn: ['missing'] }] }, workers), /Unknown plan dependency/);
   assert.throws(() => compilePlan(root, { ...proposal, steps: [{ ...proposal.steps[0]!, dependsOn: ['review'] }, proposal.steps[1]!] }, workers), /cycle/i);

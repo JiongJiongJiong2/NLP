@@ -86,3 +86,5 @@ Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行�
 ## AgentBoard 局部环境接入
 
 共享任务板与单 Agent 可通过 Python 适配器进入官方 BabyAI 环境。离线冒烟只验证接口，真实能力测评需要模型凭据。安装、命令、指标边界见 [AgentBoard 接入说明](docs/agentboard.md)。
+
+通用多 Agent 任务可用 `npm run collaborate -- --tasks /path/tasks.json --workspace .cache/my-project/artifacts`，与 Raft 网页及 Mid_Test 使用相同的计划、记忆、共享文件和人类反馈能力；默认离线。配置、交互模式与实际边界见 [系统协作引擎](docs/collaboration-engine.md)。

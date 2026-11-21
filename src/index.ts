@@ -6,3 +6,5 @@ export * from './strategies/baselines.js';
 export * from './extensions/contracts.js';
 export * from './config.js';
 export * from './trace.js';
+export * from './collaboration/engine.js';
+export * from './collaboration/memory.js';

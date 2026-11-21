@@ -37,6 +37,8 @@
 | `RuntimeContext.shared` | 任务开始时已完成结果的不可变快照；不会自动共享其他 Agent 的私有对话历史 |
 | `RunReport` | 汇总执行、用量和已配置断言；`evaluation.successRate` 在没有断言时为 `null` |
 
+`RunOptions.initialShared` 是可选的历史结果快照，仅作上下文，不加入新运行的结果和用量。历史 ID 必须唯一，不能与新根任务 ID 重合；成功根结果仍必须来自本轮实际 runtime 执行。旧调用无需传入此参数。当前使用方是共享协作引擎，验证包含历史用量不重复计入与根任务防伪。
+
 每次任务创建独立 Pi Agent。需要跨任务状态时应通过明确的扩展保存和传递，并说明生命周期、重置方式及可见范围，不能假定底层 Agent 实例会一直保留历史。共享快照不能写入，私有状态应由自己的扩展管理。
 
 `TaskResult.status = success` 表示 runtime 完成执行，不等于答案已通过独立验证。运行报告也可能因某个断言失败而为 `failed`，同时该任务的 runtime 状态仍是 `success`。调用方应明确自己展示的是执行状态还是验收结果。
@@ -67,7 +69,7 @@ PiRuntime 在原调用与时间上限内发送预算收尾提示；真实流式�
 
 日志与运行报告可能含任务文本、答案及错误信息；只记录排查或复现实验所需的信息。公共脱敏会处理已知密钥，但不代表任意工具输出都已经安全脱敏，扩展应主动避免输出凭据。
 
-`src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
+`src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被基础运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。可选的 `runCollaboration` 已显式接入文件记忆与人类反馈，生命周期、权限、预算和调用示例见 [系统协作引擎](collaboration-engine.md)；基础 baseline 行为保持不变。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
 
 ## 成员离线响应流注入
 

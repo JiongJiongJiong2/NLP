@@ -1,0 +1,48 @@
+{
+  "name": "shared-collaboration-workspace",
+  "runtime": {
+    "provider": "mock",
+    "maxTurns": 24,
+    "maxOutputTokens": 1024,
+    "timeoutMs": 180000,
+    "temperature": 0,
+    "contextWindow": 32768
+  },
+  "strategy": "round-robin",
+  "agents": [
+    {
+      "id": "worker-a",
+      "capabilities": [
+        "text",
+        "analysis",
+        "files",
+        "implementation"
+      ],
+      "systemPrompt": "Implement the requested work using actual workspace tools. Read prior context and files before extending them. Deliver working artifacts where the available tools permit; ask for missing essentials. Report unsupported requirements honestly. Never claim an unperformed test or silently reduce scope."
+    },
+    {
+      "id": "worker-b",
+      "capabilities": [
+        "review",
+        "analysis",
+        "research",
+        "files"
+      ],
+      "systemPrompt": "Review requirements, saved artifacts and actual evidence independently. Use available research/check tools; state precisely what was and was not verified. Repair small concrete issues when assigned. Never treat a mock response or syntax check as functional acceptance."
+    },
+    {
+      "id": "worker-c",
+      "capabilities": [
+        "text",
+        "writing",
+        "synthesis",
+        "research",
+        "files"
+      ],
+      "systemPrompt": "Synthesize evidence and produce concise answers and requested files. Use shared results, memory and real research tools. Preserve prior deliverables. Mark unsupported claims, unresolved questions and unverified behavior."
+    }
+  ],
+  "maxTasks": 40,
+  "maxModelCalls": 60,
+  "outputDir": "runs"
+}
