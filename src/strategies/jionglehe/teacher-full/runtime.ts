@@ -14,8 +14,11 @@ import type { ResearchBroker } from './research.js';
 import type { BrowserBroker } from './browser.js';
 import type { ArtifactFile } from '../../../scenarios/workspace.js';
 import { TeacherToolDrain, drainTeacherTools } from './tool-drain.js';
+import { classifyReviewRecovery } from './review-recovery.js';
 
 export interface TeacherRequest {
+  reviewRecovery?: { kind: 'sandbox-host-loopback-refused'; serviceIds: string[]; receiptIds: string[] };
+  currentServices?: readonly { id: string; url: string }[];
   qaPublicationReportPath?: string;
   scenarioId?: string;
   workContract?: { acceptedExecution?: {receiptId:string} };
@@ -103,6 +106,22 @@ export function finalQaReviewRecoveryFirstTool(config: RuntimeConfig, agentId: s
   return ['import_artifacts', 'sandbox_read'].includes(request.finalQaReviewRecoveryTool ?? '') ? request.finalQaReviewRecoveryTool : undefined;
 }
 
+/** Force only tool selection; the reviewer still supplies and executes its own browser actions. */
+export function loopbackReviewRecoveryFirstTool(config: RuntimeConfig, agentId: string, request: TeacherRequest,
+  receipts: readonly AgentToolReceipt[]): 'browser_run' | undefined {
+  if (config.provider !== 'ust' || config.thinkingMode !== 'disabled' || !config.baseUrl
+    || new URL(config.baseUrl).hostname !== 'api.deepseek.com' || request.mode !== 'review'
+    || request.order?.reviewer !== agentId || request.acceptedDelivery || request.repair
+    || request.reviewRecovery?.kind !== 'sandbox-host-loopback-refused') return undefined;
+  const recovery = request.reviewRecovery;
+  if (!Array.isArray(recovery.receiptIds) || !Array.isArray(recovery.serviceIds) || !Array.isArray(request.currentServices)) return undefined;
+  const selected = receipts.filter(receipt => recovery.receiptIds.includes(receipt.id));
+  const services = request.currentServices.filter(service => recovery.serviceIds.includes(service.id));
+  const classified = classifyReviewRecovery(selected, { agentId, stageId: request.stageId,
+    orderId: request.order.id, taskIds: selected.map(receipt => receipt.taskId) }, services);
+  return classified?.receiptIds.length && classified.serviceIds.length ? 'browser_run' : undefined;
+}
+
 /** Tool receipts are generated only after a system Agent actually invokes a Pi tool. */
 export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: TeacherRuntimeTools, stream?: StreamFn): PiRuntime {
   const drain = new TeacherToolDrain({ ...(dependencies.drainErrorFile ? { errorFile: dependencies.drainErrorFile } : {}) });
@@ -128,7 +147,8 @@ export function createTeacherFullRuntime(config: RuntimeConfig, dependencies: Te
         && config.provider==='ust' && config.thinkingMode==='disabled' && !!config.baseUrl && new URL(config.baseUrl).hostname==='api.deepseek.com';
       if(boundedAcceptedQueue) return {allowedToolNames:['request_github_delivery'],terminalToolName:'request_github_delivery',
         firstToolName:'request_github_delivery',maxModelCalls:2,maxToolCalls:2,maxIdenticalToolCalls:1,concludeBeforeLimit:true};
-      const recoveryFirstTool = finalQaReviewRecoveryFirstTool(config, agent.id, request);
+      const recoveryFirstTool = loopbackReviewRecoveryFirstTool(config, agent.id, request, dependencies.evidence.records())
+        ?? finalQaReviewRecoveryFirstTool(config, agent.id, request);
       return { ...(recoveryFirstTool ? {firstToolName: recoveryFirstTool} : {}), ...(request.acceptedDelivery&&!planOrRepair&&config.provider==='ust'&&config.thinkingMode==='disabled'&&Boolean(config.baseUrl&&new URL(config.baseUrl).hostname==='api.deepseek.com')&&!dependencies.evidence.records().some(r=>r.agentId===agent.id&&r.stageId===request.stageId&&r.mode==='work'&&r.orderId===request.order?.id&&r.toolName==='request_github_delivery'&&!r.error&&JSON.stringify(r.publishedBefore)===JSON.stringify(request.acceptedDelivery?.artifacts))?{firstToolName:'request_github_delivery'}:{}), ...(nativeTerminal ? { terminalToolName: 'submit_work' } : {}), allowedToolNames: planOrRepair ? nativeTerminal ? ['submit_work'] : [] : permitted(request, buildTools(agent.id, request, task.id)).filter(name=>!dependencies.requirePeerAcceptedDelivery || Boolean(request.acceptedDelivery) || !['request_github_delivery','sandbox_git_commit'].includes(name)),
         maxModelCalls: planOrRepair ? 1 : request.mode === 'plan' ? 2 : request.mode === 'review' ? (request.developmentProfile==='bounded-handoff-v1' && agent.id==='qa' && request.order?.owner==='dev' && request.order.reviewer==='qa' ? 5 : 3) : 6, maxToolCalls: 30,
         maxIdenticalToolCalls: 2, concludeBeforeLimit: true };

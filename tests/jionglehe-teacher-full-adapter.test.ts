@@ -1022,3 +1022,61 @@ for(const repairCitation of [true,false]){
     assert(f.board().decisions.some((event:{type:string})=>event.type==='work.evidence-rejected'));
   });
 }
+
+for(const recover of [true,false])test(`MOCK reviewer operational recovery delegates diagnosis without granting acceptance (${recover})`,async t=>{
+  const f=fixture(t);let turns=0;let diagnoses=0;let ownRetest=false;const helperReceipts:string[]=[];
+  const context=f.context();const execute=context.execute;
+  context.execute=async(agentId,prompt,view)=>{
+    const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+    if(request.mode==='help'&&request.order?.id==='w1-1'){
+      diagnoses++;assert.notEqual(agentId,'dev');assert.notEqual(agentId,'lead');
+      assert.equal(f.verifications.length,0,'diagnosis cannot complete acceptance');
+      const result=await execute(agentId,prompt,view);
+      for(const toolName of ['browser_run','sandbox_exec'])helperReceipts.push(f.evidence.add({agentId,taskId:result.taskId,stageId:request.stageId,orderId:request.order.id,mode:'help',toolName,arguments:{mock:'actual helper tool invocation'},result:{details:{execution:'completed',passed:true,assertions:1,exitCode:0}}}).id);
+      return result;
+    }
+    return execute(agentId,prompt,view);
+  };
+  f.review(async(agentId,request,taskId)=>{
+    if(request.order!.id!=='w1-1')return {verdict:'accept',reason:'MOCK ordinary review'};
+    turns++;assert.equal(agentId,'lead','original reviewer retains verdict responsibility');
+    if(turns===2){
+      const recovery=(request as MockRequest&{reviewRecovery:{serviceIds:string[]}}).reviewRecovery;
+      assert.deepEqual(recovery.serviceIds,['latest']);assert.match(request.feedback!,/browser_run/);
+    }
+    if(recover&&turns===3){
+      assert.equal(diagnoses,1);assert.match(request.feedback!,/Operational recovery|diagnosis/i);
+      f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'browser_run',arguments:{url:'http://service.mock:9003/'},result:{details:{execution:'completed',passed:true,assertions:1}}});
+      ownRetest=true;return {verdict:'accept',reason:'MOCK reviewer performed own retest'};
+    }
+    f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'sandbox_exec',arguments:{argv:['python','-c','fetch http://127.0.0.1:'+String(9000+turns)]},result:{details:{exitCode:turns%2,stdout:turns%2?'':'ConnectionRefusedError: [Errno 111] Connection refused',stderr:turns%2?'ConnectionRefusedError: [Errno 111] Connection refused':''}}});
+    return {verdict:'continue',reason:'MOCK loopback probe failed'};
+  });
+  const run=createTeacherFullAdapter({...f.options,services:()=>[{id:'latest',url:'http://127.0.0.1:9001/',agentId:'lead'},{id:'latest2',url:'http://127.0.0.1:9002/',agentId:'lead'},{id:'latest3',url:'http://127.0.0.1:9003/',agentId:'lead'},{id:'latest4',url:'http://127.0.0.1:9004/',agentId:'lead'}]}).runStage(context);
+  if(recover){await run;assert(ownRetest);assert.equal(f.verifications.length,1);
+    assert(helperReceipts.length===2);assert(helperReceipts.every(id=>f.evidence.records().some(r=>r.id===id)));
+    assert(!f.verifications[0]!.receipts.some(r=>helperReceipts.includes(r.id)),'advisory help receipts never enter final verification');
+    assert(f.verifications[0]!.receipts.some(r=>r.agentId==='qa'&&r.mode==='work'&&r.toolName==='browser_run'),'QA independently tests afterwards');
+  }
+  else {await assert.rejects(run,/progress|recovery|block/i);assert.equal(f.verifications.length,0);}
+  assert.equal(diagnoses,1,'one actual project Agent diagnosis');
+});
+
+
+test('MOCK prose-only review turns and failed peer diagnosis cannot erase an observed blocker',async t=>{
+  const f=fixture(t);const context=f.context();const execute=context.execute;let turns=0;let diagnoses=0;
+  context.execute=async(agentId,prompt,view)=>{
+    const request=JSON.parse(/TEACHER_FULL_REQUEST\n([^\n]+)\nEND_TEACHER_FULL_REQUEST/u.exec(prompt)![1]!);
+    if(request.mode==='help'){diagnoses++;throw new Error('MOCK helper unavailable');}
+    return execute(agentId,prompt,view);
+  };
+  f.review(async(agentId,request,taskId)=>{
+    turns++;
+    if(turns===1)f.evidence.add({agentId,taskId,stageId:request.stageId,orderId:request.order!.id,mode:'review',toolName:'sandbox_exec',arguments:{argv:['curl','http://127.0.0.1:9245/']},result:{details:{exitCode:1,stderr:'ECONNREFUSED'}}});
+    if(turns===3)assert.match(request.feedback!,/Peer diagnosis failed/);
+    return {verdict:'continue',reason:'MOCK changed prose without a native alternative '+turns};
+  });
+  await assert.rejects(createTeacherFullAdapter({...f.options,services:()=>[{id:'active',url:'http://127.0.0.1:9245/'}]}).runStage(context),/operational blocker persisted/);
+  assert.equal(turns,4);assert.equal(diagnoses,1);assert.equal(f.verifications.length,0);
+  assert(f.board().decisions.some((d:{type:string})=>d.type==='review.recovery-diagnosis-failed'));
+});

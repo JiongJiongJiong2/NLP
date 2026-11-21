@@ -12,6 +12,7 @@ import { parseV21WorkReply, WORK_REPLY_SCHEMA } from '../v21/protocol.js';
 import type { createTeacherCollaboration } from './collaboration.js';
 import type { createGitDeliveryBroker, GitDeliveryScope } from './delivery.js';
 import type { AgentToolEvidence, AgentToolReceipt } from './runtime.js';
+import { classifyReviewRecovery } from './review-recovery.js';
 import { currentRequirements, missingAgentTestActions, type TeacherRequirement, type TeacherScenarioId } from './requirements.js';
 
 export interface TeacherStageCheck {
@@ -204,6 +205,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
       const deliveryIntents: { acceptanceId: string; originalTaskId: string; owner: string; scope: GitDeliveryScope; reviewTaskIds: string[]; reviewReceiptIds: string[]; acceptanceEventSequence: number; status: string; reconciliation?: unknown }[] = [];
       let lastReviewTaskId: string | undefined;
       let reviewTaskIds: string[] = [];
+      const reviewDiagnosticTaskIds=new Set<string>();
       const requirements = () => {
         const result = cloneRequirements(options.requirements?.(context.stage.id) ?? currentRequirements(options.scenarioId,context.stage.id));
         if (!result.length || new Set(result.map(item=>item.id)).size !== result.length) throw new Error('Current requirements must have unique nonempty IDs');
@@ -386,6 +388,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             sharedTaskIds:[],artifactPaths:[]});
           if(mode==='work'&&!data.acceptedDelivery)lastWorkTaskId=result.taskId;
           if(mode==='review'){lastReviewTaskId=result.taskId;reviewTaskIds.push(result.taskId);}
+          if(mode==='help'&&(data.helpScope as {mode?:string}|undefined)?.mode==='review')reviewDiagnosticTaskIds.add(result.taskId);
           modelCalls+=result.usage.modelCalls;
           log('model.returned',{agentId,mode,taskId:result.taskId,status:result.status,usage:result.usage});
           if(data.acceptedDelivery && deliveryBoundary?.())throw new Error('Durable accepted delivery confirmed');
@@ -599,32 +602,84 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
                 duty:'Import the exact report version, or use its existing exact import, then sandbox_read its content. Follow nextOffset while truncated (files may reach one MiB). Compare the matrix and shared current execution/publication evidence against accepted B. QA owns its private script; do not rerun unchanged QA tests. Give accept or revise from your own observation; identify concrete blockers.',
               } : undefined;
               handoffReceiptFloor=stageReceipts().length;
+              const refusedReviewReceiptIds=new Set<string>();
               const reviewFacts=()=>[...currentFiles().map(file=>fingerprint(['file',file.path,file.sha256,file.bytes])),
                 ...stageReceipts().filter(r=>r.agentId===order.reviewer&&r.orderId===order.id&&r.mode==='review'
-                  &&observedSuccess(r)&&['sandbox_read','sandbox_list','sandbox_exec','browser_run','fetch_source','search_web','import_artifacts','list_team_artifacts'].includes(r.toolName))
+                  &&!refusedReviewReceiptIds.has(r.id)&&observedSuccess(r)&&['sandbox_read','sandbox_list','sandbox_exec','browser_run','fetch_source','search_web','import_artifacts','list_team_artifacts'].includes(r.toolName))
                   .map(r=>fingerprint([r.toolName,r.arguments,reviewObservation(resultDetails(r)??r.result)]))];
               const seenReviewFacts=new Set(reviewFacts());
               let reviewStalled=0;
               let reviewFeedback='';
+              let reviewRecovery:ReturnType<typeof classifyReviewRecovery>;
+              let blockerTurns=0;
+              let recoveryDiagnosed=false;
+              let reviewReceiptFloor=stageReceipts().length;
               let finalQaReviewRecoveryTool:'import_artifacts'|'sandbox_read'|undefined;
               let review;
               reviewTaskIds=[];
               for(;;){
-                review=await call(order.reviewer,'review',{order,summary:reply.summary,evidence,feedback:reviewFeedback,...(finalQaReview?{finalQaReview,finalQaReviewRecoveryTool}:{}),...(peerOutputReview?{peerOutputReview}:{}),
+                review=await call(order.reviewer,'review',{order,summary:reply.summary,evidence,feedback:reviewFeedback,...(reviewRecovery?{reviewRecovery}:{}),...(finalQaReview?{finalQaReview,finalQaReviewRecoveryTool}:{}),...(peerOutputReview?{peerOutputReview}:{}),
                   explicitlySharedReceipts:evidence.receiptIds.map(id=>conciseReceipt(options.evidence.get(id)!))},text=>parseTeacherReviewReply(text,ids));
                 if(review.verdict==='accept' && qaReport && !auditQaPeerInspection({receipts:stageReceipts(),stageId:context.stage.id,orderId:order.id,reviewerId:order.reviewer,taskIds:reviewTaskIds,report:qaReport,imports:options.collaboration.view(order.reviewer).imports})) review={...review,verdict:'continue' as const};
                 if(review.verdict!=='continue')break;
+                const recentReviewReceipts=stageReceipts().slice(reviewReceiptFloor).filter(r=>r.agentId===order.reviewer&&r.orderId===order.id&&r.mode==='review'&&r.taskId===lastReviewTaskId);
+                reviewReceiptFloor=stageReceipts().length;
+                // Classify actual failed tool feedback, never the reviewer's narrative or changing command/port fingerprints.
+                const adjudication=classifyReviewRecovery(recentReviewReceipts,{agentId:order.reviewer,stageId:context.stage.id,orderId:order.id,taskIds:lastReviewTaskId?[lastReviewTaskId]:[]},options.services());
+                const blockers=adjudication?recentReviewReceipts.filter(r=>adjudication.receiptIds.includes(r.id)):[];
+                blockers.forEach(r=>refusedReviewReceiptIds.add(r.id));
+                const activeRecovery=adjudication&&reviewRecovery?{
+                  ...adjudication,
+                  serviceIds:[...new Set([...reviewRecovery.serviceIds,...adjudication.serviceIds])],
+                  receiptIds:[...new Set([...reviewRecovery.receiptIds,...adjudication.receiptIds])],
+                }:adjudication??reviewRecovery;
+                const liveServiceIds=new Set(options.services().map(service=>service.id));
+                const alternativeObserved=recentReviewReceipts.some(receipt=>{
+                  const serviceId=resultDetails(receipt)?.serviceId;
+                  return receipt.toolName==='browser_run'&&observedSuccess(receipt)
+                    &&typeof serviceId==='string'&&liveServiceIds.has(serviceId)
+                    &&activeRecovery?.serviceIds.includes(serviceId);
+                });
+                reviewRecovery=alternativeObserved?undefined:activeRecovery;
+                if(alternativeObserved)blockerTurns=0;
+                if(reviewRecovery)blockerTurns++;
+                let recoveryAdvice='';
+                if(reviewRecovery){
+                  recoveryAdvice='Operational recovery: the attached failed native-tool observations are blockers, not task correctness results. Explain a meaningfully different route before trying it. Do not repeat an identical failed action or vary only ports, commands, or paths. For registered host services use browser_run and currentServices directly; sandbox_exec may use a disconnected network. Preserve your own testing duty and independently return accept/revise only from actual observations.';
+                  log('review.recovery-hint',{orderId:order.id,reviewer:order.reviewer,receiptIds:reviewRecovery.receiptIds,serviceIds:reviewRecovery.serviceIds,blockerTurns});
+                  if(blockerTurns>=2&&!recoveryDiagnosed){
+                    recoveryDiagnosed=true;
+                    const candidate=[roles.tester,...ids].find(id=>id!==order.owner&&id!==order.reviewer)!;
+                    const floor=stageReceipts().length;
+                    try{
+                    const diagnosis=await call(candidate,'help',{order,question:recoveryAdvice,
+                      failedObservations:reviewRecovery.receiptIds.map(id=>options.evidence.get(id)).filter((receipt):receipt is AgentToolReceipt=>!!receipt).map(conciseReceipt),
+                      recoveryServiceIds:reviewRecovery.serviceIds,candidateArtifacts:currentFiles(),
+                      helpScope:{owner:order.reviewer,orderId:order.id,mode:'review',helper:candidate,advisoryOnly:true},
+                      instruction:'Diagnose this operational blocker with available native tools if useful. Do not change candidate files, perform the designated reviewer tests, or decide acceptance. Return one evidence-based alternative and uncertainty.'},parseHelpReply);
+                    log('review.recovery-diagnosis',{orderId:order.id,reviewer:order.reviewer,helper:candidate,advice:diagnosis.advice,
+                      receiptIds:stageReceipts().slice(floor).filter(r=>r.agentId===candidate&&r.mode==='help').map(r=>r.id)});
+                    recoveryAdvice+=' Advisory peer diagnosis (not reviewer evidence): '+diagnosis.advice;
+                    }catch(error){
+                      context.signal?.throwIfAborted();
+                      const message=error instanceof Error?error.message:String(error);
+                      if(/budget|model call limit|aborted/iu.test(message))throw error;
+                      log('review.recovery-diagnosis-failed',{orderId:order.id,helper:candidate,error:message});
+                      recoveryAdvice+=' Peer diagnosis failed: '+message+'. Return to your own registered browser alternative; this supplies no acceptance evidence.';
+                    }
+                  }else if(blockerTurns>=4)throw new Error('Reviewer operational blocker persisted after alternative routing and independent diagnosis');
+                }
                 finalQaReviewRecoveryTool=undefined;
                 if(qaReport && !stageReceipts().some(r=>r.taskId===lastReviewTaskId) && !auditQaPeerInspection({receipts:stageReceipts(),stageId:context.stage.id,orderId:order.id,reviewerId:order.reviewer,taskIds:reviewTaskIds,report:qaReport,imports:options.collaboration.view(order.reviewer).imports})) {
                   const imported=options.collaboration.view(order.reviewer).imports.some(i=>i.path===qaReport.path&&i.version===qaReport.version&&i.sha256===qaReport.sha256&&i.targetPath===qaReport.path);
                   finalQaReviewRecoveryTool=imported?'sandbox_read':'import_artifacts';
                 }
                 const facts=reviewFacts();
-                reviewStalled=facts.some(fact=>!seenReviewFacts.has(fact))?0:reviewStalled+1;
+                reviewStalled=!reviewRecovery&&facts.some(fact=>!seenReviewFacts.has(fact))?0:reviewStalled+1;
                 facts.forEach(fact=>seenReviewFacts.add(fact));
                 log('review.continue',{orderId:order.id,reason:review.reason,stalled:reviewStalled});
                 if(reviewStalled>4)throw new Error('Reviewer continuation made no new execution progress');
-                reviewFeedback=review.reason;
+                reviewFeedback=review.reason+'\n'+recoveryAdvice;
                 if(peerOutputReview) reviewFeedback+='\nUse native import_artifacts on peerOutputReview.artifacts exact path/version, then sandbox_read the primary submitted document now. Return your independently observed verdict; identify a concrete blocker for revise. Optional private verifiers need not be republished or peer QA tests rerun.';
                 if(finalQaReview) reviewFeedback+='\nInspect the newly submitted exact matrix now: import finalQaReview.report path/version, then sandbox_read its full content. Listing or metadata alone is not inspection. Compare cited current execution and B provenance with the packet; give your own accept/revise observation. The unchanged private QA test belongs to QA and need not be rerun. Prior wording or stale private files cannot establish this submission.';
                 if(options.developmentProfile==='bounded-handoff-v1'&&order.owner==='dev'&&order.reviewer==='qa'){
@@ -709,7 +764,7 @@ export function createTeacherFullAdapter(options: TeacherFullAdapterOptions): Sc
             }
             if(revisedPlan)continue;
           }
-          const receipts=stageReceipts();
+          const receipts=stageReceipts().filter(receipt=>!reviewDiagnosticTaskIds.has(receipt.taskId));
           const missing=options.missingAgentTestActions?.(receipts,context.stage.id) ?? missingAgentTestActions(options.scenarioId,context.stage.id,receipts);
           if(missing.length) {
             checks=[{id:'execution.system-agent-tests',status:'failed',evidence:[],message:missing.join(' ')}];
