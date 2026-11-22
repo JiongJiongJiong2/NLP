@@ -5,7 +5,7 @@ import { parseConfig, readJson } from '../src/config.js';
 import type { ScenarioAdapter } from '../src/scenarios/contracts.js';
 import { loadScenarioPack, sha256 } from '../src/scenarios/pack.js';
 import { runScenario } from '../src/scenarios/runner.js';
-import { createAdapter } from './scenario-mediator.js';
+import { createCommitteeAdapter as createAdapter } from './scenario-mediator.js';
 
 const docs = 'docs/members/mediator/newsroom-factcheck-2026-11-19';
 const materials = join(docs, 'materials');

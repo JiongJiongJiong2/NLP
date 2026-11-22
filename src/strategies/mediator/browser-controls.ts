@@ -30,7 +30,8 @@ export async function control(page: Page, key: string): Promise<Locator> {
   const candidates = [page.getByTestId(key), page.locator('#'+key)];
   if (['check','book','report'].includes(key)) candidates.push(page.getByRole('button',{name}));
   else candidates.push(page.getByLabel(name),page.getByPlaceholder(name));
-  if (key === 'availability') candidates.push(page.getByRole('status').filter({hasText:/^(?:available|busy|unavailable|occupied|free)$/i}));
+  if (key === 'usage-chart') candidates.push(page.getByTestId('usage-chart-day'), page.getByTestId('usage-chart-hour'), page.getByRole('img', {name:/^(?:bar )?chart.*(?:room|booking|usage)/i}));
+  if (key === 'availability') candidates.push(page.locator('#availabilityStatus:visible'), page.getByRole('status').filter({hasText:/^(?:available|busy|unavailable|occupied|free)$/i}));
   return choose(candidates, key);
 }
 export function bookingRow(page: Page, owner: string, room: string, date: string, start: string, status: string) {
@@ -42,7 +43,7 @@ export function bookingRow(page: Page, owner: string, room: string, date: string
   return marked.or(rows.filter({has: page.getByRole('cell',{name:new RegExp('^(?:room\\s+)?'+room+'$','i')})}));
 }
 export function cancelButton(row: Locator) {
-  return row.getByTestId('cancel').or(row.getByRole('button',{name:/^cancel(?: booking| reservation)?$/i}));
+  return row.getByTestId('cancel').or(row.getByRole('button',{name:/^cancel(?: booking| reservation)?(?: for .+)?$/i}));
 }
 const metrics = {
   active: /^(?:(?:non[- ]cancelled|active|confirmed) bookings?|booking count|bookings?)$/i,

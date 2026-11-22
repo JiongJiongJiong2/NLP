@@ -1,4 +1,4 @@
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type Dialog, type Page } from 'playwright-core';
 import { bookingRow, cancelButton, control, roomNumbers, UnverifiedControl } from './browser-controls.js';
 import { existsSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -13,7 +13,7 @@ export const dashboardControls = [
   'Show the busiest date and hour using visible data-testid peak-day (ISO date) and peak-hour (HH:00). Show a visible usage-chart containing SVG, canvas or rendered bars (data-bar). Calculate from the same real records, including after reload, date changes and cancellations.',
 ].join(' ');
 
-interface Observation { name: string; result: 'passed' | 'failed' | 'unverified'; detail: string }
+interface Observation { name: string; result: 'passed' | 'failed' | 'unverified'; detail: string; observations?: string[] }
 export interface BrowserReceipt { entry: string; files: Record<string, string>; previousEntry?: string; previousFiles?: Record<string,string>; checks: Observation[] }
 export interface SoftwareSnapshot { entry: string; hashes: Record<string,string>; content: Map<string,string> }
 export function captureSoftware(ws: ArtifactWorkspace, entry: string): SoftwareSnapshot {
@@ -45,9 +45,10 @@ function equal(actual: unknown, expected: unknown, label: string) {
 async function exercise(page: Page, receipt: BrowserReceipt, dashboard: boolean) {
   const when = dates();
   const field = (id: string) => control(page,id);
-  async function check(name: string, run: () => Promise<string>) {
-    try { receipt.checks.push({ name, result: 'passed', detail: await run() }); return true; }
-    catch (e) { receipt.checks.push({ name, result: e instanceof UnverifiedControl ? 'unverified' : 'failed', detail: String(e instanceof Error ? e.message : e).split('\n')[0]!.slice(0, 320) }); return false; }
+  async function check(name: string, run: (observations: string[]) => Promise<string>) {
+    const observations: string[] = [];
+    try { receipt.checks.push({ name, result: 'passed', detail: await run(observations) }); return true; }
+    catch (e) { receipt.checks.push({ name, ...(observations.length ? {observations} : {}), result: e instanceof UnverifiedControl ? 'unverified' : 'failed', detail: String(e instanceof Error ? e.message : e).split('\n')[0]!.slice(0, 320) }); return false; }
   }
   async function enter(owner: string, room: string, date: string, start: string, end: string) {
     await (await field('user')).fill(owner); await (await field('room')).selectOption(room); await (await field('date')).fill(date);
@@ -55,8 +56,16 @@ async function exercise(page: Page, receipt: BrowserReceipt, dashboard: boolean)
   }
   const row = (owner: string, room: string, date: string, start: string, status: string) => bookingRow(page,owner,room,date,start,status);
   async function availability(expected: string) {
-    await (await field('check')).click();
-    const label = (await (await field('availability')).innerText()).trim().toLowerCase();
+    let alertText: string | undefined;
+    const observe = (dialog: Dialog) => { if (dialog.type() === 'alert') alertText = dialog.message(); };
+    page.on('dialog', observe);
+    try {
+      await (await field('check')).click();
+    } finally {
+      page.off('dialog', observe);
+    }
+    const label = (alertText ?? await (await field('availability')).innerText()).trim().toLowerCase()
+      .replace(/^(?:availability(?: (?:result|status))?|status)\s*(?::\s*|\n+\s*)/i, '').trim();
     const state = /^(free|available)$/i.test(label) ? 'available' : /^(busy|occupied|unavailable|not available)$/i.test(label) ? 'busy' : label;
     equal(state, expected, 'availability');
   }
@@ -72,44 +81,71 @@ async function exercise(page: Page, receipt: BrowserReceipt, dashboard: boolean)
     await book(names.one,'A',when.first,'09:00','10:00'); return 'Room A booked 09:00–10:00, visible active row.';
   });
   if (created) {
-    await check('Reject overlap and isolate rooms', async () => {
-      await enter(names.two,'A',when.first,'09:30','10:30'); await availability('busy');
+    await check('Reject overlap and isolate rooms', async observations => {
       const bookAction = page.getByTestId('book').or(page.locator('#book')).or(page.getByRole('button',{name:/^(?:book(?: room| slot)?|reserve(?: room)?)$/i})).filter({visible:true});
-      if (await bookAction.count() > 1) throw new UnverifiedControl('Multiple booking actions are visible.');
-      if (await bookAction.count() && await bookAction.isEnabled()) await bookAction.click();
-      equal(await row(names.two,'A',when.first,'09:30','active').count(),0,'overlapping bookings');
+      async function trySubmit(start: string, label: string) {
+        if (await bookAction.count() > 1) throw new UnverifiedControl('Multiple booking actions are visible.');
+        if (await bookAction.count() && await bookAction.isEnabled()) await bookAction.click();
+        equal(await row(names.two,'A',when.first,start,'active').count(),0,label);
+      }
+      for (const [start,end] of [['09:30','10:30'],['08:30','10:30']] as const) {
+        await enter(names.two,'A',when.first,start,end);
+        observations.push('Existing active A 09:00–10:00; checking A ' + start + '–' + end + ' on the same date.');
+        await availability('busy');
+        await trySubmit(start, 'overlapping bookings');
+      }
       equal(await row(names.one,'A',when.first,'09:00','active').count(),1,'original booking');
       await enter(names.two,'B',when.first,'09:30','10:30'); await availability('available');
       await enter(names.two,'A',when.first,'10:00','11:00'); await availability('available');
-      return 'Overlapping attempt rejected; another room and adjacent slot remained free.';
+      await (await field('start')).fill('09:00'); await (await field('end')).fill('10:00');
+      observations.push('Changed a previously checked free interval to the occupied A 09:00–10:00 and attempted to submit without checking again.');
+      if (await bookAction.count() === 1) {
+        const button = await bookAction.evaluate(element => {
+          const handler = (element as HTMLElement).onclick;
+          return {label:element.textContent?.trim(), id:element.id, handler:handler?.toString().slice(0,1400)};
+        });
+        observations.push('The free result was obtained for 10:00–11:00. No second Check was clicked. The final action is Book for 09:00–10:00. Button and available click-handler source: ' + JSON.stringify(button));
+      }
+      await trySubmit('09:00','duplicate active booking after editing a checked interval');
+      return 'Partial, enclosing and stale-form overlaps rejected; other room and adjacent slot free.';
     });
     await check('Only the owner may cancel', async () => {
       // Exercise authorization on a separate booking so a failure cannot spoil the owner's test.
       await book(names.one,'C',when.guard,'15:00','16:00');
       await (await field('user')).fill(names.two); await (await field('user')).press('Tab');
       const otherCancel = cancelButton(row(names.one,'C',when.guard,'15:00','active'));
+      const hadOriginal = await row(names.one,'A',when.first,'09:00','active').count();
       if (await otherCancel.isVisible() && await otherCancel.isEnabled()) await otherCancel.click();
       await (await field('user')).fill(names.one); await (await field('user')).press('Tab');
+      equal(await row(names.one,'A',when.first,'09:00','active').count(),hadOriginal,'other active booking of the same owner after unauthorized Cancel');
       equal(await row(names.one,'C',when.guard,'15:00','cancelled').count(),0,'cancelled records after another user attempted cancellation');
       equal(await row(names.one,'C',when.guard,'15:00','active').count(),1,'owner booking still active');
       return 'A second user could not cancel the owner booking.';
     });
-    await check('Owner cancellation, retained history and rebooking', async () => {
-      await enter(names.one,'A',when.first,'09:00','10:00');
-      await cancelButton(row(names.one,'A',when.first,'09:00','active')).click();
-      equal(await row(names.one,'A',when.first,'09:00','cancelled').count(),1,'retained cancelled rows');
-      await availability('available'); await book(names.two,'A',when.first,'09:00','10:00');
+    await check('Owner cancellation, retained history and rebooking', async observations => {
+      await book(names.one,'A',when.second,'09:00','10:00');
+      await (await field('user')).fill(names.one); await (await field('user')).press('Tab');
+      observations.push('An active booking was created for ' + names.one + ' in room A on ' + when.second + ' from 09:00 to 10:00; the owner identity was re-entered.');
+      const otherDate = row(names.one,'A',when.first,'09:00','active');
+      const otherBefore = await otherDate.count();
+      await cancelButton(row(names.one,'A',when.second,'09:00','active')).click();
+      equal(await otherDate.count(), otherBefore, 'active rows on ' + when.first + ' after clicking Cancel on the same owner’s row on ' + when.second);
+
+      equal(await row(names.one,'A',when.second,'09:00','cancelled').count(),1,'retained cancelled rows');
+      observations.push('After owner cancellation the clicked row is visibly cancelled and the other date is unaffected. Next user: ' + names.two + ', same room A, date ' + when.second + ', 09:00–10:00.');
+      // Re-enter the interval as the second user; a successful cancellation may reset the form.
+      await book(names.two,'A',when.second,'09:00','10:00');
       return 'Owner cancelled; record retained, another user booked the released slot.';
     });
     await check('Persist actual records across reload', async () => {
       await book('Persistence witness','C',when.guard,'17:00','18:00');
-      const hadCancellation = await row(names.one,'A',when.first,'09:00','cancelled').count() === 1;
+      const hadCancellation = await row(names.one,'A',when.second,'09:00','cancelled').count() === 1;
       await page.reload(); await enter('Persistence witness','C',when.guard,'17:00','18:00');
       equal(await row('Persistence witness','C',when.guard,'17:00','active').count(),1,'active row after reload');
       await availability('busy');
       if (hadCancellation) {
-        await enter(names.one,'A',when.first,'09:00','10:00');
-        equal(await row(names.one,'A',when.first,'09:00','cancelled').count(),1,'cancelled row after reload');
+        await enter(names.one,'A',when.second,'09:00','10:00');
+        equal(await row(names.one,'A',when.second,'09:00','cancelled').count(),1,'cancelled row after reload');
       }
       return 'Checked saved visible records across reload.';
     });
@@ -128,6 +164,7 @@ async function exercise(page: Page, receipt: BrowserReceipt, dashboard: boolean)
   const seeded = await check('Add dashboard records through booking UI', async () => {
     await book(names.one,'A',sample.first,'09:00','10:00');
     await book(names.two,'A',sample.first,'10:00','11:00');
+    await (await field('user')).fill(names.two); await (await field('user')).press('Tab');
     await cancelButton(row(names.two,'A',sample.first,'10:00','active')).click();
     equal(await row(names.two,'A',sample.first,'10:00','cancelled').count(),1,'cancelled sample');
     await book(names.three,'B',sample.first,'09:00','10:30');
@@ -227,4 +264,3 @@ export async function checkSoftwarePage(ws: ArtifactWorkspace, entry: string, st
   }
   return receipt;
 }
-

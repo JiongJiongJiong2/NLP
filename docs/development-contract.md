@@ -26,6 +26,8 @@
 
 ## 连续场景接入
 
+阶段调用可选 `execute(id, prompt, limit, 'handoff')`。运行器提供当前原题、截止日与本阶段真人答复，再附上派单正文。策略可在正文中交接必要的前题证据。全程记录仍可审计，已有调用方式兼容。
+
 老师 Mid_Test 使用 `ScenarioAdapter` 与 `runScenario`，不改变旧 `Task`、`RunReport` 和 `runExperiment` 的语义。CLI 从成员模块加载 `createAdapter()`，每个场景及每次重复创建独立实例。例子见 [成员场景示例](../examples/scenario-member.ts)，完整命令及证据格式见 [场景平台说明](scenario-platform.md)。
 
 `runStage(context)` 接收当前阶段、原始角色、只读可见对话、场景 workspace 和取消信号，通过 `context.execute(agentId, prompt)` 调用共享运行层，最后返回 `{ answer: string }`。阶段提交可以是确定性聚合，文件通过 workspace 保存。提交与执行成功都不代表质量通过；`SessionReport` 中各阶段的质量初始为 `pending`，独立人工评审另存，不覆盖原报告。

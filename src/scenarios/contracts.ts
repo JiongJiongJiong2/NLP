@@ -26,7 +26,7 @@ export interface StageContext {
   readonly history: readonly SessionMessage[];
   readonly workspace: ArtifactWorkspace;
   readonly signal?: AbortSignal;
-  execute(agentId: string, prompt: string, callLimit?: number, historyScope?: 'prior-stages'): Promise<TaskResult>;
+  execute(agentId: string, prompt: string, callLimit?: number, historyScope?: 'prior-stages' | 'handoff'): Promise<TaskResult>;
   emitMemberEvent?(type: string, data: Record<string, unknown>, agentId?: string): void;
   askHuman(text: string): Promise<string>;
 }

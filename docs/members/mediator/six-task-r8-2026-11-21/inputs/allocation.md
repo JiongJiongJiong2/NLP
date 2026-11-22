@@ -1,0 +1,3 @@
+US SEC Investor Bulletin on Index Funds (6 August 2018): index funds attempt to track an index; costs and tracking error can affect performance. https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-26
+
+SEC investor education on asset allocation: horizon and risk tolerance affect allocation; diversification depends on underlying holdings, and narrowly focused funds may leave substantial concentration. https://www.investor.gov/introduction-investing/getting-started/asset-allocation

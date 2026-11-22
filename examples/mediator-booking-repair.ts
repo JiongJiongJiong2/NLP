@@ -6,7 +6,7 @@ import { parseConfig, readJson } from '../src/config.js';
 import { sha256, loadScenarioPack } from '../src/scenarios/pack.js';
 import { runScenario } from '../src/scenarios/runner.js';
 import type { ScenarioAdapter } from '../src/scenarios/contracts.js';
-import { createAdapter } from './scenario-mediator.js';
+import { createCommitteeAdapter as createAdapter } from './scenario-mediator.js';
 
 const entry = 'meeting_room_booking_system.html';
 const {values} = parseArgs({options:{'follow-up':{type:'boolean',default:false}}});

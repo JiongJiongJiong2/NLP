@@ -1,3 +1,4 @@
+import { locateSourceExcerpt, selectRepairCheck } from '../src/strategies/mediator/stage-delivery.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +8,8 @@ import { createAdapter } from '../examples/scenario-mediator-delivery-v6.js';
 import { parseConfig, readJson } from '../src/config.js';
 import { loadScenarioPack } from '../src/scenarios/pack.js';
 import { runScenario } from '../src/scenarios/runner.js';
+import { applyAuthorEdits, collectAuthorFile } from '../src/strategies/mediator/author-file.js';
+import type { StageContext } from '../src/scenarios/contracts.js';
 import { emptyUsage } from '../src/core/contracts.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
 import { browserAvailable, captureSoftware, checkSoftwarePage } from '../src/strategies/mediator/browser-acceptance.js';
@@ -137,4 +140,145 @@ test('semantic labels, buttons and ordinary HTML tables support both stages and 
   ws.write('native.html',html);
   const receipt=await checkSoftwarePage(ws,'native.html','task-2',undefined,captureSoftware(ws,'native.html'));
   assert.deepEqual(receipt.checks.filter(c=>c.result!=='passed'),[]);
+});
+
+test('an overlap defect does not contaminate the independent owner cancellation probe', {skip:!browserAvailable()}, async()=>{
+  const ws=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-isolated-cancel-')));
+  ws.write('entry.html',fixture().replace('if(!busy(r)){records.push','{records.push'));
+  const receipt=await checkSoftwarePage(ws,'entry.html','task-1');
+  assert.equal(receipt.checks.find(c=>c.name.startsWith('Reject overlap'))?.result,'failed');
+  assert.equal(receipt.checks.find(c=>c.name.startsWith('Owner cancellation'))?.result,'passed');
+});
+
+test('developer edits must match one unique original block before they change the file', async()=>{
+  const workspace=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-author-edit-')));
+  const original='<html><body>same same and unique</body></html>';
+  workspace.write('entry.html',original);
+  const edits=['same','unique'];
+  const ctx={workspace, async execute(){
+    assert.equal(workspace.read('entry.html'),original);
+    return {status:'success',answer:['BEGIN_OLD',edits.shift(),'END_OLD','BEGIN_NEW','fixed','END_NEW'].join('\n')};
+  }} as unknown as StageContext;
+  await collectAuthorFile(ctx,'dev','entry.html','Repair this file.',true);
+  assert.equal(workspace.read('entry.html'),original.replace('unique','fixed'));
+});
+
+test('availability shown in an alert is inspected, including incorrect results', {skip:!browserAvailable()}, async()=>{
+  const ws=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-dialog-')));
+  const html=fixture().replace('<span data-testid="availability">?</span>','')
+    .replace("el('availability').textContent=busy(draft())?'Busy':'Available'", "alert(busy(draft())?'Busy':'Available')");
+  ws.write('entry.html',html);
+  const receipt=await checkSoftwarePage(ws,'entry.html','task-1');
+  assert.ok(receipt.checks.every(c=>c.result==='passed'));
+  ws.write('entry.html',html.replace("alert(busy(draft())?'Busy':'Available')","alert('Busy')"));
+  const rejected=await checkSoftwarePage(ws,'entry.html','task-1');
+  assert.match(rejected.checks[0]!.detail,/expected available, observed busy/);
+});
+
+test('an author can retry a truncated reply and submit a single plain Markdown document', async () => {
+  const workspace = new ArtifactWorkspace(mkdtempSync(join(tmpdir(), 'mediator-markdown-')));
+  const article = '# Author submission\n\nFinal source-grounded body.';
+  const replies = [
+    {status:'failed', error:'Model output token limit reached before completion', answer:'# Partial'},
+    {status:'success', answer:article},
+  ];
+  const ctx = {workspace, async execute(_id: string, prompt: string) {
+    if (replies.length === 1) assert.match(prompt,/truncated/);
+    return replies.shift();
+  }} as unknown as StageContext;
+  await collectAuthorFile(ctx,'reporter','report.md','Submit your report');
+  assert.equal(workspace.read('report.md'), article);
+});
+
+test('collect a single complete developer HTML fence, rejecting ambiguous or fragmentary replies first', async()=>{
+  const workspace=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-fenced-html-')));
+  const html='<html><body>actual revision</body></html>';
+  const fence=(body:string)=>['```html',body,'```'].join('\n');
+  for(const invalid of [fence('<div>fragment</div>'),fence(html)+'\n'+fence(html)]) {
+    const replies=[invalid, 'Updated file:\n'+fence(html)+'\nOpen it locally.'];
+    const ctx={workspace,async execute(){return {status:'success',answer:replies.shift()};}} as unknown as StageContext;
+    const name=invalid.startsWith(fence(html))?'ambiguous.html':'fragment.html';
+    await collectAuthorFile(ctx,'dev',name,'Deliver');
+    assert.equal(replies.length,0);
+    assert.equal(workspace.read(name),html);
+  }
+});
+
+test('QA detects a Cancel action changing a different row of the same owner', {skip:!browserAvailable()}, async()=>{
+  const ws=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-wrong-row-')));
+  const html=fixture().replace("r.status='cancelled';save()","records.find(b=>b.user===r.user && b.status==='active').status='cancelled';save()");
+  ws.write('entry.html',html);
+  const receipt=await checkSoftwarePage(ws,'entry.html','task-1');
+  assert.match(receipt.checks.find(c=>c.name.startsWith('Owner cancellation'))?.detail ?? '',/after clicking Cancel on the same owner/);
+});
+
+test('a reservation form may clear its fields after booking and cancellation', {skip:!browserAvailable()}, async()=>{
+  const ws=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-clear-fields-')));
+  const html=fixture().replace("r.status='cancelled';save()", "r.status='cancelled';save();el('date').value=''")
+    .replace("records.push({...r,status:'active'});save()", "records.push({...r,status:'active'});save();el('user').value=''")
+    .replace("busy(draft())?'Busy':'Available'","!val('date')?'Enter a date':busy(draft())?'Busy':'Available'");
+  ws.write('entry.html',html);
+  const receipt=await checkSoftwarePage(ws,'entry.html','task-1');
+  assert.ok(receipt.checks.every(check=>check.result==='passed'));
+});
+
+test('cancellation receipt distinguishes a retained cancelled row from a stale availability decision', {skip:!browserAvailable()}, async()=>{
+  const ws=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-cancel-reader-')));
+  ws.write('entry.html',fixture().replace("r.status==='active' && x.start<r.end","x.start<r.end"));
+  const receipt=await checkSoftwarePage(ws,'entry.html','task-1');
+  const failure=receipt.checks.find(check=>check.name.startsWith('Owner cancellation'));
+  assert.equal(failure?.result,'failed');
+  assert.match(failure?.detail ?? '',/expected available, observed busy/);
+  assert.match(failure?.observations?.at(-1) ?? '',/clicked row is visibly cancelled/);
+});
+
+test('QA source references preserve original code and ignore only line-edge whitespace',()=>{
+  const source='  const x = records.some(r =>\n    r.active);';
+  assert.equal(locateSourceExcerpt(source,'const x = records.some(r =>\nr.active);'),source);
+  assert.equal(locateSourceExcerpt(source,'const x = records.some(r =>\n!r.active);'),undefined);
+  assert.equal(locateSourceExcerpt(source+'\n'+source,'const x = records.some(r =>\nr.active);'),undefined);
+});
+
+test('multiple developer edits refer to the original revision and apply atomically',()=>{
+  const base='first: aaa; second: bbb';
+  assert.equal(applyAuthorEdits(base,[{old:'bbb',new:'!'},{old:'aaa',new:'bbb'}]),'first: bbb; second: !');
+  assert.equal(applyAuthorEdits(base,[{old:'first',new:'X'},{old:'missing',new:'Y'}]),undefined);
+  assert.equal(applyAuthorEdits(base,[{old:'first',new:'X'},{old:'irst',new:'Y'}]),undefined);
+});
+
+test('QA detects enclosing overlap and stale availability after editing the form', {skip:!browserAvailable()}, async()=>{
+  for (const bug of ['enclosing','stale']) {
+    const ws=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-overlap-')));
+    const html=bug==='enclosing'
+      ? fixture().replace('x.start<r.end && r.start<x.end','x.start>=r.start && x.start<r.end')
+      : fixture().replace('if(!busy(r)){records.push',"if(el('availability').textContent==='Available'){records.push");
+    ws.write('entry.html',html);
+    const check=(await checkSoftwarePage(ws,'entry.html','task-1')).checks.find(c=>c.name.startsWith('Reject overlap'));
+    assert.equal(check?.result,'failed');
+    assert.match(check?.observations?.join('\n') ?? '', bug==='enclosing' ? /08:30–10:30/ : /No second Check was clicked.*final action is Book/);
+  }
+});
+
+test('focused repair rotates across outstanding checks and preserves completed checks',()=>{
+  const checks = [
+    {name:'blocked',result:'unverified',detail:''},
+    {name:'overlap',result:'failed',detail:''},
+    {name:'owner',result:'failed',detail:''},
+    {name:'reload',result:'passed',detail:''},
+  ] as const;
+  const tried = new Map<string,number>();
+  assert.equal(selectRepairCheck([...checks],tried)?.name,'overlap');
+  tried.set('overlap',1);
+  assert.equal(selectRepairCheck([...checks],tried)?.name,'owner');
+  for (const check of checks) tried.set(check.name,2);
+  assert.equal(selectRepairCheck([...checks],tried),undefined);
+});
+
+test('developer edit in a single Markdown fence is collected from its exact original block', async()=>{
+  const workspace=new ArtifactWorkspace(mkdtempSync(join(tmpdir(),'mediator-fenced-edit-')));
+  workspace.write('entry.html','<html><body>draft</body></html>');
+  const reply=['My edit:', '```html','BEGIN_OLD','draft','END_OLD','BEGIN_NEW','revised','END_NEW','```','Retest it.'].join('\n');
+  const ctx={workspace,execute:async()=>({status:'success',answer:reply})} as unknown as StageContext;
+  await collectAuthorFile(ctx,'dev','entry.html','Repair',true);
+  assert.equal(workspace.read('entry.html'),'<html><body>revised</body></html>');
 });

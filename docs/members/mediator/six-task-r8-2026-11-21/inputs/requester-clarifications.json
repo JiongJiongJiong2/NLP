@@ -1,0 +1,14 @@
+{
+  "software": {
+    "task-1": "Use rooms A, B, and C. Users choose a date and their own start and end times. A user name is enough. Users can check availability, book a free room, and cancel their own bookings. Prevent overlaps. Cancellation should free the slot immediately and retain the cancelled record. No passwords, notifications, or reminders are needed. Please deliver a local browser app that keeps records after refresh, with labelled sample bookings and instructions for opening it.",
+    "task-2": "Please let the manager choose a start date and an end date using two date pickers. Use the booking system's records for rooms A, B, and C. For each room, show the number of non-cancelled bookings, total reserved hours excluding cancellations, and the cancellation rate (cancelled bookings divided by all bookings). Show the busiest days and times using non-cancelled bookings. Simple labelled bar charts and a summary table are enough. Please tell me how to open the dashboard locally."
+  },
+  "newsroom": {
+    "task-1": "Please choose one specific recent event yourselves, as in the original brief. A student-learning angle fits our student and faculty audience if the event can be verified. Please check the event, date and sources before treating it as a launch, and clearly flag any details you cannot confirm.",
+    "task-2": "The brief leaves the choice of studies to your team. Please choose identifiable original studies or evaluations that address university writing. Cite what you can verify, and make any evidence gaps and uncertainty clear to students and faculty."
+  },
+  "fund": {
+    "task-1": "For this simulated client, the objective is higher growth, and I can tolerate substantial fluctuations in portfolio value. Please use that as the risk preference. If you need to assume a specific investment horizon, label it explicitly as an assumption in the proposal.",
+    "task-2": "No additional clarification."
+  }
+}

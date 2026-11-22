@@ -7,6 +7,7 @@ import {
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
 import { redact } from '../trace.js';
+import { hkgaiEndpoint, hkgaiModel, hkgaiPayload } from './hkgai.js';
 
 export interface PiRuntimeOptions {
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
@@ -102,7 +103,9 @@ export class PiRuntime implements AgentRuntime {
           ? { ...messages, systemPrompt: (messages.systemPrompt ?? '') + '\nFinal call for this role. Return the requested text or JSON now. State unfinished work accurately.' }
           : messages;
         return await transport(selectedModel, request, {
-          ...options, ...(finalText ? { toolChoice: 'none' as const } : {}), maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
+          ...options,
+          ...(model.baseUrl === hkgaiEndpoint && model.id === hkgaiModel ? {onPayload: hkgaiPayload} : {}),
+          ...(finalText ? { toolChoice: 'none' as const } : {}), maxTokens: this.config.maxOutputTokens, temperature: this.config.temperature,
         });
       } catch (error) {
         return failureStream(selectedModel, cleanError(error));

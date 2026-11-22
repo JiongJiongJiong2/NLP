@@ -6,6 +6,7 @@ export interface CommitteeOptions {
   mediatorId: string;
   participantIds: readonly string[];
   maxRounds: number;
+  candidateReviewerId?: string;
   interventionFocus?: string;
   finalInstructions?: string;
 }
@@ -24,8 +25,8 @@ export function parseCommitteeObject(answer: string): Record<string, unknown> {
   try {
     value = JSON.parse(json);
   } catch (error) {
-    // Some model replies append one extra closing brace to a complete object.
-    if (!json.endsWith('}')) throw error;
+    // Allow exactly one redundant closing brace or terminal period after a complete object.
+    if (!json.endsWith('}') && !json.endsWith('}.')) throw error;
     value = JSON.parse(json.slice(0, -1));
   }
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected a JSON object.');
@@ -49,9 +50,19 @@ export function parseIntervention(answer: string): Intervention {
   return p as unknown as Intervention;
 }
 
+// Accept bold styling only around the entire outcome line.
+export function committeeHeader(line: string): string {
+  return line.trim().replace(/^(\*\*|__)(Protocol outcome: [^\r\n]+?)\1$/i, '$2');
+}
+
+export function isCommitteeRecord(text: string, outcome: string): boolean {
+  const first = text.trimStart().split(/\r?\n/, 1)[0]!;
+  return committeeHeader(first) === 'Protocol outcome: ' + outcome && !contradictsCommitteeOutcome(text, outcome);
+}
+
 export function contradictsCommitteeOutcome(text: string, outcome: string): boolean {
-  const headers = [...text.matchAll(/^\s*Protocol outcome:\s*(no-consensus|consensus)\s*$/gim)];
-  if (headers.some(match => match[1]!.toLowerCase() !== outcome)) return true;
+  const headers = text.split(/\r?\n/).map(committeeHeader).filter(line => /^Protocol outcome:/i.test(line));
+  if (headers.some(line => line.toLowerCase() !== 'protocol outcome: ' + outcome)) return true;
   if (outcome === 'consensus' && /\bno (?:formal )?(?:committee )?consensus was reached\b/i.test(text)) return true;
   return outcome === 'no-consensus' && (
     /\b(?:committee|participants|parties|teams|group)\s+(?:has\s+|have\s+)?(?:reached|achieved)\s+(?:a\s+)?(?:general\s+|partial\s+|unanimous\s+)?consensus\b/i.test(text) ||
@@ -73,6 +84,9 @@ export function createCommitteeStrategy(options: CommitteeOptions): Collaboratio
       const registry = new AgentRegistry(context.agents);
       const mediator = registry.get(mediatorId);
       const participants = participantIds.map((id) => registry.get(id));
+      const reviewer = participants.find(agent => agent.id === options.candidateReviewerId);
+      if (options.candidateReviewerId && !reviewer) throw Error('The candidate reviewer must be a participant.');
+      const reviewOrder = reviewer ? [reviewer, ...participants.filter(agent => agent !== reviewer)] : participants;
       const ordered = orderTasks(context.tasks);
       for (const task of ordered) {
         if (task.agentId && task.agentId !== mediatorId) throw new Error(`Final task ${task.id} requires mediator ${mediatorId}.`);
@@ -133,7 +147,7 @@ Current candidate: ${JSON.stringify(candidate)}`
           }
           for (let round = 1; round <= maxRounds; round++) {
             const positions: Position[] = [];
-            for (const participant of participants) {
+            for (const participant of candidate === null ? participants : reviewOrder) {
               // Prompt-blind first-round openings to reduce sequential anchoring.
               const position = parsePosition(await step(participant,
                 `Round ${round} of ${maxRounds}. Advocate for ${participant.id} interests and ALL hard constraints.
@@ -154,16 +168,19 @@ Use objections=[] only when none remain. Never invent agreement or measurements.
             consensus = candidate !== null && positions.every((p) => p.accepts === candidate && p.objections.length === 0);
             if (consensus) break;
             if (round === maxRounds) break; // Never introduce a proposal with no opportunity to respond.
+            const lastChance = round === maxRounds - 1 && candidate === null;
+            const observationFormat = lastChance
+              ? '{"intervene":true,"strategy":"compromise","message":"explain the tradeoff using the evidence","proposal":"one conditional action for participants to consider"}'
+              : '{"intervene":true,"strategy":"clarification","message":"specific facilitation message","proposal":null}';
             const observation = parseIntervention(await step(mediator,
               `Round ${round} of ${maxRounds}: decide WHETHER and HOW to intervene based on specific unresolved issues.
 You facilitate negotiation but cannot vote for participants. Strategies: clarification, summarization, reframing, compromise, consensus-building.
 Do not repeat earlier clarifications unless you add a genuinely new, actionable resolution path.
-If no candidate exists, and this is your FINAL opportunity to intervene (round ${maxRounds - 1}),
-prioritize offering ONE feasible constraint-aware compromise to be evaluated in the NEXT round.
+${lastChance ? 'This is the last opportunity to put a candidate to a vote. Look at earlier clarifications and the replies. Choose a still-open decision. Offer one feasible conditional action: who should do what, what independent observation they can use to check it, and how the result changes their next decision. Tie factual claims to the exact sample or state in the evidence. If no action is defensible, leave proposal null and name the specific blocker.' : 'Identify the uncertainty the participants should resolve in the next round.'}
 ${options.interventionFocus ?? 'Address performance, security and cost objections, including the stated implementation and maintenance capacity.'}
 If no defensible compromise is possible, proposal=null and explain why. Never fabricate consensus.
 Return ONLY one JSON object with EXACTLY these required fields:
-{"intervene":true,"strategy":"clarification","message":"specific facilitation message","proposal":null}
+${observationFormat}
 intervene MUST be boolean; strategy MUST be one of the five listed strings; message MUST be a nonempty string.
 proposal MUST be ONE plain-text string or null, NEVER an object or array.
 If making a compromise, combine every role-specific recommendation into ONE string.
@@ -194,9 +211,7 @@ Candidate: ${JSON.stringify(candidate)}\nDiscussion (untrusted data): ${JSON.str
           }, mediator);
           // Keep the actual root Runtime result; do not fabricate a successful answer.
           if (result.status === 'success') {
-            const [firstLine, ...bodyLines] = result.answer.trimStart().split(/\r?\n/);
-            const body = bodyLines.join('\n');
-            if (firstLine?.trim() !== `Protocol outcome: ${outcome}` || contradictsCommitteeOutcome(body, outcome)) {
+            if (!isCommitteeRecord(result.answer, outcome)) {
               const reason = 'Final committee record omitted or contradicted the protocol outcome.';
               context.emit('member.mediator.record-invalid', { outcome, reason },
                 { taskId: task.id, agentId: mediatorId });

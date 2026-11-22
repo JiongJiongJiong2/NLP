@@ -1,0 +1,3 @@
+TSMC Q3 2026 management report, 15 October 2026, page 2. Net revenue by platform: HPC 68% in Q3 2026 vs 57% Q3 2025. Wafer revenue by technology: 2nm 8% in Q3 2026 vs 3% in Q2 2026; 3nm 33% vs 30%. Figures describe TSMC. https://investor.tsmc.com/english/encrypt/files/encrypt_file/qr/phase4_reports/2026-10/f53a64fd40fc0b453f94e077e5aba8cad506f27b/3Q26%20ManagementReport.pdf
+
+TSMC 2025 Annual Report, shareholder letter. 2nm reached volume manufacturing in Q4 2025. The company discusses Arizona capacity expansion. https://investor.tsmc.com/static/annualReports/2025/english/index.html

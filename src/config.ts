@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { hkgaiEndpoint, hkgaiModel } from './runtime/hkgai.js';
 import type { AgentDefinition, RunConfig, Task } from './core/contracts.js';
 
 type ObjectValue = Record<string, unknown>;
@@ -30,6 +32,15 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
   const input = object(raw, 'config');
   const runtime = object(input.runtime, 'runtime');
   if (runtime.provider !== 'mock' && runtime.provider !== 'ust') throw new Error('runtime.provider must be mock or ust');
+  const localCourseProfile = runtime.provider === 'ust' && env === process.env && existsSync('.env.hkgai');
+  if (runtime.provider === 'ust' && (runtime.courseApi === 'hkgai' || localCourseProfile)) {
+    const credentials = localCourseProfile ? parseEnv(readFileSync('.env.hkgai', 'utf8')) : env;
+    env = {
+      UST_API_KEY: text(credentials.HKGAI_API_KEY, 'HKGAI_API_KEY (course credential)'),
+      UST_BASE_URL: hkgaiEndpoint,
+      UST_MODEL: hkgaiModel,
+    };
+  }
   if ('apiKey' in runtime) throw new Error('Keep credentials out of JSON; use UST_API_KEY in your local .env');
   if (input.strategy !== 'single' && input.strategy !== 'round-robin') throw new Error('strategy must be single or round-robin');
   if (!Array.isArray(input.agents) || input.agents.length === 0) throw new Error('agents must be a non-empty array');

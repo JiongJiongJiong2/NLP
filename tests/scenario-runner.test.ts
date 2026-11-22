@@ -67,6 +67,25 @@ async function temporary(body: (directory: string) => Promise<void>): Promise<vo
   finally { rmSync(directory, { recursive: true, force: true }); }
 }
 
+test('handoff includes current requester replies and only explicitly assigned prior evidence', async () => {
+  await temporary(async directory => {
+    const calls: string[] = [];
+    const adapter: ScenarioAdapter = {id:'handoff', async runStage(ctx) {
+      if (ctx.stage.id === 'task-2') await ctx.askHuman('Current clarification');
+      const result = await ctx.execute('lead','Scoped assignment',1,'handoff');
+      return {answer:result.answer};
+    }};
+    const run = await runScenario(config(directory), tinyScenario(), adapter, options({
+      runtimeFactory: () => fakeRuntime((agent,task) => { calls.push(task.prompt); return success(agent,task); }),
+    }));
+    assert.equal(run.report.execution, 'completed');
+    assert.match(calls[1]!, /Offline requester fixture/);
+    assert.match(calls[1]!, /FUTURE_STAGE_REQUEST/);
+    assert.doesNotMatch(calls[1]!, /FIRST_STAGE_REQUEST|FIXTURE_RESULT_task-1/);
+    assert.ok(calls[1]!.endsWith('Scoped assignment'));
+  });
+});
+
 test('two-stage sessions retain visible history and freeze artifacts without exposing the next prompt early', async () => {
   await temporary(async directory => {
     const calls: string[] = [];
