@@ -1,0 +1,6 @@
+{"timestamp":"2026-11-22T14:13:05.834Z","tool":"artifact_check","path":"public\\index.html","bytes":2174,"inlineScriptsChecked":0,"syntaxErrors":[],"browserBehaviorTested":false}
+{"timestamp":"2026-11-22T14:13:09.537Z","tool":"artifact_check","path":"README.md","bytes":7453,"inlineScriptsChecked":0,"syntaxErrors":[],"browserBehaviorTested":false}
+{"timestamp":"2026-11-22T14:14:31.611Z","tool":"artifact_check","path":"public\\index.html","bytes":2174,"inlineScriptsChecked":0,"syntaxErrors":[],"browserBehaviorTested":false}
+{"timestamp":"2026-11-22T14:14:31.614Z","tool":"artifact_check","path":"public\\app.js","bytes":5475,"inlineScriptsChecked":0,"syntaxErrors":[],"browserBehaviorTested":false}
+{"timestamp":"2026-11-22T14:14:31.618Z","tool":"artifact_check","path":"server.js","bytes":11288,"inlineScriptsChecked":0,"syntaxErrors":[],"browserBehaviorTested":false}
+{"timestamp":"2026-11-22T14:14:31.632Z","tool":"artifact_check","path":"test\\smoke.js","bytes":3726,"inlineScriptsChecked":0,"syntaxErrors":[],"browserBehaviorTested":false}

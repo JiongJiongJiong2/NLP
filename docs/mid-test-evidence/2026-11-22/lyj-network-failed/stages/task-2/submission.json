@@ -1,0 +1,18 @@
+{
+  "stageId": "task-2",
+  "execution": "failed",
+  "answer": "",
+  "error": "Connection error.",
+  "artifacts": [],
+  "snapshot": "stages/task-2",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 1,
+    "toolCalls": 0
+  },
+  "elapsedMs": 1233.8030999999992,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

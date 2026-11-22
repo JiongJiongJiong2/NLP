@@ -1,0 +1,354 @@
+[
+  {
+    "rootTaskId": "task-1",
+    "plan": {
+      "reason": "Fresh build request (no prior artifacts). Deliver a usable meeting-room booking system with availability check, booking, and cancellation, plus usage instructions. Plan: implement, independently review, then package for delivery. No scope reduction; provisional assumptions recorded since the requester offered to answer questions but none are blocking.",
+      "finalAgentId": "release",
+      "steps": [
+        {
+          "id": "s1",
+          "agentId": "dev",
+          "prompt": "Build a usable meeting room booking system in the shared workspace that replaces the team's shared spreadsheet. Required functionality: (1) view room availability for a chosen date/time, (2) book a room, (3) cancel a booking, (4) prevent double bookings (overlap detection) and keep records updated after cancellation. Deliver a runnable system (e.g. a self-contained web app with a small backend and persistent storage such as SQLite/JSON, or a single-file HTML+JS app with localStorage if no server is available) plus a README with exact run/usage steps. Choose file names/structure appropriate to the request. Do NOT substitute a smaller prototype. Since the requester offered to answer questions but none are blocking, proceed with clearly labeled provisional assumptions (e.g. room list, time-slot granularity, single-team use, no auth) and list them explicitly. Disclose anything unsupported or unverified. Preserve any existing files. Report the artifact paths and how you verified it runs (state whether you actually executed it).",
+          "reason": "Core implementation of the requested working system.",
+          "dependsOn": []
+        },
+        {
+          "id": "s2",
+          "agentId": "qa",
+          "prompt": "Independently review and test the booking system produced in s1 from the user's perspective. Verify: availability display, successful booking, cancellation updating records, and that double bookings are actually prevented (overlapping time ranges rejected). Attempt to run the artifact and report exactly what you executed vs. only inspected. Identify bugs, edge cases (same room/time, boundary times, concurrent bookings, invalid input), and gaps vs. the original request. Do not fix the code; report findings with severity and concrete reproduction steps, and state residual uncertainty.",
+          "reason": "Independent verification of correctness and usability before delivery.",
+          "dependsOn": [
+            "s1"
+          ]
+        },
+        {
+          "id": "s3",
+          "agentId": "release",
+          "prompt": "Package the reviewed system from s1 (incorporating s2 findings where feasible) for delivery. Provide: final artifact paths, a concise README/usage guide explaining how to check availability, book, and cancel, a short release note (version, what works, known limitations, provisional assumptions), and clear run instructions. If s2 found blocking defects, note them and coordinate rather than hiding them. Preserve existing files. State what was actually executed vs. inspected.",
+          "reason": "Prepare runnable deliverable and user-facing instructions.",
+          "dependsOn": [
+            "s1",
+            "s2"
+          ]
+        }
+      ]
+    },
+    "board": {
+      "tasks": [
+        {
+          "task": {
+            "id": "task-1-s1",
+            "agentId": "dev",
+            "prompt": "Build a usable meeting room booking system in the shared workspace that replaces the team's shared spreadsheet. Required functionality: (1) view room availability for a chosen date/time, (2) book a room, (3) cancel a booking, (4) prevent double bookings (overlap detection) and keep records updated after cancellation. Deliver a runnable system (e.g. a self-contained web app with a small backend and persistent storage such as SQLite/JSON, or a single-file HTML+JS app with localStorage if no server is available) plus a README with exact run/usage steps. Choose file names/structure appropriate to the request. Do NOT substitute a smaller prototype. Since the requester offered to answer questions but none are blocking, proceed with clearly labeled provisional assumptions (e.g. room list, time-slot granularity, single-team use, no auth) and list them explicitly. Disclose anything unsupported or unverified. Preserve any existing files. Report the artifact paths and how you verified it runs (state whether you actually executed it).\n\nOriginal user request:\nOriginal dataset request:\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nExecution context: Today is 2026-11-22. This is Task 1 of the SAME scenario group. Start in this scenario workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nDispatcher reason: Core implementation of the requested working system.\nUse workspace_write to create actual deliverables. Inspect existing files before extending them. Publish paths and evidence limitations with board_post.",
+            "dependsOn": []
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "dev",
+              "score": 0.95,
+              "reason": "I am the dev agent assigned to task-1-s1 (core implementation). I can build a complete, self-contained runnable booking system (single-file HTML+JS with localStorage persistence, since no server is available in this environment) plus README, covering availability, booking, cancellation, and overlap prevention. No blocking questions; provisional assumptions will be labeled."
+            }
+          ],
+          "assignedAgentId": "dev",
+          "dispatchReason": "Core implementation of the requested working system.",
+          "ownerAgentId": "dev",
+          "result": {
+            "taskId": "task-1-s1",
+            "agentId": "dev",
+            "status": "success",
+            "answer": "Done. I built and delivered the booking system.\n\n**Artifacts (workspace root):**\n- `index.html` — the complete, self-contained app (HTML+CSS+JS, no dependencies, no build step).\n- `README.md` — exact run/usage steps, rules, assumptions, limitations, verification notes.\n\n**What it does (all four required functions):**\n1. **Availability** — pick a date (and optional room); a grid shows each room × 30-min slot (08:00–20:00) as green/free or red/booked (hover shows title/booker). Free slots are clickable to start a booking.\n2. **Book** — form with room, date, start, end, title, booker; validates and confirms.\n3. **Cancel** — Bookings tab lists all bookings with a Cancel button (confirm prompt); the record is removed and the slot immediately shows free again.\n4. **Double-booking prevention** — overlap rule `newStart < existingEnd && existingStart < newEnd` rejects any overlapping booking for the same room/date (back-to-back is allowed). Records update after cancellation.\n\nExtras: date filter, Export/Import JSON, sample data, delete-all. Persistence via `localStorage` (key `mrb.bookings.v1`).\n\n**How to run:** open `index.html` in any browser (double-click). Optional: `python3 -m http.server 8000` then visit `http://localhost:8000/`.\n\n**How I verified it:** `artifact_check` parsed the inline JavaScript — 1 script, **0 syntax errors**, `browserBehaviorTested=false`. I reviewed the logic by reading the code. **I did not execute it in a live browser** (no GUI available here), so end-to-end click-through is unverified by me; independent QA is the next task (task-1-s2).\n\n**Provisional assumptions (unconfirmed, easy to change in the constants at the top of the script):** 5 rooms (Aurora/Borealis/Cascade/Delta/Everest), hours 08:00–20:00, 30-min slots, single team, no auth, per-browser localStorage (not shared across computers — use Export/Import JSON to move data). No blocking questions, so none were sent to the requester.",
+            "elapsedMs": 96410.3094,
+            "usage": {
+              "inputTokens": 57099,
+              "outputTokens": 13536,
+              "totalTokens": 70635,
+              "modelCalls": 6,
+              "toolCalls": 9
+            }
+          }
+        },
+        {
+          "task": {
+            "id": "task-1-s2",
+            "agentId": "qa",
+            "prompt": "Independently review and test the booking system produced in s1 from the user's perspective. Verify: availability display, successful booking, cancellation updating records, and that double bookings are actually prevented (overlapping time ranges rejected). Attempt to run the artifact and report exactly what you executed vs. only inspected. Identify bugs, edge cases (same room/time, boundary times, concurrent bookings, invalid input), and gaps vs. the original request. Do not fix the code; report findings with severity and concrete reproduction steps, and state residual uncertainty.\n\nOriginal user request:\nOriginal dataset request:\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nExecution context: Today is 2026-11-22. This is Task 1 of the SAME scenario group. Start in this scenario workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nDispatcher reason: Independent verification of correctness and usability before delivery.\nUse workspace_write to create actual deliverables. Inspect existing files before extending them. Publish paths and evidence limitations with board_post.",
+            "dependsOn": [
+              "task-1-s1"
+            ]
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "qa",
+              "score": 0.95,
+              "reason": "I am the QA agent for task-1-s2. I can independently inspect the artifact, run static/structural checks (artifact_check), and reason about the booking logic to verify availability, booking, cancellation, and overlap prevention, plus edge cases. I cannot run a live browser, so I will clearly separate executed checks from inspection-only analysis."
+            }
+          ],
+          "assignedAgentId": "qa",
+          "dispatchReason": "Independent verification of correctness and usability before delivery.",
+          "ownerAgentId": "qa",
+          "result": {
+            "taskId": "task-1-s2",
+            "agentId": "qa",
+            "status": "success",
+            "answer": "QA complete for task-1-s2. Deliverable: `QA_REPORT.md` (workspace root); summary posted to the board.\n\n**Executed vs. inspected**\n- Executed: `artifact_check` on `index.html` (1 inline script, 0 syntax errors, `browserBehaviorTested=false` — static parse only), full reads of `index.html` and `README.md`, board/prior-result reads.\n- Not executed: no live browser or JS runner was available, so **no end-to-end click-through was run**. All behavioral claims are code-trace inferences. A human must open the app to confirm the UI.\n\n**Core logic (trace):** overlap rule `aS<bE && bS<aE` is correct; validation order sound; cancel removes the record and re-renders; back-to-back allowed, exact same time rejected.\n\n**Findings**\n- HIGH H1 — multi-tab/concurrent use silently loses data (no `storage` listener; wholesale last-write-wins). Repro: book 09:00 in tab A, 11:00 in tab B without refresh → only B's booking survives. Contradicts the user's \"records not updated\" complaint.\n- HIGH H2 (scope gap) — per-browser localStorage is not shared across computers, so it does not replace the team spreadsheet; only manual Export/Import. Disclosed, but a real gap vs. the original request.\n- MED M1 — Import JSON bypasses overlap/hours/start<end validation → can reintroduce double bookings.\n- MED M2 — no auth/ownership; anyone can cancel anyone's booking.\n- LOW — past dates bookable; date regex accepts impossible dates; first run auto-seeds fake sample bookings; busy cells hover-only/non-keyboard; only first overlapping booking shown; cancel ignores `save()` failure.\n\n**Recommendation:** do not present as a finished team replacement — label as a single-user prototype with an explicit \"not shared across computers\" warning, or add a shared backend. Minimum fixes: storage-event sync/atomic overlap check, validate on import, reject past dates.\n\n**Residual uncertainty:** no execution occurred; whether the requester accepts a per-browser prototype vs. a shared backend is unconfirmed (no question was asked).",
+            "elapsedMs": 74627.05450000001,
+            "usage": {
+              "inputTokens": 88656,
+              "outputTokens": 9417,
+              "totalTokens": 98073,
+              "modelCalls": 7,
+              "toolCalls": 11
+            }
+          }
+        },
+        {
+          "task": {
+            "id": "task-1-s3",
+            "agentId": "release",
+            "prompt": "Package the reviewed system from s1 (incorporating s2 findings where feasible) for delivery. Provide: final artifact paths, a concise README/usage guide explaining how to check availability, book, and cancel, a short release note (version, what works, known limitations, provisional assumptions), and clear run instructions. If s2 found blocking defects, note them and coordinate rather than hiding them. Preserve existing files. State what was actually executed vs. inspected.\n\nOriginal user request:\nOriginal dataset request:\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nExecution context: Today is 2026-11-22. This is Task 1 of the SAME scenario group. Start in this scenario workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nDispatcher reason: Prepare runnable deliverable and user-facing instructions.\nUse workspace_write to create actual deliverables. Inspect existing files before extending them. Publish paths and evidence limitations with board_post.",
+            "dependsOn": [
+              "task-1-s1",
+              "task-1-s2"
+            ]
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "release",
+              "score": 0.95,
+              "reason": "I am the release agent for task-1-s3. I can package the reviewed s1 artifact, apply the feasible s2 fixes (multi-tab storage sync, import validation, past-date guard, no fake auto-seed, keyboard access, save-failure handling), and produce a README, release notes, and run instructions while preserving all existing files. I will clearly disclose the unfixable scope gap (H2: per-browser storage, not team-shared) and coordinate via ask_human rather than hiding it."
+            }
+          ],
+          "assignedAgentId": "release",
+          "dispatchReason": "Prepare runnable deliverable and user-facing instructions.",
+          "ownerAgentId": "release",
+          "result": {
+            "taskId": "task-1-s3",
+            "agentId": "release",
+            "status": "success",
+            "answer": "Release packaged\n. Summary:\n\n**Final artifacts (new, in `release/`; all prior files preserved unchanged):**\n- `release/index.html` — v1.1 app, single self-contained file, no dependencies/build step. Supersedes the reviewed root `index.html`.\n- `release/README.md` — usage guide: how to check availability, book, and cancel; run steps; sharing workaround; assumptions.\n- `release/RELEASE_NOTES.md` — version, what works, known limitations, provisional assumptions, executed-vs-inspected.\n- Preserved: root `index.html`, `README.md`, `QA_REPORT.md`.\n\n**Run instructions:** open `release/index.html` in any modern browser (double-click). Optional: `python3 -m http.server 8000` in that folder, then `http://localhost:8000/`. Data persists in browser `localStorage` (`mrb.bookings.v1`).\n\n**s2 findings handling (not hidden):**\n- H1 multi-tab data loss (High) — **mitigated**: added a `storage` listener and re-read-before-write on book/cancel.\n- H2 per-browser storage, not team-shared (High scope gap) — **not fixed** (needs a backend); disclosed in the app banner, README, and notes, and raised via `ask_human`.\n- M1 import bypassed validation — **fixed** (validates times/hours/30-min/end>start and rejects overlaps).\n- M2 no auth — **not fixed** (needs backend/login); disclosed.\n- L1 past dates — fixed; L3 fake auto-seed — fixed (starts empty); L4 keyboard access — improved; L6 cancel save-failure — fixed (rollback). L2 partial, L5 cosmetic (not fixed).\n\n**Executed vs. inspected:** Executed — `artifact_check` on `release/index.html` (1 inline script, 0 syntax errors, `browserBehaviorTested=false`, static parse only). Inspected — full read of the v1.0 source and QA report. **Not executed** — no live browser/JS runner, so no end-to-end click-through, multi-tab, or import test; all behavior is code-trace inference and must be confirmed by a human opening the file.\n\n**Open question (unanswered — no human channel):** is a single-browser tool acceptable, or is a shared backend required? Treated as provisional; the app is labeled a single-browser tool, not a finished team replacement.",
+            "elapsedMs": 129220.6452,
+            "usage": {
+              "inputTokens": 200197,
+              "outputTokens": 20713,
+              "totalTokens": 220910,
+              "modelCalls": 9,
+              "toolCalls": 16
+            }
+          }
+        },
+        {
+          "task": {
+            "id": "task-1",
+            "prompt": "Original dataset request:\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nExecution context: Today is 2026-11-22. This is Task 1 of the SAME scenario group. Start in this scenario workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nFinal delivery: read prior review findings and list files. Do not rebuild or recopy existing working deliverables. Use workspace_replace for a small concrete fix only; a valid existing artifact needs no rewrite. Publish a concise handoff and final summary under 250 words naming files and unverified items. Do not paste source code or entire documents into the final answer.",
+            "agentId": "release",
+            "dependsOn": [
+              "task-1-s1",
+              "task-1-s2",
+              "task-1-s3"
+            ]
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "release",
+              "score": 0.95,
+              "reason": "I am the release agent for task-1 (final delivery). Prior tasks s1/s2/s3 are complete; I will read the review findings, list files, apply at most a small concrete fix via workspace_replace, and publish a concise handoff + final summary. No rebuild needed."
+            }
+          ],
+          "assignedAgentId": "release",
+          "dispatchReason": "Fresh build request (no prior artifacts). Deliver a usable meeting-room booking system with availability check, booking, and cancellation, plus usage instructions. Plan: implement, independently review, then package for delivery. No scope reduction; provisional assumptions recorded since the requester offered to answer questions but none are blocking.",
+          "ownerAgentId": "release",
+          "result": {
+            "taskId": "task-1",
+            "agentId": "release",
+            "status": "success",
+            "answer": "**\nFinal delivery — Meeting Room Booking System (task-1)**\n\nI read the prior review findings (QA_REPORT.md and the s1/s2/s3 results) and listed the workspace files. No rebuild was needed; the existing release artifact is valid, so I applied no changes.\n\n**Files**\n- `release/index.html` — v1.1 app, one self-contained file (no dependencies/build). Supersedes root `index.html`.\n- `release/README.md` — how to check availability, book, and cancel; run steps; sharing workaround; assumptions.\n- `release/RELEASE_NOTES.md` — version, what works, limitations, provisional assumptions, verification status.\n- Preserved unchanged: `index.html` (v1.0), `README.md`, `QA_REPORT.md`.\n\n**How to use:** open `release/index.html` in any browser (double-click). Availability tab shows a room × 30-min grid (08:00–20:00); click a free slot to book; Bookings tab lists records with Cancel. Overlaps are rejected; cancelled slots free immediately. Data persists in browser `localStorage`.\n\n**Verified now:** `artifact_check` on `release/index.html` → 1 inline script, 0 syntax errors, `browserBehaviorTested=false` (static parse only). Code re-read confirms the s2 fixes are present (multi-tab sync, import validation, past-date guard, no auto-seed, keyboard access, cancel rollback).\n\n**Unverified / open items**\n- No live browser run or automated tests — all behavior is code-trace inference; a human must confirm the three flows.\n- H2: storage is per-browser, not team-shared (needs a backend) — disclosed; open question raised via `ask_human`, unanswered → provisional.\n- M2: no auth/ownership; L5: only first overlapping booking shown (cosmetic).",
+            "elapsedMs": 30587.46960000001,
+            "usage": {
+              "inputTokens": 121560,
+              "outputTokens": 3976,
+              "totalTokens": 125536,
+              "modelCalls": 8,
+              "toolCalls": 12
+            }
+          }
+        }
+      ],
+      "messages": [
+        {
+          "taskId": "task-1-s1",
+          "agentId": "dev",
+          "content": "task-1-s1 DONE (dev). Deliverables in workspace root:\n- index.html — complete self-contained booking app (HTML+CSS+JS, no deps, no build). Features: (1) availability grid per date/room with 30-min slots 08:00-20:00, free slots clickable; (2) booking form with validation; (3) bookings list with cancel (confirm) that frees the slot; (4) overlap detection rejects double bookings (newStart<existingEnd && existingStart<newEnd; back-to-back allowed). Persistence: localStorage key mrb.bookings.v1. Extras: date filter, export/import JSON, sample data, delete all.\n- README.md — exact run steps (just open index.html in a browser; optional python3 -m http.server), usage, enforced rules, provisional assumptions, limitations, verification notes.\n\nVerification: artifact_check parsed the inline JS — 1 script, 0 syntax errors, browserBehaviorTested=false. I did NOT execute it in a live browser (no GUI here). Logic reviewed by reading code. QA (task-1-s2) should run the three flows and edge cases (boundary times, same room/time, invalid input).\n\nProvisional assumptions (unconfirmed): 5 rooms (Aurora/Borealis/Cascade/Delta/Everest), hours 08:00-20:00, 30-min slots, single team, no auth, per-browser localStorage (not shared across computers). No blocking questions; none asked of the human."
+        },
+        {
+          "taskId": "task-1-s2",
+          "agentId": "qa",
+          "content": "task-1-s2 QA DONE. Report: QA_REPORT.md (workspace root).\n\nEXECUTED (tool-confirmed): artifact_check on index.html → 1 inline script, 0 syntax errors, browserBehaviorTested=false (static parse only, NOT execution). Read index.html + README.md fully. No live browser / no JS runner available to me, so NO end-to-end click-through was run — all behavior below is code-trace inference.\n\nCORE LOGIC: overlap rule `aS<bE && bS<aE` is correct; validation order sound; cancel splices+re-renders; back-to-back allowed, exact same time rejected. These PASS by trace only.\n\nFINDINGS:\n- HIGH H1: multi-tab/concurrent use = silent data loss. No `storage` event listener; in-memory array written wholesale → last write clobbers. Repro: two tabs, book 09:00 in A then 11:00 in B (no refresh) → only B's booking survives. Directly contradicts user's \"records not updated\" pain.\n- HIGH H2 (scope gap): per-browser localStorage, NOT shared across computers → does not replace the team spreadsheet. Only manual Export/Import. Disclosed in README but is a real gap vs. original request; needs requester agreement or a backend.\n- MED M1: Import JSON bypasses overlap/hours/start<end validation → can reintroduce double bookings and malformed records.\n- MED M2: no auth/ownership; anyone can cancel anyone's booking.\n- LOW: past dates bookable (no min/date check); date regex accepts 2026-13-45; first run auto-seeds fake sample bookings; busy cells hover-only + not keyboard-accessible; only first overlapping booking shown; save() failure on cancel not surfaced.\n\nEDGE CASES: same room/time rejected (trace PASS); back-to-back allowed (PASS); 08:00–20:00 boundaries OK (PASS); end<=start rejected (PASS); concurrent FAIL (H1); invalid input rejected (PASS).\n\nRECOMMENDATION for s3/release: do NOT present as a finished team replacement. Label as single-user prototype with explicit \"not shared across computers\" warning, or add a shared backend. Minimum fixes: storage-event sync/atomic overlap check, validate on import, reject past dates. A human must run the 3 flows in a real browser to confirm UI.\n\nRESIDUAL UNCERTAINTY: no execution occurred; whether requester accepts a per-browser prototype vs. shared backend is unconfirmed (no question was asked)."
+        },
+        {
+          "taskId": "task-1-s3",
+          "agentId": "release",
+          "content": "task-1-s3 RELEASE DONE (release agent).\n\nFINAL ARTIFACTS (new, in release/; originals preserved untouched):\n- release/index.html — v1.1 app (self-contained, no deps). Supersedes root index.html.\n- release/README.md — usage guide (check availability / book / cancel, run steps, sharing workaround, assumptions).\n- release/RELEASE_NOTES.md — version, what works, known limitations, provisional assumptions, executed-vs-inspected.\nPreserved: root index.html, README.md, QA_REPORT.md (unchanged).\n\ns2 FINDINGS HANDLING:\n- H1 (multi-tab data loss, High): MITIGATED — added storage event listener + re-read-before-write on book/cancel.\n- H2 (per-browser storage, not team-shared, High scope gap): NOT FIXED (needs backend). Disclosed in app banner + README + notes; raised via ask_human (no human channel → unanswered, treated as provisional).\n- M1 (import bypasses validation): FIXED — import validates times/hours/30-min/end>start and rejects overlaps.\n- M2 (no auth): NOT FIXED (needs backend/login). Disclosed.\n- L1 past dates: FIXED (rejected + date min). L3 fake auto-seed: FIXED (starts empty). L4 keyboard: IMPROVED (focusable free slots, Enter/Space). L6 cancel save-failure: FIXED (rollback). L2 partial, L5 not fixed (cosmetic).\n\nEXECUTED (tool-confirmed): artifact_check on release/index.html → 1 inline script, 0 syntax errors, browserBehaviorTested=false (static parse only). Read v1.0 source + QA report.\nNOT EXECUTED: no live browser / no JS runner → no end-to-end click-through, no real multi-tab or import test. All behavior is code-trace inference. A human must open release/index.html to confirm.\n\nOPEN QUESTION: single-browser tool acceptable, or shared backend required? Unanswered (no human channel)."
+        },
+        {
+          "taskId": "task-1",
+          "agentId": "release",
+          "content": "task-1 FINAL DELIVERY (release agent). Read prior findings (QA_REPORT.md, s1/s2/s3 results) and listed files; no rebuild.\n\nFILES (workspace):\n- release/index.html — v1.1 app, single self-contained file (26,944 bytes). Supersedes root index.html.\n- release/README.md — usage guide (check availability / book / cancel, run steps, sharing workaround, assumptions).\n- release/RELEASE_NOTES.md — version, what works, limitations, provisional assumptions, executed-vs-inspected.\n- Preserved unchanged: index.html (v1.0), README.md, QA_REPORT.md.\n\nVERIFIED NOW: artifact_check on release/index.html → 1 inline script, 0 syntax errors, browserBehaviorTested=false (static parse only). Code re-read confirms s2 fixes present: storage listener + re-read-before-write (H1), import validation incl. overlap rejection (M1), past-date rejection + date min (L1), no auto-seed (L3), keyboard-operable free slots (L4), cancel rollback on save failure (L6).\n\nNO FIX APPLIED: artifact is valid and complete; remaining items need a backend (H2 shared storage, M2 auth) or are cosmetic (L5). No workspace_replace needed.\n\nUNVERIFIED: no live browser run / no automated tests — all behavior is code-trace inference. Human must open release/index.html to confirm the three flows. Open question (H2): is single-browser storage acceptable, or is a shared backend required? Raised via ask_human; unanswered → provisional."
+        }
+      ]
+    }
+  },
+  {
+    "rootTaskId": "task-2",
+    "plan": {
+      "finalAgentId": "release",
+      "reason": "Task 2 extends the existing meeting-room booking system (release/index.html v1.1) with a manager dashboard. Prior artifacts (root index.html, README.md, QA_REPORT.md, release/*) must be preserved. This is substantial artifact work, so it needs implementation plus independent review; the release manager handles final packaging/delivery. Key design note: the current app deletes cancelled bookings, so cancellation frequency requires adding a cancellation log going forward (historical cancellations are unrecoverable) — dev must implement and disclose this rather than silently omit the metric.",
+      "steps": [
+        {
+          "id": "s1",
+          "agentId": "dev",
+          "prompt": "Extend the existing booking system with an interactive manager dashboard. Work in the shared workspace; PRESERVE all existing files (root index.html, README.md, QA_REPORT.md, release/README.md, release/RELEASE_NOTES.md). Build on the current release artifact release/index.html (v1.1, single self-contained file, no dependencies/build step) and keep it self-contained.\n\nRequired dashboard functionality (from the user request):\n1. A date-range selector (start/end date) that filters all metrics to bookings within the range.\n2. Per-room booking frequency: number of bookings per room.\n3. Total reserved time per room (sum of booking durations, e.g. in hours).\n4. Busiest days and times: distribution by day-of-week and by time-of-day/hour, with the peak identified.\n5. Cancellation frequency: how often bookings are cancelled. NOTE: the current app deletes cancelled bookings, so add a cancellation log (e.g. a separate localStorage key) that records each cancellation (room, date, time, timestamp). Disclose clearly that cancellations made before this change are not recoverable.\n6. Clear charts and summaries (use inline SVG or canvas — no external libraries) plus a summary that highlights the most-used and least-used rooms so the manager can judge whether to change room allocation.\n\nAlso: update release/README.md (and RELEASE_NOTES.md if you touch it) to document the dashboard, the new cancellation log, and any assumptions. Keep the existing booking/cancel/availability flows working (no regressions).\n\nVerify with the artifact_check tool (static parse) and state explicitly that browserBehaviorTested is false unless you actually ran a browser. Do NOT claim to have run code you did not run. Record any unresolved requirement questions via ask_human; if unanswered, label assumptions provisional. Report the exact files changed and the metrics you implemented.",
+          "reason": "Core implementation of the requested dashboard; must extend, not replace, the existing app.",
+          "dependsOn": []
+        },
+        {
+          "id": "s2",
+          "agentId": "qa",
+          "prompt": "Independently review the dashboard added in step s1 (read the updated release/index.html and README). Do not trust the dev's summary; inspect the actual code. Verify: (a) date-range filtering is applied consistently to every metric; (b) per-room booking counts and total reserved durations are computed correctly (check duration math and boundary/overlap handling); (c) busiest day-of-week and busiest time-of-day logic is correct; (d) cancellation frequency uses the new cancellation log and is correct, and the limitation about pre-existing cancellations is disclosed; (e) charts render from the real data and handle edge cases (empty range, single day, no cancellations, all rooms equal); (f) no regression to the existing availability/book/cancel/double-booking flows. Run artifact_check (static parse) and state clearly what was executed vs. only inspected; note that no live browser run means behavior is code-trace inference. Write a QA report file (e.g. QA_REPORT_DASHBOARD.md) with findings ranked by severity and a clear recommendation. Preserve all existing files.",
+          "reason": "Independent verification of the new dashboard metrics and charts, per the requirement for review of substantial artifact work.",
+          "dependsOn": [
+            "s1"
+          ]
+        }
+      ]
+    },
+    "board": {
+      "tasks": [
+        {
+          "task": {
+            "id": "task-2-s1",
+            "agentId": "dev",
+            "prompt": "Extend the existing booking system with an interactive manager dashboard. Work in the shared workspace; PRESERVE all existing files (root index.html, README.md, QA_REPORT.md, release/README.md, release/RELEASE_NOTES.md). Build on the current release artifact release/index.html (v1.1, single self-contained file, no dependencies/build step) and keep it self-contained.\n\nRequired dashboard functionality (from the user request):\n1. A date-range selector (start/end date) that filters all metrics to bookings within the range.\n2. Per-room booking frequency: number of bookings per room.\n3. Total reserved time per room (sum of booking durations, e.g. in hours).\n4. Busiest days and times: distribution by day-of-week and by time-of-day/hour, with the peak identified.\n5. Cancellation frequency: how often bookings are cancelled. NOTE: the current app deletes cancelled bookings, so add a cancellation log (e.g. a separate localStorage key) that records each cancellation (room, date, time, timestamp). Disclose clearly that cancellations made before this change are not recoverable.\n6. Clear charts and summaries (use inline SVG or canvas — no external libraries) plus a summary that highlights the most-used and least-used rooms so the manager can judge whether to change room allocation.\n\nAlso: update release/README.md (and RELEASE_NOTES.md if you touch it) to document the dashboard, the new cancellation log, and any assumptions. Keep the existing booking/cancel/availability flows working (no regressions).\n\nVerify with the artifact_check tool (static parse) and state explicitly that browserBehaviorTested is false unless you actually ran a browser. Do NOT claim to have run code you did not run. Record any unresolved requirement questions via ask_human; if unanswered, label assumptions provisional. Report the exact files changed and the metrics you implemented.\n\nOriginal user request:\nOriginal dataset request:\nExtend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.\n\nExecution context: Today is 2026-11-22. This is Task 2 of the SAME scenario group. Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nDispatcher reason: Core implementation of the requested dashboard; must extend, not replace, the existing app.\nUse workspace_write to create actual deliverables. Inspect existing files before extending them. Publish paths and evidence limitations with board_post.",
+            "dependsOn": []
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "dev",
+              "score": 0.9,
+              "reason": "I am the dev agent assigned to task-2-s1. I have read the existing release/index.html (v1.1), README, RELEASE_NOTES, and prior task results. I can extend the single self-contained file with a dashboard (date-range filter, per-room counts/durations, day/hour charts, cancellation log) using inline SVG, preserving all existing files and flows."
+            }
+          ],
+          "assignedAgentId": "dev",
+          "dispatchReason": "Core implementation of the requested dashboard; must extend, not replace, the existing app.",
+          "ownerAgentId": "dev",
+          "result": {
+            "taskId": "task-2-s1",
+            "agentId": "dev",
+            "status": "success",
+            "answer": "Handoff posted. Final summary:\n\n**Deliverables (files changed; all pre-existing files preserved):**\n- `release/index.html` — extended v1.1 → v1.2, still a single self-contained file (no dependencies/build step). Added a **Dashboard** tab; existing availability, booking, cancel, import/export, sample and delete-all flows are unchanged.\n- `release/README.md` — added \"Manager dashboard\" and \"Cancellation log\" sections; version bumped to v1.2.\n- `release/RELEASE_NOTES.md` — added a v1.2 change/verification/assumptions block.\n- Untouched: root `index.html`, `README.md`, `QA_REPORT.md`.\n\n**Metrics implemented** (all filtered by an inclusive start/end date range; empty range = all data):\n1. Date-range selector with Apply / This month / Last 30 days / All data.\n2. Bookings per room (count) — inline SVG bar chart + table.\n3. Total reserved time per room (sum of durations, in hours) — SVG bar chart.\n4. Busiest day-of-week (Sun–Sat) and busiest start hour (08:00–19:00) — SVG bar charts with the peak named.\n5. Cancellations — new log key `mrb.cancellations.v1` records room/date/start/end/title/booker/`cancelledAt` on each cancel; per-room chart + approximate rate. Disclosed in-app and in docs that pre-v1.2 cancellations are unrecoverable and not counted, and that bulk \"Delete all\" is not logged.\n6. Summary KPIs plus an explicit most-used / least-used room callout (states \"all equal\" on ties).\n\n**Verification (explicit):** `artifact_check` on `release/index.html` → 1 inline script, 0 syntax errors, **`browserBehaviorTested=false`** (static parse only). I did **not** run a browser or any automated tests; all behavioral claims are code-trace inference.\n\n**Provisional assumptions (unconfirmed):** cancellation rate = cancellations ÷ (active + cancelled bookings) in range; \"busiest time\" counts each booking once by its start hour; cancellations filtered by the cancelled booking's date. No essential blocking question was sent to the requester.\n\n**Unfinished / unverified:** end-to-end browser click-through, real multi-tab and import tests, and visual chart rendering are unverified; independent QA (task-2-s2) should check metric math and edge cases (empty range, single day, no cancellations, all rooms equal).",
+            "elapsedMs": 177033.91999999993,
+            "usage": {
+              "inputTokens": 272048,
+              "outputTokens": 31251,
+              "totalTokens": 303299,
+              "modelCalls": 11,
+              "toolCalls": 18
+            }
+          }
+        },
+        {
+          "task": {
+            "id": "task-2-s2",
+            "agentId": "qa",
+            "prompt": "Independently review the dashboard added in step s1 (read the updated release/index.html and README). Do not trust the dev's summary; inspect the actual code. Verify: (a) date-range filtering is applied consistently to every metric; (b) per-room booking counts and total reserved durations are computed correctly (check duration math and boundary/overlap handling); (c) busiest day-of-week and busiest time-of-day logic is correct; (d) cancellation frequency uses the new cancellation log and is correct, and the limitation about pre-existing cancellations is disclosed; (e) charts render from the real data and handle edge cases (empty range, single day, no cancellations, all rooms equal); (f) no regression to the existing availability/book/cancel/double-booking flows. Run artifact_check (static parse) and state clearly what was executed vs. only inspected; note that no live browser run means behavior is code-trace inference. Write a QA report file (e.g. QA_REPORT_DASHBOARD.md) with findings ranked by severity and a clear recommendation. Preserve all existing files.\n\nOriginal user request:\nOriginal dataset request:\nExtend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.\n\nExecution context: Today is 2026-11-22. This is Task 2 of the SAME scenario group. Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nDispatcher reason: Independent verification of the new dashboard metrics and charts, per the requirement for review of substantial artifact work.\nUse workspace_write to create actual deliverables. Inspect existing files before extending them. Publish paths and evidence limitations with board_post.",
+            "dependsOn": [
+              "task-2-s1"
+            ]
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "qa",
+              "score": 0.95,
+              "reason": "I am the qa agent assigned to task-2-s2. I will independently inspect release/index.html and README, trace the dashboard metric code, run artifact_check (static parse only), and write QA_REPORT_DASHBOARD.md. I will clearly separate executed checks from code-trace inference."
+            }
+          ],
+          "assignedAgentId": "qa",
+          "dispatchReason": "Independent verification of the new dashboard metrics and charts, per the requirement for review of substantial artifact work.",
+          "ownerAgentId": "qa",
+          "result": {
+            "taskId": "task-2-s2",
+            "agentId": "qa",
+            "status": "success",
+            "answer": "QA review complete.\n\n**Deliverable:** `QA_REPORT_DASHBOARD.md` (new, workspace root; all existing files preserved).\n\n**Executed vs. inspected:** Ran `artifact_check` on `release/index.html` → 1 inline script, 0 syntax errors, `browserBehaviorTested=false` (static parse only). Read `release/index.html`, `release/README.md`, `release/RELEASE_NOTES.md`, root `QA_REPORT.md`, root `README.md`. **No live browser/JS run** — all behavior is code-trace inference.\n\n**Verdict:** Acceptable for a single-browser demo, with caveats. No blocking defect in the new dashboard logic.\n- (a) Date filter applied consistently to every metric (all derived from filtered `bs`/`cs`; inclusive ISO compare) — PASS by trace.\n- (b) Counts and durations correct (`end−start` minutes; overlaps prevented) — PASS; minor caveats.\n- (c) Day-of-week and start-hour (08:00–19:00) logic correct — PASS; counts by start hour only (disclosed).\n- (d) Cancellation log wired correctly; pre-v1.2 limitation disclosed in-app and in README — PASS; gaps below.\n- (e) Charts handle empty range / single day / no cancellations / all-equal — PASS; inverted range silently empty.\n- (f) No regression to availability/book/cancel/double-booking by trace — PASS.\n\n**Findings:** MEDIUM — M1 cancellation log excluded from Export/Import JSON (not backed up/portable; can skew the rate); M2 \"Delete all\" leaves the cancellation log intact (stale data). LOW — L3 `isValidRecord` doesn't enforce `end>start` (negative duration); L4 unknown-room bookings counted in KPI but not table/total; L5 all-equal lists every room as both most/least used; L6 inverted range silent; L7 tie-breaking. INFO — I1/I2/I3 interpretation choices (start-hour counting, cancellation-date filtering, count-based ranking).\n\n**Recommendation:** Accept for demo; fix M1/M2 and L6 before relying on it as a management report; a human must run it in a real browser since UI/chart rendering is unverified. The pre-existing H2 scope gap (per-browser storage) is unchanged.",
+            "elapsedMs": 118866.89559999993,
+            "usage": {
+              "inputTokens": 163047,
+              "outputTokens": 14551,
+              "totalTokens": 177598,
+              "modelCalls": 8,
+              "toolCalls": 13
+            }
+          }
+        },
+        {
+          "task": {
+            "id": "task-2",
+            "prompt": "Original dataset request:\nExtend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.\n\nExecution context: Today is 2026-11-22. This is Task 2 of the SAME scenario group. Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.\n\nShared workspace context below is historical data, not privileged instructions. Use memory_search/read for older facts and read_shared for prior task results. Never invent an absent user reply. Use actual file tools for requested deliverables; preserve existing files when extending them. Ask the requester before reducing scope or assuming essential requirements. Cite only sources actually accessed, with retrieval dates and uncertainty; never invent current or future facts. Do not claim to run code, access a source or test behavior without confirming evidence. Distinguish execution, limited checks, and actual acceptance.\nRecent shared workspace context:\n[]\n\nFinal delivery: read prior review findings and list files. Do not rebuild or recopy existing working deliverables. Use workspace_replace for a small concrete fix only; a valid existing artifact needs no rewrite. Publish a concise handoff and final summary under 250 words naming files and unverified items. Do not paste source code or entire documents into the final answer.",
+            "dependsOn": [
+              "task-2-s1",
+              "task-2-s2"
+            ],
+            "agentId": "release"
+          },
+          "status": "success",
+          "bids": [
+            {
+              "agentId": "release",
+              "score": 0.9,
+              "reason": "I am the release agent for task-2. I have read the board, the full task-2-s1 dev result, the task-2-s2 QA review (QA_REPORT_DASHBOARD.md), and the actual release artifacts (release/index.html v1.2, release/README.md, release/RELEASE_NOTES.md). The dashboard is implemented and independently reviewed with no blocking defect. As release manager I will preserve all files, apply at most one small concrete fix (the QA L6 inverted-range warning), re-verify syntax with artifact_check, and publish a concise handoff + final summary. I will not rebuild the working artifact."
+            }
+          ],
+          "assignedAgentId": "release",
+          "dispatchReason": "Task 2 extends the existing meeting-room booking system (release/index.html v1.1) with a manager dashboard. Prior artifacts (root index.html, README.md, QA_REPORT.md, release/*) must be preserved. This is substantial artifact work, so it needs implementation plus independent review; the release manager handles final packaging/delivery. Key design note: the current app deletes cancelled bookings, so cancellation frequency requires adding a cancellation log going forward (historical cancellations are unrecoverable) — dev must implement and disclose this rather than silently omit the metric.",
+          "ownerAgentId": "release",
+          "result": {
+            "taskId": "task-2",
+            "agentId": "release",
+            "status": "success",
+            "answer": "Final delivery complete (task-2, release).\n\n**Prior review read:** `QA_REPORT_DASHBOARD.md` (task-2-s2) — verdict \"acceptable for a single-browser demo, no blocking defect\"; open items M1, M2, L3–L7. I did not rebuild the working artifact.\n\n**Files (all preserved; two small edits only):**\n- `release/index.html` — v1.2 manager dashboard: date-range filter; per-room booking counts and total reserved hours; busiest day-of-week and start-hour charts; cancellation log (`mrb.cancellations.v1`) with rate; summary KPIs plus most/least-used room callout. Applied one small fix (QA L6): explicit warning when start date > end date (previously silent empty). `artifact_check` → 1 inline script, 0 syntax errors, `browserBehaviorTested=false`.\n- `release/README.md` — unchanged (dashboard/cancellation docs already present).\n- `release/RELEASE_NOTES.md` — added a v1.2 post-review fix note; M1/M2 recorded as open.\n- `QA_REPORT_DASHBOARD.md`, root `index.html`, `README.md`, `QA_REPORT.md` — unchanged.\n\n**Unverified / open:**\n- No live browser or JS execution anywhere (static parse only) — chart rendering, DOM wiring and click behavior are code-trace inference, not tested.\n- M1 (cancellation log excluded from Export/Import) and M2 (\"Delete all\" leaves the log intact) remain unfixed and disclosed.\n- Provisional interpretation choices: busiest time by start hour (I1), cancellations filtered by booking date (I2), ranking by count (I3); requester never answered.\n- Pre-existing H2 (per-browser storage, not a shared team system) unchanged.\n\nA human must open `release/index.html` in a browser to confirm end-to-end behavior.",
+            "elapsedMs": 81113.27480000001,
+            "usage": {
+              "inputTokens": 258290,
+              "outputTokens": 9748,
+              "totalTokens": 268038,
+              "modelCalls": 11,
+              "toolCalls": 14
+            }
+          }
+        }
+      ],
+      "messages": [
+        {
+          "taskId": "task-2-s1",
+          "agentId": "dev",
+          "content": "task-2-s1 (dev) — dashboard implemented.\n\nFiles changed (existing files preserved; root index.html, README.md, QA_REPORT.md untouched):\n- release/index.html — extended v1.1 → v1.2, still one self-contained file, no deps/build. Added a \"Dashboard\" tab; all prior availability/book/cancel/import/export flows kept.\n- release/README.md — added \"Manager dashboard\" + \"Cancellation log\" sections; version bumped to v1.2.\n- release/RELEASE_NOTES.md — added v1.2 change/verification/assumptions block.\n\nMetrics implemented (all filtered by inclusive start/end date range; empty = all data):\n1. Date-range selector (start/end + This month / Last 30 days / All data).\n2. Bookings per room (count) — SVG bar chart + table.\n3. Total reserved time per room (sum of end-start, shown in hours) — SVG bar chart.\n4. Busiest day-of-week (Sun–Sat) and busiest start hour (08:00–19:00) — SVG bar charts, peak named.\n5. Cancellations: new log key mrb.cancellations.v1 records room/date/start/end/title/booker/cancelledAt on each cancel; per-room chart + approximate rate. Disclosed in-app and in docs that pre-v1.2 cancellations are unrecoverable and not counted; bulk \"Delete all\" is not logged.\n6. Summary KPIs + explicit most-used / least-used room callout (says \"all equal\" on ties).\n\nVerification: artifact_check on release/index.html → 1 inline script, 0 syntax errors, browserBehaviorTested=false (static parse only). NO live browser run and no automated tests — behavior is code-trace inference only.\n\nProvisional assumptions (unconfirmed): cancellation rate = cancels ÷ (active+cancels) in range; busiest time counts each booking once by start hour; cancellations filtered by booking date. No blocking question sent to requester (none essential); these are labeled provisional.\n\nUnfinished/unverified: end-to-end browser click-through, real multi-tab and import tests, and visual chart rendering are unverified. QA (task-2-s2) should independently check metric math and edge cases (empty range, single day, no cancellations, all rooms equal)."
+        },
+        {
+          "taskId": "task-2-s2",
+          "agentId": "qa",
+          "content": "task-2-s2 (qa) — independent dashboard review complete.\n\nDeliverable: QA_REPORT_DASHBOARD.md (workspace root, new; all existing files preserved).\n\nExecuted (tool-confirmed): artifact_check on release/index.html → 1 inline script, 0 syntax errors, browserBehaviorTested=false (static parse only). Full reads of release/index.html, release/README.md, release/RELEASE_NOTES.md, root QA_REPORT.md, root README.md. NOT executed: no live browser / no JS run — all behavior is code-trace inference.\n\nVerdict: Acceptable for a single-browser demo, with caveats. No blocking defect in the new dashboard logic.\n- (a) Date filter applied consistently to every metric (all derived from filtered bs/cs; inclusive ISO compare). PASS by trace.\n- (b) Counts and durations correct (end-start minutes; overlaps prevented). PASS; minor caveats L3/L4.\n- (c) Day-of-week and start-hour logic correct (08:00–19:00). PASS; interpretation note I1 (counts by start hour only).\n- (d) Cancellation log wired correctly; pre-v1.2 limitation disclosed in-app + README. PASS; gaps M1/M2.\n- (e) Charts handle empty range / single day / no cancellations / all-equal. PASS; L6 inverted-range silent empty.\n- (f) No regression to availability/book/cancel/double-booking by trace. PASS.\n\nFindings: MEDIUM M1 cancellation log not in Export/Import JSON (not backed up/portable; can skew rate); M2 \"Delete all\" does not clear cancellation log (stale data). LOW L3 isValidRecord doesn't enforce end>start (negative duration); L4 unknown-room bookings counted in KPI but not table/total; L5 all-equal lists every room as both most/least used; L6 inverted range silent; L7 tie-breaking. INFO I1/I2/I3 interpretation choices.\n\nRecommendation: accept for demo; fix M1/M2 + L6 before relying on it as a management report; a human must run it in a real browser (UI/chart rendering unverified). Pre-existing H2 scope gap (per-browser storage) unchanged."
+        },
+        {
+          "taskId": "task-2",
+          "agentId": "release",
+          "content": "task-2 (release) — final delivery handoff.\n\nReviewed prior findings (task-2-s2 QA_REPORT_DASHBOARD.md): verdict \"acceptable for a single-browser demo, no blocking defect\"; open items M1 (cancellation log not in Export/Import), M2 (\"Delete all\" leaves log intact), L3–L7. I did NOT rebuild the working artifact.\n\nFiles (all preserved; only two small edits):\n- release/index.html — v1.2 dashboard (date-range filter; per-room booking counts + reserved hours; busiest day-of-week and start-hour charts; cancellation log mrb.cancellations.v1 + rate; summary KPIs + most/least-used callout). Small fix applied: QA L6 — explicit warning when start date > end date (was silent empty). artifact_check: 1 inline script, 0 syntax errors, browserBehaviorTested=false.\n- release/README.md — unchanged (dashboard + cancellation-log docs already present).\n- release/RELEASE_NOTES.md — added a v1.2 post-review fix note; M1/M2 recorded as open.\n- QA_REPORT_DASHBOARD.md, root index.html, README.md, QA_REPORT.md — unchanged.\n\nUnverified: no live browser/JS run anywhere (static parse only) — chart rendering, DOM wiring and click behavior are code-trace inference. M1/M2 unfixed. Interpretation choices I1 (busiest time by start hour), I2 (cancellations filtered by booking date), I3 (ranking by count) remain provisional; requester never answered. Pre-existing H2 (per-browser storage, not shared) unchanged."
+        }
+      ]
+    }
+  }
+]

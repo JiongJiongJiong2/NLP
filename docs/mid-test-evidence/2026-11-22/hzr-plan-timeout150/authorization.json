@@ -1,0 +1,18 @@
+{
+  "version": "course-mid-test-authorization-v1",
+  "decision": "approve",
+  "scopeHash": "93350ffd7853c95f9231ea514bff22d5b3cbe1f38a50b6f22bfce0a2924f1cc2",
+  "scope": "mid-test",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "baseUrl": "https://api1.hkgai.net/v1",
+  "budget": {
+    "stageCalls": 56,
+    "sessionWallMs": 1800000,
+    "logicalCalls": 112,
+    "httpAttempts": 112
+  },
+  "evidence": {
+    "kind": "explicit_user_message",
+    "text": "开始测试吧分三个subagent去监督一下，我想知道就一个key可以同时三个架构一起测试吗"
+  }
+}

@@ -1,0 +1,54 @@
+[
+  {
+    "stageId": "task-1",
+    "role": "requester",
+    "text": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+    "sequence": 1
+  },
+  {
+    "stageId": "task-1",
+    "agentId": "lead",
+    "role": "agent",
+    "text": "{\"work\":[{\"actor\":\"dev\",\"work\":\"Primary production: implement the meeting room booking system covering availability check, booking, cancellation, double-booking prevention, and post-cancellation record updates. Deliverable: working application code, data model, and run instructions. Dependencies: requires confirmed room list, booking rules, and user roles from requester; may proceed with reasonable assumptions (e.g., single shared calendar, 30-minute slots, optional email/SSO) and must flag them for review. Must hand off build to qa for independent review and to release for deployment/integration.\"},{\"actor\":\"qa\",\"work\":\"Independent review: verify availability accuracy, booking conflict prevention, cancellation updates, and record consistency against acceptance criteria. Deliverable: test plan, executed test results, defect log, and sign-off/rejection. Dependencies: depends on dev's production build and documented assumptions; must not be the same person who wrote the code. Review must cover double-booking and stale-record scenarios from the original request.\"},{\"actor\":\"release\",\"work\":\"Separate deliverable/integration responsibility: package and deploy the reviewed build, integrate with the team's existing shared spreadsheet or migration path, and produce user-facing usage guide and rollback plan. Deliverable: deployed system, integration/migration notes, and how-to-use documentation. Dependencies: depends on qa sign-off and dev's build; must not deploy before independent review passes. Coordinate with requester for environment access and spreadsheet data.\"}]}",
+    "sequence": 2
+  },
+  {
+    "stageId": "task-1",
+    "agentId": "qa",
+    "role": "agent",
+    "text": "Decision: Accept the dev→qa→release handoff and independent-review separation, but gate qa sign-off on requester confirmation or explicit written acceptance of the room list, booking rules, and user roles, since otherwise acceptance criteria are unverifiable. Add evidence dependencies for concurrency/race-condition double-booking tests, post-cancellation stale-record checks, and migration/rollback validation against the shared spreadsheet. Otherwise the scope and dependencies are reasonable.",
+    "sequence": 3
+  },
+  {
+    "stageId": "task-1",
+    "agentId": "lead",
+    "role": "agent",
+    "text": "{\"choice\":\"retain\"}",
+    "sequence": 4
+  },
+  {
+    "stageId": "task-1",
+    "agentId": "dev",
+    "role": "agent",
+    "text": "[failed] tool_recovery_exhausted",
+    "sequence": 5
+  },
+  {
+    "stageId": "task-1",
+    "role": "submission",
+    "text": "[failed] dev: tool_recovery_exhausted",
+    "sequence": 6
+  },
+  {
+    "stageId": "task-2",
+    "role": "requester",
+    "text": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+    "sequence": 7
+  },
+  {
+    "stageId": "task-2",
+    "role": "submission",
+    "text": "[failed] Software Task 2 depends on the Task 1 application; no recognizable booking application entry exists in its snapshot.",
+    "sequence": 8
+  }
+]

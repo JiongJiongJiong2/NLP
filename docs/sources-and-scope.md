@@ -4,6 +4,8 @@
 
 ## 项目材料
 
+用户补充的老师项目要求原文见 [课程项目要求](teacher-project-requirements.md)。它是课程要求的参考资料，不代表仓库已经实现或验证其中的所有能力。原文对测试集发布时间同时提到最终提交前 3 周，以及 mid/final 测试集在最后 3/1 周发布；具体对应关系和日期待向老师确认。
+
 已读取用户提供的 `nlp-project会议概览.txt`，并参考同目录的 `nlp小讨论.txt`。纪要标注由 AI 生成，因此其中的名称和措辞需要结合上下文理解。例如纪要中的 “Pipe Agent” 按用户本次明确指定的 “pi agent” 处理；不据此引入另一个框架。仓库不复制完整私人会议文本，只保留与架构有关的概括。
 
 [分享讨论：NLP 项目方向比较](https://chatgpt.com/share/6ae8529f-5750-83e8-8e86-aafbb05736de) 的可见内容涉及个人研究方向的比较，以及任务、预算和耗时等实验考量。这些内容只作为背景材料；公共平台通过通用接口支持成员开发，不把讨论中的方向列为待接入功能。分享页可见内容不等于完整课程要求或全部历史对话。
@@ -28,4 +30,4 @@
 
 UST 的实际协议、base URL、认证方式、模型 ID、上下文大小和工具调用能力尚未提供。本版本按 OpenAI Chat Completions 兼容网关预留配置；如果学校协议不同，需要替换运行层适配，不能仅通过填入地址保证兼容。当前验证不消耗真实 API，也不宣称真实模型效果。
 
-用户随后授权推送 GitHub，私有远端已建立为 [JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2/NLP)。成员权限、具体评测数据集及原始课程评分细则仍待确定。AgentBoard 调研和快速评分的建议见 [公共评测设计](evaluation-design.md)，外部评测工具尚未接入。
+用户随后授权推送 GitHub，私有远端已建立为 [JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2/NLP)。成员权限、最终评测数据集及课程评分细则的更多细节仍待确定。AgentBoard 调研和快速评分的建议见 [公共评测设计](evaluation-design.md)，外部评测工具尚未接入。

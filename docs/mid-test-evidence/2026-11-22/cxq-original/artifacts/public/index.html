@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meeting Room Booking</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Meeting Room Booking</h1>
+    <p class="sub">Check availability, book a room, and cancel bookings. Replaces the shared spreadsheet.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Check availability</h2>
+      <form id="avail-form" class="row">
+        <label>Date <input type="date" id="avail-date" required /></label>
+        <label>From <input type="time" id="avail-start" value="09:00" required /></label>
+        <label>To <input type="time" id="avail-end" value="10:00" required /></label>
+        <button type="submit">Check</button>
+      </form>
+      <div id="avail-result" class="result"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Book a room</h2>
+      <form id="book-form" class="row">
+        <label>Room <select id="book-room" required></select></label>
+        <label>Date <input type="date" id="book-date" required /></label>
+        <label>From <input type="time" id="book-start" value="09:00" required /></label>
+        <label>To <input type="time" id="book-end" value="10:00" required /></label>
+        <label>Title <input type="text" id="book-title" placeholder="e.g. Sprint planning" required /></label>
+        <label>Booked by <input type="text" id="book-by" placeholder="Your name" /></label>
+        <button type="submit">Book</button>
+      </form>
+      <div id="book-result" class="result"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. Bookings &amp; cancellation</h2>
+      <form id="list-form" class="row">
+        <label>Date <input type="date" id="list-date" required /></label>
+        <button type="submit">Show bookings</button>
+      </form>
+      <div id="list-result" class="result"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Data is stored in <code>data/bookings.json</code> on the server. Times are local wall-clock (no timezone conversion).</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

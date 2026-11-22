@@ -1,0 +1,40 @@
+[
+  {
+    "stageId": "task-1",
+    "role": "requester",
+    "text": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+    "sequence": 1
+  },
+  {
+    "stageId": "task-1",
+    "agentId": "lead",
+    "role": "agent",
+    "text": "[failed] Connection error.",
+    "sequence": 2
+  },
+  {
+    "stageId": "task-1",
+    "role": "submission",
+    "text": "[failed] Connection error.",
+    "sequence": 3
+  },
+  {
+    "stageId": "task-2",
+    "role": "requester",
+    "text": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+    "sequence": 4
+  },
+  {
+    "stageId": "task-2",
+    "agentId": "lead",
+    "role": "agent",
+    "text": "[failed] Connection error.",
+    "sequence": 5
+  },
+  {
+    "stageId": "task-2",
+    "role": "submission",
+    "text": "[failed] Connection error.",
+    "sequence": 6
+  }
+]

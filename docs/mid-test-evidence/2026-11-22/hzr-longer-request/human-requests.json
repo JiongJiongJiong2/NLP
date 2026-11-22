@@ -1,0 +1,7 @@
+[
+  {
+    "stageId": "task-1",
+    "agentId": "dev",
+    "text": "Hi! Before I build the meeting room booking system, I need to confirm 4 things (my assignment makes these a blocking dependency before I fall back to defaults):\n\n(a) Room list — which meeting rooms should the system include? (e.g., names/IDs, and any capacity info)\n(b) Time slot granularity — what booking increments do you use? (e.g., 30-minute slots, 9am–6pm)\n(c) Authentication — how should users log in? (e.g., basic username/password, SSO/company login, or no login for a pilot)\n(d) Deployment environment — where should the test/production instance run? (e.g., a simple web server, internal VM, cloud)\n\nIf you'd rather not decide now, I'll proceed with documented defaults: 5 rooms, 9am–6pm, 30-minute slots, basic auth, and a simple web deployment — and I'll flag them clearly as assumptions. Also: do you need help migrating your existing spreadsheet data into the system?"
+  }
+]

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-course-natural-mid-software-b18d9bbe-6fa4-4c3c-8e7d-508ac6ddbba0",
+  "systemId": "course-natural-mid",
+  "adapterId": "course-natural-collaboration",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "software",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "protocol": "live-human",
+  "informationCutoff": "2026-11-17",
+  "startedAt": "2026-11-22T14:08:50.997Z",
+  "elapsedMs": 101284.5677,
+  "humanWaitMs": 0,
+  "execution": "failed",
+  "usage": {
+    "inputTokens": 5168,
+    "outputTokens": 2350,
+    "totalTokens": 7518,
+    "modelCalls": 5,
+    "toolCalls": 2
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-1",
+      "execution": "failed",
+      "answer": "",
+      "error": "dev: tool_recovery_exhausted",
+      "artifacts": [],
+      "snapshot": "stages/task-1",
+      "usage": {
+        "inputTokens": 5168,
+        "outputTokens": 2350,
+        "totalTokens": 7518,
+        "modelCalls": 5,
+        "toolCalls": 2
+      },
+      "elapsedMs": 101243.1096,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    },
+    {
+      "stageId": "task-2",
+      "execution": "failed",
+      "answer": "",
+      "error": "Software Task 2 depends on the Task 1 application; no recognizable booking application entry exists in its snapshot.",
+      "artifacts": [],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 0,
+        "toolCalls": 0
+      },
+      "elapsedMs": 28.719799999991665,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

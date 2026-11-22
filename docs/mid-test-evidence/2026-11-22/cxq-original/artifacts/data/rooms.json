@@ -1,0 +1,37 @@
+[
+  {
+    "id": "room-aurora",
+    "name": "Aurora",
+    "capacity": 4,
+    "location": "Level 3 - East wing",
+    "equipment": ["TV", "Whiteboard"]
+  },
+  {
+    "id": "room-borealis",
+    "name": "Borealis",
+    "capacity": 8,
+    "location": "Level 3 - East wing",
+    "equipment": ["Projector", "Whiteboard", "Video call"]
+  },
+  {
+    "id": "room-cascade",
+    "name": "Cascade",
+    "capacity": 12,
+    "location": "Level 5 - North wing",
+    "equipment": ["Projector", "Video call", "Conference phone"]
+  },
+  {
+    "id": "room-delta",
+    "name": "Delta",
+    "capacity": 2,
+    "location": "Level 2 - Focus pod",
+    "equipment": ["Monitor"]
+  },
+  {
+    "id": "room-everest",
+    "name": "Everest",
+    "capacity": 20,
+    "location": "Level 1 - Auditorium side",
+    "equipment": ["Projector", "PA system", "Video call"]
+  }
+]

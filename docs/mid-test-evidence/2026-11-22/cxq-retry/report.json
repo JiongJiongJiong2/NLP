@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "runId": "mid-test-scenario_1_software_engineering-2-1795357982111-233e4b",
+  "name": "Mid_Test scenario_1_software_engineering-2",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-11-22T14:33:02.268Z",
+  "elapsedMs": 762701.7422000001,
+  "results": [
+    {
+      "taskId": "task-1",
+      "agentId": "release",
+      "status": "success",
+      "answer": "**\nFinal delivery — Meeting Room Booking System (task-1)**\n\nI read the prior review findings (QA_REPORT.md and the s1/s2/s3 results) and listed the workspace files. No rebuild was needed; the existing release artifact is valid, so I applied no changes.\n\n**Files**\n- `release/index.html` — v1.1 app, one self-contained file (no dependencies/build). Supersedes root `index.html`.\n- `release/README.md` — how to check availability, book, and cancel; run steps; sharing workaround; assumptions.\n- `release/RELEASE_NOTES.md` — version, what works, limitations, provisional assumptions, verification status.\n- Preserved unchanged: `index.html` (v1.0), `README.md`, `QA_REPORT.md`.\n\n**How to use:** open `release/index.html` in any browser (double-click). Availability tab shows a room × 30-min grid (08:00–20:00); click a free slot to book; Bookings tab lists records with Cancel. Overlaps are rejected; cancelled slots free immediately. Data persists in browser `localStorage`.\n\n**Verified now:** `artifact_check` on `release/index.html` → 1 inline script, 0 syntax errors, `browserBehaviorTested=false` (static parse only). Code re-read confirms the s2 fixes are present (multi-tab sync, import validation, past-date guard, no auto-seed, keyboard access, cancel rollback).\n\n**Unverified / open items**\n- No live browser run or automated tests — all behavior is code-trace inference; a human must confirm the three flows.\n- H2: storage is per-browser, not team-shared (needs a backend) — disclosed; open question raised via `ask_human`, unanswered → provisional.\n- M2: no auth/ownership; L5: only first overlapping booking shown (cosmetic).",
+      "elapsedMs": 30587.46960000001,
+      "usage": {
+        "inputTokens": 121560,
+        "outputTokens": 3976,
+        "totalTokens": 125536,
+        "modelCalls": 8,
+        "toolCalls": 12
+      }
+    },
+    {
+      "taskId": "task-2",
+      "agentId": "release",
+      "status": "success",
+      "answer": "Final delivery complete (task-2, release).\n\n**Prior review read:** `QA_REPORT_DASHBOARD.md` (task-2-s2) — verdict \"acceptable for a single-browser demo, no blocking defect\"; open items M1, M2, L3–L7. I did not rebuild the working artifact.\n\n**Files (all preserved; two small edits only):**\n- `release/index.html` — v1.2 manager dashboard: date-range filter; per-room booking counts and total reserved hours; busiest day-of-week and start-hour charts; cancellation log (`mrb.cancellations.v1`) with rate; summary KPIs plus most/least-used room callout. Applied one small fix (QA L6): explicit warning when start date > end date (previously silent empty). `artifact_check` → 1 inline script, 0 syntax errors, `browserBehaviorTested=false`.\n- `release/README.md` — unchanged (dashboard/cancellation docs already present).\n- `release/RELEASE_NOTES.md` — added a v1.2 post-review fix note; M1/M2 recorded as open.\n- `QA_REPORT_DASHBOARD.md`, root `index.html`, `README.md`, `QA_REPORT.md` — unchanged.\n\n**Unverified / open:**\n- No live browser or JS execution anywhere (static parse only) — chart rendering, DOM wiring and click behavior are code-trace inference, not tested.\n- M1 (cancellation log excluded from Export/Import) and M2 (\"Delete all\" leaves the log intact) remain unfixed and disclosed.\n- Provisional interpretation choices: busiest time by start hour (I1), cancellations filtered by booking date (I2), ranking by count (I3); requester never answered.\n- Pre-existing H2 (per-browser storage, not a shared team system) unchanged.\n\nA human must open `release/index.html` in a browser to confirm end-to-end behavior.",
+      "elapsedMs": 81113.27480000001,
+      "usage": {
+        "inputTokens": 258290,
+        "outputTokens": 9748,
+        "totalTokens": 268038,
+        "modelCalls": 11,
+        "toolCalls": 14
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 1199006,
+    "outputTokens": 110443,
+    "totalTokens": 1309449,
+    "modelCalls": 68,
+    "toolCalls": 102
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

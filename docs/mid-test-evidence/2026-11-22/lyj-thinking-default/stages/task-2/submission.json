@@ -1,0 +1,24 @@
+{
+  "stageId": "task-2",
+  "execution": "failed",
+  "answer": "",
+  "error": "Task timed out after 600000 ms",
+  "artifacts": [
+    {
+      "path": "booking.html",
+      "bytes": 36149,
+      "sha256": "1b785e404fd138906d83d98bb596b5768f7bf67b011679570ee69395a43d43ec"
+    }
+  ],
+  "snapshot": "stages/task-2",
+  "usage": {
+    "inputTokens": 33264,
+    "outputTokens": 29110,
+    "totalTokens": 62374,
+    "modelCalls": 6,
+    "toolCalls": 0
+  },
+  "elapsedMs": 732526.1754000001,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

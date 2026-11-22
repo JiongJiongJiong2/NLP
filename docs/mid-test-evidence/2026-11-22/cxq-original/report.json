@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "runId": "mid-test-scenario_1_software_engineering-2-1795356687718-a80d49",
+  "name": "Mid_Test scenario_1_software_engineering-2",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "strategy": "soleil-planned-blackboard",
+  "status": "failed",
+  "startedAt": "2026-11-22T14:11:27.760Z",
+  "elapsedMs": 211539.82259999998,
+  "results": [
+    {
+      "taskId": "task-1",
+      "agentId": "release",
+      "status": "skipped",
+      "error": "A prerequisite did not succeed",
+      "answer": "",
+      "elapsedMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 0,
+        "toolCalls": 0
+      }
+    },
+    {
+      "taskId": "task-2",
+      "agentId": "",
+      "status": "skipped",
+      "answer": "",
+      "error": "Previous task did not finish",
+      "elapsedMs": 0,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 0,
+        "toolCalls": 0
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 223375,
+    "outputTokens": 27178,
+    "totalTokens": 250553,
+    "modelCalls": 21,
+    "toolCalls": 45
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

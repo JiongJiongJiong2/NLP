@@ -1,0 +1,17 @@
+{
+  "path": "runs\\course-mid-test\\request-ledgers\\140982ec28d7c3542baeb0ee6c2628cd8dad9e97be9e4c6c63577f9181e49830\\software",
+  "logicalReservations": 5,
+  "httpReservations": 5,
+  "spentByStage": {
+    "task-1": 5
+  },
+  "attempts": {
+    "task-1": {
+      "status": "failed",
+      "logical": 5,
+      "http": 5
+    }
+  },
+  "poisoned": false,
+  "lastHash": "3b3c1a6f4bfdceab8ee587d802df6c13e08663b0de8b7a30381bec3b5c0e16f0"
+}

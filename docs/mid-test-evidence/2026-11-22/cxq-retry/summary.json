@@ -1,0 +1,54 @@
+{
+  "scenario": "scenario_1_software_engineering-2",
+  "provider": "ust",
+  "resumedFrom": null,
+  "onlyTask": null,
+  "runtimeStatus": "success",
+  "validatedCorrectness": null,
+  "modelCalls": 68,
+  "tokens": 1309449,
+  "elapsedMs": 762701.7422000001,
+  "results": [
+    {
+      "taskId": "task-1",
+      "agentId": "release",
+      "status": "success"
+    },
+    {
+      "taskId": "task-2",
+      "agentId": "release",
+      "status": "success"
+    }
+  ],
+  "files": [
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\index.html",
+      "bytes": 23623
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\QA_REPORT.md",
+      "bytes": 8192
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\QA_REPORT_DASHBOARD.md",
+      "bytes": 11556
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\README.md",
+      "bytes": 5718
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\release\\index.html",
+      "bytes": 41284
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\release\\README.md",
+      "bytes": 8702
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b\\artifacts\\release\\RELEASE_NOTES.md",
+      "bytes": 7098
+    }
+  ],
+  "artifacts": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq-retry\\mid-test-scenario_1_software_engineering-2-1795357982111-233e4b"
+}

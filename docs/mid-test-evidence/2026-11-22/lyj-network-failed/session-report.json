@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-mediator-r14-software-3bdd773d-a479-4c14-84ca-b16de98103d2",
+  "systemId": "mediator-r14",
+  "adapterId": "mid-test-mediation-committee-v1-1-r14",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "software",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-22T13:56:36.978Z",
+  "elapsedMs": 2644.8787,
+  "humanWaitMs": 0,
+  "execution": "failed",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 2,
+    "toolCalls": 0
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-1",
+      "execution": "failed",
+      "answer": "",
+      "error": "Connection error.",
+      "artifacts": [],
+      "snapshot": "stages/task-1",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "elapsedMs": 1389.6026000000002,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    },
+    {
+      "stageId": "task-2",
+      "execution": "failed",
+      "answer": "",
+      "error": "Connection error.",
+      "artifacts": [],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "elapsedMs": 1233.8030999999992,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

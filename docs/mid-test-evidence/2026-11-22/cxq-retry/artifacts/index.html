@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Room Booking</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1c2333; --muted:#5b6478;
+    --line:#dde3ee; --brand:#2f5bea; --brand-ink:#ffffff;
+    --free:#e8f6ee; --free-line:#bfe6cf; --busy:#fde8e8; --busy-line:#f3b9b9;
+    --warn:#b42318; --ok:#0f7b3f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 20px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:1080px;margin:0 auto;padding:20px}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);
+       padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+  .tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  .panel{display:none}
+  .panel.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  input[type="date"]{min-width:160px}
+  button.primary{background:var(--brand);color:var(--brand-ink);border:1px solid var(--brand);
+       padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);
+       padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+  button.danger{background:#fff;color:var(--warn);border:1px solid var(--busy-line);
+       padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+  .msg{padding:10px 12px;border-radius:8px;font-size:14px;margin-top:12px;display:none}
+  .msg.show{display:block}
+  .msg.err{background:#fdecec;color:var(--warn);border:1px solid var(--busy-line)}
+  .msg.ok{background:#e9f7ef;color:var(--ok);border:1px solid var(--free-line)}
+  .gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+  thead th{background:#f7f9fd;position:sticky;top:0;font-size:11px;color:var(--muted)}
+  td.room{font-weight:600;background:#fbfcff;position:sticky;left:0}
+  .slot{min-width:52px;text-align:center;cursor:pointer;border-left:1px solid var(--line)}
+  .slot.free{background:var(--free)}
+  .slot.busy{background:var(--busy);color:var(--warn);font-weight:600;cursor:default}
+  .slot:hover.free{outline:2px solid var(--brand);outline-offset:-2px}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+  .sw.free{background:var(--free);border:1px solid var(--free-line)}
+  .sw.busy{background:var(--busy);border:1px solid var(--busy-line)}
+  .empty{color:var(--muted);font-size:14px;padding:8px 0}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  code{background:#eef1f8;padding:1px 5px;border-radius:4px;font-size:12px}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeting Room Booking</h1>
+  <p>Check availability, book a room, and cancel bookings. Data is saved in this browser (localStorage).</p>
+</header>
+<main>
+  <div class="tabs" role="tablist">
+    <button id="tab-avail" role="tab" aria-selected="true" data-panel="panel-avail">Availability</button>
+    <button id="tab-book" role="tab" aria-selected="false" data-panel="panel-book">Book a room</button>
+    <button id="tab-list" role="tab" aria-selected="false" data-panel="panel-list">Bookings</button>
+  </div>
+
+  <!-- AVAILABILITY -->
+  <section id="panel-avail" class="panel active">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="avail-date">Date</label>
+          <input type="date" id="avail-date">
+        </div>
+        <div>
+          <label for="avail-room">Room</label>
+          <select id="avail-room"><option value="">All rooms</option></select>
+        </div>
+        <button class="ghost" id="avail-today">Today</button>
+      </div>
+      <div class="legend">
+        <span><span class="sw free"></span>Free (click to book)</span>
+        <span><span class="sw busy"></span>Booked</span>
+        <span>Working hours 08:00&ndash;20:00, 30-minute slots</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="gridwrap"><table id="avail-table"></table></div>
+      <div class="hint" id="avail-hint"></div>
+    </div>
+  </section>
+
+  <!-- BOOK -->
+  <section id="panel-book" class="panel">
+    <div class="card">
+      <form id="book-form">
+        <div class="row">
+          <div>
+            <label for="bk-room">Room</label>
+            <select id="bk-room" required></select>
+          </div>
+          <div>
+            <label for="bk-date">Date</label>
+            <input type="date" id="bk-date" required>
+          </div>
+          <div>
+            <label for="bk-start">Start</label>
+            <select id="bk-start" required></select>
+          </div>
+          <div>
+            <label for="bk-end">End</label>
+            <select id="bk-end" required></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div style="flex:1;min-width:220px">
+            <label for="bk-title">Meeting title</label>
+            <input type="text" id="bk-title" maxlength="80" placeholder="e.g. Sprint planning" required style="width:100%">
+          </div>
+          <div style="flex:1;min-width:180px">
+            <label for="bk-booker">Booked by</label>
+            <input type="text" id="bk-booker" maxlength="60" placeholder="Your name" required style="width:100%">
+          </div>
+        </div>
+        <div class="toolbar">
+          <button type="submit" class="primary">Book room</button>
+          <button type="button" class="ghost" id="bk-clear">Clear form</button>
+        </div>
+      </form>
+      <div class="msg" id="book-msg"></div>
+    </div>
+  </section>
+
+  <!-- BOOKINGS -->
+  <section id="panel-list" class="panel">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="list-date">Filter by date (optional)</label>
+          <input type="date" id="list-date">
+        </div>
+        <button class="ghost" id="list-clear">Show all</button>
+      </div>
+      <div class="toolbar">
+        <button class="ghost" id="btn-export">Export JSON</button>
+        <button class="ghost" id="btn-import">Import JSON</button>
+        <input type="file" id="file-import" accept="application/json,.json" style="display:none">
+        <button class="ghost" id="btn-sample">Load sample data</button>
+        <button class="danger" id="btn-clear-all">Delete all bookings</button>
+      </div>
+      <div class="msg" id="list-msg"></div>
+    </div>
+    <div class="card">
+      <div class="gridwrap"><table id="list-table"></table></div>
+      <div class="hint" id="list-hint"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Configuration (provisional assumptions) ---------- */
+  var ROOMS = [
+    { id: "aurora",   name: "Aurora",   capacity: 4 },
+    { id: "borealis", name: "Borealis", capacity: 6 },
+    { id: "cascade",  name: "Cascade",  capacity: 8 },
+    { id: "delta",    name: "Delta",    capacity: 10 },
+    { id: "everest",  name: "Everest",  capacity: 16 }
+  ];
+  var OPEN_MIN = 8 * 60;    // 08:00
+  var CLOSE_MIN = 20 * 60;  // 20:00
+  var SLOT_MIN = 30;        // 30-minute granularity
+  var STORAGE_KEY = "mrb.bookings.v1";
+
+  /* ---------- Small helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function toMin(hhmm) {
+    var p = String(hhmm).split(":");
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  }
+  function toHHMM(min) { return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function roomName(id) {
+    for (var i = 0; i < ROOMS.length; i++) { if (ROOMS[i].id === id) { return ROOMS[i].name; } }
+    return id;
+  }
+  function overlaps(aStart, aEnd, bStart, bEnd) {
+    return aStart < bEnd && bStart < aEnd;
+  }
+  function uid() {
+    return "bk_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---------- Storage ---------- */
+  var bookings = [];
+
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) { bookings = []; return false; }
+      var parsed = JSON.parse(raw);
+      bookings = Array.isArray(parsed) ? parsed.filter(isValidRecord) : [];
+      return true;
+    } catch (e) {
+      bookings = [];
+      return false;
+    }
+  }
+  function isValidRecord(b) {
+    return b && typeof b === "object" &&
+      typeof b.id === "string" && typeof b.room === "string" &&
+      typeof b.date === "string" && typeof b.start === "string" &&
+      typeof b.end === "string";
+  }
+  function save() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+      return true;
+    } catch (e) {
+      showMsg("book-msg", "Could not save to localStorage: " + e.message, "err");
+      return false;
+    }
+  }
+
+  /* ---------- Time option builders ---------- */
+  function buildTimeOptions() {
+    var starts = [], ends = [];
+    for (var m = OPEN_MIN; m < CLOSE_MIN; m += SLOT_MIN) { starts.push(m); }
+    for (var n = OPEN_MIN + SLOT_MIN; n <= CLOSE_MIN; n += SLOT_MIN) { ends.push(n); }
+    fillSelect($("bk-start"), starts);
+    fillSelect($("bk-end"), ends);
+    $("bk-end").value = toHHMM(OPEN_MIN + SLOT_MIN);
+  }
+  function fillSelect(sel, minutes) {
+    sel.innerHTML = "";
+    for (var i = 0; i < minutes.length; i++) {
+      var o = document.createElement("option");
+      o.value = toHHMM(minutes[i]);
+      o.textContent = toHHMM(minutes[i]);
+      sel.appendChild(o);
+    }
+  }
+  function buildRoomSelects() {
+    var opts = "";
+    for (var i = 0; i < ROOMS.length; i++) {
+      opts += '<option value="' + ROOMS[i].id + '">' + esc(ROOMS[i].name) +
+              " (" + ROOMS[i].capacity + " seats)</option>";
+    }
+    $("bk-room").innerHTML = opts;
+    $("avail-room").innerHTML = '<option value="">All rooms</option>' + opts;
+  }
+
+  /* ---------- Messages ---------- */
+  function showMsg(id, text, kind) {
+    var el = $(id);
+    el.textContent = text;
+    el.className = "msg show " + (kind || "ok");
+  }
+  function hideMsg(id) { $(id).className = "msg"; }
+
+  /* ---------- Availability rendering ---------- */
+  function renderAvailability() {
+    var date = $("avail-date").value || todayISO();
+    var roomFilter = $("avail-room").value;
+    var table = $("avail-table");
+    var slots = [];
+    for (var m = OPEN_MIN; m < CLOSE_MIN; m += SLOT_MIN) { slots.push(m); }
+
+    var html = "<thead><tr><th>Room</th>";
+    for (var s = 0; s < slots.length; s++) { html += "<th>" + toHHMM(slots[s]) + "</th>"; }
+    html += "</tr></thead><tbody>";
+
+    var shown = 0;
+    for (var r = 0; r < ROOMS.length; r++) {
+      var room = ROOMS[r];
+      if (roomFilter && roomFilter !== room.id) { continue; }
+      shown++;
+      html += '<tr><td class="room">' + esc(room.name) + "</td>";
+      for (var k = 0; k < slots.length; k++) {
+        var slotStart = slots[k];
+        var slotEnd = slotStart + SLOT_MIN;
+        var hit = findBooking(room.id, date, slotStart, slotEnd);
+        if (hit) {
+          html += '<td class="slot busy" title="' + esc(hit.title + " — " + hit.booker) + '">' +
+                  esc(hit.title.length > 10 ? hit.title.slice(0, 9) + "\u2026" : hit.title) + "</td>";
+        } else {
+          html += '<td class="slot free" data-room="' + room.id + '" data-date="' + date +
+                  '" data-start="' + toHHMM(slotStart) + '" title="Free — click to book"></td>';
+        }
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    table.innerHTML = html;
+
+    var count = bookingsOnDate(date).length;
+    $("avail-hint").textContent = shown + " room(s) shown for " + date +
+      " — " + count + " booking(s) on this date.";
+
+    var cells = table.querySelectorAll("td.slot.free");
+    for (var c = 0; c < cells.length; c++) {
+      cells[c].addEventListener("click", onFreeSlotClick);
+    }
+  }
+
+  function findBooking(roomId, date, startMin, endMin) {
+    for (var i = 0; i < bookings.length; i++) {
+      var b = bookings[i];
+      if (b.room !== roomId || b.date !== date) { continue; }
+      if (overlaps(startMin, endMin, toMin(b.start), toMin(b.end))) { return b; }
+    }
+    return null;
+  }
+  function bookingsOnDate(date) {
+    return bookings.filter(function (b) { return b.date === date; });
+  }
+
+  function onFreeSlotClick(ev) {
+    var cell = ev.currentTarget;
+    var start = toMin(cell.getAttribute("data-start"));
+    var end = Math.min(start + SLOT_MIN, CLOSE_MIN);
+    $("bk-room").value = cell.getAttribute("data-room");
+    $("bk-date").value = cell.getAttribute("data-date");
+    $("bk-start").value = toHHMM(start);
+    $("bk-end").value = toHHMM(end);
+    switchTab("panel-book");
+    hideMsg("book-msg");
+    $("bk-title").focus();
+  }
+
+  /* ---------- Booking ---------- */
+  function validateBooking(room, date, startMin, endMin) {
+    if (!room) { return "Please choose a room."; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { return "Please choose a valid date."; }
+    if (isNaN(startMin) || isNaN(endMin)) { return "Please choose valid start and end times."; }
+    if (endMin <= startMin) { return "End time must be after start time."; }
+    if (startMin < OPEN_MIN || endMin > CLOSE_MIN) {
+      return "Bookings must be within working hours (08:00\u201320:00).";
+    }
+    if (startMin % SLOT_MIN !== 0 || endMin % SLOT_MIN !== 0) {
+      return "Times must be on 30-minute boundaries.";
+    }
+    var clash = findBooking(room, date, startMin, endMin);
+    if (clash) {
+      return "Double booking prevented: " + roomName(room) + " is already booked " +
+             clash.start + "\u2013" + clash.end + " (" + clash.title + ").";
+    }
+    return null;
+  }
+
+  function onBookSubmit(ev) {
+    ev.preventDefault();
+    hideMsg("book-msg");
+    var room = $("bk-room").value;
+    var date = $("bk-date").value;
+    var startMin = toMin($("bk-start").value);
+    var endMin = toMin($("bk-end").value);
+    var title = $("bk-title").value.trim();
+    var booker = $("bk-booker").value.trim();
+
+    var err = validateBooking(room, date, startMin, endMin);
+    if (err) { showMsg("book-msg", err, "err"); return; }
+    if (!title) { showMsg("book-msg", "Please enter a meeting title.", "err"); return; }
+    if (!booker) { showMsg("book-msg", "Please enter who is booking.", "err"); return; }
+
+    var rec = {
+      id: uid(), room: room, date: date,
+      start: toHHMM(startMin), end: toHHMM(endMin),
+      title: title, booker: booker, createdAt: new Date().toISOString()
+    };
+    bookings.push(rec);
+    if (!save()) { bookings.pop(); return; }
+
+    showMsg("book-msg", "Booked " + roomName(room) + " on " + date + " " +
+      rec.start + "\u2013" + rec.end + " for \u201c" + title + "\u201d.", "ok");
+    $("bk-title").value = "";
+    renderAvailability();
+    renderList();
+  }
+
+  /* ---------- Bookings list + cancel ---------- */
+  function renderList() {
+    var filter = $("list-date").value;
+    var rows = bookings.slice();
+    if (filter) { rows = rows.filter(function (b) { return b.date === filter; }); }
+    rows.sort(function (a, b) {
+      if (a.date !== b.date) { return a.date < b.date ? -1 : 1; }
+      if (a.start !== b.start) { return a.start < b.start ? -1 : 1; }
+      return a.room < b.room ? -1 : 1;
+    });
+
+    var table = $("list-table");
+    if (rows.length === 0) {
+      table.innerHTML = "<thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Title</th><th>Booked by</th><th></th></tr></thead>" +
+        '<tbody><tr><td colspan="6" class="empty">No bookings' + (filter ? " for " + filter : "") + ".</td></tr></tbody>";
+      $("list-hint").textContent = bookings.length + " booking(s) total.";
+      return;
+    }
+    var html = "<thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Title</th><th>Booked by</th><th></th></tr></thead><tbody>";
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i];
+      html += "<tr><td>" + esc(b.date) + "</td><td>" + esc(b.start) + "\u2013" + esc(b.end) +
+        "</td><td>" + esc(roomName(b.room)) + "</td><td>" + esc(b.title) +
+        "</td><td>" + esc(b.booker) + '</td><td><button class="danger" data-cancel="' +
+        esc(b.id) + '">Cancel</button></td></tr>';
+    }
+    html += "</tbody>";
+    table.innerHTML = html;
+    $("list-hint").textContent = rows.length + " booking(s) shown; " + bookings.length + " total.";
+
+    var btns = table.querySelectorAll("button[data-cancel]");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener("click", onCancelClick);
+    }
+  }
+
+  function onCancelClick(ev) {
+    var id = ev.currentTarget.getAttribute("data-cancel");
+    var idx = -1;
+    for (var i = 0; i < bookings.length; i++) { if (bookings[i].id === id) { idx = i; break; } }
+    if (idx === -1) { showMsg("list-msg", "Booking not found (already cancelled?).", "err"); return; }
+    var b = bookings[idx];
+    if (!window.confirm("Cancel booking \u201c" + b.title + "\u201d in " + roomName(b.room) +
+        " on " + b.date + " " + b.start + "\u2013" + b.end + "?")) { return; }
+    bookings.splice(idx, 1);
+    save();
+    showMsg("list-msg", "Cancelled \u201c" + b.title + "\u201d (" + roomName(b.room) + ", " +
+      b.date + " " + b.start + "\u2013" + b.end + "). The slot is free again.", "ok");
+    renderList();
+    renderAvailability();
+  }
+
+  /* ---------- Import / export / sample / clear ---------- */
+  function onExport() {
+    var blob = new Blob([JSON.stringify(bookings, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "bookings-" + todayISO() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showMsg("list-msg", "Exported " + bookings.length + " booking(s) to JSON.", "ok");
+  }
+
+  function onImportFile(ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) { throw new Error("JSON root must be an array"); }
+        var clean = data.filter(isValidRecord);
+        if (clean.length !== data.length) {
+          showMsg("list-msg", "Imported " + clean.length + " valid record(s); skipped " +
+            (data.length - clean.length) + " invalid.", "err");
+        } else {
+          showMsg("list-msg", "Imported " + clean.length + " booking(s).", "ok");
+        }
+        bookings = clean;
+        save();
+        renderList();
+        renderAvailability();
+      } catch (e) {
+        showMsg("list-msg", "Import failed: " + e.message, "err");
+      }
+    };
+    reader.readAsText(file);
+    ev.target.value = "";
+  }
+
+  function onLoadSample() {
+    var d = todayISO();
+    var sample = [
+      { id: uid(), room: "aurora", date: d, start: "09:00", end: "10:00",
+        title: "Standup", booker: "Alex", createdAt: new Date().toISOString() },
+      { id: uid(), room: "cascade", date: d, start: "13:30", end: "15:00",
+        title: "Design review", booker: "Priya", createdAt: new Date().toISOString() },
+      { id: uid(), room: "everest", date: d, start: "16:00", end: "17:00",
+        title: "All-hands", booker: "Sam", createdAt: new Date().toISOString() }
+    ];
+    var added = 0;
+    for (var i = 0; i < sample.length; i++) {
+      var s = sample[i];
+      if (!findBooking(s.room, s.date, toMin(s.start), toMin(s.end))) {
+        bookings.push(s);
+        added++;
+      }
+    }
+    save();
+    renderList();
+    renderAvailability();
+    showMsg("list-msg", "Added " + added + " sample booking(s) for " + d + ".", "ok");
+  }
+
+  function onClearAll() {
+    if (bookings.length === 0) { showMsg("list-msg", "There are no bookings to delete.", "err"); return; }
+    if (!window.confirm("Delete ALL " + bookings.length + " booking(s)? This cannot be undone.")) { return; }
+    bookings = [];
+    save();
+    renderList();
+    renderAvailability();
+    showMsg("list-msg", "All bookings deleted.", "ok");
+  }
+
+  /* ---------- Tabs ---------- */
+  function switchTab(panelId) {
+    var tabs = document.querySelectorAll(".tabs button");
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute("data-panel") === panelId;
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
+    var panels = document.querySelectorAll(".panel");
+    for (var j = 0; j < panels.length; j++) {
+      panels[j].className = "panel" + (panels[j].id === panelId ? " active" : "");
+    }
+  }
+
+  /* ---------- Init ---------- */
+  function init() {
+    buildRoomSelects();
+    buildTimeOptions();
+    var d = todayISO();
+    $("avail-date").value = d;
+    $("bk-date").value = d;
+
+    var had = load();
+    if (!had) {
+      // First run: seed a small sample so the grid is not empty.
+      onLoadSample();
+      hideMsg("list-msg");
+    }
+
+    var tabs = document.querySelectorAll(".tabs button");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("click", function () {
+        switchTab(this.getAttribute("data-panel"));
+      });
+    }
+    $("avail-date").addEventListener("change", renderAvailability);
+    $("avail-room").addEventListener("change", renderAvailability);
+    $("avail-today").addEventListener("click", function () {
+      $("avail-date").value = todayISO();
+      renderAvailability();
+    });
+    $("book-form").addEventListener("submit", onBookSubmit);
+    $("bk-clear").addEventListener("click", function () {
+      $("book-form").reset();
+      $("bk-date").value = todayISO();
+      hideMsg("book-msg");
+    });
+    $("list-date").addEventListener("change", renderList);
+    $("list-clear").addEventListener("click", function () {
+      $("list-date").value = "";
+      renderList();
+    });
+    $("btn-export").addEventListener("click", onExport);
+    $("btn-import").addEventListener("click", function () { $("file-import").click(); });
+    $("file-import").addEventListener("change", onImportFile);
+    $("btn-sample").addEventListener("click", onLoadSample);
+    $("btn-clear-all").addEventListener("click", onClearAll);
+
+    renderAvailability();
+    renderList();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

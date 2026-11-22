@@ -1,0 +1,64 @@
+{
+  "scenario": "scenario_1_software_engineering-2",
+  "provider": "ust",
+  "resumedFrom": null,
+  "onlyTask": null,
+  "runtimeStatus": "failed",
+  "validatedCorrectness": null,
+  "modelCalls": 21,
+  "tokens": 250553,
+  "elapsedMs": 211539.82259999998,
+  "results": [
+    {
+      "taskId": "task-1",
+      "agentId": "release",
+      "status": "skipped",
+      "error": "A prerequisite did not succeed"
+    },
+    {
+      "taskId": "task-2",
+      "agentId": "",
+      "status": "skipped",
+      "error": "Previous task did not finish"
+    }
+  ],
+  "files": [
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\DATA_MODEL.md",
+      "bytes": 2490
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\README.md",
+      "bytes": 7453
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\server.js",
+      "bytes": 11288
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\data\\bookings.json",
+      "bytes": 3
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\data\\rooms.json",
+      "bytes": 837
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\public\\app.js",
+      "bytes": 5475
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\public\\index.html",
+      "bytes": 2174
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\public\\styles.css",
+      "bytes": 2353
+    },
+    {
+      "path": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49\\artifacts\\test\\smoke.js",
+      "bytes": 3726
+    }
+  ],
+  "artifacts": "E:\\github\\NLP\\runs\\midtest-hkgai-pilot\\cxq\\mid-test-scenario_1_software_engineering-2-1795356687718-a80d49"
+}

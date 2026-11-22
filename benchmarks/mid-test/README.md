@@ -7,3 +7,5 @@ Each scenario uses its four supplied roles. Post Task 1, then Task 2 to the same
 The original materials provide no official scoring rubric, reference answers, executable tests or runtime tools. The original README suggests evaluating complete dialogue and outputs with a model. Platform checks, review criteria and controlled-user variants must be identified separately from the instructor's requirements. Live human responses follow the actual conversation, as specified in the source README.
 
 Declare an information cutoff when running the research tasks. The fund presentation requests an end-of-2026 perspective; information after the cutoff must be treated as a forecast or scenario assumption rather than an observed fact.
+
+For a comparison across systems, see the [run and reporting notes](../../docs/mid-test-comparison-design.md) and the [one-page review sheet](comparison-scorecard.md).

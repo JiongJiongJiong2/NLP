@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-mediator-r14-software-46b74e22-016b-46c4-823f-4eaec831287d",
+  "systemId": "mediator-r14",
+  "adapterId": "mid-test-mediation-committee-v1-1-r14",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "software",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-22T14:00:13.572Z",
+  "elapsedMs": 193430.04249999998,
+  "humanWaitMs": 0,
+  "execution": "completed",
+  "usage": {
+    "inputTokens": 45221,
+    "outputTokens": 13842,
+    "totalTokens": 59063,
+    "modelCalls": 14,
+    "toolCalls": 0
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-1",
+      "execution": "completed",
+      "answer": "## Technical approach (this stage)\n\n**Deliverable:** a single-file local browser app (`index.html`, no build step, no server) that stores bookings in `localStorage` so records survive refresh. Rooms fixed to A, B, C. Booking = date + room + user name + start/end time. Overlap prevention is enforced at write time. Cancellation marks the record cancelled (retained, not deleted) and immediately frees the slot.\n\n**Why this shape:** the requester explicitly asked for a local browser app with persistence after refresh, no passwords/notifications/reminders. A single HTML file is the lowest-friction way to hand this over and open it by double-click. `localStorage` is the only persistence available without a server, and it satisfies \"keeps records after refresh.\"\n\n**Data model (one record per booking):**\n`{ id, room: \"A\"|\"B\"|\"C\", date: \"YYYY-MM-DD\", start: \"HH:MM\", end: \"HH:MM\", user: string, status: \"active\"|\"cancelled\", createdAt, cancelledAt }`\n\n**Overlap rule:** two bookings conflict if same room + same date + status active + time ranges intersect. Touching endpoints (10:00–11:00 and 11:00–12:00) do **not** conflict. Cancelled records are ignored by the overlap check.\n\n**Key test (acceptance):** book A 10:00–11:00 as \"Sam\"; attempt A 10:30–11:30 → rejected with a clear message; attempt A 11:00–12:00 → accepted; cancel Sam's booking → A 10:30–11:30 now accepted; refresh the page → all records, including the cancelled one, still present and the cancelled slot still free.\n\n## Plan for colleagues\n\n**Dev**\n- Build `index.html` with: date picker, room selector (A/B/C), user name field, start/end time fields, \"Check availability\" and \"Book\" actions, and a bookings list with a \"Cancel\" button on active bookings.\n- Implement overlap check as a pure function; call it before every write. Reject with a specific reason (which booking blocks it).\n- Cancel = set `status:\"cancelled\"` + `cancelledAt`; never delete. Availability and overlap logic must filter to `status:\"active\"`.\n- Seed 2–3 clearly labelled sample bookings (e.g. user \"SAMPLE – Alice\") on first load only, so the app isn't empty on first open.\n- Persist to `localStorage` on every change; load on startup. Include a short on-page \"How to use\" section.\n- Validate inputs: end must be after start; all fields required.\n\n**QA**\n- Run the key test above end-to-end, plus: double-booking across different rooms allowed; same room different dates allowed; refresh persistence; cancelled record visible but not blocking; empty/invalid time input rejected; two tabs open (note: last-write-wins is expected — flag it, don't fail it).\n- Report exact steps and observed results. Do not fix code yourself.\n\n**Release**\n- Confirm the file opens by double-click in a current Chrome/Edge/Firefox with no console errors and no network calls.\n- Write the one-paragraph \"how to open and use\" note for the requester (open `index.html`, pick date/room/time, enter name, Book; Cancel from the list).\n- Do not publish anywhere external; hand the file back to me.\n\n## Uncertainties / open questions for the requester\n- **Time granularity:** I'm assuming free-form times (any minute). If you want fixed 30-min slots, say so — it changes the UI.\n- **Timezone/date format:** assuming local browser date, `YYYY-MM-DD` internally.\n- **Multi-user reality:** `localStorage` is per-browser, so two people on two laptops will **not** see each other's bookings. This meets \"local browser app\" but does not replace a shared spreadsheet for a distributed team. If you need true shared state, that requires a server or a shared file — please confirm which you want.\n- **Editing bookings:** not requested; I'm leaving it out. Confirm that's fine.\n- **Cancelling others' bookings:** you said \"their own bookings,\" but with no login the app can't verify ownership. I'm assuming anyone can cancel any booking, with the user name shown. Confirm.\n\nI have not assigned work on the open questions above; Dev should build to the stated assumptions and we adjust if you answer.\nSubmitted file: booking.html",
+      "artifacts": [
+        {
+          "path": "booking.html",
+          "bytes": 9148,
+          "sha256": "4c96683bcb51884c3f4d1c15d0d92bc383bc80c3933760f72876fffdb3285aed"
+        }
+      ],
+      "snapshot": "stages/task-1",
+      "usage": {
+        "inputTokens": 9399,
+        "outputTokens": 9331,
+        "totalTokens": 18730,
+        "modelCalls": 6,
+        "toolCalls": 0
+      },
+      "elapsedMs": 100830.5087,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    },
+    {
+      "stageId": "task-2",
+      "execution": "completed",
+      "answer": "## Stage plan: manager dashboard (task-2-7)\n\n**Scope note:** this stage adds a read-only analytics view on top of the existing booking app. It does not change the booking data model, the overlap rule, or the cancellation behaviour. The requester's clarification fixes the choices below, so I am not re-opening them.\n\n### Technical approach\n\n- **Deliverable:** one additional self-contained file, `dashboard.html`, opened by double-click in the same browser as the booking app. No build step, no server, no network calls.\n- **Data source:** the same `localStorage` key the booking app already writes (`mrb.bookings.v1`). The dashboard reads it; it never writes. This is the \"use the system's booking records\" requirement, and it means the dashboard reflects exactly what the booking app has stored in that browser.\n- **Controls:** two `<input type=\"date\">` pickers (start date, end date), inclusive of both endpoints. Default to the current month on load.\n- **Metrics, per room A/B/C, over the selected range:**\n  - non-cancelled booking count\n  - total reserved hours, excluding cancellations (sum of end−start over non-cancelled bookings)\n  - cancellation rate = cancelled bookings ÷ all bookings in range (0 if no bookings; show as a percentage)\n- **Busiest days and times:** computed from non-cancelled bookings only. Days = booking count per weekday/date; times = booking count per hour bucket (or per start-time hour). Present as labelled bar charts.\n- **Presentation:** simple labelled bar charts (plain HTML/CSS or inline SVG — no chart library, to keep it offline and dependency-free) plus one summary table with a row per room. No pie charts, no animation.\n- **Empty/edge handling:** if the range has no bookings, show an explicit \"no bookings in this range\" message rather than empty axes. If the storage key is missing, say so and point the user at the booking app.\n\n### Responsibilities\n\n**Dev**\n- Build `dashboard.html`: two date pickers, a \"Refresh\" (or auto-update on change) control, three per-room bar charts (bookings, reserved hours, cancellation rate), two aggregate bar charts (busiest days, busiest times), and the summary table.\n- Read `mrb.bookings.v1` via `localStorage.getItem`; parse defensively (try/catch, tolerate missing/corrupt data). Do not write to that key.\n- Filter to the selected date range first, then split active vs cancelled. Reserved hours and busiest-day/time charts use active only; cancellation rate uses both.\n- Reuse the same time parsing convention as the booking app (`HH:MM` → minutes) so totals match. State the rounding rule for hours (I suggest one decimal place) in the UI.\n- Keep it a single file, no external CDN, no chart library.\n\n**QA**\n- Seed a known fixture in `localStorage` (mix of active and cancelled bookings across A/B/C and several dates) and verify every number by hand: per-room counts, reserved hours, cancellation rate, busiest day, busiest hour.\n- Boundary tests: start date = end date; range with zero bookings; range that excludes all bookings; a booking exactly on the start and end date (must be included); cancelled-only range (counts 0, rate 100%).\n- Cross-check: totals shown by the dashboard must equal the records visible in the booking app for the same browser.\n- Confirm the dashboard does not modify `mrb.bookings.v1` (compare the raw string before/after opening and interacting).\n- Report exact steps and observed results. Do not fix code yourself.\n\n**Release**\n- Confirm `dashboard.html` opens by double-click in a current Chrome/Edge/Firefox with no console errors and no network calls, and that it reads the same data the booking app wrote.\n- Write the short \"how to open the dashboard locally\" note for the requester: open the booking app first (so records exist), then double-click `dashboard.html` in the same browser; pick start and end dates; read the charts and table. Note that it must be the same browser/profile as the booking app.\n- Do not publish anywhere external; hand both files back to me.\n\n### Usable deliverable\n\n`dashboard.html` — a single offline file that, for a chosen start/end date range, shows per-room non-cancelled booking counts, total reserved hours (cancellations excluded), cancellation rate, busiest days and times as labelled bar charts, and a summary table, reading the booking app's existing `localStorage` records.\n\n### Key test (acceptance)\n\nIn one browser: create bookings via the booking app — A active 09:00–10:00 and 10:00–11:00 on the same day, B active 14:00–15:30, C cancelled 11:00–12:00, plus one active booking outside the test range. Open `dashboard.html`, set the range to cover the in-range bookings only. Expect: A = 2 bookings / 2.0 h / 0% cancellation; B = 1 booking / 1.5 h / 0%; C = 0 bookings / 0.0 h / 100%; the out-of-range booking is excluded; busiest day and busiest hour match the hand calculation; the summary table agrees with the charts; and the raw `mrb.bookings.v1` string is unchanged after using the dashboard.\n\n### Uncertainties (stated, not blocking)\n\n- **Same-browser only.** The dashboard reads `localStorage`, so it shows only records created in that browser/profile. This follows from the earlier accepted local-app decision; it is not shared across laptops. Flagging it because a manager may expect otherwise.\n- **\"Busiest times\" granularity.** I am assuming hourly buckets by booking start time. If you want 30-minute buckets or full-range occupancy, say so — it changes the chart.\n- **Cancellation rate denominator.** I am using all bookings in range (active + cancelled), per your clarification. If you meant cancelled ÷ active, that is a different number.\n- **Reserved-hours rounding.** Assuming one decimal place; exact minutes are available if you prefer.\n- **Date range inclusivity.** Assuming both start and end dates are included.\n- **No export.** Not requested; the dashboard is view-only. Confirm if you want a CSV/print option.\n\nI have not assigned work on these uncertainties; Dev builds to the stated assumptions and we adjust if you answer.\nSubmitted file: booking.html",
+      "artifacts": [
+        {
+          "path": "booking.html",
+          "bytes": 15945,
+          "sha256": "3113256353336e6adb705ef8ca0ab32aa474e7dc17c48dcf0b8bdddfb05cf54c"
+        }
+      ],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 35822,
+        "outputTokens": 4511,
+        "totalTokens": 40333,
+        "modelCalls": 8,
+        "toolCalls": 0
+      },
+      "elapsedMs": 92580.9654,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

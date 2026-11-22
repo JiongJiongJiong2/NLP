@@ -1,0 +1,18 @@
+{
+  "stageId": "task-2",
+  "execution": "failed",
+  "answer": "",
+  "error": "Model output token limit reached before completion",
+  "artifacts": [],
+  "snapshot": "stages/task-2",
+  "usage": {
+    "inputTokens": 12272,
+    "outputTokens": 29511,
+    "totalTokens": 41783,
+    "modelCalls": 6,
+    "toolCalls": 0
+  },
+  "elapsedMs": 135345.5085,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

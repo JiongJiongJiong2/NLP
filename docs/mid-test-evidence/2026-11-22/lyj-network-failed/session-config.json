@@ -1,0 +1,66 @@
+{
+  "name": "mediator-mid-test-live",
+  "strategy": "round-robin",
+  "agents": [
+    {
+      "id": "lead",
+      "systemPrompt": "You are the technical lead of a software development team. You are responsible for understanding the user’s goals, shaping the overall technical approach, coordinating software delivery, and discussing important questions and trade-offs with the user.",
+      "capabilities": []
+    },
+    {
+      "id": "dev",
+      "systemPrompt": "You are the software developer on a software development team. You are responsible for turning requirements into working software, solving technical problems during development, and improving the implementation in response to feedback from the team and the user.",
+      "capabilities": []
+    },
+    {
+      "id": "qa",
+      "systemPrompt": "You are the test engineer on a software development team. You are responsible for examining the software from the user’s perspective and assessing its quality. Decide how best to validate it, identify problems, verify improvements, and communicate your assessment to the team.",
+      "capabilities": []
+    },
+    {
+      "id": "release",
+      "systemPrompt": "You are the release manager of a software development team. You are responsible for version management, delivering runnable software, and preparing release notes so that users can obtain and use the team’s work. You also support subsequent version updates.",
+      "capabilities": []
+    }
+  ],
+  "maxTasks": 48,
+  "maxModelCalls": 52,
+  "outputDir": "runs/mediator-six/suite-1qmYFE",
+  "runtime": {
+    "provider": "ust",
+    "model": "t2_hkgai-v3_fp8_1m_e7",
+    "maxTurns": 4,
+    "maxOutputTokens": 5000,
+    "contextWindow": 32768,
+    "timeoutMs": 600000,
+    "temperature": 0,
+    "supportsUsageInStreaming": false,
+    "baseUrl": "https://api1.hkgai.net/v1",
+    "apiKey": "[REDACTED]"
+  },
+  "adapterId": "mid-test-mediation-committee-v1-1-r14",
+  "systemId": "mediator-r14",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "initialArtifacts": [],
+  "provenance": {
+    "selection": "software both stages",
+    "priorClarificationRun": "session-mediator-software-31cce679-e5ff-41ea-9925-6696156f88aa",
+    "sourceHashes": "",
+    "adapterSha256": "b4ad1abf03010047a43bc79bd5724bc7343a7f36dcd94f8cc4dd28ab3c18aca6",
+    "facilitationSha256": "a0199b0af0ae04bf27ab8410d8ae9420418d213d7a4bbe3ed666bcebdb93a39d",
+    "memberTurnSha256": "dca15fd209c1c8926e5019d45040b4275bcb663d1f742c6556edaabf5db91080",
+    "discussionSha256": "892a59c6575f24b1b2fe44907589a8e84726b0bcee00fcc04b92f0405b8a2993",
+    "authorFileSha256": "f193d1b589141e862631ab25aad42cc33135d4cc79bcb8049ac257a4918ea592",
+    "campusReviewSha256": "1d4fe1a33f744d6548ffbf4455be0b8e15ee4d321421874f0b4618c560dd0cd3",
+    "editorialSha256": "846727a6a245c68656e8aaee65105d030015ce41be24be8903930b3968b002e9",
+    "deliverySha256": "05ddc5927d1f4c159721df0a78481b0c51bb2f161869c7c974c515dd678aa40c",
+    "maxCalls": "52",
+    "maxOutputTokens": "5000"
+  },
+  "nodeVersion": "v24.15.0",
+  "platform": "win32"
+}

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Room Booking</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:1rem;max-width:900px}
+fieldset{margin-bottom:1rem}
+label{display:inline-block;min-width:5.5rem}
+input,select,button{font:inherit;margin:.15rem 0}
+#availability{font-weight:bold;padding:.3rem;display:inline-block}
+table{border-collapse:collapse;width:100%;margin-top:.5rem}
+th,td{border:1px solid #999;padding:.3rem;text-align:left}
+tr.sample{background:#fffbe6}
+tr.cancelled{color:#888;text-decoration:line-through}
+.msg{margin:.4rem 0;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>Meeting Room Booking</h1>
+
+<section aria-labelledby="howto">
+<h2 id="howto">How to use</h2>
+<ol>
+<li>Pick a <strong>date</strong>, a <strong>room</strong> (A, B or C), your <strong>name</strong>, and a <strong>start</strong> and <strong>end</strong> time (HH:MM).</li>
+<li>Press <strong>Check availability</strong> to see Available or Busy.</li>
+<li>Press <strong>Book</strong> to reserve. Overlapping active bookings in the same room are rejected.</li>
+<li>To release a slot, press <strong>Cancel</strong> on your booking row. The row stays as a cancelled record and the slot frees immediately.</li>
+<li>Records are saved in this browser and survive a refresh. Rows marked <em>sample</em> are demo data.</li>
+</ol>
+<p><strong>Note:</strong> storage is per-browser (localStorage). Two people on different computers will not see each other's bookings. No passwords: anyone can cancel any booking, but the app checks the name you typed matches the booking owner.</p>
+</section>
+
+<form id="bookingForm" onsubmit="return false">
+<fieldset>
+<legend>New booking</legend>
+<p>
+<label for="user">Name</label>
+<input id="user" name="user" type="text" autocomplete="off" required>
+</p>
+<p>
+<label for="room">Room</label>
+<select id="room" name="room">
+<option value="A">A</option>
+<option value="B">B</option>
+<option value="C">C</option>
+</select>
+</p>
+<p>
+<label for="date">Date</label>
+<input id="date" name="date" type="date" required>
+</p>
+<p>
+<label for="start">Start</label>
+<input id="start" name="start" type="time" required>
+<label for="end">End</label>
+<input id="end" name="end" type="time" required>
+</p>
+<p>
+<button id="check" type="button">Check availability</button>
+<button id="book" type="button">Book</button>
+</p>
+<p><span id="availability" role="status" aria-live="polite">Not checked</span></p>
+<p id="message" class="msg" role="alert" aria-live="polite"></p>
+</fieldset>
+</form>
+
+<section aria-labelledby="listh">
+<h2 id="listh">Bookings</h2>
+<table id="bookings">
+<thead>
+<tr><th>Owner</th><th>Room</th><th>Date</th><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr>
+</thead>
+<tbody id="bookingsBody"></tbody>
+</table>
+</section>
+
+<script>
+(function(){
+"use strict";
+var KEY="mrb.bookings.v1";
+var SAMPLE_FLAG="mrb.seeded.v1";
+var rooms=["A","B","C"];
+
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw)return JSON.parse(raw);}catch(e){}
+  return null;
+}
+function save(list){try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){}}
+
+function todayISO(){
+  var d=new Date();
+  var m=String(d.getMonth()+1).padStart(2,"0");
+  var day=String(d.getDate()).padStart(2,"0");
+  return d.getFullYear()+"-"+m+"-"+day;
+}
+
+function seed(){
+  if(localStorage.getItem(SAMPLE_FLAG))return;
+  var t=todayISO();
+  var list=[
+    {id:"s1",room:"A",date:t,start:"09:00",end:"10:00",user:"SAMPLE - Alice",status:"active",sample:true,createdAt:Date.now()},
+    {id:"s2",room:"B",date:t,start:"10:00",end:"11:00",user:"SAMPLE - Bob",status:"active",sample:true,createdAt:Date.now()},
+    {id:"s3",room:"C",date:t,start:"14:00",end:"15:00",user:"SAMPLE - Carol",status:"cancelled",sample:true,createdAt:Date.now(),cancelledAt:Date.now()}
+  ];
+  save(list);
+  localStorage.setItem(SAMPLE_FLAG,"1");
+}
+
+function toMin(hhmm){
+  var p=String(hhmm||"").split(":");
+  if(p.length!==2)return NaN;
+  var h=parseInt(p[0],10),m=parseInt(p[1],10);
+  if(isNaN(h)||isNaN(m))return NaN;
+  return h*60+m;
+}
+
+// Half-open interval overlap: [s1,e1) vs [s2,e2)
+function overlaps(s1,e1,s2,e2){return s1<e2 && s2<e1;}
+
+// Shared availability predicate. Returns {ok:bool, blocker:record|null}
+function checkAvailability(list,room,date,start,end){
+  var s=toMin(start),e=toMin(end);
+  if(isNaN(s)||isNaN(e)||e<=s)return {ok:false,blocker:null,invalid:true};
+  for(var i=0;i<list.length;i++){
+    var b=list[i];
+    if(b.status!=="active")continue;
+    if(b.room!==room||b.date!==date)continue;
+    var bs=toMin(b.start),be=toMin(b.end);
+    if(overlaps(s,e,bs,be))return {ok:false,blocker:b};
+  }
+  return {ok:true,blocker:null};
+}
+
+function readInputs(){
+  return {
+    user:document.getElementById("user").value.trim(),
+    room:document.getElementById("room").value,
+    date:document.getElementById("date").value,
+    start:document.getElementById("start").value,
+    end:document.getElementById("end").value
+  };
+}
+
+function setMsg(t){document.getElementById("message").textContent=t||"";}
+function setAvail(t){document.getElementById("availability").textContent=t;}
+
+function validate(inp){
+  if(!inp.user)return "Please enter your name.";
+  if(rooms.indexOf(inp.room)<0)return "Please choose room A, B or C.";
+  if(!inp.date)return "Please choose a date.";
+  if(!inp.start||!inp.end)return "Please enter start and end times.";
+  var s=toMin(inp.start),e=toMin(inp.end);
+  if(isNaN(s)||isNaN(e))return "Times must be in HH:MM format.";
+  if(e<=s)return "End time must be after start time.";
+  return "";
+}
+
+function render(){
+  var list=load()||[];
+  var body=document.getElementById("bookingsBody");
+  body.innerHTML="";
+  list.forEach(function(b){
+    var tr=document.createElement("tr");
+    if(b.sample)tr.className="sample";
+    if(b.status==="cancelled")tr.className+=" cancelled";
+    tr.setAttribute("data-id",b.id);
+    function cell(txt){var td=document.createElement("td");td.textContent=txt;return td;}
+    tr.appendChild(cell(b.user));
+    tr.appendChild(cell(b.room));
+    tr.appendChild(cell(b.date));
+    tr.appendChild(cell(b.start));
+    tr.appendChild(cell(b.end));
+    tr.appendChild(cell(b.status));
+    var td=document.createElement("td");
+    if(b.status==="active"){
+      var btn=document.createElement("button");
+      btn.type="button";
+      btn.textContent="Cancel";
+      btn.setAttribute("data-cancel",b.id);
+      btn.setAttribute("aria-label","Cancel booking for "+b.user+" in room "+b.room+" on "+b.date+" at "+b.start);
+      btn.addEventListener("click",function(){cancelBooking(b.id);});
+      td.appendChild(btn);
+    }else{
+      td.textContent="-";
+    }
+    tr.appendChild(td);
+    body.appendChild(tr);
+  });
+}
+
+function cancelBooking(id){
+  var list=load()||[];
+  var rec=null;
+  for(var i=0;i<list.length;i++){if(list[i].id===id){rec=list[i];break;}}
+  if(!rec){setMsg("Booking not found.");return;}
+  if(rec.status!=="active"){setMsg("This booking is already cancelled.");return;}
+  var current=document.getElementById("user").value.trim();
+  if(!current){setMsg("Enter your name (matching the booking owner) to cancel.");return;}
+  if(current!==rec.user){setMsg("Only the owner ("+rec.user+") can cancel this booking.");return;}
+  rec.status="cancelled";
+  rec.cancelledAt=Date.now();
+  save(list);
+  setMsg("Cancelled: "+rec.room+" on "+rec.date+" "+rec.start+"-"+rec.end+". Slot is now free.");
+  render();
+}
+
+function doCheck(){
+  var inp=readInputs();
+  var err=validate(inp);
+  if(err){setAvail("Not checked");setMsg(err);return;}
+  var res=checkAvailability(load()||[],inp.room,inp.date,inp.start,inp.end);
+  if(res.ok){setAvail("Available");setMsg("Room "+inp.room+" is free for that slot.");}
+  else{
+    setAvail("Busy");
+    var b=res.blocker;
+    setMsg("Busy: blocked by "+b.user+" ("+b.room+" "+b.date+" "+b.start+"-"+b.end+").");
+  }
+}
+
+function doBook(){
+  var inp=readInputs();
+  var err=validate(inp);
+  if(err){setMsg(err);return;}
+  var list=load()||[];
+  // Re-evaluate at submission time from current input values.
+  var res=checkAvailability(list,inp.room,inp.date,inp.start,inp.end);
+  if(!res.ok){
+    setAvail("Busy");
+    var b=res.blocker;
+    setMsg("Cannot book: overlaps "+b.user+" ("+b.room+" "+b.date+" "+b.start+"-"+b.end+").");
+    return;
+  }
+  var rec={
+    id:"b"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
+    room:inp.room,date:inp.date,start:inp.start,end:inp.end,
+    user:inp.user,status:"active",createdAt:Date.now()
+  };
+  list.push(rec);
+  save(list);
+  setAvail("Available");
+  setMsg("Booked: "+rec.room+" on "+rec.date+" "+rec.start+"-"+rec.end+" for "+rec.user+".");
+  render();
+}
+
+document.getElementById("check").addEventListener("click",doCheck);
+document.getElementById("book").addEventListener("click",doBook);
+document.getElementById("user").addEventListener("input",function(){
+  // Ownership controls update when the name changes: re-render so Cancel buttons reflect current user.
+  render();
+});
+
+seed();
+var d=document.getElementById("date");
+if(!d.value)d.value=todayISO();
+render();
+})();
+</script>
+</body>
+</html>

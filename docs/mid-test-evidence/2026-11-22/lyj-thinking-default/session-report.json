@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenario-session",
+  "runId": "session-mediator-r14-software-47b0962e-a1dc-421d-ba01-5acafdd0d815",
+  "systemId": "mediator-r14",
+  "adapterId": "mid-test-mediation-committee-v1-1-r14",
+  "packId": "mid-test",
+  "packVersion": "1.0.0",
+  "packSha256": "a8cd8062bf656178d7b85981a28f1e1eb5744ee0ed7d5aaeda0bcac67a6c581a",
+  "scenarioId": "software",
+  "provider": "ust",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "protocol": "controlled",
+  "informationCutoff": "2026-11-15",
+  "startedAt": "2026-11-22T14:53:43.060Z",
+  "elapsedMs": 1734013.0016,
+  "humanWaitMs": 0,
+  "execution": "failed",
+  "usage": {
+    "inputTokens": 41366,
+    "outputTokens": 132574,
+    "totalTokens": 173940,
+    "modelCalls": 13,
+    "toolCalls": 0
+  },
+  "usageComplete": true,
+  "stages": [
+    {
+      "stageId": "task-1",
+      "execution": "failed",
+      "answer": "",
+      "error": "Task timed out after 600000 ms",
+      "artifacts": [
+        {
+          "path": "booking.html",
+          "bytes": 24105,
+          "sha256": "5cbe3cb7c59c1175131a5a13fd7757d7567df93a7112bd8ca69f7ef722b23753"
+        }
+      ],
+      "snapshot": "stages/task-1",
+      "usage": {
+        "inputTokens": 8102,
+        "outputTokens": 103464,
+        "totalTokens": 111566,
+        "modelCalls": 7,
+        "toolCalls": 0
+      },
+      "elapsedMs": 1001391.0493999999,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    },
+    {
+      "stageId": "task-2",
+      "execution": "failed",
+      "answer": "",
+      "error": "Task timed out after 600000 ms",
+      "artifacts": [
+        {
+          "path": "booking.html",
+          "bytes": 36149,
+          "sha256": "1b785e404fd138906d83d98bb596b5768f7bf67b011679570ee69395a43d43ec"
+        }
+      ],
+      "snapshot": "stages/task-2",
+      "usage": {
+        "inputTokens": 33264,
+        "outputTokens": 29110,
+        "totalTokens": 62374,
+        "modelCalls": 6,
+        "toolCalls": 0
+      },
+      "elapsedMs": 732526.1754000001,
+      "humanWaitMs": 0,
+      "quality": "pending"
+    }
+  ]
+}

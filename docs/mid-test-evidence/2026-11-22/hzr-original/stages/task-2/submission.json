@@ -1,0 +1,18 @@
+{
+  "stageId": "task-2",
+  "execution": "failed",
+  "answer": "",
+  "error": "Software Task 2 depends on the Task 1 application; no recognizable booking application entry exists in its snapshot.",
+  "artifacts": [],
+  "snapshot": "stages/task-2",
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 0,
+    "toolCalls": 0
+  },
+  "elapsedMs": 28.719799999991665,
+  "humanWaitMs": 0,
+  "quality": "pending"
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "task-1",
+    "prompt": "Original dataset request:\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nExecution context: Today is 2026-11-22. This is Task 1 of the SAME scenario group. Start in this scenario workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior."
+  },
+  {
+    "id": "task-2",
+    "prompt": "Original dataset request:\nExtend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.\n\nExecution context: Today is 2026-11-22. This is Task 2 of the SAME scenario group. Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace. Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.",
+    "dependsOn": [
+      "task-1"
+    ]
+  }
+]

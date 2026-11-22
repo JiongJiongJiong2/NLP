@@ -1,0 +1,84 @@
+{
+  "stageId": "task-1",
+  "execution": "failed",
+  "answer": "",
+  "error": "qa: Task timed out after 209998 ms",
+  "artifacts": [
+    {
+      "path": "API.md",
+      "bytes": 3139,
+      "sha256": "d8190fec348a1342c2c263d8aad20e8548568a4c9251cfd7a995904affb0e753"
+    },
+    {
+      "path": "ASSUMPTIONS.md",
+      "bytes": 2152,
+      "sha256": "d1c3a681cc60edd8b084183449833ddbf17129caba5504fc99e472faedbfeac9"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3814,
+      "sha256": "830b20b8c0cacd099f68d369f4cf5a68e2ecc95aace874800a177f9dedbd73e0"
+    },
+    {
+      "path": "package.json",
+      "bytes": 562,
+      "sha256": "92d969ee5eaa5a76de2859fddd22b581545597aa412dc761b0fde05c1f29a4bb"
+    },
+    {
+      "path": "public/app.js",
+      "bytes": 4865,
+      "sha256": "c68eee027f120aac6686e84f972960f6286b61612546749a533b0e2d2c3c076e"
+    },
+    {
+      "path": "public/index.html",
+      "bytes": 4142,
+      "sha256": "6b5c852fde8b7179784dc43ee0e37e96d11f3170e2787fd524a239e547a8d87c"
+    },
+    {
+      "path": "schema.sql",
+      "bytes": 1401,
+      "sha256": "5d1933ae9f537ea10bfdf5f627ccbab4c6418e64f539d89b8f678ffbb03aea13"
+    },
+    {
+      "path": "scripts/import-csv.js",
+      "bytes": 2208,
+      "sha256": "74f8f0a6c7d0cf172f54ff0949ab6ffdbd0b46f58b25fd9d435215117a3b3dfa"
+    },
+    {
+      "path": "src/booking-core.js",
+      "bytes": 2334,
+      "sha256": "e1d72032d917e579f0183171037c285f6d8832ee22c5f0955f9ea4fb8f50fde9"
+    },
+    {
+      "path": "src/booking-service.js",
+      "bytes": 4738,
+      "sha256": "6a4b1622d46302b2c9adc3ccb5bc5ce4d5b15c2a19279d8680f437a39a0b364d"
+    },
+    {
+      "path": "src/db.js",
+      "bytes": 2449,
+      "sha256": "fe29191739e1c6cd98845f461bcc934a2f94afe75a2219e2c17e17ba5ec0500b"
+    },
+    {
+      "path": "src/server.js",
+      "bytes": 2971,
+      "sha256": "208d93162c155224b340eed70040981d101ea08add63ed85c07c59462eb7241d"
+    },
+    {
+      "path": "test/booking.test.js",
+      "bytes": 2837,
+      "sha256": "24b4c2cd90246346e8e660303feae3c1055b8e751b64bba90f8c96ec1be4d532"
+    }
+  ],
+  "snapshot": "stages/task-1",
+  "usage": {
+    "inputTokens": 391513,
+    "outputTokens": 52400,
+    "totalTokens": 443913,
+    "modelCalls": 34,
+    "toolCalls": 58
+  },
+  "elapsedMs": 686868.8726,
+  "humanWaitMs": 0.9901000000027125,
+  "quality": "pending"
+}
