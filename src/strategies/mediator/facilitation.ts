@@ -8,6 +8,7 @@ export async function facilitateDisagreement(ctx: StageContext, motion: Motion, 
   const {mediator, evidence} = motion;
   return objectTurn(ctx,mediator,[
     'Facilitate the recorded disagreement. Identify the incompatible positions and suggest a concrete action the participants can vote on. They decide.',
+    'Use the recorded objections to name the disputed claim or decision. For a factual dispute identify the evidence that can distinguish the positions. For a trade-off state which requirement guides the choice. If the evidence is inconclusive, propose the smallest check that would settle it. Keep points already agreed intact.',
     'Return {"strategy":"one of ' + mediationStrategies.join(', ') + '","message":"what separates these positions and how to reconcile them","kind":"work","proposal":"one candidate action"}.',
     motion.article ? 'You may propose kind keep for the current draft only with draftQuote and sourceQuote copied verbatim from the supplied article and source. For work state the exact change.' : 'Use kind work; the result remains subject to the normal quality checks.',
     'Task: ' + ctx.stage.prompt, 'Evidence: ' + evidence, 'Recorded positions: ' + JSON.stringify(history),

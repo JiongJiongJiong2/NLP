@@ -2,14 +2,14 @@ import { chromium, type Browser, type Dialog, type Page } from 'playwright-core'
 import { bookingRow, cancelButton, control, roomNumbers, UnverifiedControl } from './browser-controls.js';
 import { existsSync } from 'node:fs';
 import { extname } from 'node:path';
-import type { ArtifactWorkspace } from '../../scenarios/workspace.js';
+import type { ArtifactWorkspace } from '../workspace.js';
 
 export const bookingControls = [
   'Make the standalone page work offline. Use accessible labels, stable IDs or test markers to identify user, room (select A/B/C), date, start, end, check, availability, book. Check updates availability with visible text Available or Busy.',
   'Show owner, room, date, start (HH:MM) and status (active/cancelled) in each booking row. Give its Cancel button a visible label. Retain cancelled rows; the owner can cancel, another user cannot. Refresh must retain the history.',
 ].join(' ');
 export const dashboardControls = [
-  'Keep the booking controls on the same entry page. Dashboard: data-testid from, to (inclusive date inputs), report (button). Show a table with Room, Active Bookings, Reserved Hours and Cancellation Rate headers, or labelled data-summary/data-metric cells.',
+  'Keep the booking controls on the same entry page. Dashboard: data-testid from, to (inclusive date inputs), report (button). Show a table with Room, Active Bookings, Reserved Hours and Cancellation Rate headers, or labelled data-summary/data-metric cells. Display noninteger cancellation percentages to two decimal places; show a numeric zero when the selected room and range have no bookings.',
   'Show the busiest date and hour using visible data-testid peak-day (ISO date) and peak-hour (HH:00). Show a visible usage-chart containing SVG, canvas or rendered bars (data-bar). Calculate from the same real records, including after reload, date changes and cancellations.',
 ].join(' ');
 

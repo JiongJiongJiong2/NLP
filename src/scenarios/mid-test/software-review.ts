@@ -1,5 +1,5 @@
-import type { ArtifactWorkspace } from '../../scenarios/workspace.js';
-import { parseCommitteeObject } from './strategy.js';
+import type { ArtifactWorkspace } from '../workspace.js';
+import { parseCommitteeObject } from '../../strategies/mediator/strategy.js';
 
 export const bookingCase = 'Book a free one-hour slot, cancel it as its owner, then query and book the same room and slot as a second user. Expected: cancellation stays recorded and the slot is free.';
 export const dashboardCase = 'Use a date range containing an active one-hour booking and a cancelled booking. Compare room counts, hours, cancellations and peak times with those records. Change the range and compare again.';

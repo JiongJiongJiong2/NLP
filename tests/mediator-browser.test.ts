@@ -1,4 +1,4 @@
-import { locateSourceExcerpt, selectRepairCheck } from '../src/strategies/mediator/stage-delivery.js';
+import { locateSourceExcerpt, selectRepairCheck } from '../src/scenarios/mid-test/stage-delivery.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,7 @@ import { applyAuthorEdits, collectAuthorFile } from '../src/strategies/mediator/
 import type { StageContext } from '../src/scenarios/contracts.js';
 import { emptyUsage } from '../src/core/contracts.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { browserAvailable, captureSoftware, checkSoftwarePage } from '../src/strategies/mediator/browser-acceptance.js';
+import { browserAvailable, captureSoftware, checkSoftwarePage } from '../src/scenarios/mid-test/browser-acceptance.js';
 
 // Synthetic browser fixture for exercising the verifier. Only the test runner reads this file.
 function fixture() {
@@ -281,4 +281,15 @@ test('developer edit in a single Markdown fence is collected from its exact orig
   const ctx={workspace,execute:async()=>({status:'success',answer:reply})} as unknown as StageContext;
   await collectAuthorFile(ctx,'dev','entry.html','Repair',true);
   assert.equal(workspace.read('entry.html'),'<html><body>revised</body></html>');
+});
+
+test('a complete Markdown submission survives an empty trailing file envelope', async () => {
+  const workspace = new ArtifactWorkspace(mkdtempSync(join(tmpdir(), 'mediator-empty-marker-')));
+  const proposal = '# Proposal\n\nThe allocation is sourced and fully stated.';
+  const ctx = {
+    workspace,
+    async execute() { return {status:'success', answer:proposal+'\n\nBEGIN_FILE\nEND_FILE'}; },
+  } as unknown as StageContext;
+  await collectAuthorFile(ctx,'research','proposal.md','Submit your proposal');
+  assert.equal(workspace.read('proposal.md'),proposal);
 });

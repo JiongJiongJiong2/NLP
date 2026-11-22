@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { Script } from 'node:vm';
-import type { ArtifactWorkspace } from '../../scenarios/workspace.js';
+import type { ArtifactWorkspace } from '../workspace.js';
 
 export type Files = ReturnType<ArtifactWorkspace['list']>;
 export type Domain = 'software' | 'newsroom' | 'fund';

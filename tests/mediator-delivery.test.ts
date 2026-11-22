@@ -8,7 +8,7 @@ import { emptyUsage, type AgentRuntime } from '../src/core/contracts.js';
 import { parseConfig, readJson } from '../src/config.js';
 import { loadScenarioPack } from '../src/scenarios/pack.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { deliveryIssues } from '../src/strategies/mediator/delivery.js';
+import { deliveryIssues } from '../src/scenarios/mid-test/delivery.js';
 import { runScenario } from '../src/scenarios/runner.js';
 
 test('structural preflight detects the class-only delivery, missing script and truncated script', () => {

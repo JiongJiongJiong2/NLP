@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { emptyUsage } from '../src/core/contracts.js';
 import type { StageContext } from '../src/scenarios/contracts.js';
-import { repairCampus, reviewCampus } from '../src/strategies/mediator/campus-review.js';
+import { repairCampus, reviewCampus } from '../src/scenarios/mid-test/campus-review.js';
 
 for (const mode of ['ready','missing','scope','wrong-quote','inflated','two-findings'] as const) {
   test('campus channel review: ' + mode, async () => {
@@ -46,13 +46,35 @@ test('reporter copy tolerates Markdown line-ending spaces and preserves the othe
   assert.ok(saved.endsWith('## Newsletter\nMail.\n\n## Social post\nShort.'));
 });
 
-test('reporter can repair a single disputed phrase without rewriting adjacent copy', async () => {
-  let saved = '# Report\n\n## Article\nFirst paragraph.\nSecond paragraph.\n\n## Newsletter\nMail.\n\n## Social post\nShort.';
-  const original = saved;
+test('campus review catches missing source links and unsupported reporting notes', async () => {
+  const draft = '# Workshop\n## Article\nThe workshop took place on Monday. The first report alone covers it.\n## Newsletter\nA workshop ran on Monday. https://example.com/workshop\n## Social post\nWorkshop recap. https://example.com/workshop';
   const ctx = {
-    workspace:{read:()=>saved,write:(_entry:string,text:string)=>{saved=text;}},
-    execute:async()=>({status:'success',answer:JSON.stringify({edits:[{old:'First paragraph.',new:'Corrected paragraph.'}]})}),
+    workspace:{read:()=>draft},
+    async execute() {
+      const reviews = ['Article','Newsletter','Social post'].map(name => ({
+        name, decision:'accept', draftLine:1, sourceLine:1, reason:'Verified the workshop.',
+      }));
+      return {status:'success',answer:JSON.stringify({reviews})};
+    },
   } as unknown as StageContext;
-  assert.equal(await repairCampus(ctx,'campus-news.md','Source',['Article: correct first paragraph']),true);
-  assert.equal(saved,original.replace('First paragraph.','Corrected paragraph.'));
+  const issues = await reviewCampus(ctx,'campus-news.md','fixture','The workshop took place on Monday. https://example.com/workshop');
+  assert.ok(issues.some(issue => issue.startsWith('Article: include a working URL')));
+  assert.ok(issues.some(issue => issue.startsWith('Article: remove unsupported exclusivity')));
+  assert.ok(issues.every(issue => issue.startsWith('Article:')));
+});
+
+test('outcome-focused campus review detects a spelled-out attendance count after repair', async () => {
+  const draft = '# Workshop\n## Article\nTwo hundred twenty-nine participants registered for the workshop.\n## Newsletter\nTeams presented their work.\n## Social post\nSee the workshop prototypes.';
+  const ctx = {
+    workspace:{read:()=>draft},
+    async execute() {
+      const reviews = ['Article','Newsletter','Social post'].map(name => ({
+        name, decision:'accept', draftLine:1, sourceLine:2, reason:'Checked.',
+      }));
+      return {status:'success',answer:JSON.stringify({reviews})};
+    },
+  } as unknown as StageContext;
+  const issues = await reviewCampus(ctx,'campus-news.md','fixture','Coverage focus: verified project outcomes.\nFor the workshop: 229 participants.');
+  assert.equal(issues.length,1);
+  assert.match(issues[0]!,/^Article: omit the optional attendance figure/);
 });

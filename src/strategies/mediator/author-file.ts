@@ -56,6 +56,9 @@ export async function collectAuthorFile(ctx: StageContext, author: string, entry
         payload = blocks[0]![2];
       }
     }
+    if (payload === undefined && entry.endsWith('.md') && base === undefined) {
+      reply = reply.replace(/\n+BEGIN_FILE[ \t]*\nEND_FILE[ \t]*$/, '').trimEnd();
+    }
     if (payload === undefined && entry.endsWith('.md') && base === undefined &&
         /^# [^\n]+\n/.test(reply) && (reply.match(/^#\s+/gm) ?? []).length === 1 &&
         !/^(?:BEGIN_FILE|END_FILE)[ \t]*$/m.test(reply)) {

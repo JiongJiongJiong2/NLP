@@ -6,7 +6,7 @@ import test from 'node:test';
 import { emptyUsage } from '../src/core/contracts.js';
 import type { StageContext } from '../src/scenarios/contracts.js';
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { reviewNewsArticle } from '../src/strategies/mediator/news-article.js';
+import { reviewNewsArticle } from '../src/scenarios/mid-test/news-article.js';
 
 for (const mode of ['new','unchanged','rejected','misquoted','withdraw','false-quote'] as const) {
   test('editorial handoff: ' + mode, async () => {
@@ -16,8 +16,7 @@ for (const mode of ['new','unchanged','rejected','misquoted','withdraw','false-q
     let writes = 0;
     const ctx: StageContext = {
       workspace, stage:{id:'task-2',title:'Review',prompt:'Investigate'}, history:[], agents:[], askHuman:async ()=>'',
-      async execute(agentId,prompt,_limit,historyScope) {
-        assert.equal(historyScope,'handoff');
+      async execute(agentId,prompt) {
         roles.push(agentId);
         let answer = '';
         if (agentId === 'reporter' && !prompt.startsWith('Respond to the specific action')) {
@@ -25,18 +24,16 @@ for (const mode of ['new','unchanged','rejected','misquoted','withdraw','false-q
           writes++;
           answer = 'BEGIN_FILE\n' + (mode === 'unchanged' || mode === 'new' && writes === 1 ? '# Draft\nDraft one' : '# Revised\nRevised draft') + '\nEND_FILE';
         } else if (prompt.startsWith('Respond to the specific action')) {
-          answer = JSON.stringify({stance:'agree',reason:'scope correction',alternative:null});
+          const dispute = mode === 'withdraw' || mode === 'false-quote';
+          const opposed = dispute && agentId === 'fact_checker' && prompt.includes('proposed by editor.');
+          answer = JSON.stringify({stance:opposed ? 'dispute' : 'agree', reason:'scope correction', alternative:opposed ? 'Keep the current sourced wording.' : null});
         } else if (agentId === 'chief_editor') {
-          assert.ok(prompt.includes('independent-review'));
-          assert.ok(prompt.includes('The current wording is supported.'));
           answer = JSON.stringify({strategy:'reframing',message:'scope correction',kind:'keep',proposal:'Accept current draft.',draftQuote:mode === 'false-quote' ? 'Invented excerpt' : 'Draft one',sourceQuote:'Source material'});
         } else if (agentId === 'fact_checker') {
           for (const line of workspace.read('fact-check.md').split(/\r?\n/)) assert.ok(prompt.includes(line));
-          answer = JSON.stringify({checks:[{draftLine:mode === 'misquoted' ? 99 : 1, sourceLine:1, finding:'Check the study population.'}],caseDecision:'scope',decision:mode === 'withdraw' || mode === 'false-quote' || (mode === 'new' && writes === 2) ? 'accept':'revise',reason:mode === 'withdraw' || mode === 'false-quote' ? 'The current wording is supported.' : 'Checked the current revision against the source.'});
+          answer = JSON.stringify({checks:[{draftLine:mode === 'misquoted' ? 99 : 1, sourceLine:1, finding:'Check the study population.'}],caseDecision:'scope'});
         } else {
-          assert.ok(prompt.includes('Source material'));
-          assert.ok(!prompt.includes('Check the study population.'));
-          assert.ok(!prompt.includes('The current wording is supported.'));
+          assert.ok(prompt.includes('Check the study population.'));
           answer = JSON.stringify({draftLine:1,decision: mode === 'new' && writes === 2 ? 'accept' : 'revise', reason:'scope correction'});
         }
         return {agentId,taskId:'test',answer,status:'success',usage:emptyUsage(),elapsedMs:0};

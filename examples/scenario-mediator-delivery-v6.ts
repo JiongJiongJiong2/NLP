@@ -1,7 +1,7 @@
-import { bookingControls, dashboardControls, checkSoftwarePage, captureSoftware, type SoftwareSnapshot, type BrowserReceipt } from '../src/strategies/mediator/browser-acceptance.js';
+import { bookingControls, dashboardControls, checkSoftwarePage, captureSoftware, type SoftwareSnapshot, type BrowserReceipt } from '../src/scenarios/mid-test/browser-acceptance.js';
 import type { ScenarioAdapter, StageContext } from '../src/scenarios/contracts.js';
-import { bookingCase, dashboardCase, softwareEvidence } from '../src/strategies/mediator/software-review.js';
-import { changedFiles, deliveryIssues, type Domain, type Files } from '../src/strategies/mediator/delivery.js';
+import { bookingCase, dashboardCase, softwareEvidence } from '../src/scenarios/mid-test/software-review.js';
+import { changedFiles, deliveryIssues, type Domain, type Files } from '../src/scenarios/mid-test/delivery.js';
 
 const teams = {
   software: { mediator: 'lead', author: 'dev', peer: 'release', reviewer: 'qa' },

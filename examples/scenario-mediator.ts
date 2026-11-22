@@ -1,11 +1,11 @@
 import type { StageContext, ScenarioAdapter } from '../src/scenarios/contracts.js';
-import { changedFiles } from '../src/strategies/mediator/delivery.js';
+import { changedFiles } from '../src/scenarios/mid-test/delivery.js';
 import { createCommitteeStrategy, contradictsCommitteeOutcome, isCommitteeRecord, parseCommitteeObject, parsePosition } from '../src/strategies/mediator/strategy.js';
 import { findSubmittedRecord } from '../src/strategies/mediator/submission.js';
 
 import { agreeAction } from '../src/strategies/mediator/disagreement.js';
-import { deliverStage } from '../src/strategies/mediator/stage-delivery.js';
-import { reviewNewsArticle } from '../src/strategies/mediator/news-article.js';
+import { deliverStage } from '../src/scenarios/mid-test/stage-delivery.js';
+import { reviewNewsArticle } from '../src/scenarios/mid-test/news-article.js';
 
 const coordinators = new Set(['lead', 'chief_editor', 'fund_manager']);
 const stageBudget = 15;

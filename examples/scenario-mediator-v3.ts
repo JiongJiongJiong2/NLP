@@ -1,7 +1,7 @@
 import type { ScenarioAdapter, StageContext } from '../src/scenarios/contracts.js';
 import { mediationStrategies, parseIntervention, parsePosition, type Position } from '../src/strategies/mediator/strategy.js';
 
-import { bookingCase, dashboardCase, readQaFinding, softwareEvidence, type QaFinding } from '../src/strategies/mediator/software-review.js';
+import { bookingCase, dashboardCase, readQaFinding, softwareEvidence, type QaFinding } from '../src/scenarios/mid-test/software-review.js';
 
 const coordinators = new Set(['lead', 'chief_editor', 'fund_manager']);
 const positionFormat = 'End with only a JSON object {"proposal":"your contribution and rationale","accepts":null,"objections":["remaining concern"]}. Use [] when none remain.';

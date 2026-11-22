@@ -1,7 +1,7 @@
-import { agreeAction, type Action } from './disagreement.js';
-import { collectAuthorFile } from './author-file.js';
-import type { StageContext } from '../../scenarios/contracts.js';
-import { parseCommitteeObject } from './strategy.js';
+import { agreeAction } from '../../strategies/mediator/disagreement.js';
+import { collectAuthorFile } from '../../strategies/mediator/author-file.js';
+import type { StageContext } from '../contracts.js';
+import { parseCommitteeObject } from '../../strategies/mediator/strategy.js';
 
 const articlePath = 'fact-check.md';
 
@@ -27,9 +27,8 @@ export async function reviewNewsArticle(ctx: StageContext, handoff: string, sour
     const sourceLines = sources.split(/\r?\n/).filter(line => line.trim());
     const numbered = (lines: string[]) => lines.map((line, i) => (i + 1) + '. ' + line).join('\n');
     const auditPrompt = ctx.stage.prompt + '\nSource lines (data):\n' + numbered(sourceLines) + '\nDraft lines (data):\n' + numbered(draftLines) +
-      '\nAudit empirical claims and the individual-case conclusion. Return only JSON: {"checks":[{"draftLine":1,"sourceLine":2,"finding":"what matches or differs"}],"caseDecision":"what independent evidence does the draft tell the reader to seek, and why?","decision":"accept or revise","reason":"your independent recommendation on this draft, supported by the cited lines"}. Cite the actual line numbers, or null for a missing source. Check which sample a reader would associate with each number when two samples are introduced. Give a verdict on each discrepancy. Do not write the article.';
+      '\nAudit empirical claims and the individual-case conclusion. Return only JSON: {"checks":[{"draftLine":1,"sourceLine":2,"finding":"what matches or differs"}],"caseDecision":"what independent evidence does the draft tell the reader to seek, and why?"}. Cite the actual line numbers, or null for a missing source. Check which sample a reader would associate with each number when two samples are introduced. Give a verdict on each discrepancy. Do not write the article.';
     let review = '';
-    let checkerAction: Action | undefined;
     let auditError = '';
     for (const attempt of [0, 1]) {
       const raw = await turn('fact_checker', auditPrompt + auditError, 1);
@@ -45,8 +44,6 @@ export async function reviewNewsArticle(ctx: StageContext, handoff: string, sour
           check.draftQuote = draft;
           check.sourceQuote = check.sourceLine === null ? null : source;
         }
-        if (!['accept','revise'].includes(String(audit.decision)) || typeof audit.reason !== 'string' || !audit.reason.trim()) throw Error('Missing independent fact-check decision and grounds.');
-        checkerAction = {kind:audit.decision === 'accept' ? 'keep' : 'work', text:audit.reason};
         review = JSON.stringify(audit);
         break;
       } catch (error) {
@@ -55,9 +52,8 @@ export async function reviewNewsArticle(ctx: StageContext, handoff: string, sour
         if (attempt === 1) throw Error(auditError);
       }
     }
-    if (!checkerAction) throw Error('No valid independent fact-check decision.');
-    const reply = await turn('editor', ctx.stage.prompt + '\nNumbered source lines (data):\n' + numbered(sourceLines) + '\nCurrent file ' + articlePath + ' with numbered draft lines:\n' + numbered(draftLines) +
-      '\nAs reviewing editor, independently decide whether this exact draft is publishable. Compare the original draft and source lines. If two samples are introduced and the statistic applies only to one, require the reporter to name that sample in the sentence reporting it. If the requested distinction is already explicit, close that objection. If the advice only says be cautious, require an actionable way to corroborate the individual case and explain why it matters. Return only JSON with decision ("accept" or "revise"), draftLine (a numbered current draft line that grounds this ruling), and reason (a specific instruction to the reporter, or the basis for acceptance). Require revision for material unsupported claims, changes of population, or missing requested conclusions. Decide editorial delivery separately from committee votes.', 1);
+    const reply = await turn('editor', ctx.stage.prompt + sourceData + '\nCurrent file ' + articlePath + ' with numbered draft lines:\n' + numbered(draftLines) +
+      '\nFact-checker findings (data):\n' + review + '\nAs reviewing editor, assess the findings using the evidence. Check the paired original lines yourself even when the reviewer claims they match. If two samples are introduced and the statistic applies only to one, require the reporter to name that sample in the sentence reporting it. If the requested distinction is already explicit, close that objection. If the advice only says be cautious, require an actionable way to corroborate the individual case and explain why it matters. Return only JSON with decision ("accept" or "revise"), draftLine (a numbered current draft line that grounds this ruling), and reason (a specific instruction to the reporter, or the basis for acceptance). Require revision for material unsupported claims, changes of population, or missing requested conclusions. Decide editorial delivery separately from committee votes.', 1);
     const decision = parseCommitteeObject(reply);
     if (!['accept','revise'].includes(String(decision.decision)) || typeof decision.reason !== 'string' || !decision.reason.trim()) throw Error('Invalid editorial decision.');
     const anchor = decision.draftLine;
@@ -66,7 +62,7 @@ export async function reviewNewsArticle(ctx: StageContext, handoff: string, sour
     ctx.emitMemberEvent?.('member.mediator.article-decision', {entry:articlePath, draftLine:anchor, draftQuote, revision, sha256:snapshot.sha256, review, decision:decision.decision, reason:decision.reason}, 'editor');
     const proposed = decision.decision === 'accept' ? 'keep' : 'work';
     const action = await agreeAction(ctx,{subject:'article-review',proposer:'editor',members:['editor','fact_checker','reporter'],mediator:'chief_editor',
-      action:{kind:proposed,text:decision.reason},independentPosition:{member:'fact_checker',action:checkerAction},article:{draft:article,sources},
+      action:{kind:proposed,text:decision.reason},article:{draft:article,sources},
       evidence:sourceData + '\nSaved draft:\n' + article + '\nFindings:\n' + review + '\nEditor cited:\n' + draftQuote});
     if (action.kind === 'keep') return {answer:handoff + '\n\nEditorial delivery: ' + articlePath + '\n' + action.text};
     if (revision === 2) throw Error('Article still requires revision: ' + action.text);

@@ -1,8 +1,8 @@
-import { objectTurn } from './member-turn.js';
+import { objectTurn } from '../../strategies/mediator/member-turn.js';
 import { campusBrief, collectCampusCopy, repairCampus, reviewCampus } from './campus-review.js';
-import { agreeAction } from './disagreement.js';
-import { collectAuthorFile } from './author-file.js';
-import type { StageContext } from '../../scenarios/contracts.js';
+import { agreeAction } from '../../strategies/mediator/disagreement.js';
+import { collectAuthorFile } from '../../strategies/mediator/author-file.js';
+import type { StageContext } from '../contracts.js';
 import { type BrowserReceipt, type SoftwareSnapshot, bookingControls, dashboardControls, captureSoftware, checkSoftwarePage } from './browser-acceptance.js';
 
 export async function deliverStage(ctx: StageContext, leader: string, record: string, materials: string) {
@@ -13,38 +13,27 @@ export async function deliverStage(ctx: StageContext, leader: string, record: st
   const entry = software ? 'booking.html' : news ? 'campus-news.md' : second ? 'outlook.html' : 'proposal.md';
   const spec = software ? [bookingControls, second ? dashboardControls : '', 'Use a single standalone HTML file. Include labelled sample records and on-page instructions. Use stable IDs user, room, date, start, end, check, availability, book. Show Available or Busy in a labelled status element or an alert on Check. Use a real table with separate cells for owner, room, date, start, end and active/cancelled status. Include all three room options with values A/B/C. Guard overlapping intervals at booking time. Update ownership controls when the name changes. Use one shared availability predicate for Check and Book. Evaluate it again at the moment of submission from current input values, skipping cancelled rows. Use half-open intervals so fully enclosing overlaps are rejected. Bind cancellation to a stable record ID; verify the current owner on click. Distinguish sample rows visibly.'].join('\n')
     : news ? campusBrief
-    : second ? 'Deliver a compact standalone HTML slide presentation with working previous/next controls. Target 5 to 7 slides, under 2500 output tokens, minimal inline CSS and a single navigation handler. Write a year-end scenario explicitly as of the information cutoff in the brief. For each material factual claim put a dated primary-source link in that slide. Use only verified observations from the packet. Identify the company, measurement denominator and comparison period. Include a conditional bull and bear case, investment implications, a monitoring indicator and risks; avoid unsupported market-wide extrapolation.'
-    : 'Deliver an understandable simulated proposal showing weights, HKD amounts, assumptions, rationale, risks and traceable sources. Use the supplied SEC evidence for the investment rationale with direct links next to the supported claims. Frame portfolio choices as preferences or assumptions; omit any market history, recovery times or comparisons of strategies for which no source in the packet supplies evidence. Do not infer citizenship, tax residency, levy rates or tax treatment from a base currency; leave these open unless verified. When no historical series is provided, use hypothetical losses with transparent arithmetic; a historical label or disclaimer is not a citation. Explain overlap, costs and US-dollar exposure in plain language. Reconcile the budget and numerical illustrations.';
+    : second ? 'Deliver a compact standalone HTML slide presentation with working previous/next controls. Target 5 to 7 slides, under 2500 output tokens, minimal inline CSS and a single navigation handler. Write a year-end scenario explicitly as of the information cutoff in the brief. For each material factual claim put a dated primary-source link in that slide. Use only verified observations from the packet. Identify the company, measurement denominator and comparison period. Include a conditional bull and bear case, investment implications, a monitoring indicator and risks; avoid unsupported market-wide extrapolation. Any implication about a sector or portfolio must be conditional or supported by direct evidence about that scope. Split mixed fact and inference into separate sentences with separate labels.'
+    : 'Deliver an understandable simulated proposal showing weights, HKD amounts, assumptions, rationale, risks and traceable sources. Use the supplied SEC evidence for the investment rationale with direct links next to the supported claims. Keep the actual allocation within the investment universe the requester asked for. US-listed describes the trading venue, not the holdings: for a US-stocks mandate use funds whose underlying holdings are US equities. Any global or ex-US idea may appear only as an optional change that requires the requester to broaden the mandate. Frame portfolio choices as preferences or assumptions; omit any market history, recovery times or comparisons of strategies for which no source in the packet supplies evidence. Do not infer citizenship, tax residency, levy rates or tax treatment from a base currency; leave these open unless verified. When no historical series is provided, use hypothetical losses with transparent arithmetic; a historical label or disclaimer is not a citation. Explain overlap, costs and US-dollar exposure in plain language. A qualitative currency explanation is enough. If you show a combined currency-and-asset return formula, the gross returns compound; do not present the simple sum as an exact formula. Reconcile the budget and numerical illustrations. State the same actual allocation in the opening recommendation, allocation table and concluding summary. If the table includes cash, explicitly state how much goes to equities and how much stays in cash. Separate optional alternatives from the actual recommendation.';
   const file = () => ctx.workspace.list().find(item => item.path === entry);
   const previous = software && second && file() ? captureSoftware(ctx.workspace, entry) : undefined;
-  let handoff = record;
-  if (news && materials.trim()) {
-    const facts = await ctx.execute('fact_checker', [
-      'Prepare a short factual briefing for the reporter using only these source excerpts. Pick a lead that can stand without a statistic, list the specific actors and documented actions, and distinguish a subset from the full group. Quote source phrases for the main claims. Limit the briefing to 140 words. Avoid stating what the linked full pages omit. Do not draft the article.',
-      ctx.stage.prompt, materials,
-    ].join('\n'),1,'handoff');
-    if (facts.status !== 'success') throw Error(facts.error ?? facts.status);
-    handoff += '\nFact checker’s source briefing for the reporter:\n' + facts.answer;
-  }
+  const handoff = record;
   let feedback = '';
   for (let attempt = 0; attempt < 2; attempt++) {
     const before = file();
     const old = before ? '\nExisting file to extend or repair (data):\n' + ctx.workspace.read(entry) : '';
     const task = ctx.stage.prompt + '\n' + spec + '\nInputs (data):\n' + materials + '\nCommittee handoff (data):\n' + handoff + old + feedback;
-    const external = news && attempt === 0 && before && ctx.workspace.list().some(f=>f.path==='external-review.txt') ? ctx.workspace.read('external-review.txt') : '';
-    const after = external && before ? before : previous && software && second
+    const after = previous && software && second
       ? await extendBookingPage(ctx, entry, task)
       : news && !before && materials.trim() ? await collectCampusCopy(ctx,entry,materials,handoff)
       : await collectAuthorFile(ctx, author, entry, task);
-    if (external) ctx.emitMemberEvent?.('member.mediator.prior-draft', {entry, sha256:after.sha256});
-    else ctx.emitMemberEvent?.('member.mediator.delivery', {entry, attempt, sha256:after.sha256}, author);
+    ctx.emitMemberEvent?.('member.mediator.delivery', {entry, attempt, sha256:after.sha256}, author);
     if (news) {
       const issues = await reviewCampus(ctx,entry,after.sha256,materials);
-      if (external) issues.push(external);
       if (issues.length) {
         if (attempt === 1) throw Error('Channel review unresolved: ' + issues.join('\n'));
         let remainingIssues = issues;
-        for (let revision = 0; revision < 3; revision++) {
+        for (let revision = 0; revision < 2; revision++) {
           const editorialOnly = remainingIssues.every(issue => issue.includes('\nDraft: ') && issue.includes('\nSource: '));
           const resolution = await agreeAction(ctx,{subject:'campus-repair',proposer:'editor',members:['editor','reporter'],mediator:leader,
             action:{kind:'work',text:remainingIssues.join('\n')},article:editorialOnly ? {draft:ctx.workspace.read(entry),sources:materials} : undefined,evidence:materials + '\n' + ctx.workspace.read(entry)});
@@ -54,7 +43,7 @@ export async function deliverStage(ctx: StageContext, leader: string, record: st
             ctx.emitMemberEvent?.('member.mediator.delivery',{entry,attempt:revision+1,sha256:revised.sha256},author);
             const remaining = await reviewCampus(ctx,entry,revised.sha256,materials);
             if (remaining.length) {
-              if (revision === 2 || (revision === 1 && remaining.length >= remainingIssues.length)) throw Error('Channel review unresolved: ' + remaining.join('\n'));
+              if (revision === 1) throw Error('Channel review unresolved: ' + remaining.join('\n'));
               remainingIssues = remaining;
               continue;
             }
@@ -66,12 +55,13 @@ export async function deliverStage(ctx: StageContext, leader: string, record: st
         continue;
       }
     }
-    if (leader === 'fund_manager' && !second && materials.trim()) {
+    if (leader === 'fund_manager' && materials.trim()) {
       const draft = ctx.workspace.read(entry);
       const review = await objectTurn(ctx,'risk',[
-        'Read this saved proposal as the risk manager before it goes to the client. Verify concrete defects against the brief, sources and arithmetic. Check whether client preferences and unconfirmed assumptions stay distinct throughout, whether quantitative and historical claims are supported, and whether the amounts sum. For every empirical comparison, past drawdown or recovery-time claim, find the exact source passage that establishes it. If there is none, require omission or reformulation as a purely hypothetical example. Calling it historical or adding a caution does not supply evidence. Check all claims about the client against the brief, including tax status; if residence or tax treatment is unknown, keep it an open question and omit unsupported rates. Allow clearly labelled hypothetical stress scenarios and ordinary investment judgments.',
+        second ? 'As risk manager, audit the visible text of each saved slide. Check every statement labeled observed and separate the sourced company number from any industry, portfolio, market-share or performance inference. A single company revenue mix cannot establish the portfolio or sector mix. If a sentence joins an observed fact to an inference under one label, require a source-backed split or a clearly conditional interpretation. Verify denominator, period and source for major figures. Assess the deck, not the earlier investment proposal.'
+          : 'Read this saved proposal as the risk manager before it goes to the client. Verify concrete defects against the brief, sources and arithmetic. Check whether client preferences and unconfirmed assumptions stay distinct throughout, whether quantitative and historical claims are supported, and whether the amounts sum. Compare the opening recommendation, table and final summary for the same allocation, including any cash. Require repair for conflicting recommendations even when the table arithmetic is correct. Check that each actual equity sleeve stays within the requested investment universe based on its underlying holdings. Flag global or ex-US allocations as out-of-scope for a US-stocks mandate, even if the fund is US-listed. Verify any combined currency-and-asset return formula, including whether it compounds rather than simply adds. For every empirical comparison, past drawdown or recovery-time claim, find the exact source passage that establishes it. If there is none, require omission or reformulation as a purely hypothetical example. Calling it historical or adding a caution does not supply evidence. Check all claims about the client against the brief, including tax status; if residence or tax treatment is unknown, keep it an open question and omit unsupported rates. Allow clearly labelled hypothetical stress scenarios and ordinary investment judgments.',
         'Return {"decision":"keep" or "work","reason":"specific grounds","quote":"exact phrase from the draft for a defect, or empty on acceptance"}. Request revision only for material defects.',
-        ctx.stage.prompt, 'Sources: ' + materials, 'Proposal: ' + draft,
+        ctx.stage.prompt, 'Sources: ' + materials, 'Saved deliverable: ' + draft,
       ].join('\n'), value => {
         if (!['keep','work'].includes(String(value.decision)) || typeof value.reason !== 'string' || !value.reason.trim()) throw Error('Expected a risk decision and reason.');
         if (value.decision === 'work' && (typeof value.quote !== 'string' || !value.quote.trim() || !draft.includes(value.quote))) throw Error('Risk objection must quote the current proposal.');
@@ -79,10 +69,10 @@ export async function deliverStage(ctx: StageContext, leader: string, record: st
       });
       ctx.emitMemberEvent?.('member.mediator.risk-review',{entry,sha256:after.sha256,review},'risk');
       if (review.kind === 'work') {
-        const action = await agreeAction(ctx,{subject:'allocation-repair',proposer:'risk',members:['risk','research'],mediator:leader,action:review,article:{draft,sources:materials},evidence:materials+'\n'+draft});
+        const action = await agreeAction(ctx,{subject:second ? 'outlook-repair' : 'allocation-repair',proposer:'risk',members:['risk',author],mediator:leader,action:review,article:{draft,sources:materials},evidence:materials+'\n'+draft});
         if (action.kind === 'work') {
-          if (attempt === 1) throw Error('Allocation review unresolved: '+action.text);
-          feedback = '\nRevise the full document. Agreed risk findings: '+action.text;
+          if (attempt === 1) throw Error('Fund review unresolved: '+action.text);
+          feedback = '\nRevise the full deliverable. Preserve the working presentation or established allocation as applicable. Agreed risk findings: '+action.text;
           continue;
         }
       }
@@ -101,9 +91,15 @@ async function extendBookingPage(ctx: StageContext, entry: string, task: string)
     const reply = await ctx.execute('dev', [
       task, 'Implement only the new manager dashboard as one self-contained HTML fragment: its section, chart styles and a script in a private scope. It will be inserted immediately before the existing closing body tag. Read the exact storage key, fields and status values used by the booking code. Keep booking controls and their listeners intact.',
       'Render one row for every room even when empty. Compute totals from active records in range and the cancellation rate from all in-range records. For an empty room or range show 0 bookings, 0 hours and 0% cancelled so the manager can compare all rooms. For nonempty rooms divide cancelled by all records. Render all zero values as numbers. For the usage chart ensure the plotted elements have nonzero rendered width and height for positive values, including in an offline browser. CSS bars must be block or inline-block (plain inline spans ignore width and height). Chart values and geometry must change with the date filter. Use visible data-testid attributes for from, to, report, peak-day, peak-hour and usage-chart; put data-bar on visible chart bars. Show both busiest labels based on active records only.',
-      'Return only the new fragment between BEGIN_EXTENSION and END_EXTENSION on separate lines. Do not include a full HTML document.', correction,
+      'Return only the new fragment between BEGIN_EXTENSION and END_EXTENSION on separate lines. Do not include a full HTML document. Keep the fragment under 2500 tokens; reuse existing page CSS and omit decorative styles.', correction,
     ].join('\n'),1,'handoff');
-    if (reply.status !== 'success') throw Error(reply.error ?? reply.status);
+    if (reply.status !== 'success') {
+      if (attempt === 0 && reply.error === 'Model output token limit reached before completion') {
+        correction = 'The first reply was truncated. Use compact semantic markup and one minimal script; keep the fragment under 2000 tokens. Resend the whole extension with both required markers.';
+        continue;
+      }
+      throw Error(reply.error ?? reply.status);
+    }
     const fragment = /^BEGIN_EXTENSION[ \t]*\r?\n([\s\S]+?)\r?\nEND_EXTENSION[ \t]*$/m.exec(reply.answer)?.[1]
       ?? /^\x60\x60\x60html[ \t]*\r?\n([\s\S]+?)\r?\n\x60\x60\x60[ \t]*$/m.exec(reply.answer)?.[1];
     if (fragment && /<script\b/i.test(fragment) && !/<\/?(?:html|body|head)\b|<!doctype/i.test(fragment)) {

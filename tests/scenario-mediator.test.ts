@@ -1,5 +1,5 @@
 import { ArtifactWorkspace } from '../src/scenarios/workspace.js';
-import { bookingCase, readQaFinding, softwareEvidence } from '../src/strategies/mediator/software-review.js';
+import { bookingCase, readQaFinding, softwareEvidence } from '../src/scenarios/mid-test/software-review.js';
 import { parsePosition } from '../src/strategies/mediator/strategy.js';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';

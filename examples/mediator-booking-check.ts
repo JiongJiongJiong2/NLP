@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright-core';
-import { browserAvailable } from '../src/strategies/mediator/browser-acceptance.js';
+import { browserAvailable } from '../src/scenarios/mid-test/browser-acceptance.js';
 import { sha256 } from '../src/scenarios/pack.js';
 
 const paths = process.argv.slice(2);
