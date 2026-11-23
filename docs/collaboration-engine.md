@@ -29,6 +29,8 @@ npm run collaborate -- --config /absolute/path/live-config.json --tasks /absolut
 
 对于分别保存的 HTML、JS 和 CSS，浏览器可以用 `reviewArtifact` 将具体缺陷交给已加载组件的作者。回执含页面实际加载的全部本地资源哈希。已验证的页面依赖被改动后，原记录显示为过期。
 
+期中适配器可用 `--stream-idle-ms 0` 关闭单次模型流的空闲中止；整个角色执行仍受 `--worker-timeout-ms` 限制。`--deepseek-thinking` 在官方 DeepSeek 端点显式开启低强度推理，两版共用相同的 Pi 传输和工具历史处理。日志记录请求模式、是否收到推理输出、首次收到推理或正文／工具输出的时间及字符计数。各角色仍只共享黑板结果。DeepSeek 推理模式会忽略 temperature；精确费用应以服务方账单为准。[DeepSeek 官方推理模式说明](https://api-docs.deepseek.com/guides/thinking_mode/)
+
 `web_search/fetch` 真实模式通过公开搜索和允许域名获取 HTML/文本，支持超时、重定向和大小限制；默认官方/学术来源列表可用程序参数 `researchDomains` 配置。PDF、任意网站与搜索可用性不保证。每次角色执行最多 8 次检索，失败必须报告证据缺口。模型是否选择恰当证据、交付是否正确，需要独立验收。
 
 `ask_human` 会返回实际回答或明确的未答状态。交互等待不延长原角色执行截止时间，也不偷偷增加模型调用额度。网页重启把未完成任务标为 `interrupted`，保留问题、消息和文件；截止时间后补答或点击“继续”会创建带 `parentTaskId` 的新尝试，旧失败状态和运行记录保留。不能将这些新尝试合并宣称一次通过。

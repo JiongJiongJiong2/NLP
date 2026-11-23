@@ -4,6 +4,13 @@
 
 逐题核对课程要求、真实工具操作与待验收项时，参照[六道原题的证据核对表](evidence-rubric.md)。
 
+复现个人 DeepSeek 推理组时，在同一工作树中使用相同的官方端点和模型配置。两次执行分别使用全新输出目录。以下以单个场景为例，将 `--scenario` 分别设为 1、2、3 可运行全部场景。`COURSE_DATA` 指向包含三个场景子目录的教师数据目录。
+
+```sh
+node --env-file=.env --import tsx evaluation/mid-test/run.ts --provider ust --test-dir COURSE_DATA --scenario 1 --max-model-calls 150 --worker-timeout-ms 600000 --stream-idle-ms 0 --deepseek-thinking --output runs/deepseek/baseline
+node --env-file=.env --import tsx evaluation/mid-test/run.ts --provider ust --test-dir COURSE_DATA --scenario 1 --max-model-calls 150 --worker-timeout-ms 600000 --stream-idle-ms 0 --deepseek-thinking --fusion --output runs/deepseek/fusion
+```
+
 ```sh
 node evaluation/cxq-comparison/measure.mjs --baseline runs/cxq-fusion-20261123/baseline --fusion runs/cxq-fusion-20261123/fusion --out runs/cxq-fusion-20261123/comparison
 node --test evaluation/cxq-comparison/measure.test.mjs

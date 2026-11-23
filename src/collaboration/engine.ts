@@ -18,6 +18,7 @@ export interface CollaborationOptions {
   emit: EmitEvent;
   fusion?: boolean;
   streamIdleTimeoutMs?: number;
+  deepseekThinking?: boolean;
   signal?: AbortSignal;
   history?: readonly ConversationEntry[];
   askHuman?: (question: { taskId: string; agentId: string; text: string }, signal?: AbortSignal) => Promise<string>;
@@ -42,6 +43,7 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
   const system = createPlannedBlackboardSystem(tasks, options.emit, options.dispatcher, workspaceRoot, fusion?.ledger);
   const runtime = new PiRuntime(config.runtime, {
     streamIdleTimeoutMs: options.streamIdleTimeoutMs,
+    ...(options.deepseekThinking ? { deepseekThinking: { effort: 'low' as const } } : {}),
     createTools: (agent, task) => {
       const base = system.createTools(agent, task);
       const guard = () => system.guardAgent(agent, task);

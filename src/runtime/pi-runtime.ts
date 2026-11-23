@@ -8,6 +8,18 @@ import {
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
 import { ExecutionDeadline } from './deadline.js';
+import { deepSeekThinkingPayload, safeDeepSeekError, supportsDeepSeekThinking, type DeepSeekThinkingOptions } from './deepseek-thinking.js';
+export type { DeepSeekThinkingOptions } from './deepseek-thinking.js';
+
+interface ModelCallProgress {
+  modelCall: number; startedAt: number; lastProgressAt: number; streamedCharacters: number; thinkingCharacters: number;
+  firstProgressMs?: number; firstThinkingMs?: number; firstTextMs?: number; firstToolMs?: number; firstVisibleOrToolMs?: number;
+}
+const progressFields = (call: ModelCallProgress) => ({
+  firstProgressMs: call.firstProgressMs, streamedCharacters: call.streamedCharacters, thinkingCharacters: call.thinkingCharacters,
+  firstThinkingMs: call.firstThinkingMs, firstTextMs: call.firstTextMs, firstToolMs: call.firstToolMs,
+  firstVisibleOrToolMs: call.firstVisibleOrToolMs,
+});
 
 // Fallback only when the provider supplies no input usage. Leave context headroom;
 // this is an estimate, not a tokenizer or a guarantee about gateway limits.
@@ -22,8 +34,9 @@ export interface PiRuntimeOptions {
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
-  /** Transport inactivity threshold, bounded by the original task timeout. */
+  /** Transport inactivity threshold in ms. Zero explicitly disables this timer only. */
   streamIdleTimeoutMs?: number;
+  deepseekThinking?: DeepSeekThinkingOptions;
 }
 
 export class PiRuntime implements AgentRuntime {
@@ -57,10 +70,15 @@ export class PiRuntime implements AgentRuntime {
       return failed('UST_API_KEY and UST_BASE_URL must be configured before live execution');
     }
 
+    const thinking = this.options.deepseekThinking;
+    if (thinking && (this.config.provider !== 'ust' || !supportsDeepSeekThinking(this.config.baseUrl) ||
+        !['low', 'high', 'max'].includes(thinking.effort))) {
+      return failed('DeepSeek thinking requires the official DeepSeek HTTPS endpoint and a supported effort');
+    }
     const model: Model<'openai-completions'> = {
       id: this.config.model, name: this.config.model, api: 'openai-completions',
       provider: this.config.provider, baseUrl: this.config.baseUrl ?? 'http://mock.invalid',
-      reasoning: false, input: ['text'],
+      reasoning: Boolean(thinking), input: ['text'],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: this.config.contextWindow, maxTokens: this.config.maxOutputTokens,
       compat: {
@@ -111,9 +129,9 @@ export class PiRuntime implements AgentRuntime {
       : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const idleMs = this.options.streamIdleTimeoutMs ?? (this.config.timeoutMs >= 3000 ? Math.min(30000, Math.floor(this.config.timeoutMs / 3)) : undefined);
-    if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs < 1)) return failed('streamIdleTimeoutMs must be a positive integer');
+    if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs < 0)) return failed('streamIdleTimeoutMs must be a non-negative integer');
     let executionClosed = false;
-    let activeCall: { modelCall: number; startedAt: number; lastProgressAt: number; firstProgressMs?: number; streamedCharacters: number } | undefined;
+    let activeCall: ModelCallProgress | undefined;
     let callWarningEmitted = false;
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (deadline.expired()) { cancel(timeoutReason); return failureStream(selectedModel, timeoutReason, true); }
@@ -146,13 +164,14 @@ export class PiRuntime implements AgentRuntime {
       usage.modelCalls += 1;
       truncatedToolCalls = false;
       idleInterrupted = false;
-      const call = { modelCall: usage.modelCalls, startedAt: performance.now(), lastProgressAt: performance.now(), firstProgressMs: undefined as number | undefined, streamedCharacters: 0 };
+      const callStart = performance.now();
+      const call: ModelCallProgress = { modelCall: usage.modelCalls, startedAt: callStart, lastProgressAt: callStart, streamedCharacters: 0, thinkingCharacters: 0 };
       activeCall = call;
       const requestAbort = new AbortController();
       let idleTimer: ReturnType<typeof setTimeout> | undefined;
       const armIdle = () => {
         clearTimeout(idleTimer);
-        const delay = idleMs === undefined ? undefined : deadline.idleDelayMs(idleMs);
+        const delay = !idleMs ? undefined : deadline.idleDelayMs(idleMs);
         if (delay !== undefined && this.config.provider === 'ust') idleTimer = setTimeout(() => {
           // An event-loop delay can make an earlier idle callback arrive after
           // the deadline. Classify that as task timeout regardless of timer order.
@@ -165,22 +184,35 @@ export class PiRuntime implements AgentRuntime {
         clearTimeout(idleTimer);
         if (activeCall === call) activeCall = undefined;
         if (!executionClosed) context.emit('runtime.model_call_finished', { modelCall: call.modelCall, elapsedMs: performance.now() - call.startedAt,
-          firstProgressMs: call.firstProgressMs, idleMs: performance.now() - call.lastProgressAt, streamedCharacters: call.streamedCharacters, idleInterrupted }, scope);
+          ...progressFields(call), idleMs: performance.now() - call.lastProgressAt, idleInterrupted }, scope);
       };
-      context.emit('runtime.model_call_started', { modelCall: call.modelCall, remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
+      context.emit('runtime.model_call_started', { modelCall: call.modelCall, remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase,
+        ...(thinking ? { thinkingRequested: true, requestedReasoningEffort: thinking.effort } : {}) }, scope);
       armIdle();
       try {
         const response = await transport(selectedModel, { ...messages, systemPrompt: (messages.systemPrompt ?? '') + budgetNotice }, {
           ...options, signal: options?.signal ? AbortSignal.any([options.signal, requestAbort.signal]) : requestAbort.signal,
           maxTokens, temperature: this.config.temperature,
+          ...(thinking ? { onPayload: (payload: unknown) => deepSeekThinkingPayload(payload, messages.messages, thinking) } : {}),
         });
         const protectedStream = createAssistantMessageEventStream();
         void (async () => {
           try {
             for await (const event of response) {
-              if ('delta' in event && typeof event.delta === 'string' && event.delta.length) {
-                const now = performance.now(); call.firstProgressMs ??= now - call.startedAt;
-                call.lastProgressAt = now; call.streamedCharacters += event.delta.length; armIdle();
+              const toolBlock = event.type === 'toolcall_start' ? event.partial.content[event.contentIndex] : undefined;
+              const deltaLength = 'delta' in event ? event.delta.length : 0;
+              if (deltaLength || (toolBlock?.type === 'toolCall' && toolBlock.name)) {
+                const now = performance.now(), elapsed = now - call.startedAt;
+                call.firstProgressMs ??= elapsed;
+                call.lastProgressAt = now; call.streamedCharacters += deltaLength; armIdle();
+                if (event.type === 'thinking_delta') {
+                  call.firstThinkingMs ??= elapsed;
+                  call.thinkingCharacters += deltaLength;
+                } else {
+                  call.firstVisibleOrToolMs ??= elapsed;
+                  if (event.type === 'text_delta') call.firstTextMs ??= elapsed;
+                  else call.firstToolMs ??= elapsed;
+                }
               }
               if (event.type === 'done' && event.message.stopReason === 'length') {
                 // Pi otherwise executes even syntactically valid but truncated tool
@@ -189,20 +221,22 @@ export class PiRuntime implements AgentRuntime {
                 const content = event.message.content.filter((part) => part.type !== 'toolCall');
                 if (!content.some((part) => part.type === 'text' && part.text)) content.push({ type: 'text', text: '[Response truncated; no tools from this response were executed.]' });
                 protectedStream.push({ ...event, message: { ...event.message, content } });
+              } else if (thinking && event.type === 'error') {
+                protectedStream.push({ ...event, error: { ...event.error, errorMessage: safeDeepSeekError(event.error.errorMessage) } });
               } else protectedStream.push(event);
             }
           } catch (error) {
-            for await (const event of failureStream(selectedModel, cleanError(error))) protectedStream.push(event);
+            for await (const event of failureStream(selectedModel, thinking ? safeDeepSeekError(error) : cleanError(error))) protectedStream.push(event);
           } finally { finishCall(); protectedStream.end(); }
         })();
         return protectedStream;
       } catch (error) {
         finishCall();
-        return failureStream(selectedModel, cleanError(error));
+        return failureStream(selectedModel, thinking ? safeDeepSeekError(error) : cleanError(error));
       }
     };
     const agent = new Agent({
-      initialState: { model, systemPrompt: definition.systemPrompt, tools, thinkingLevel: 'off', messages: [] },
+      initialState: { model, systemPrompt: definition.systemPrompt, tools, thinkingLevel: thinking ? (thinking.effort === 'max' ? 'xhigh' : thinking.effort) : 'off', messages: [] },
       streamFn, getApiKey: () => this.config.apiKey,
     });
     const unsubscribe = agent.subscribe((event) => {
@@ -231,8 +265,8 @@ export class PiRuntime implements AgentRuntime {
       if (stopReason) return;
       stopReason = reason;
       if (activeCall) context.emit('runtime.model_call_interrupted', { modelCall: activeCall.modelCall,
-        elapsedMs: performance.now() - activeCall.startedAt, firstProgressMs: activeCall.firstProgressMs,
-        idleMs: performance.now() - activeCall.lastProgressAt, streamedCharacters: activeCall.streamedCharacters, reason }, scope);
+        elapsedMs: performance.now() - activeCall.startedAt, ...progressFields(activeCall),
+        idleMs: performance.now() - activeCall.lastProgressAt, reason }, scope);
       agent.abort(); stop();
     };
     const onAbort = () => cancel('Task cancelled');

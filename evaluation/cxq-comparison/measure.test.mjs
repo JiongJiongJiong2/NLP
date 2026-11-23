@@ -53,6 +53,7 @@ test('isolates idle-timeout cohorts even when both versions have matching groups
   assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 4000 } }), 1333);
   assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 2999 } }), null);
   assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 600000 }, streamIdleTimeoutMs: 120000 }), 120000);
+  assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 600000 }, streamIdleTimeoutMs: 0 }), 0);
   const trial = (arm, idle, elapsedMs) => ({
     arm, runId: arm + idle, fusionEnabled: arm === 'fusion', scenario: 'software', elapsedMs, submitted: 2, expected: 2,
     hasTerminalReport: true, controls: { provider: 'ust', sourceHashes: { role: 'sha' }, streamIdleTimeoutMs: idle }
@@ -61,6 +62,41 @@ test('isolates idle-timeout cohorts even when both versions have matching groups
   const groups = compareRuns(trials);
   assert.deepEqual(groups.map(g => [g.streamIdleTimeoutMs, g.attempts, g.medianDeltas.elapsedMs]), [[30000, [1, 1], 2], [120000, [1, 1], -100]]);
   assert(compareRuns([trials[0], trials[3]]).every(g => g.comparisonIssues.includes('missing arm')));
+});
+
+test('keeps model, reasoning effort and thinking mode separate within one idle setting', () => {
+  const settings = [['model-a', false, null], ['model-b', false, null], ['model-b', true, 'low'], ['model-b', true, 'high']];
+  const runs = settings.flatMap(([model, deepseekThinking, reasoningEffort], i) =>
+    ['baseline', 'fusion'].map(arm => ({ arm, runId: arm + i, scenario: 's', expected: 2, submitted: 2,
+      hasTerminalReport: true, fusionEnabled: arm === 'fusion', elapsedMs: i + Number(arm === 'fusion'),
+      controls: { provider: 'ust', model, deepseekThinking, reasoningEffort, streamIdleTimeoutMs: 0, sourceHashes: { s: 'sha' } } })));
+  const comparisons = compareRuns(runs);
+  assert.equal(comparisons.length, 4);
+  assert(comparisons.every(c => c.medianDeltas.elapsedMs === 1 && c.attempts.join() === '1,1'));
+  assert.equal(compareRuns([{ ...runs[0], reasoningMismatch: true }, runs[1]])[0].medianDeltas.elapsedMs, undefined);
+});
+
+test('records numeric first deltas including interrupted calls without retaining reasoning text', () => {
+  const types = [
+    ['member.soleil.blackboard.budget_partitioned', {}],
+    ['task.started', {}],
+    ['runtime.model_call_started', { modelCall: 1, thinkingRequested: true, requestedReasoningEffort: 'low' }],
+    ['runtime.model_call_finished', { modelCall: 1, thinkingCharacters: 7, firstThinkingMs: 0, firstToolMs: 9,
+      firstTextMs: 15, firstVisibleOrToolMs: 9, reasoning_content: 'private-marker' }],
+    ['runtime.model_call_started', { modelCall: 2, thinkingRequested: true, requestedReasoningEffort: 'low' }],
+    ['runtime.model_call_interrupted', { modelCall: 2, thinkingCharacters: 15, firstThinkingMs: 20 }],
+    ['runtime.model_call_finished', { modelCall: 2, firstToolMs: 100, firstThinkingMs: 20 }],
+    ['task.failed', {}], ['run.completed', {}]
+  ];
+  const events = types.map(([type, data], i) => ({ type, data, sequence: i + 1, taskId: 'task-1', agentId: 'actor', timestamp: new Date(i * 10).toISOString() }));
+  const [stage] = measureStages(events, [{ id: 'task-1' }], ['actor'], []);
+  const [row] = stage.rows;
+  assert.equal(row.calls.length, 2);
+  assert.deepEqual(row.latency.firstThinkingMs, { count: 2, medianMs: 10 });
+  assert.deepEqual(row.latency.firstVisibleOrToolMs, { count: 1, medianMs: 9 });
+  assert.equal(row.calls[1].firstToolMs, null);
+  assert.equal(row.calls[0].requestedReasoningEffort, 'low');
+  assert(!JSON.stringify(stage).includes('private-marker'));
 });
 
 test('unreturned usage remains unknown, partial usage is visible and excluded from token deltas', () => {

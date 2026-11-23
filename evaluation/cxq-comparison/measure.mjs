@@ -10,6 +10,8 @@ const evidenceEvents = new Set(['browser', 'calculation', 'review', 'source', 'a
 const digest = value => createHash('sha256').update(value).digest('hex');
 const optional = file => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 const seconds = ms => ms == null ? '—' : (ms / 1000).toFixed(2);
+const idleLabel = ms => ms === 0 || ms == null ? '关闭' : (ms / 1000) + ' 秒';
+const latencyFields = ['firstThinkingMs', 'firstTextMs', 'firstToolMs', 'firstVisibleOrToolMs'];
 const increment = (counts, key) => { counts[key] = (counts[key] ?? 0) + 1; };
 
 function fusionReceipt(e) {
@@ -69,7 +71,7 @@ export function measureStages(events, tasks, configuredRoles, results) {
   }
   const mkRole = actor => ({ actor, invocations: [], tools: {}, toolErrors: {}, toolStarts: 0, modelStarts: 0,
     modelRetries: 0, modelInterrupted: 0, nativeModelSpans: [], firstProgressSamples: 0, firstProgressMs: 0,
-    failures: [], timeoutFailures: 0, skipped: 0 });
+    calls: [], failures: [], timeoutFailures: 0, skipped: 0 });
   const time = e => Date.parse(e.timestamp);
   return tasks.map(({ id: stage }) => {
     const index = boundaries.findIndex(e => e.taskId === stage);
@@ -110,12 +112,23 @@ export function measureStages(events, tasks, configuredRoles, results) {
         }
       } else if (type === 'runtime.model_call_started') {
         row.modelStarts++;
-        pendingModel.set(call, ms);
+        const record = { taskId, modelCall: data.modelCall, startSequence: e.sequence, startMs: ms, stopSequence: null,
+          thinkingRequested: data.thinkingRequested ?? null, requestedReasoningEffort: data.requestedReasoningEffort ?? null,
+          thinkingCharacters: null, ...Object.fromEntries(latencyFields.map(name => [name, null])) };
+        row.calls.push(record);
+        pendingModel.set(call, record);
       } else if (type === 'runtime.model_call_finished' || type === 'runtime.model_call_interrupted') {
-        const t = pendingModel.get(call);
-        if (t !== undefined) {
-          row.nativeModelSpans.push([t, ms]);
+        const record = pendingModel.get(call);
+        if (record) {
+          row.nativeModelSpans.push([record.startMs, ms]);
           pendingModel.delete(call);
+          record.stopSequence = e.sequence;
+          for (const name of ['thinkingCharacters', ...latencyFields])
+            if (Number.isFinite(data[name]) && data[name] >= 0) record[name] = data[name];
+          if (record.firstVisibleOrToolMs === null) {
+            const observed = [record.firstTextMs, record.firstToolMs].filter(Number.isFinite);
+            if (observed.length) record.firstVisibleOrToolMs = Math.min(...observed);
+          }
           if (Number.isFinite(data.firstProgressMs)) {
             row.firstProgressSamples++;
             row.firstProgressMs += data.firstProgressMs;
@@ -140,7 +153,7 @@ export function measureStages(events, tasks, configuredRoles, results) {
         return span;
       });
       active.push(...intervals);
-      return { ...row, activeMs: unionMs(intervals), modelClosedMs: unionMs(nativeModelSpans),
+      return { ...row, latency: requestLatency(row.calls), activeMs: unionMs(intervals), modelClosedMs: unionMs(nativeModelSpans),
         openModels: [...pendingModel.keys()].filter(key => JSON.parse(key)[1] === row.actor).length,
         openInvocations: row.invocations.filter(i => i.end === null).length };
     });
@@ -204,9 +217,12 @@ function readRun(dir, arm, revision, output) {
   const results = summary?.results ?? report?.results ?? [];
   const stages = measureStages(events, tasks, config.roleMapping.map(r => r.id), results);
   const controls = Object.fromEntries(runtimeControls.map(k => [k, config.runtime[k] ?? null]));
+  const host = config.runtime.baseUrl && URL.canParse(config.runtime.baseUrl) ? new URL(config.runtime.baseUrl).hostname : '';
   Object.assign(controls, { maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls,
     streamIdleTimeoutMs: effectiveIdleTimeout(config),
+    deepseekThinking: config.deepseekThinking === true, reasoningEffort: config.reasoningEffort ?? null,
     sourceHashes: config.sourceHashes ?? null, roles: config.roleMapping.map(r => r.id),
+    service: host === 'api.deepseek.com' ? 'DeepSeek 官方' : host === 'api1.hkgai.net' ? 'HKGAI' : controls.provider,
     endpointDigest: config.runtime.baseUrl ? digest(config.runtime.baseUrl) : null,
     requestDigest: digest(JSON.stringify(tasks)), resumed: Boolean(summary?.resumedFrom ?? config.resumedFrom),
     onlyTask: summary?.onlyTask ?? (tasks.length === 2 ? null : tasks[0]?.id ?? 'unknown') });
@@ -237,7 +253,15 @@ function readRun(dir, arm, revision, output) {
       verifiedRechecks: stage.receipts.filter(item => item.kind === 'review' && item.reviewKind === 'recheck' && item.findingStatus === 'verified').length
     };
   }
+  const calls = stages.flatMap(s => s.rows.flatMap(w => w.calls));
+  const thinkingRequestedCalls = calls.filter(c => c.thinkingRequested === true).length;
+  const reasoningMismatch = calls.some(c => {
+    if (!controls.deepseekThinking) return c.thinkingRequested === true;
+    return c.thinkingRequested !== true || c.requestedReasoningEffort !== controls.reasoningEffort;
+  });
   return { arm, fusionEnabled: config.fusion === true, revision: revision ?? null, path, runId, scenario, controls, sources,
+    recordedModelStarts: calls.length, thinkingRequestedCalls, reasoningMismatch,
+    latency: requestLatency(calls), callsWithThinking: calls.filter(c => (c.thinkingCharacters ?? 0) > 0 || c.firstThinkingMs !== null).length,
     startedAt: report?.startedAt ?? events[0]?.timestamp ?? null,
     hasTerminalReport: Boolean(summary && report && events.at(-1)?.type === 'run.completed'),
     runtimeStatus: report?.status ?? 'unreported', elapsedMs: report?.elapsedMs ?? null,
@@ -253,6 +277,19 @@ const median = numbers => {
   return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
 };
 
+function requestLatency(calls) {
+  return Object.fromEntries(latencyFields.map(field => {
+    const samples = calls.map(c => c[field]).filter(Number.isFinite);
+    return [field, { count: samples.length, medianMs: samples.length ? median(samples) : null }];
+  }));
+}
+
+const cohortFields = ['provider', 'service', 'endpointDigest', 'model', 'streamIdleTimeoutMs', 'deepseekThinking', 'reasoningEffort'];
+const groupKey = (scenario, controls) => JSON.stringify([scenario, ...cohortFields.map(k => controls[k] ?? null)]);
+const modelLabel = c => `${c.service ?? c.provider ?? '—'} / ${c.model ?? '—'}`;
+const thinkingLabel = c => c.deepseekThinking ? '开启' + (c.reasoningEffort ? ' / ' + c.reasoningEffort : '') : '关闭';
+const conditionLabel = c => `${modelLabel(c)}，请求思考${thinkingLabel(c)}，流空闲阈值${idleLabel(c.streamIdleTimeoutMs)}`;
+
 export function compareRuns(runs) {
   const ids = new Set();
   for (const r of runs) {
@@ -261,12 +298,12 @@ export function compareRuns(runs) {
   }
   const groups = new Map();
   for (const r of runs) {
-    const key = JSON.stringify([r.scenario, r.controls.streamIdleTimeoutMs]);
+    const key = groupKey(r.scenario, r.controls);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }
   return [...groups.values()].map(group => {
-    const { scenario, controls: { streamIdleTimeoutMs } } = group[0];
+    const { scenario, controls } = group[0];
     const arms = ['baseline', 'fusion'].map(arm => group.filter(r => r.arm === arm));
     const issues = [];
     if (arms.some(list => !list.length)) issues.push('missing arm');
@@ -274,8 +311,9 @@ export function compareRuns(runs) {
     for (const key of Object.keys(group[0].controls))
       if (group.some(r => !isDeepStrictEqual(r.controls[key], group[0].controls[key]))) issues.push('different ' + key);
     if (group.some(r => !r.hasTerminalReport)) issues.push('incomplete trace or missing report');
-    if (group.some(r => r.controls.provider !== 'ust')) issues.push('non-live provider');
+    if (group.some(r => !['ust', 'deepseek'].includes(r.controls.provider))) issues.push('non-live provider');
     if (group.some(r => r.fusionEnabled !== (r.arm === 'fusion'))) issues.push('arm label and recorded fusion setting disagree');
+    if (group.some(r => r.reasoningMismatch)) issues.push('request reasoning flags differ from recorded configuration');
     if (group.some(r => !r.controls.sourceHashes || !Object.keys(r.controls.sourceHashes).length)) issues.push('missing dataset hashes');
     if (group.some(r => r.controls.resumed || r.controls.onlyTask != null || r.expected !== 2)) issues.push('partial or resumed scenario');
     const deltas = {};
@@ -284,7 +322,8 @@ export function compareRuns(runs) {
       if (group.every(r => Number.isFinite(r[metric]))) deltas[metric] =
         median(arms[1].map(r => r[metric])) - median(arms[0].map(r => r[metric]));
     }
-    return { scenario, streamIdleTimeoutMs, attempts: arms.map(a => a.length), comparisonIssues: issues, medianDeltas: deltas,
+    return { scenario, ...Object.fromEntries(cohortFields.map(k => [k, controls[k]])),
+      attempts: arms.map(a => a.length), comparisonIssues: issues, medianDeltas: deltas,
       allSubmitted: group.every(r => r.submitted === r.expected) };
   });
 }
@@ -296,7 +335,7 @@ function writeCsv(file, records) {
   writeFileSync(file, [keys, ...records.map(r => keys.map(k => r[k]))].map(row => row.map(field).join(',')).join('\n') + '\n');
 }
 
-function workerChart(runs) {
+function workerChart(runs, comparisons) {
   const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const total = (r, actor) => {
     const rows = r.stages.flatMap(s => s.rows.filter(w => w.actor === actor));
@@ -310,15 +349,16 @@ function workerChart(runs) {
   label(20, 32, '各角色在两道连续任务中的实际执行时间', 'font-size="21" font-weight="700"');
   label(20, 53, '全图使用相同的秒数刻度。括号内为该场景提交数，* 表示时间仅计至最后一条事件。', 'font-size="13"');
   let y = 84;
-  for (const scenario of [...new Set(runs.map(r => r.scenario))]) {
-    const group = runs.filter(r => r.scenario === scenario);
-    label(20, y, scenario, 'font-size="16" font-weight="700"');
-    y += 24;
+  for (const c of comparisons) {
+    const group = runs.filter(r => groupKey(r.scenario, r.controls) === groupKey(c.scenario, c));
+    label(20, y, c.scenario, 'font-size="16" font-weight="700"');
+    label(20, y + 18, conditionLabel(c), 'font-size="12"');
+    y += 40;
     for (const actor of actors(group)) {
       for (const [i, r] of group.entries()) {
         if (i === 0) label(20, y + 4, actor, 'font-weight="600"');
         const arm = r.arm === 'baseline' ? '原版' : '融合版';
-        label(151, y + 4, `${arm} #${r.attempt} · ${r.controls.streamIdleTimeoutMs == null ? '关' : r.controls.streamIdleTimeoutMs / 1000 + 's'} (${r.submitted}/${r.expected})`, 'font-size="12"');
+        label(151, y + 4, `${arm} #${r.attempt} (${r.submitted}/${r.expected})`, 'font-size="12"');
         const { ms, open } = total(r, actor);
         const width = ms / max * 430;
         shapes.push(`<rect x="295" y="${y - 7}" width="${width.toFixed(1)}" height="11" fill="${r.arm === 'baseline' ? '#526b82' : '#078369'}"/>`);
@@ -334,19 +374,32 @@ function workerChart(runs) {
 
 function markdown(runs, comparisons) {
   const out = ['# CXQ 原版与融合版期中对照', '',
-    '每次尝试单列。提交数来自系统运行状态，正确性需独立评阅。总时间含模型服务等待。已调用模型却没有返回 token 用量时记为“未知”。可能缺少中断请求的用量时加 *，不据此计算 token 差值。', '',
-    '| 场景 | 版本 | 试次 | 流空闲秒 | 提交 | 场景秒 | 模型调用 | 工具调用 | 已返回 tokens | 记录 |',
-    '|---|---|---:|---:|---:|---:|---:|---:|---:|---|'];
-  for (const r of runs) out.push(`| ${r.scenario} | ${r.arm} | ${r.attempt} | ${seconds(r.controls.streamIdleTimeoutMs)} | ${r.submitted}/${r.expected} | ${seconds(r.elapsedMs)} | ${r.modelCalls ?? '—'} | ${r.toolCalls ?? '—'} | ${r.tokens ?? (r.tokenStatus === 'mock' ? '—' : '未知')}${r.tokenStatus === 'possibly_incomplete' ? '*' : ''} | [运行目录](<${r.path}/>) |`);
+    '每次尝试单列。提交数来自系统运行状态，正确性需独立评阅。总时间含模型服务等待。已调用模型却没有返回 token 用量时记为“未知”。可能缺少中断请求的用量时加 *，不据此计算 token 差值。',
+    ...(runs.some(r => r.controls.deepseekThinking) ? ['', 'DeepSeek 思考模式的用量取自项目固定版本 Pi 的汇总。服务端 completion_tokens 可能已含 reasoning_tokens，汇总有重复计数风险。准确费用需查服务方账单；本次只比较运行指标。'] : []), '',
+    '| 场景 | 版本 | 试次 | 模型 | 请求思考 | 流空闲阈值 | 提交 | 场景秒 | 模型调用 | 工具调用 | 已返回 tokens | 记录 |',
+    '|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|'];
+  for (const r of runs) out.push(`| ${r.scenario} | ${r.arm} | ${r.attempt} | ${modelLabel(r.controls)} | ${thinkingLabel(r.controls)} | ${idleLabel(r.controls.streamIdleTimeoutMs)} | ${r.submitted}/${r.expected} | ${seconds(r.elapsedMs)} | ${r.modelCalls ?? '—'} | ${r.toolCalls ?? '—'} | ${r.tokens ?? (r.tokenStatus === 'mock' ? '—' : '未知')}${r.tokenStatus === 'possibly_incomplete' ? '*' : ''} | [运行目录](<${r.path}/>) |`);
   out.push('', '## 同条件比较', '', '差值按融合版减原版计算。多次试验取各组中位数。各组单次仅描述本轮观察。', '');
-  for (const c of comparisons) out.push(`- ${c.scenario}，流空闲阈值 ${seconds(c.streamIdleTimeoutMs)} 秒（原版 ${c.attempts[0]} 次、融合版 ${c.attempts[1]} 次）${c.comparisonIssues.length ?
+  for (const c of comparisons) out.push(`- ${c.scenario}，${conditionLabel(c)}（原版 ${c.attempts[0]} 次、融合版 ${c.attempts[1]} 次）${c.comparisonIssues.length ?
     '无法直接比较，' + c.comparisonIssues.join('，') : (c.allSubmitted ? '全部执行提交，场景时差 ' : '存在未提交题，运行至停止的时差 ') + seconds(c.medianDeltas.elapsedMs) + ' 秒，调用差 ' + c.medianDeltas.modelCalls}。`);
+  const instrumented = runs.filter(r => r.controls.deepseekThinking ||
+    Object.values(r.latency).some(metric => metric.count > 0));
+  if (instrumented.length) {
+    out.push('', '## 模型首个输出延迟', '',
+      '按请求记录各类首个实际输出的到达时间。表格显示中位秒数及有观测的请求数，缺失用 — 表示。开启思考的请求可能未返回思考输出。', '',
+      '| 场景 | 版本 / 试次 | 已见思考 / 请求思考 / 全部请求 | 思考 | 正文 | 工具 | 正文或工具 |',
+      '|---|---|---:|---:|---:|---:|---:|');
+    for (const r of instrumented) {
+      const cells = latencyFields.map(field => { const m = r.latency[field]; return m.count ? `${seconds(m.medianMs)} (${m.count})` : '—'; });
+      out.push(`| ${r.scenario} | ${r.arm} / ${r.attempt} | ${r.callsWithThinking}/${r.thinkingRequestedCalls}/${r.recordedModelStarts} | ${cells.join(' | ')} |`);
+    }
+  }
   out.push('', '## 每题与每个角色', '', '![各角色在两道连续任务中的执行时间](worker-times.svg)', '',
     '每格为角色实际执行秒数（合计模型请求次数）。同一角色参与规划、子任务或终稿的各次调用均计入。阶段活跃时间与角色活跃时间均按区间并集统计。0 次调用且 0 秒表示未观测到执行，* 表示调用在最后一条事件时仍未封口。阶段时间从本题预算分区事件计至下一分区或运行结束。', '');
   for (const c of comparisons) {
-    const group = runs.filter(r => r.scenario === c.scenario && r.controls.streamIdleTimeoutMs === c.streamIdleTimeoutMs);
+    const group = runs.filter(r => groupKey(r.scenario, r.controls) === groupKey(c.scenario, c));
     const actors = [...new Set(group.flatMap(r => r.stages.flatMap(s => s.rows.map(w => w.actor))))];
-    out.push(`### ${c.scenario}（流空闲阈值 ${seconds(c.streamIdleTimeoutMs)} 秒）`, '', `| 版本 / 试次 | 阶段 | 状态 | 阶段秒 | ${actors.join(' | ')} |`, `|---|---|---|---:|${actors.map(() => '---:|').join('')}`);
+    out.push(`### ${c.scenario}（${conditionLabel(c)}）`, '', `| 版本 / 试次 | 阶段 | 状态 | 阶段秒 | ${actors.join(' | ')} |`, `|---|---|---|---:|${actors.map(() => '---:|').join('')}`);
     for (const r of group) for (const s of r.stages) {
       const cells = actors.map(actor => { const w = s.rows.find(x => x.actor === actor);
         return w ? `${seconds(w.activeMs)} (${w.modelStarts})${w.openInvocations ? '*' : ''}` : '—'; });
@@ -386,15 +439,17 @@ export function writeComparison(options) {
   const comparisons = compareRuns(runs);
   mkdirSync(output, { recursive: true });
   const records = runs.flatMap(r => r.stages.flatMap(s => s.rows.map(w => ({
-    scenario: r.scenario, arm: r.arm, attempt: r.attempt, streamIdleTimeoutMs: r.controls.streamIdleTimeoutMs, runId: r.runId, stage: s.stage, actor: w.actor,
+    scenario: r.scenario, arm: r.arm, attempt: r.attempt, ...Object.fromEntries(cohortFields.map(k => [k, r.controls[k]])),
+    runId: r.runId, stage: s.stage, actor: w.actor,
     stageStatus: s.status, stageWallMs: s.wallMs, stageActiveMs: s.activeMs, stageOutsideInvocationsMs: s.outsideInvocationsMs,
     invocations: w.invocations.length, openInvocations: w.openInvocations, activeMs: w.activeMs, modelStarts: w.modelStarts,
     modelClosedMs: w.modelClosedMs, firstProgressSamples: w.firstProgressSamples, firstProgressMs: w.firstProgressMs,
+    ...Object.fromEntries(latencyFields.flatMap(field => [[field + 'Median', w.latency[field].medianMs], [field + 'Samples', w.latency[field].count]])),
     openModels: w.openModels, modelRetries: w.modelRetries, modelInterrupted: w.modelInterrupted,
     toolStarts: w.toolStarts, failures: w.failures.filter(f => f.status === 'failed').length, timeoutFailures: w.timeoutFailures,
     skipped: w.skipped }))));
   writeCsv(join(output, 'workers.csv'), records);
-  writeFileSync(join(output, 'worker-times.svg'), workerChart(runs));
+  writeFileSync(join(output, 'worker-times.svg'), workerChart(runs, comparisons));
   writeFileSync(join(output, 'comparison.json'), JSON.stringify({ schemaVersion: 1, runs, comparisons }, null, 2) + '\n');
   writeFileSync(join(output, 'comparison.md'), markdown(runs, comparisons));
   return { runs, comparisons };
