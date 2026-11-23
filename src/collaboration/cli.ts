@@ -13,7 +13,7 @@ async function main() {
   if (existsSync('.env')) loadEnvFile('.env');
   const { values } = parseArgs({ options: {
     config: { type: 'string', default: 'configs/collaboration.mock.json' }, tasks: { type: 'string', default: 'examples/tasks.json' },
-    workspace: { type: 'string', default: '.cache/collaboration/artifacts' }, interactive: { type: 'boolean', default: false },
+    workspace: { type: 'string', default: '.cache/collaboration/artifacts' }, interactive: { type: 'boolean', default: false }, fusion: { type: 'boolean', default: false },
   } });
   const config = parseConfig(readJson(values.config));
   const tasks = parseTasks(readJson(values.tasks));
@@ -23,13 +23,13 @@ async function main() {
   if (!registered) config.agents.push(dispatcher);
   const runId = `collaboration-${Date.now()}-${randomUUID().slice(0, 6)}`;
   const trace = new TraceRecorder(runId, config.outputDir, [config.runtime.apiKey ?? '']);
-  trace.writeJson('config.json', config); trace.writeJson('tasks.json', tasks);
+  trace.writeJson('config.json', { ...config, fusion: values.fusion }); trace.writeJson('tasks.json', tasks);
   const controller = new AbortController(), cancel = () => controller.abort();
   process.once('SIGINT', cancel);
   try {
     const { report, boards } = await runCollaboration(config, tasks, {
       runId, dispatcher, workspaceRoot: resolve(values.workspace), runDirectory: trace.directory,
-      emit: trace.emit, signal: controller.signal,
+      emit: trace.emit, signal: controller.signal, fusion: values.fusion,
       askHuman: values.interactive ? async ({ agentId, text }, signal) => {
         const input = createInterface({ input: process.stdin, output: process.stdout });
         try { return await input.question(`\n${agentId}: ${text}\nYour answer: `, { signal }); } finally { input.close(); }

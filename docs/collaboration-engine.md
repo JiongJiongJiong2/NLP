@@ -17,7 +17,15 @@ npm run collaborate -- --config /absolute/path/live-config.json --tasks /absolut
 
 记忆是文件和词项匹配检索，没有向量数据库、自动训练或无限上下文。读取返回副本；搜索最多 8 条，自动摘要最多 12 条，历史结果快照最多 20 条（单条超过 8000 字符会明确标注截短），较长正文可用 memory_read，单条存储最多 100000 字符且标注原长度；更早结果可通过记忆搜索。原运行报告保留原始结果。换产物根目录会隔离记忆和文件；清空一个项目时同时移除其产物目录和相邻记忆文件。正式独立测试必须用新的工作区，避免开发历史混入测试。重启保存了已落盘数据，但不恢复正在进行的模型/工具调用。
 
-`workspace_list/read/write/replace` 限制在认领后的产物目录内（只读工具可在认领前检查）；拒绝越界、绝对路径和符号链接，单文件最多 100 KB。HTML 的 `artifact_check` 只检查内联普通 JavaScript 语法，不运行代码。没有 shell、通用代码执行、浏览器交互测试、生产部署或联网数据库工具。系统必须披露无法实现/验证的要求，不能默认把多用户服务改成 localStorage 原型。
+`workspace_list/read/write/replace` 将文件操作限制在产物目录内，只读工具可在认领前检查，写入需要任务归属。单文件最多 100 KB。HTML 的 `artifact_check` 检查内联普通 JavaScript 语法。产物的部署状态、多人数据共享和浏览器操作证据需分别披露。
+
+### 此开发分支的实验选项
+
+`npm run collaborate -- --fusion` 和 `npm run run:mid-test -- --fusion` 使用原有调度员、黑板和模型预算。认领后的 worker 可以用 `browser_check` 操作工作区静态页面，使用明确断言、资源版本、操作回执及可选截图记录观察。本机需要 Chrome 或 Chromium，可通过 `FUSION_CHROMIUM_PATH` 指定。命名会话在同一场景内保留 localStorage。浏览器仅加载工作区资源。依赖后端或第三方服务的功能需单列验收。
+
+`verify_calculation` 对具名输入及算式逐步求值，输入的来源与适用性由 worker 核对。复审人可以用 `review_issue` 将具体发现关联到作者保存的文件版本和自己的检查回执。每轮交付前，系统在预算允许时选取首个待办问题对应的一对作者与复审人，处理这一对角色的发现。原作者实际写入新版本并登记 `review_fixed` 后，原复审人才会被调度进行 `review_recheck`。剩余问题保留到交付记录。复核记录仅支持其实际覆盖的检查。
+
+`--worker-timeout-ms` 设置期中测试中单次角色执行的上限，默认 180000，最高 600000。角色在不同子任务的执行次数及实际用时可通过 [测量脚本](../evaluation/cxq-comparison/README.md) 分别读取。
 
 `web_search/fetch` 真实模式通过公开搜索和允许域名获取 HTML/文本，支持超时、重定向和大小限制；默认官方/学术来源列表可用程序参数 `researchDomains` 配置。PDF、任意网站与搜索可用性不保证。每次角色执行最多 8 次检索，失败必须报告证据缺口。模型是否选择恰当证据、交付是否正确，需要独立验收。
 

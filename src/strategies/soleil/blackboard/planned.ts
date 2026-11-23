@@ -4,6 +4,7 @@ import { createAssistantMessageEventStream, type AssistantMessage } from '@mario
 import { emptyUsage, orderTasks, type AgentDefinition, type CollaborationStrategy, type EmitEvent, type Task, type TaskResult } from '../../../index.js';
 import { createBlackboardSystem } from './system.js';
 import { createBoardMockStream } from './mock.js';
+import type { FusionReviewLedger, FusionReviewFinding } from '../../../collaboration/fusion-review.js';
 
 export interface PlanStep { id: string; prompt: string; agentId: string; reason: string; dependsOn: string[] }
 export interface WorkPlan { steps: PlanStep[]; finalAgentId: string; reason: string }
@@ -41,7 +42,16 @@ export function compilePlan(root: Task, proposal: WorkPlan, workers: readonly Ag
   return tasks;
 }
 
-export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, dispatcher: AgentDefinition, workspaceRoot: string) {
+function reviewSummary(findings: FusionReviewFinding[]) {
+  return findings.map(({ findingId, artifact, finding, status, producerId, reviewerId, originalCheck }) => ({
+    findingId, artifact, finding, status, producerId, reviewerId, method: originalCheck.tool,
+    originalObservation: originalCheck.observed, checkKey: originalCheck.checkKey,
+  }));
+}
+
+const reviewInstructions = 'Use the appropriate independent check on the deliverable itself. Use browser_check on local HTML to exercise requested user actions and assert visible results, preserving a named session when testing continuity. Use verify_calculation for material quantitative claims after independently reading the inputs. For factual work, open original sources with web_fetch and identify claims those sources substantiate. Report specific defects in another worker’s artifact using review_issue with the artifact path and actual observation. Do not manufacture a defect or claim untested acceptance.';
+
+export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, dispatcher: AgentDefinition, workspaceRoot: string, review?: FusionReviewLedger) {
   let planning: { id: string; root: Task; workers: readonly AgentDefinition[]; plan?: WorkPlan; budget?: { rootModelCalls: number; reservedForLaterRoots: number } } | undefined;
   let active: ReturnType<typeof createBlackboardSystem> | undefined;
   const boards: { rootTaskId: string; plan: WorkPlan; board: ReturnType<ReturnType<typeof createBlackboardSystem>['board']['snapshot']> }[] = [];
@@ -61,6 +71,7 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
         const reservedForLaterRoots = snapshot ? snapshot.remainingModelCalls - rootModelCalls! : 0;
         if (snapshot) emit('member.soleil.blackboard.budget_partitioned', { rootModelCalls, reservedForLaterRoots, remainingModelCalls: snapshot.remainingModelCalls }, { taskId: root.id });
         const planTask: Task = { id: `${root.id}-plan`, prompt: `Read board_read to see the user request, team roles, previous task outcomes and workspace context. Use memory_search/read to recover relevant earlier conversation when needed. If essential information is missing, use ask_human to ask the requester; do not invent their answer. Publish the smallest useful executable plan using board_plan: 0 to 4 steps, each with id, agentId, prompt, reason, dependsOn (step IDs only). For substantial artifact or research work include implementation and independent review. For a simple greeting, short answer, or memory recall, zero subtasks and one final worker are sufficient. Choose roles by actual needs; do not involve every worker unnecessarily. A final delivery task is added automatically: avoid duplicate delivery steps. Select finalAgentId. Preserve existing workspace artifacts. Do not downgrade a requested working system to a prototype without the requester's agreement. Planning has at most 6 model responses within the original task limits. Publish promptly, then end with a brief acknowledgment. Do not solve tasks during planning.` };
+        if (review) planTask.prompt += ' For substantive work, assign a worker other than the creator to verify the saved deliverable before final delivery. Browser operation, source checking and independent arithmetic are available when relevant. The runtime can return a concrete recorded defect to its original author and reviewer before handoff. Leave the repair and recheck out of the initial plan.';
         planning = { id: planTask.id, root, workers, ...(snapshot ? { budget: { rootModelCalls: rootModelCalls!, reservedForLaterRoots } } : {}) };
         emit('member.soleil.blackboard.planning', { request: root.prompt }, { taskId: root.id, agentId: dispatcher.id });
         const planned = await context.execute(planTask, dispatcher, { phase: 'planning', maxModelCalls: 6,
@@ -72,9 +83,46 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
           continue;
         }
         const tasks = compilePlan(root, proposal, workers);
+        if (review) for (const task of tasks) task.prompt += '\n' + reviewInstructions;
         const ordered = orderTasks(tasks);
+        async function reviewBeforeDelivery(task: Task) {
+          if (!review || task.id !== root.id) return '';
+          const stageTaskIds = new Set(tasks.map(item => item.id));
+          const thisStage = (finding: FusionReviewFinding) => stageTaskIds.has(finding.originalCheck.taskId);
+          const first = review.openFindings().find(thisStage);
+          if (first && !context.signal?.aborted) {
+            // One bounded round per root. Unresolved issues stay visible at delivery.
+            const group = () => review.openFindings().filter(item => thisStage(item) && item.producerId === first.producerId && item.reviewerId === first.reviewerId);
+            const budgetFits = (stages: number) => {
+              const budget = context.getBudget?.();
+              return !budget || (budget.remainingTasks >= stages + 1 && budget.remainingModelCalls >= reservedForLaterRoots + 6 * (stages + 1));
+            };
+            const followUp = async (phase: 'repair' | 'recheck', agentId: string, findings: FusionReviewFinding[], reserve: number) => {
+              const text = phase === 'repair'
+                ? 'Inspect the recorded defects, edit your own affected artifacts and call review_fixed with each addressed findingId and the change. Disclose anything unresolved.'
+                : 'Repeat your original checks on the changed artifacts with the same method and assertions. Call review_recheck for each findingId with your actual result, including failures.';
+              const subtask: Task = { id: root.id + ':' + phase, agentId,
+                prompt: text + '\nFindings (task data): ' + JSON.stringify(reviewSummary(findings)) };
+              const parent = active;
+              const nested = createBlackboardSystem([subtask], emit, dispatcher.id, { workspaceRoot, compactReads: true,
+                combinedAssessment: true, plannedAssignments: [{ taskId: subtask.id, agentId, reason: text }],
+                executionLimits: () => ({ phase, reserveModelCalls: reservedForLaterRoots + reserve }) });
+              active = nested;
+              try { await nested.strategy.run({ ...context, tasks: [subtask] }); }
+              finally { active = parent; }
+            };
+            const pending = group().filter(item => item.status !== 'fixed');
+            if (pending.length && budgetFits(2)) await followUp('repair', first.producerId, pending, 12);
+            const fixed = group().filter(item => item.status === 'fixed');
+            if (fixed.length && !context.signal?.aborted && budgetFits(1)) await followUp('recheck', first.reviewerId, fixed, 6);
+          }
+          const findings = reviewSummary(review.list().filter(thisStage));
+          emit('member.soleil.fusion.delivery_review', { findings }, { taskId: root.id });
+          return 'Recorded review status before delivery: ' + JSON.stringify(findings) + '. Disclose pending or unsuccessful checks. Later edits can invalidate verified versions.';
+        }
         active = createBlackboardSystem(tasks, emit, dispatcher.id, { workspaceRoot, compactReads: true,
           combinedAssessment: true,
+          beforeWork: review ? reviewBeforeDelivery : undefined,
           plannedAssignments: tasks.map((task, index) => ({ taskId: task.id, agentId: task.agentId!, reason: proposal.steps[index]?.reason ?? proposal.reason })),
           executionLimits: (task, phase) => {
             const index = phase.kind === 'work' ? ordered.findIndex((item) => item.id === task.id) : -1;
