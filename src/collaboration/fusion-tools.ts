@@ -119,16 +119,15 @@ export function createFusionTools(workspaceRoot: string, runDirectory: string, e
     const browserTool = wrap(browser, 'browser', async (...params) => {
       const [toolCallId, args] = params;
       if (!Value.Check(browser.parameters, args)) throw Error('Invalid browser arguments.');
-      const artifact = validatePath(root, args.entry);
+      const entry = validatePath(root, args.entry);
+      const artifact = args.reviewArtifact ? validatePath(root, args.reviewArtifact) : entry;
       const result = await browser.execute(toolCallId, args, params[2], params[3]);
       const receipt = result.details;
       const checks = receipt.observations.filter((s: Step) => s.action === 'expect') as Step[];
       const observed = JSON.stringify({ steps: receipt.observations, visibleText: receipt.page.visibleText, error: receipt.error });
-      const current = Object.entries(receipt.servedFiles).every(([path, hash]) => {
-        try { return digest(read(path)) === hash; } catch { return false; }
-      });
-      const registered = current && ledger.recordObservation({ ...actor, toolCallId, tool: 'browser_check', artifact,
-        sha256: receipt.entryHash, observed, checkKey: JSON.stringify([artifact, args.steps, args.dialog ?? 'dismiss']),
+      const registered = typeof receipt.reviewArtifactHash === 'string' &&
+        ledger.recordObservation({ ...actor, toolCallId, tool: 'browser_check', artifact, resources: receipt.servedFiles,
+        sha256: receipt.reviewArtifactHash, observed, checkKey: JSON.stringify([entry, artifact, args.steps, args.dialog ?? 'dismiss']),
         passed: receipt.status === 'failed' ? false : checks.length > 0 ? checks.every(s => s.matched === true) : undefined });
       log('browser', toolCallId, { ...receipt, registered });
       return result;

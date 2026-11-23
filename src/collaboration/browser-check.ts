@@ -30,6 +30,7 @@ const stepSchema = Type.Object({
 }, { additionalProperties: false });
 const params = Type.Object({
   entry: Type.String({ minLength: 1, maxLength: 400, description: 'A workspace-relative HTML file.' }),
+  reviewArtifact: Type.Optional(Type.String({ minLength: 1, maxLength: 500, description: 'Workspace path of the artifact under review. Defaults to entry. To review a separate JS/CSS file, it must actually be loaded during this call.' })),
   steps: Type.Array(stepSchema, { maxItems: 18, description: 'Use [] to inspect controls and visible page text.' }),
   session: Type.Optional(Type.String({ pattern: '^[a-zA-Z0-9_-]{1,64}$', description: 'Reuse a name across calls/stages to preserve this scenario browser’s localStorage.' })),
   dialog: Type.Optional(Type.Union([Type.Literal('accept'), Type.Literal('dismiss')], { description: 'Response to a JavaScript confirmation dialog during the steps. Defaults to dismiss.' })),
@@ -67,8 +68,10 @@ async function stepOn(page: Page, step: Step) {
     case 'inspect': return { visibleText: (await target.innerText()).slice(0, 1800) };
     case 'expect': {
       if (!value) throw Error('Expected text is required.');
-      const observed = await target.innerText();
-      return { expected: value, matched: observed.includes(value), visibleText: observed.slice(0, 1800) };
+      await target.waitFor({ state: 'attached' });
+      const visible = await target.isVisible();
+      const observed = visible ? await target.innerText() : '';
+      return { expected: value, matched: visible && observed.includes(value), visible, visibleText: observed.slice(0, 1800) };
     }
     case 'click': await target.click(); break;
     case 'fill': if (value === undefined) throw Error('Fill requires a value.'); await target.fill(value); break;
@@ -97,7 +100,7 @@ export function createBrowserTool(workspaceRoot: string, runDirectory: string): 
     name: 'browser_check', label: 'Operate a workspace web page',
     description: 'Open a static HTML artifact in isolated real Chromium, inspect or interact using selected steps, and observe visible output. Use expect for a concrete displayed value. Named sessions preserve this scenario’s localStorage across calls; each call opens entry afresh. Remote network and server backends are unavailable.',
     parameters: params,
-    async execute(_id, { entry, steps, session, screenshot, dialog }, signal) {
+    async execute(_id, { entry, reviewArtifact, steps, session, screenshot, dialog }, signal) {
       signal?.throwIfAborted();
       const { files, entryName } = snapshot(workspaceRoot, entry);
       const executablePath = findFusionChromium();
@@ -125,8 +128,8 @@ export function createBrowserTool(workspaceRoot: string, runDirectory: string): 
           try { name = decodeURIComponent(url.pathname.slice(1)); } catch { return route.abort(); }
           const resource = url.origin === origin && route.request().method() === 'GET' ? files.get(name) : undefined;
           if (!resource) return route.abort();
+          await route.fulfill({ body: resource.body, contentType: resource.contentType, headers: { 'Content-Security-Policy': csp } });
           used[name] = resource.sha256;
-          return route.fulfill({ body: resource.body, contentType: resource.contentType, headers: { 'Content-Security-Policy': csp } });
         });
         const page = await context.newPage();
         page.setDefaultTimeout(3200);
@@ -164,8 +167,12 @@ export function createBrowserTool(workspaceRoot: string, runDirectory: string): 
           stop.throwIfAborted();
           sessions.set(session, { cookies: [], origins: local });
         }
+        const servedFiles = { ...used };
+        const target = reviewArtifact ?? entryName;
+        const reviewArtifactHash = Object.hasOwn(servedFiles, target) ? servedFiles[target] : undefined;
+        if (!reviewArtifactHash) stepError = 'The requested review artifact was not served during this browser call.';
         const details = { status: stepError ? 'failed' : 'observed', entry: entryName, entryHash: files.get(entryName)!.sha256,
-          session: session ?? null, servedFiles: used, observations, dialogs, page: pageState, screenshotFile, error: stepError };
+          reviewArtifact: target, reviewArtifactHash, session: session ?? null, servedFiles, observations, dialogs, page: pageState, screenshotFile, error: stepError };
         return { details, content: [{ type: 'text', text: JSON.stringify(details) }] };
       } finally {
         if (session) busy.delete(session);

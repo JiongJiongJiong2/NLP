@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareRuns, measureStages } from './measure.mjs';
+import { compareRuns, effectiveIdleTimeout, measureStages, tokenUsage } from './measure.mjs';
 
 test('times all invocations, excludes overlap, and keeps skipped and unstarted roles visible', () => {
   const events = [];
@@ -48,6 +48,35 @@ test('times all invocations, excludes overlap, and keeps skipped and unstarted r
   assert(second.rows.every(r => !r.activeMs));
 });
 
+test('isolates idle-timeout cohorts even when both versions have matching groups of retries', () => {
+  assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 600000 } }), 30000);
+  assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 4000 } }), 1333);
+  assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 2999 } }), null);
+  assert.equal(effectiveIdleTimeout({ runtime: { timeoutMs: 600000 }, streamIdleTimeoutMs: 120000 }), 120000);
+  const trial = (arm, idle, elapsedMs) => ({
+    arm, runId: arm + idle, fusionEnabled: arm === 'fusion', scenario: 'software', elapsedMs, submitted: 2, expected: 2,
+    hasTerminalReport: true, controls: { provider: 'ust', sourceHashes: { role: 'sha' }, streamIdleTimeoutMs: idle }
+  });
+  const trials = [trial('baseline', 30000, 60), trial('fusion', 30000, 62), trial('baseline', 120000, 500), trial('fusion', 120000, 400)];
+  const groups = compareRuns(trials);
+  assert.deepEqual(groups.map(g => [g.streamIdleTimeoutMs, g.attempts, g.medianDeltas.elapsedMs]), [[30000, [1, 1], 2], [120000, [1, 1], -100]]);
+  assert(compareRuns([trials[0], trials[3]]).every(g => g.comparisonIssues.includes('missing arm')));
+});
+
+test('unreturned usage remains unknown, partial usage is visible and excluded from token deltas', () => {
+  assert.deepEqual(tokenUsage('ust', { modelCalls: 2, totalTokens: 0 }, []), { tokens: null, tokenStatus: 'unreported', nativeTotalTokens: 0 });
+  assert.equal(tokenUsage('ust', { modelCalls: 0, totalTokens: 0 }, []).tokens, 0);
+  assert.equal(tokenUsage('mock', { modelCalls: 2, totalTokens: 0 }, []).tokens, null);
+  const usage = tokenUsage('ust', { modelCalls: 4, totalTokens: 800 }, [{ type: 'runtime.model_call_finished', data: { idleInterrupted: true } }]);
+  assert.equal(usage.tokenStatus, 'possibly_incomplete');
+  assert.equal(usage.tokens, 800);
+  const r = { scenario: 's', controls: { provider: 'ust', sourceHashes: { role: 'sha' } }, hasTerminalReport: true, expected: 2, submitted: 0, ...usage };
+  const [pair] = compareRuns([{ ...r, arm: 'baseline', fusionEnabled: false, runId: 'a' },
+    { ...r, arm: 'fusion', fusionEnabled: true, runId: 'b' }]);
+  assert.deepEqual(pair.comparisonIssues, []);
+  assert(!('tokens' in pair.medianDeltas));
+});
+
 test('unfinished traces retain lower bounds and open request coverage', () => {
   const types = ['member.soleil.blackboard.budget_partitioned', 'task.started', 'runtime.model_call_started', 'pi.turn_start'];
   const events = types.map((type, i) => ({ sequence: i + 1, type, taskId: 'task-1', agentId: i ? 'peer' : undefined,
@@ -58,6 +87,38 @@ test('unfinished traces retain lower bounds and open request coverage', () => {
   assert.equal(first.rows[0].openInvocations, 1);
   assert.equal(first.rows[0].openModels, 1);
   assert.equal(first.rows[0].modelClosedMs, 0);
+});
+
+test('charges repair, recheck, tool results and nested model calls to their active root', () => {
+  const sequence = [
+    ['member.soleil.blackboard.budget_partitioned', 'task-1'],
+    ['task.started', 'task-1:repair', 'author', { budgetPhase: 'repair' }],
+    ['runtime.model_call_started', 'task-1:repair', 'author', { modelCall: 1 }],
+    ['runtime.model_call_finished', 'task-1:repair', 'author', { modelCall: 1 }],
+    ['member.soleil.fusion.review', 'task-1:repair', 'author', { toolCallId: 'write', receipt: { kind: 'fixed', status: 'fixed' } }],
+    ['task.completed', 'task-1:repair', 'author'],
+    ['task.started', 'task-1:recheck', 'reviewer', { budgetPhase: 'recheck' }],
+    ['member.soleil.fusion.review', 'task-1:recheck', 'reviewer', { toolCallId: 'read', receipt: { kind: 'recheck', status: 'verified' } }],
+    ['pi.tool_execution_end', 'task-1:recheck', 'reviewer', { toolName: 'review_recheck', isError: false }],
+    ['task.completed', 'task-1:recheck', 'reviewer'],
+    ['member.soleil.blackboard.budget_partitioned', 'task-2'],
+    ['task.started', 'alternate-name', 'reviewer'],
+    ['task.completed', 'alternate-name', 'reviewer'],
+    ['run.completed']
+  ];
+  const events = sequence.map(([type, taskId, agentId, data], i) => ({ sequence: i + 1, type, taskId, agentId,
+    data: data ?? {}, timestamp: new Date(i * 10).toISOString() }));
+  const roots = [{ id: 'task-1' }, { id: 'task-2' }];
+  const roles = ['author', 'reviewer'];
+  const [one, two] = measureStages(events, roots, roles, []);
+  assert.deepEqual(one.phaseActiveMs, { repair: 40, recheck: 30 });
+  assert.equal(one.rows[0].modelStarts, 1);
+  assert.equal(one.rows[1].tools.review_recheck, 1);
+  assert.deepEqual(one.receipts.map(r => [r.actor, r.findingStatus]), [['author', 'fixed'], ['reviewer', 'verified']]);
+  assert.equal(two.rows[1].activeMs, 10);
+  assert.equal(two.receipts.length, 0);
+  const [fallback] = measureStages(events.filter(e => !e.type.endsWith('.budget_partitioned')), roots, roles, []);
+  assert.deepEqual(fallback.phaseActiveMs, one.phaseActiveMs);
 });
 
 test('rejects duplicate trials and withholds contrasts for unmatched settings or incomplete samples', () => {

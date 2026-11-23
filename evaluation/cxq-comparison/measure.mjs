@@ -57,8 +57,16 @@ export function measureStages(events, tasks, configuredRoles, results) {
   const last = events.at(-1);
   const completed = events.find(e => e.type === 'run.completed');
   const roles = [...new Set([...configuredRoles, ...events.map(e => e.agentId).filter(Boolean)])];
-  const stageFor = taskId => tasks.map(t => t.id).sort((a, b) => b.length - a.length)
-    .find(root => root === taskId || taskId?.startsWith(root + '-'));
+  const rootIds = tasks.map(t => t.id).sort((a, b) => b.length - a.length);
+  const eventsByStage = new Map(rootIds.map(id => [id, []]));
+  // The blackboard runs one root at a time. Its partition marks ownership even when it invents a subtask ID.
+  let currentStage;
+  for (const e of events) {
+    if (e.type === partition) currentStage = e.taskId;
+    if (!e.taskId) continue;
+    const root = currentStage ?? rootIds.find(id => e.taskId === id || e.taskId.startsWith(id + '-') || e.taskId.startsWith(id + ':'));
+    eventsByStage.get(root)?.push(e);
+  }
   const mkRole = actor => ({ actor, invocations: [], tools: {}, toolErrors: {}, toolStarts: 0, modelStarts: 0,
     modelRetries: 0, modelInterrupted: 0, nativeModelSpans: [], firstProgressSamples: 0, firstProgressMs: 0,
     failures: [], timeoutFailures: 0, skipped: 0 });
@@ -68,7 +76,7 @@ export function measureStages(events, tasks, configuredRoles, results) {
     const start = boundaries[index];
     const stop = index < 0 ? undefined : boundaries[index + 1] ?? completed;
     const wallMs = start && stop ? time(stop) - time(start) : null;
-    const stageEvents = events.filter(e => e.taskId && stageFor(e.taskId) === stage);
+    const stageEvents = eventsByStage.get(stage);
     const actors = new Map(roles.map(actor => [actor, mkRole(actor)]));
     const pending = new Map();
     const pendingModel = new Map();
@@ -163,6 +171,24 @@ function discover(root) {
 const runtimeControls = ['provider', 'model', 'maxTurns', 'timeoutMs', 'temperature', 'maxOutputTokens',
   'maxOutputContinuations', 'contextWindow', 'supportsUsageInStreaming'];
 
+export function effectiveIdleTimeout(config) {
+  if (config.streamIdleTimeoutMs != null) return config.streamIdleTimeoutMs;
+  const timeout = config.runtime.timeoutMs;
+  return timeout >= 3000 ? Math.min(30000, Math.floor(timeout / 3)) : null;
+}
+
+export function tokenUsage(provider, usage, events) {
+  const reported = usage?.totalTokens ?? null;
+  const calls = usage?.modelCalls;
+  if (provider === 'mock') return { tokens: null, tokenStatus: 'mock', nativeTotalTokens: reported };
+  if (reported === null || (reported === 0 && calls !== 0))
+    return { tokens: null, tokenStatus: 'unreported', nativeTotalTokens: reported };
+  const possiblyMissing = events.some(e => e.type === 'runtime.model_call_interrupted' ||
+    (e.type === 'runtime.model_call_finished' && e.data.idleInterrupted) ||
+    (e.type === 'task.failed' && e.data.usage?.modelCalls > 0));
+  return { tokens: reported, tokenStatus: possiblyMissing ? 'possibly_incomplete' : 'reported', nativeTotalTokens: reported };
+}
+
 function readRun(dir, arm, revision, output) {
   const file = name => join(dir, name);
   const config = optional(file('config.json'));
@@ -179,6 +205,7 @@ function readRun(dir, arm, revision, output) {
   const stages = measureStages(events, tasks, config.roleMapping.map(r => r.id), results);
   const controls = Object.fromEntries(runtimeControls.map(k => [k, config.runtime[k] ?? null]));
   Object.assign(controls, { maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls,
+    streamIdleTimeoutMs: effectiveIdleTimeout(config),
     sourceHashes: config.sourceHashes ?? null, roles: config.roleMapping.map(r => r.id),
     endpointDigest: config.runtime.baseUrl ? digest(config.runtime.baseUrl) : null,
     requestDigest: digest(JSON.stringify(tasks)), resumed: Boolean(summary?.resumedFrom ?? config.resumedFrom),
@@ -214,7 +241,8 @@ function readRun(dir, arm, revision, output) {
     startedAt: report?.startedAt ?? events[0]?.timestamp ?? null,
     hasTerminalReport: Boolean(summary && report && events.at(-1)?.type === 'run.completed'),
     runtimeStatus: report?.status ?? 'unreported', elapsedMs: report?.elapsedMs ?? null,
-    modelCalls: report?.usage?.modelCalls ?? null, toolCalls: report?.usage?.toolCalls ?? null, tokens: summary?.tokens ?? null,
+    modelCalls: report?.usage?.modelCalls ?? null, toolCalls: report?.usage?.toolCalls ?? null,
+    ...tokenUsage(config.runtime.provider, report?.usage, events),
     submitted: results.filter(r => r.status === 'success').length, expected: tasks.length, validatedCorrectness: summary?.validatedCorrectness ?? null,
     stages, research };
 }
@@ -231,8 +259,14 @@ export function compareRuns(runs) {
     if (ids.has(r.runId)) throw Error('Duplicate run across inputs: ' + r.runId);
     ids.add(r.runId);
   }
-  return [...new Set(runs.map(r => r.scenario))].sort().map(scenario => {
-    const group = runs.filter(r => r.scenario === scenario);
+  const groups = new Map();
+  for (const r of runs) {
+    const key = JSON.stringify([r.scenario, r.controls.streamIdleTimeoutMs]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  return [...groups.values()].map(group => {
+    const { scenario, controls: { streamIdleTimeoutMs } } = group[0];
     const arms = ['baseline', 'fusion'].map(arm => group.filter(r => r.arm === arm));
     const issues = [];
     if (arms.some(list => !list.length)) issues.push('missing arm');
@@ -246,10 +280,11 @@ export function compareRuns(runs) {
     if (group.some(r => r.controls.resumed || r.controls.onlyTask != null || r.expected !== 2)) issues.push('partial or resumed scenario');
     const deltas = {};
     if (!issues.length) for (const metric of ['elapsedMs', 'modelCalls', 'toolCalls', 'tokens', 'submitted']) {
+      if (metric === 'tokens' && group.some(r => r.tokenStatus !== 'reported')) continue;
       if (group.every(r => Number.isFinite(r[metric]))) deltas[metric] =
         median(arms[1].map(r => r[metric])) - median(arms[0].map(r => r[metric]));
     }
-    return { scenario, attempts: arms.map(a => a.length), comparisonIssues: issues, medianDeltas: deltas,
+    return { scenario, streamIdleTimeoutMs, attempts: arms.map(a => a.length), comparisonIssues: issues, medianDeltas: deltas,
       allSubmitted: group.every(r => r.submitted === r.expected) };
   });
 }
@@ -283,7 +318,7 @@ function workerChart(runs) {
       for (const [i, r] of group.entries()) {
         if (i === 0) label(20, y + 4, actor, 'font-weight="600"');
         const arm = r.arm === 'baseline' ? '原版' : '融合版';
-        label(180, y + 4, `${arm} #${r.attempt} (${r.submitted}/${r.expected})`, 'font-size="12"');
+        label(151, y + 4, `${arm} #${r.attempt} · ${r.controls.streamIdleTimeoutMs == null ? '关' : r.controls.streamIdleTimeoutMs / 1000 + 's'} (${r.submitted}/${r.expected})`, 'font-size="12"');
         const { ms, open } = total(r, actor);
         const width = ms / max * 430;
         shapes.push(`<rect x="295" y="${y - 7}" width="${width.toFixed(1)}" height="11" fill="${r.arm === 'baseline' ? '#526b82' : '#078369'}"/>`);
@@ -299,19 +334,19 @@ function workerChart(runs) {
 
 function markdown(runs, comparisons) {
   const out = ['# CXQ 原版与融合版期中对照', '',
-    '每次尝试单列。提交数来自系统运行状态，正确性需独立评阅。总时间含模型服务等待，tokens 仅计提供方返回的用量。', '',
-    '| 场景 | 版本 | 试次 | 提交 | 场景秒 | 模型调用 | 工具调用 | tokens | 记录 |',
-    '|---|---|---:|---:|---:|---:|---:|---:|---|'];
-  for (const r of runs) out.push(`| ${r.scenario} | ${r.arm} | ${r.attempt} | ${r.submitted}/${r.expected} | ${seconds(r.elapsedMs)} | ${r.modelCalls ?? '—'} | ${r.toolCalls ?? '—'} | ${r.tokens ?? '—'} | [运行目录](<${r.path}/>) |`);
+    '每次尝试单列。提交数来自系统运行状态，正确性需独立评阅。总时间含模型服务等待。已调用模型却没有返回 token 用量时记为“未知”。可能缺少中断请求的用量时加 *，不据此计算 token 差值。', '',
+    '| 场景 | 版本 | 试次 | 流空闲秒 | 提交 | 场景秒 | 模型调用 | 工具调用 | 已返回 tokens | 记录 |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|---|'];
+  for (const r of runs) out.push(`| ${r.scenario} | ${r.arm} | ${r.attempt} | ${seconds(r.controls.streamIdleTimeoutMs)} | ${r.submitted}/${r.expected} | ${seconds(r.elapsedMs)} | ${r.modelCalls ?? '—'} | ${r.toolCalls ?? '—'} | ${r.tokens ?? (r.tokenStatus === 'mock' ? '—' : '未知')}${r.tokenStatus === 'possibly_incomplete' ? '*' : ''} | [运行目录](<${r.path}/>) |`);
   out.push('', '## 同条件比较', '', '差值按融合版减原版计算。多次试验取各组中位数。各组单次仅描述本轮观察。', '');
-  for (const c of comparisons) out.push(`- ${c.scenario}（原版 ${c.attempts[0]} 次、融合版 ${c.attempts[1]} 次）${c.comparisonIssues.length ?
+  for (const c of comparisons) out.push(`- ${c.scenario}，流空闲阈值 ${seconds(c.streamIdleTimeoutMs)} 秒（原版 ${c.attempts[0]} 次、融合版 ${c.attempts[1]} 次）${c.comparisonIssues.length ?
     '无法直接比较，' + c.comparisonIssues.join('，') : (c.allSubmitted ? '全部执行提交，场景时差 ' : '存在未提交题，运行至停止的时差 ') + seconds(c.medianDeltas.elapsedMs) + ' 秒，调用差 ' + c.medianDeltas.modelCalls}。`);
   out.push('', '## 每题与每个角色', '', '![各角色在两道连续任务中的执行时间](worker-times.svg)', '',
     '每格为角色实际执行秒数（合计模型请求次数）。同一角色参与规划、子任务或终稿的各次调用均计入。阶段活跃时间与角色活跃时间均按区间并集统计。0 次调用且 0 秒表示未观测到执行，* 表示调用在最后一条事件时仍未封口。阶段时间从本题预算分区事件计至下一分区或运行结束。', '');
   for (const c of comparisons) {
-    const group = runs.filter(r => r.scenario === c.scenario);
+    const group = runs.filter(r => r.scenario === c.scenario && r.controls.streamIdleTimeoutMs === c.streamIdleTimeoutMs);
     const actors = [...new Set(group.flatMap(r => r.stages.flatMap(s => s.rows.map(w => w.actor))))];
-    out.push(`### ${c.scenario}`, '', `| 版本 / 试次 | 阶段 | 状态 | 阶段秒 | ${actors.join(' | ')} |`, `|---|---|---|---:|${actors.map(() => '---:|').join('')}`);
+    out.push(`### ${c.scenario}（流空闲阈值 ${seconds(c.streamIdleTimeoutMs)} 秒）`, '', `| 版本 / 试次 | 阶段 | 状态 | 阶段秒 | ${actors.join(' | ')} |`, `|---|---|---|---:|${actors.map(() => '---:|').join('')}`);
     for (const r of group) for (const s of r.stages) {
       const cells = actors.map(actor => { const w = s.rows.find(x => x.actor === actor);
         return w ? `${seconds(w.activeMs)} (${w.modelStarts})${w.openInvocations ? '*' : ''}` : '—'; });
@@ -351,7 +386,7 @@ export function writeComparison(options) {
   const comparisons = compareRuns(runs);
   mkdirSync(output, { recursive: true });
   const records = runs.flatMap(r => r.stages.flatMap(s => s.rows.map(w => ({
-    scenario: r.scenario, arm: r.arm, attempt: r.attempt, runId: r.runId, stage: s.stage, actor: w.actor,
+    scenario: r.scenario, arm: r.arm, attempt: r.attempt, streamIdleTimeoutMs: r.controls.streamIdleTimeoutMs, runId: r.runId, stage: s.stage, actor: w.actor,
     stageStatus: s.status, stageWallMs: s.wallMs, stageActiveMs: s.activeMs, stageOutsideInvocationsMs: s.outsideInvocationsMs,
     invocations: w.invocations.length, openInvocations: w.openInvocations, activeMs: w.activeMs, modelStarts: w.modelStarts,
     modelClosedMs: w.modelClosedMs, firstProgressSamples: w.firstProgressSamples, firstProgressMs: w.firstProgressMs,

@@ -10,6 +10,8 @@ type WriteCall = ActorCall & { tool: WriteTool; artifact: string };
 type WriteReceipt = WriteCall & { sha256: string; sequence: number };
 export type ReviewObservation = ActorCall & {
   tool: CheckTool; artifact: string; sha256: string; observed: string; passed?: boolean;
+  /** Workspace file digests observed by the tool. A browser check includes every resource actually served. */
+  resources?: Record<string, string>;
   /** Stable tool-provided identity of the scenario, assertion sequence, source URL, or arithmetic being repeated. */
   checkKey?: string;
 };
@@ -47,6 +49,12 @@ export class FusionReviewLedger {
   private currentHash(artifact: string): string | undefined {
     try { return digest(this.readCurrent(artifact)); } catch { return undefined; }
   }
+  private matchesVersion(observation: ReviewObservation): boolean {
+    const { artifact, resources, sha256 } = observation;
+    if (!resources) return observation.tool !== 'browser_check' && this.currentHash(artifact) === sha256;
+    return Object.hasOwn(resources, artifact) && resources[artifact] === sha256 &&
+      Object.entries(resources).every(([path, hash]) => this.currentHash(path) === hash);
+  }
   private callKey(call: ActorCall): string { return JSON.stringify([call.agentId, call.taskId, call.toolCallId]); }
 
   recordWrite(call: WriteCall, content?: string): boolean {
@@ -64,10 +72,11 @@ export class FusionReviewLedger {
   recordObservation(call: ReviewObservation): boolean {
     const artifact = pathKey(call.artifact);
     const key = this.callKey(call);
-    if (!call.observed.trim() || this.seen.has(key) || this.writes.get(artifact)?.sha256 !== call.sha256 ||
-        this.currentHash(artifact) !== call.sha256) return false;
+    const observation = { ...structuredClone(call), artifact, observed: call.observed.slice(0, 2000) };
+    if (!observation.observed.trim() || this.seen.has(key) || this.writes.get(artifact)?.sha256 !== call.sha256 ||
+        !this.matchesVersion(observation)) return false;
     this.seen.add(key);
-    this.observations.push({ ...call, artifact, observed: call.observed.slice(0, 2000), sequence: ++this.sequence });
+    this.observations.push({ ...observation, sequence: ++this.sequence });
     return true;
   }
 
@@ -76,6 +85,7 @@ export class FusionReviewLedger {
     if ((entry.status === 'fixed' || entry.status === 'verified') && entry.repair?.write.sha256 !== this.currentHash(entry.artifact)) {
       entry.status = 'stale';
     }
+    if (entry.status === 'verified' && entry.recheck && !this.matchesVersion(entry.recheck.observation)) entry.status = 'stale';
     return entry;
   }
   list(): FusionReviewFinding[] { return Array.from(this.findings.values(), finding => this.snapshot(finding)); }
@@ -102,10 +112,9 @@ export class FusionReviewLedger {
       return this.snapshot(found);
     };
     const evidence = (artifact: string, callId?: string, after = 0, original?: Observation) => {
-      const hash = this.currentHash(artifact);
       const result = this.observations.slice().reverse().find(item => item.agentId === agentId && item.taskId === taskId &&
-        item.artifact === artifact && item.sha256 === hash && item.sequence > after &&
-        (!callId || item.toolCallId === callId) && (!original || (item.tool === original.tool && item.checkKey === original.checkKey)));
+        item.artifact === artifact && item.sequence > after && (!callId || item.toolCallId === callId) &&
+        (!original || (item.tool === original.tool && item.checkKey === original.checkKey)) && this.matchesVersion(item));
       if (!result) throw new Error('Perform a fresh check on this artifact version in this task using the required tool');
       return result;
     };

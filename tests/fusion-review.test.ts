@@ -13,8 +13,9 @@ function fixture() {
     return ledger.recordWrite({ agentId, taskId: 'author-task', toolCallId: callId, tool: 'workspace_write', artifact }, text);
   }
   function check(agentId: string, taskId: string, toolCallId: string, tool: ReviewObservation['tool'] = 'workspace_read', passed?: boolean, checkKey?: string) {
-    return ledger.recordObservation({ agentId, taskId, toolCallId, tool, artifact,
-      sha256: createHash('sha256').update(contents).digest('hex'), observed: `fixture observation on ${contents}`, passed, checkKey });
+    const sha256 = createHash('sha256').update(contents).digest('hex');
+    return ledger.recordObservation({ agentId, taskId, toolCallId, tool, artifact, sha256,
+      resources: tool === 'browser_check' ? { [artifact]: sha256 } : undefined, observed: `fixture observation on ${contents}`, passed, checkKey });
   }
   function invoke(agentId: string, taskId: string, name: string, callId: string, args: Record<string, unknown>) {
     return ledger.toolsFor(agentId, taskId, () => {}).find(item => item.name === name)!.execute(callId, args);
@@ -110,4 +111,51 @@ test('records require matching bytes; cancelled and unclaimed tool calls create 
   const allowed = ledger.toolsFor('reader', 'review', () => {})[0]!;
   await assert.rejects(allowed.execute('issue', issue, AbortSignal.abort()), /abort/i);
   assert.equal(events.length, 0);
+});
+
+test('browser repair targets a loaded component, while evidence tracks every served resource through final review', async () => {
+  const files = new Map([['page.html', 'fixture page'], ['app.js', 'old component'], ['theme.css', 'v1']]);
+  const ledger = new FusionReviewLedger(path => {
+    if (!files.has(path)) throw Error('File removed');
+    return Buffer.from(files.get(path)!);
+  }, () => {});
+  const hashes = () => Object.fromEntries([...files].map(([path, value]) => [path, createHash('sha256').update(value).digest('hex')]));
+  const recordWrite = (agentId: string, path: string, toolCallId: string) => ledger.recordWrite({ agentId, taskId: 'write', toolCallId, tool: 'workspace_write', artifact: path }, files.get(path));
+  const browser = (taskId: string, toolCallId: string, passed: boolean, resources?: Record<string, string>) =>
+    ledger.recordObservation({ agentId: 'reviewer', taskId, toolCallId, artifact: 'app.js', sha256: hashes()['app.js']!,
+      tool: 'browser_check', observed: 'Observed fixture label', checkKey: 'click then check label', resources, passed });
+  const invoke = (agent: string, taskId: string, name: string, toolCallId: string, args: Record<string, unknown>) =>
+    ledger.toolsFor(agent, taskId, () => {}).find(t => t.name === name)!.execute(toolCallId, args);
+  assert.ok(recordWrite('page-author', 'page.html', 'page-1'));
+  assert.ok(recordWrite('script-author', 'app.js', 'script-1'));
+  assert.equal(browser('inspect', 'unbound', false), false);
+  assert.equal(browser('inspect', 'unserved-target', false, { 'page.html': hashes()['page.html']! }), false);
+  assert.equal(browser('inspect', 'bad-dependency', false, { ...hashes(), 'theme.css': 'unexpected' }), false);
+  assert.ok(browser('inspect', 'inspect-1', false, hashes()));
+  files.set('theme.css', 'v2');
+  await assert.rejects(invoke('reviewer', 'inspect', 'review_issue', 'issue', { ...issue, artifact: 'app.js' }), /fresh/);
+  assert.ok(browser('inspect', 'inspect-2', false, hashes()));
+  await invoke('reviewer', 'inspect', 'review_issue', 'issue', { ...issue, artifact: 'app.js' });
+  assert.equal(ledger.list()[0]!.producerId, 'script-author');
+  files.set('theme.css', 'v3');
+  recordWrite('page-author', 'theme.css', 'style-1');
+  await assert.rejects(invoke('page-author', 'repair', 'review_fixed', 'fix', fix), /original author/);
+  await assert.rejects(invoke('script-author', 'repair', 'review_fixed', 'fix', fix), /actual changed/);
+  files.set('app.js', 'fixed script');
+  assert.ok(recordWrite('script-author', 'app.js', 'script-2'));
+  await invoke('script-author', 'repair', 'review_fixed', 'fix', fix);
+  assert.ok(browser('retest', 'retest-1', true, hashes()));
+  files.set('theme.css', 'v4');
+  await assert.rejects(invoke('reviewer', 'retest', 'review_recheck', 'recheck', verdict), /fresh/);
+  const served = hashes();
+  assert.ok(browser('retest', 'retest-2', true, served));
+  await invoke('reviewer', 'retest', 'review_recheck', 'recheck', verdict);
+  assert.equal(ledger.list()[0]!.status, 'verified');
+  files.set('outside-browser.txt', 'unserved file can change');
+  assert.equal(ledger.list()[0]!.status, 'verified');
+  delete served['theme.css']; // Mutating the caller's object cannot erase the recorded dependency.
+  files.delete('theme.css');
+  assert.equal(ledger.list()[0]!.status, 'stale');
+  assert.equal(ledger.openFindings()[0]!.status, 'stale');
+  await assert.rejects(invoke('script-author', 'repair', 'review_fixed', 'late', fix), /actual changed/);
 });
