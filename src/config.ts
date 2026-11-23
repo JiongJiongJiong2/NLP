@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { AgentDefinition, RunConfig, Task } from './core/contracts.js';
+import { supportsDeepSeekThinking } from './runtime/deepseek-thinking.js';
 
 type ObjectValue = Record<string, unknown>;
 function object(value: unknown, name: string): ObjectValue {
@@ -41,15 +42,20 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
   const temperature = runtime.temperature ?? 0;
   if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error('temperature must be between 0 and 2');
   if (runtime.supportsUsageInStreaming !== undefined && typeof runtime.supportsUsageInStreaming !== 'boolean') throw new Error('supportsUsageInStreaming must be a boolean');
-  const contextWindow = integer(runtime.contextWindow, 32768, 'contextWindow');
   const live = runtime.provider === 'ust';
+  const deepSeek = live && supportsDeepSeekThinking(env.UST_BASE_URL) &&
+    ['deepseek-flash', 'deepseek-v4-pro'].includes(env.UST_MODEL ?? '');
+  const contextOverride = live ? env.UST_CONTEXT_WINDOW : undefined;
+  const contextWindow = integer(contextOverride === undefined ? runtime.contextWindow : Number(contextOverride), deepSeek ? 131072 : 32768, 'contextWindow');
   const outputOverride = live ? env.UST_MAX_OUTPUT_TOKENS : undefined;
   const continuationOverride = live ? env.UST_MAX_OUTPUT_CONTINUATIONS : undefined;
   const maxOutputTokens = integer(outputOverride === undefined ? runtime.maxOutputTokens : Number(outputOverride), live ? 16384 : 1024, 'maxOutputTokens');
   if (maxOutputTokens > contextWindow) throw new Error('maxOutputTokens must not exceed contextWindow');
   const maxOutputContinuations = continuationOverride === undefined ? (runtime.maxOutputContinuations ?? 2) : Number(continuationOverride);
   if (typeof maxOutputContinuations !== 'number' || !Number.isSafeInteger(maxOutputContinuations) || maxOutputContinuations < 0 || maxOutputContinuations > 5) throw new Error('maxOutputContinuations must be an integer between 0 and 5');
+  if (input.callPolicy !== undefined && input.callPolicy !== 'record-only' && input.callPolicy !== 'bounded') throw new Error('Invalid callPolicy');
   const config: RunConfig = {
+    ...(input.callPolicy ? { callPolicy: input.callPolicy } : {}),
     name: text(input.name, 'name'),
     strategy: input.strategy,
     agents,

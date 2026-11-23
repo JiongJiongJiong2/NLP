@@ -51,7 +51,7 @@ export interface RunOptions {
   initialShared?: readonly TaskResult[];
 }
 
-/** Executes strategies through one bounded, sequential runtime gateway. */
+/** Executes strategies through one metered, sequential runtime gateway. */
 export async function runExperiment(
   config: RunConfig,
   tasks: Task[],
@@ -62,10 +62,13 @@ export async function runExperiment(
   const registry = new AgentRegistry(config.agents);
   orderTasks(tasks);
   if (tasks.length === 0) throw new Error('At least one task is required.');
-  for (const [name, limit] of Object.entries({ maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls })) {
-    if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error(`${name} must be a positive integer.`);
+  const bounded = config.callPolicy !== 'record-only';
+  if (bounded) {
+    for (const [name, limit] of Object.entries({ maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls })) {
+      if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error(`${name} must be a positive integer.`);
+    }
+    if (tasks.length > config.maxTasks) throw new Error('Input tasks exceed maxTasks.');
   }
-  if (tasks.length > config.maxTasks) throw new Error('Input tasks exceed maxTasks.');
   const strategy = options.strategy ?? (config.strategy === 'single' ? singleAgentStrategy : roundRobinStrategy);
   const runId = options.runId ?? randomUUID();
   const started = performance.now();
@@ -85,7 +88,7 @@ export async function runExperiment(
   let queue: Promise<void> = Promise.resolve();
   const input = freezeDeep(structuredClone(tasks));
 
-  emit('run.started', { runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model, strategy: strategy.id, taskCount: tasks.length });
+  emit('run.started', { runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model, strategy: strategy.id, taskCount: tasks.length, callPolicy: bounded ? 'bounded' : 'record-only' });
 
   const getBudget = () => Object.freeze({ maxModelCalls: config.maxModelCalls, usedModelCalls: usage.modelCalls,
     remainingModelCalls: Math.max(0, config.maxModelCalls - usage.modelCalls), remainingTasks: Math.max(0, config.maxTasks - attempts) });
@@ -109,30 +112,30 @@ export async function runExperiment(
       result = failure(task, agent.id, `Agent ${agent.id} lacks required capabilities.`);
     } else if (task.agentId && task.agentId !== agent.id) {
       result = failure(task, agent.id, `Task explicitly requires agent ${task.agentId}.`);
-    } else if (attempts >= config.maxTasks) {
+    } else if (bounded && attempts >= config.maxTasks) {
       result = failure(task, agent.id, 'Run maxTasks budget exhausted.');
     } else if (runtimeFault) {
       result = failure(task, agent.id, 'Runtime threw unexpectedly; further calls stopped because usage is unknown.');
-    } else if (usage.modelCalls >= config.maxModelCalls) {
+    } else if (bounded && usage.modelCalls >= config.maxModelCalls) {
       result = failure(task, agent.id, 'Run maxModelCalls budget exhausted.');
-    } else if (!remainingCalls) {
+    } else if (bounded && !remainingCalls) {
       result = failure(task, agent.id, 'Remaining model calls are reserved for later stages.');
     } else {
       attempts++;
       const shared = Object.fromEntries([...completed].map(([id, value]) => [id, structuredClone(value)]));
       // Each execution sees an immutable snapshot, never another agent's private transcript.
       Object.setPrototypeOf(shared, null);
-      emit('task.started', { remainingModelCalls: remainingCalls, runRemainingModelCalls: config.maxModelCalls - usage.modelCalls,
-        reservedModelCalls: reserved, ...(limits.phase ? { budgetPhase: limits.phase } : {}) }, scope);
+      emit('task.started', { ...(bounded ? { remainingModelCalls: remainingCalls, runRemainingModelCalls: config.maxModelCalls - usage.modelCalls,
+        reservedModelCalls: reserved } : { callPolicy: 'record-only' }), ...(limits.phase ? { budgetPhase: limits.phase } : {}) }, scope);
       try {
         result = await runtime.execute(agent, freezeDeep(structuredClone(task)), {
-          shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls,
+          shared: freezeDeep(shared), emit, signal: options.signal, ...(bounded ? { maxModelCalls: remainingCalls } : { callPolicy: 'record-only' }),
           ...(limits.phase ? { budgetPhase: limits.phase } : {}),
         });
         validateResult(result);
         if (result.taskId !== task.id || result.agentId !== agent.id) throw new Error('Runtime returned mismatched task/agent IDs.');
         for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += result.usage[key];
-        if (result.usage.modelCalls > remainingCalls) {
+        if (bounded && result.usage.modelCalls > remainingCalls) {
           budgetOverrun = true;
           result = { ...result, status: 'failed', error: 'Runtime exceeded its supplied model-call budget.' };
         }
@@ -160,7 +163,7 @@ export async function runExperiment(
 
   let results: TaskResult[];
   try {
-    results = await strategy.run({ tasks: input, agents: registry.list(), execute, getBudget, emit, signal: options.signal });
+    results = await strategy.run({ tasks: input, agents: registry.list(), execute, ...(bounded ? { getBudget } : {}), emit, signal: options.signal });
     await queue;
     const ids = new Set<string>();
     for (const result of results) {

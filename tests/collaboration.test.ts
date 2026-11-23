@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createAssistantMessageEventStream, type AssistantMessage } from '@mariozechner/pi-ai';
@@ -11,14 +12,17 @@ const lead: AgentDefinition = { id: 'coordinator', capabilities: ['dispatch'], s
 const builder: AgentDefinition = { id: 'builder', capabilities: ['files', 'text'], systemPrompt: 'Produce requested artifacts.' };
 const reviewer: AgentDefinition = { id: 'inspector', capabilities: ['review'], systemPrompt: 'Inspect evidence.' };
 type Call = { name: string; arguments: Record<string, unknown> };
-function script(turns: (Call[] | string)[], inspect?: (context: Parameters<StreamFn>[1]) => void): StreamFn {
+function script(turns: (Call[] | string | { truncated: Call[] })[], inspect?: (context: Parameters<StreamFn>[1]) => void): StreamFn {
   let turn = 0;
   return (model, context) => {
     inspect?.(context);
-    const response = turns[turn++] ?? 'Script complete.';
+    const next = turns[turn++] ?? 'Script complete.';
+    const truncated = typeof next === 'object' && 'truncated' in next;
+    const response = truncated ? next.truncated : next;
     const message: AssistantMessage = { role: 'assistant', api: model.api, provider: model.provider, model: model.id, timestamp: Date.now(), stopReason: typeof response === 'string' ? 'stop' : 'toolUse', content: typeof response === 'string' ? [{ type: 'text', text: response }] : response.map((call, index) => ({ type: 'toolCall', id: `${turn}-${index}`, ...call })), usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
+    if (truncated) message.stopReason = 'length';
     const stream = createAssistantMessageEventStream();
-    stream.push({ type: 'start', partial: message }); stream.push({ type: 'done', reason: typeof response === 'string' ? 'stop' : 'toolUse', message }); stream.end(); return stream;
+    stream.push({ type: 'start', partial: message }); stream.push({ type: 'done', reason: truncated ? 'length' : typeof response === 'string' ? 'stop' : 'toolUse', message }); stream.end(); return stream;
   };
 }
 const call = (name: string, args: Record<string, unknown> = {}): Call => ({ name, arguments: args });
@@ -32,6 +36,51 @@ function config() {
 function toolText(context: Parameters<StreamFn>[1], name: string): string {
   return context.messages.flatMap((item) => item.role === 'toolResult' && item.toolName === name ? item.content.filter((part) => part.type === 'text').map((part) => part.text) : []).join('\n');
 }
+
+test('course workers continue beyond legacy quotas and resume only the interrupted module under context pressure', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'module-recovery-'));
+  const workspaceRoot = join(directory, 'artifacts');
+  try {
+    const cfg = config();
+    cfg.maxModelCalls = cfg.maxTasks = cfg.runtime.maxTurns = 1;
+    cfg.runtime.maxOutputContinuations = 0;
+    cfg.runtime.contextWindow = 4096;
+    const contents = 'Saved independently.\n'.repeat(650);
+    const hash = createHash('sha256').update(contents).digest('hex');
+    const planner = script([...Array.from({ length: 7 }, () => [call('board_read')]),
+      [call('board_plan', { steps: [], finalAgentId: builder.id, reason: 'Build both modules.' })], 'Plan published.']);
+    const write = (path: string, content: string) => call('workspace_write', { path, content });
+    let sawReceipt = false;
+    let recoveries = 0;
+    const worker = script([claim, [write('first.md', contents)], [call('workspace_read', { path: 'first.md' })],
+      ...Array.from({ length: 24 }, () => [call('text_stats', { text: 'working' })]),
+      ...Array.from({ length: 3 }, () => ({ truncated: [write('second.md', 'incomplete')] })),
+      [write('second.md', 'complete')], 'Both modules saved.'], context => {
+      if (toolText(context, 'workspace_read').includes('"compacted":true')) {
+        sawReceipt ||= toolText(context, 'workspace_write').includes(hash) && !JSON.stringify(context.messages).includes(contents.slice(0, 400));
+      }
+      const last = context.messages.at(-1);
+      if (last?.role === 'user' && JSON.stringify(last.content).includes('NO tools')) {
+        recoveries++;
+        assert.equal(readFileSync(join(workspaceRoot, 'first.md'), 'utf8'), contents);
+        assert.equal(existsSync(join(workspaceRoot, 'second.md')), false);
+      }
+    });
+    const events: { type: string; data: Record<string, unknown> }[] = [];
+    const { report } = await runCollaboration(cfg, [{ id: 'modules', prompt: 'Build two modules.' }], {
+      runId: 'modules', runDirectory: directory, dispatcher: lead, workspaceRoot, fusion: true,
+      emit: (type, data) => events.push({ type, data }), mockStream: agent => agent.id === lead.id ? planner : worker,
+    });
+    assert.equal(report.status, 'success', report.results[0]?.error);
+    assert.equal(report.usage.modelCalls, 41);
+    assert.equal(report.usage.toolCalls, 37);
+    assert.equal(recoveries, 3);
+    assert.equal(sawReceipt, true);
+    assert.ok(events.some(e => e.type === 'runtime.context_compacted' && Number(e.data.estimatedTokensAfter) < Number(e.data.estimatedTokensBefore)));
+    assert.deepEqual(events.filter(e => e.type.endsWith('.artifact_saved')).map(e => e.data.path), ['first.md', 'second.md']);
+    assert.equal(readFileSync(join(workspaceRoot, 'second.md'), 'utf8'), 'complete');
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
 
 test('unrelated inventory tasks inherit real files, conversation and results across engine restarts', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'collaboration-inventory-'));

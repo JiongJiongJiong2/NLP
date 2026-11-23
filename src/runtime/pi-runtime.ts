@@ -8,6 +8,7 @@ import {
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
 import { ExecutionDeadline } from './deadline.js';
+import { estimateTokens, prepareContext } from './context-window.js';
 import { deepSeekThinkingPayload, safeDeepSeekError, supportsDeepSeekThinking, type DeepSeekThinkingOptions } from './deepseek-thinking.js';
 export type { DeepSeekThinkingOptions } from './deepseek-thinking.js';
 
@@ -20,14 +21,6 @@ const progressFields = (call: ModelCallProgress) => ({
   firstThinkingMs: call.firstThinkingMs, firstTextMs: call.firstTextMs, firstToolMs: call.firstToolMs,
   firstVisibleOrToolMs: call.firstVisibleOrToolMs,
 });
-
-// Fallback only when the provider supplies no input usage. Leave context headroom;
-// this is an estimate, not a tokenizer or a guarantee about gateway limits.
-function estimateTokens(value: unknown): number {
-  const text = JSON.stringify(value);
-  const ascii = text.match(/[\x00-\x7f]/g)?.length ?? 0;
-  return Math.ceil(ascii / 3 + (text.length - ascii) * 2);
-}
 
 export interface PiRuntimeOptions {
   /** Offline fixture injection only; ignored by the live UST transport. */
@@ -53,7 +46,8 @@ export class PiRuntime implements AgentRuntime {
     let truncatedToolCalls = false;
     let idleRetries = 0;
     let idleInterrupted = false;
-    const maxContinuations = this.config.maxOutputContinuations ?? 2;
+    const recordOnly = context.callPolicy === 'record-only';
+    const maxContinuations = recordOnly ? undefined : this.config.maxOutputContinuations ?? 2;
     const scope = { taskId: task.id, agentId: definition.id };
     const cleanText = (text: string): string => this.config.apiKey ? text.split(this.config.apiKey).join('[REDACTED]') : text;
     const cleanError = (value: unknown): string => {
@@ -127,7 +121,8 @@ export class PiRuntime implements AgentRuntime {
     const transport = this.config.provider === 'mock'
       ? (this.options.createMockStream?.(definition, task) ?? createMockStream(task))
       : streamSimple;
-    const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
+    const maxCalls = recordOnly ? undefined : Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
+    const callsLeft = () => maxCalls === undefined ? undefined : maxCalls - usage.modelCalls;
     const idleMs = this.options.streamIdleTimeoutMs ?? (this.config.timeoutMs >= 3000 ? Math.min(30000, Math.floor(this.config.timeoutMs / 3)) : undefined);
     if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs < 0)) return failed('streamIdleTimeoutMs must be a non-negative integer');
     let executionClosed = false;
@@ -136,17 +131,25 @@ export class PiRuntime implements AgentRuntime {
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
       if (deadline.expired()) { cancel(timeoutReason); return failureStream(selectedModel, timeoutReason, true); }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
-      if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
-      const remainingCalls = maxCalls - usage.modelCalls;
+      if (maxCalls !== undefined && usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
+      const remainingCalls = callsLeft();
       const remainingMs = deadline.remainingMs();
-      const closing = remainingCalls <= 2 || remainingMs <= this.config.timeoutMs * 0.2;
+      const closing = (remainingCalls !== undefined && remainingCalls <= 2) || remainingMs <= this.config.timeoutMs * 0.2;
       if (closing && !callWarningEmitted) {
         callWarningEmitted = true;
         context.emit('runtime.budget_warning', { remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
       }
-      const budgetNotice = `\n\nRuntime budget: ${remainingCalls} model responses remain in this execution; ${remainingMs} ms remain before its original deadline.${closing ? ' Budget is nearly exhausted. Stop optional research and repeated reads. Save completed work, publish a concise handoff using the board when available, and finish. State unfinished requirements honestly; do not claim correctness or completion without evidence.' : ''}`;
+      const budgetNotice = `\n\n${remainingCalls === undefined ? '' : remainingCalls + ' model responses remain. '}${remainingMs} ms remain before the execution deadline.${closing ? ' Save completed work, publish a concise handoff and disclose unfinished requirements.' : ''}`;
+      messages = { ...messages, systemPrompt: (messages.systemPrompt ?? '') + budgetNotice };
       let maxTokens = this.config.maxOutputTokens;
-      if (continuations > 0) {
+      if (recordOnly) {
+        const prepared = prepareContext(messages, this.config.contextWindow, maxTokens);
+        messages = prepared.context;
+        if (prepared.shortened) context.emit('runtime.context_compacted', { modelCall: usage.modelCalls + 1,
+          estimatedTokensBefore: prepared.before, estimatedTokensAfter: prepared.after, shortened: prepared.shortened }, scope);
+        // This is a working window. Keep the configured output allowance after
+        // compaction; the provider decides whether the request fits its hard window.
+      } else if (continuations > 0) {
         let inputTokens: number | undefined;
         for (let index = messages.messages.length - 1; index >= 0; index--) {
           const prior = messages.messages[index]!;
@@ -190,7 +193,7 @@ export class PiRuntime implements AgentRuntime {
         ...(thinking ? { thinkingRequested: true, requestedReasoningEffort: thinking.effort } : {}) }, scope);
       armIdle();
       try {
-        const response = await transport(selectedModel, { ...messages, systemPrompt: (messages.systemPrompt ?? '') + budgetNotice }, {
+        const response = await transport(selectedModel, messages, {
           ...options, signal: options?.signal ? AbortSignal.any([options.signal, requestAbort.signal]) : requestAbort.signal,
           maxTokens, temperature: this.config.temperature,
           ...(thinking ? { onPayload: (payload: unknown) => deepSeekThinkingPayload(payload, messages.messages, thinking) } : {}),
@@ -294,12 +297,12 @@ export class PiRuntime implements AgentRuntime {
         const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
         if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
           if (idleInterrupted) {
-            if (idleRetries < 1 && usage.modelCalls < maxCalls && !deadline.expired()) {
+            if ((recordOnly || idleRetries < 1) && (maxCalls === undefined || usage.modelCalls < maxCalls) && !deadline.expired()) {
               idleRetries++;
               // Pi never executes calls from an aborted/error response. Remove
               // that response so incomplete tool arguments cannot enter a retry.
               if (agent.state.messages.at(-1)?.role === 'assistant') agent.replaceMessages(agent.state.messages.slice(0, -1));
-              context.emit('runtime.model_call_retry', { idleRetries, remainingModelCalls: maxCalls - usage.modelCalls,
+              context.emit('runtime.model_call_retry', { idleRetries, remainingModelCalls: callsLeft(),
                 remainingMs: deadline.remainingMs() }, scope);
               nextPrompt = 'The previous model stream stopped making progress and was interrupted. No tools from that interrupted response were executed. Continue the original task using prior completed tool results and saved files; do not repeat completed writes or board claims. Finish with a concise, evidence-based handoff.';
               continue;
@@ -320,11 +323,11 @@ export class PiRuntime implements AgentRuntime {
         truncations++;
         if (!truncatedToolCalls && text.trim()) fragments.push(text);
         context.emit('runtime.output_truncated', { truncations, continuations, maxContinuations, discardedToolCalls: truncatedToolCalls }, scope);
-        if (continuations >= maxContinuations) return failed(`Model output token limit reached; output continuation limit reached (${maxContinuations})`);
-        if (usage.modelCalls >= maxCalls) return failed('Model output token limit reached; no remaining model calls for continuation');
+        if (maxContinuations !== undefined && continuations >= maxContinuations) return failed(`Model output token limit reached; output continuation limit reached (${maxContinuations})`);
+        if (maxCalls !== undefined && usage.modelCalls >= maxCalls) return failed('Model output token limit reached; no remaining model calls for continuation');
         if (stopReason) return failed(stopReason);
         continuations++;
-        context.emit('runtime.output_continuation', { continuations, remainingModelCalls: maxCalls - usage.modelCalls }, scope);
+        context.emit('runtime.output_continuation', { continuations, remainingModelCalls: callsLeft() }, scope);
         nextPrompt = truncatedToolCalls
           ? 'Your last response was cut off during a tool call. NO tools from that response were executed. Reissue the unfinished work as smaller, complete tool calls. Inspect existing files and preserve all prior completed tool results; do not repeat completed writes or claims. Finish the original task with a brief handoff.'
           : 'Your last text response was cut off at the output limit. Continue exactly where it ended, without repeating or restarting the earlier text. Preserve completed work and existing files. Finish the original task; avoid recopying files or source code into the final handoff.';

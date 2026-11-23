@@ -53,13 +53,15 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 ## 预算和计量
 
-`maxTasks` 限制一次运行实际派发的任务数，包含子任务；运行器也会拒绝输入任务数量超过上限的运行。`maxModelCalls` 是整次运行的逻辑模型调用预算，剩余额度通过 `RuntimeContext.maxModelCalls` 传给 runtime。`runtime.maxTurns` 是每任务的逻辑调用上限，`maxOutputTokens` 是单次响应的输出上限。
+期中与默认协作模式使用 `callPolicy: "record-only"`。`run.started` 记录模式，策略只在定额模式下收到 `getBudget`。记录模式按实际发生次数累计模型、工具、停流重试和截断续接，不分配阶段额度。`member.soleil.blackboard.artifact_saved` 记录已替换文件的相对路径、字节数、SHA-256 和执行身份。`runtime.context_compacted` 记录本次出站请求压缩前后的估算 token 和精简项数。两者沿用 v1 事件外层。
 
-可选 `runtime.maxOutputContinuations` 默认 2，范围 0–5，控制输出截断后的额外续接提示数；0 关闭。它不会增加原有调用或超时预算。UST 默认单次输出上限为 16384，可通过 `UST_MAX_OUTPUT_TOKENS` / `UST_MAX_OUTPUT_CONTINUATIONS` 覆盖；mock 不读取这两个变量。截断的工具调用整批不执行，成功工具状态在同一 Agent 中保留；失败的部分文字不作为成功答案返回。新增 `runtime.output_*` 恢复事件沿用 v1 外层，原有事件及必填字段不变。配置、调用方及本机流式回归同步更新，详见 [输出恢复说明](output-recovery.md)。
+在定额模式下，`maxTasks` 限制一次运行实际派发的任务数，包含子任务；运行器也会拒绝输入任务数量超过上限的运行。`maxModelCalls` 是整次运行的逻辑模型调用预算，剩余额度通过 `RuntimeContext.maxModelCalls` 传给 runtime。`runtime.maxTurns` 是每任务的逻辑调用上限，`maxOutputTokens` 是单次响应的输出上限。
+
+定额模式的可选 `runtime.maxOutputContinuations` 默认 2，范围 0–5，控制输出截断后的额外续接提示数；0 关闭。它不会增加原有调用或超时预算。UST 默认单次输出上限为 16384，可通过 `UST_MAX_OUTPUT_TOKENS` / `UST_MAX_OUTPUT_CONTINUATIONS` 覆盖；mock 不读取这两个变量。截断的工具调用整批不执行，成功工具状态在同一 Agent 中保留；失败的部分文字不作为成功答案返回。新增 `runtime.output_*` 恢复事件沿用 v1 外层，原有事件及必填字段不变。配置、调用方及本机流式回归同步更新，详见 [输出恢复说明](output-recovery.md)。
 
 `timeoutMs` 限制 PiRuntime 中模型与工具执行阶段的等待时间，不是整个自定义策略的总超时，也不覆盖任意同步 `createTools` 工厂。策略和工厂应保持可终止，工具应处理取消信号；不要把该字段当成所有扩展代码都会被强制中断的保证。
 
-PiRuntime 在原调用与时间上限内发送预算收尾提示；真实流式请求可在无进展时中断并最多重试一次，不增加测试参数。`PiRuntimeOptions.streamIdleTimeoutMs` 可供适配层或本机测试调整空闲检测，始终受原任务截止时间限制。重试移除该次中断的 assistant 响应并保留此前工具结果；可选 `TaskResult.requestRecovery` 记录次数。新增 `runtime.model_call_*`、`runtime.budget_warning`、`runtime.time_budget_warning` 元数据事件保留 v1 外层，不含输出正文。完整边界见 [固定预算机制](budget-control.md)。
+定额模式的 PiRuntime 在原调用与时间上限内发送预算收尾提示；真实流式请求可在无进展时中断并最多重试一次，不增加测试参数。`PiRuntimeOptions.streamIdleTimeoutMs` 可供适配层或本机测试调整空闲检测，始终受原任务截止时间限制。重试移除该次中断的 assistant 响应并保留此前工具结果；可选 `TaskResult.requestRecovery` 记录次数。新增 `runtime.model_call_*`、`runtime.budget_warning`、`runtime.time_budget_warning` 元数据事件保留 v1 外层，不含输出正文。完整边界见 [固定预算机制](budget-control.md)。
 
 这些限制不是精确费用预算。上游 SDK 可能重试一次逻辑调用，token 为零也可能表示没有取得 usage；不能解释为零成本。`Usage` 各数值应保留真实计量并为非负安全整数，耗时以毫秒记录。调用失败、取消、超时也必须保留已知消耗，不能为使方案显得便宜而删掉记录。
 

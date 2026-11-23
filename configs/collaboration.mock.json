@@ -1,4 +1,5 @@
 {
+  "callPolicy": "record-only",
   "name": "shared-collaboration-workspace",
   "runtime": {
     "provider": "mock",

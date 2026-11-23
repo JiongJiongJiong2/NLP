@@ -52,6 +52,7 @@ export interface RuntimeContext {
   shared: Readonly<Record<string, TaskResult>>;
   emit: EmitEvent;
   signal?: AbortSignal;
+  callPolicy?: 'record-only' | 'bounded';
   maxModelCalls?: number;
   budgetPhase?: string;
 }
@@ -105,6 +106,7 @@ export interface RuntimeConfig {
 
 export interface RunConfig {
   name: string;
+  callPolicy?: 'record-only' | 'bounded';
   runtime: RuntimeConfig;
   strategy: 'single' | 'round-robin';
   agents: AgentDefinition[];

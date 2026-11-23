@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { lstat, mkdir, open, readFile, readdir, rename, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { Type } from '@sinclair/typebox';
 import type { AgentTool } from '@mariozechner/pi-agent-core';
@@ -50,12 +50,12 @@ export function createBlackboardSystem(tasks: readonly Task[], emit: EmitEvent, 
       if (kind && current.kind !== kind) throw new Error('Tool not permitted in this phase');
       return current;
     }
-    function tool(name: string, description: string, parameters: AgentTool['parameters'], action: (params: Record<string, unknown>) => unknown): AgentTool {
+    function tool(name: string, description: string, parameters: AgentTool['parameters'], action: (params: Record<string, unknown>, signal?: AbortSignal) => unknown): AgentTool {
       return { name, label: name, description, parameters,
         execute: async (_id, params, signal) => {
           if (signal?.aborted) throw new Error('Task cancelled');
           guard();
-          const data = await action(params as Record<string, unknown>);
+          const data = await action(params as Record<string, unknown>, signal);
           return { content: [{ type: 'text', text: JSON.stringify(data) }], details: {} };
         },
       };
@@ -88,6 +88,27 @@ export function createBlackboardSystem(tasks: readonly Task[], emit: EmitEvent, 
         guard('work'); board.post(phase.targetId, agent.id, params.content as string); return { posted: true, next: 'If your deliverables are ready, end with a concise final answer. Do not repeat tool calls or paste full file contents.' };
       }));
       if (workspaceRoot) {
+        const targetTaskId = phase.targetId;
+        async function saveFile(target: string, content: string, signal?: AbortSignal) {
+          const parent = dirname(target);
+          await mkdir(parent, { recursive: true });
+          const temporary = resolve(parent, '.saving-' + randomUUID());
+          const file = await open(temporary, 'wx', 0o600);
+          try {
+            try { await file.writeFile(content, 'utf8'); }
+            finally { await file.close(); }
+            signal?.throwIfAborted();
+            guard('work');
+            await rename(temporary, target);
+          } catch (error) {
+            await unlink(temporary);
+            throw error;
+          }
+          const receipt = { path: relative(workspaceRoot!, target).split(sep).join('/'), bytes: Buffer.byteLength(content),
+            sha256: createHash('sha256').update(content).digest('hex') };
+          emit('member.soleil.blackboard.artifact_saved', receipt, { agentId: agent.id, taskId: targetTaskId });
+          return receipt;
+        }
         async function workspacePath(input: unknown, allowMissing: boolean) {
           if (typeof input !== 'string' || !input.trim() || input.includes('\\') || isAbsolute(input)) throw new Error('Workspace paths must be relative POSIX paths');
           const parts = input.split('/');
@@ -126,17 +147,14 @@ export function createBlackboardSystem(tasks: readonly Task[], emit: EmitEvent, 
           if (!info.isFile() || info.size > 100_000) throw new Error('Workspace file must be a regular file no larger than 100 KB');
           return { path: relative(workspaceRoot!, target), content: await readFile(target, 'utf8') };
         }));
-        tools.push(tool('workspace_write', 'Create or replace a UTF-8 file in the shared task workspace, up to 100 KB. Parent directories are created automatically. Do not use absolute paths.', Type.Object({ path: Type.String({ minLength: 1, maxLength: 500 }), content: Type.String({ maxLength: 100_000 }) }, { additionalProperties: false }), async (params) => {
+        tools.push(tool('workspace_write', 'Create or replace a UTF-8 file in the shared task workspace, up to 100 KB. Save one complete module per response. Wait for its path and hash receipt before the next module.', Type.Object({ path: Type.String({ minLength: 1, maxLength: 500 }), content: Type.String({ maxLength: 100_000 }) }, { additionalProperties: false }), async (params, signal) => {
           guard('work');
           if (board.entry(phase.targetId).ownerAgentId !== agent.id) throw new Error('Claim the task before writing workspace files');
           if (Buffer.byteLength(params.content as string) > 100_000) throw new Error('Workspace file exceeds 100 KB');
           const target = await workspacePath(params.path, true);
-          const parent = dirname(target);
-          await mkdir(parent, { recursive: true });
-          await writeFile(target, params.content as string, { encoding: 'utf8', mode: 0o600 });
-          return { path: relative(workspaceRoot!, target), bytes: Buffer.byteLength(params.content as string), written: true };
+          return { ...await saveFile(target, params.content as string, signal), written: true };
         }));
-        tools.push(tool('workspace_replace', 'Replace exactly one matching text block in an existing workspace file. Prefer this for small fixes instead of rewriting a large file. Both find and replace must be literal text.', Type.Object({ path: Type.String({ minLength: 1, maxLength: 500 }), find: Type.String({ minLength: 1, maxLength: 40000 }), replace: Type.String({ maxLength: 40000 }) }, { additionalProperties: false }), async (params) => {
+        tools.push(tool('workspace_replace', 'Replace exactly one matching text block in an existing workspace file. Prefer this for small fixes instead of rewriting a large file. Both find and replace must be literal text.', Type.Object({ path: Type.String({ minLength: 1, maxLength: 500 }), find: Type.String({ minLength: 1, maxLength: 40000 }), replace: Type.String({ maxLength: 40000 }) }, { additionalProperties: false }), async (params, signal) => {
           guard('work');
           if (board.entry(phase.targetId).ownerAgentId !== agent.id) throw new Error('Claim the task before writing workspace files');
           const target = await workspacePath(params.path, false);
@@ -147,8 +165,7 @@ export function createBlackboardSystem(tasks: readonly Task[], emit: EmitEvent, 
           if (!find || source.split(find).length !== 2) throw new Error('Find text must match exactly once');
           const updated = source.replace(find, () => params.replace as string);
           if (Buffer.byteLength(updated) > 100_000) throw new Error('Updated workspace file exceeds 100 KB');
-          await writeFile(target, updated, { encoding: 'utf8', mode: 0o600 });
-          return { path: relative(workspaceRoot!, target), replaced: true, bytes: Buffer.byteLength(updated) };
+          return { ...await saveFile(target, updated, signal), replaced: true };
         }));
       }
     }

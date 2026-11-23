@@ -45,6 +45,11 @@ test('live output defaults and optional environment overrides validate without c
   const raw = readJson('configs/ust.example.json');
   const env = { UST_MODEL: 'local-test', UST_API_KEY: 'local-secret', UST_BASE_URL: 'https://example.test/v1' };
   const live = parseConfig(raw, env).runtime;
+  assert.equal(live.contextWindow, 32768);
+  const deepSeek = { ...env, UST_MODEL: 'deepseek-flash', UST_BASE_URL: 'https://api.deepseek.com/v1' };
+  assert.equal(parseConfig(raw, deepSeek).runtime.contextWindow, 131072);
+  assert.equal(parseConfig(raw, { ...env, UST_MODEL: 'deepseek-flash' }).runtime.contextWindow, 32768);
+  assert.equal(parseConfig(raw, { ...deepSeek, UST_CONTEXT_WINDOW: '65536' }).runtime.contextWindow, 65536);
   assert.equal(live.maxOutputTokens, 16384);
   assert.equal(live.maxOutputContinuations, 2);
   assert.equal(parseConfig(readJson('configs/mock.json'), {}).runtime.maxOutputTokens, 1024);
@@ -207,6 +212,16 @@ test('persistent stream inactivity fails after one retry without exhausting the 
     assert.equal(result.status, 'failed'); assert.match(result.error!, /idle timeout/);
     assert.equal(requests.length, 2); assert.equal(result.usage.modelCalls, 2);
     assert.deepEqual(result.requestRecovery, { idleRetries: 1 });
+  });
+});
+
+test('course mode records repeated idle retries until a response or the worker deadline', async () => {
+  await withApi((index, response) => { if (index === 3) reply(response, { text: 'Recovered.' }); }, async runtime => {
+    const result = await new PiRuntime({ ...runtime, maxTurns: 1, timeoutMs: 1500 }, { streamIdleTimeoutMs: 75 })
+      .execute(agent, task, { shared: {}, callPolicy: 'record-only', emit: () => {} });
+    assert.equal(result.status, 'success', result.error);
+    assert.equal(result.usage.modelCalls, 3);
+    assert.equal(result.requestRecovery?.idleRetries, 2);
   });
 });
 

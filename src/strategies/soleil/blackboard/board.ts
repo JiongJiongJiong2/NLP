@@ -128,7 +128,7 @@ export class TaskBoard {
   post(id: string, agentId: string, content: string) {
     const entry = this.mutable(id);
     if (entry.status !== 'running' || entry.ownerAgentId !== agentId) throw new Error('Only the active task owner can post');
-    if (!content.trim() || content.length > 4000 || this.messages.length >= 200) throw new Error('Message is empty or board message limit reached');
+    if (!content.trim() || content.length > 4000) throw new Error('Board message must contain 1 to 4000 characters');
     this.messages.push({ taskId: id, agentId, content });
     this.event('message', { content }, id, agentId);
   }

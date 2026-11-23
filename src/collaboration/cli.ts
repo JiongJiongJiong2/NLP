@@ -16,6 +16,7 @@ async function main() {
     workspace: { type: 'string', default: '.cache/collaboration/artifacts' }, interactive: { type: 'boolean', default: false }, fusion: { type: 'boolean', default: false },
   } });
   const config = parseConfig(readJson(values.config));
+  config.callPolicy ??= 'record-only';
   const tasks = parseTasks(readJson(values.tasks));
   const dispatcher = config.agents.find((agent) => agent.capabilities.includes('dispatch')) ?? structuredClone(dispatcherAgent);
   const registered = config.agents.find((agent) => agent.id === dispatcher.id);

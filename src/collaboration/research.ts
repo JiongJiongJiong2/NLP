@@ -45,15 +45,12 @@ async function download(url: URL, signal?: AbortSignal, search = false, domains:
 
 export function createResearchTools(root: string, logPath: string, live: boolean, guard: () => void, options: ResearchOptions = {}): AgentTool[] {
   const domains = options.allowedDomains ?? allowedDomains;
-  let retrievals = 0;
-  const reserve = () => { if (++retrievals > 8) throw new Error('Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.'); };
   const result = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value) }], details: {} });
   const log = (value: unknown) => appendFileSync(logPath, `${JSON.stringify(options.redactLog?.({ timestamp: new Date().toISOString(), ...value as object }) ?? { timestamp: new Date().toISOString(), ...value as object })}\n`, { mode: 0o600 });
   return [
     { name: 'web_search', label: 'Search public web', description: 'Search the public web for evidence. Results are leads, not verified facts. Open official or academic sources with web_fetch. Search may be unavailable.', parameters: Type.Object({ query: Type.String({ minLength: 1, maxLength: 300 }) }, { additionalProperties: false }),
       execute: async (_id, params, signal) => {
         guard(); if (!live) return result({ unavailable: true, reason: 'Offline mode: no search requests made.' });
-        reserve();
         const query = (params as { query: string }).query;
         const url = new URL('https://www.bing.com/search'); url.searchParams.set('format', 'rss'); url.searchParams.set('q', query);
         const response = await download(url, signal, true, domains);
@@ -67,7 +64,6 @@ export function createResearchTools(root: string, logPath: string, live: boolean
     { name: 'web_fetch', label: 'Read public source', description: `Read a public HTML/text source. Configured domains: ${domains.join(', ')}. No PDF extraction. Do not invent access if this tool fails.`, parameters: Type.Object({ url: Type.String({ maxLength: 2000 }) }, { additionalProperties: false }),
       execute: async (_id, params, signal) => {
         guard(); if (!live) return result({ unavailable: true, reason: 'Offline mode: no fetch requests made.' });
-        reserve();
         const response = await download(new URL((params as { url: string }).url), signal, false, domains);
         const main = response.body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? response.body;
         const links = [...main.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map((match) => {

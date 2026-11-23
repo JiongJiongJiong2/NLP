@@ -64,7 +64,7 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
       return options.mockStream?.(agent, task, base) ?? base;
     },
   });
-  const report = await runExperiment(config, tasks, runtime, options.emit, { runId: options.runId, strategy: system.strategy,
+  const report = await runExperiment({ ...config, callPolicy: config.callPolicy ?? 'record-only' }, tasks, runtime, options.emit, { runId: options.runId, strategy: system.strategy,
     signal: options.signal, initialShared: store.completedResults(excluded) });
   store.putMany(roots.map((root) => ({ id: `input:${root.id}`, scope: 'shared', content: (redact(root.prompt, secrets) as string).slice(0, 100000), sourceTaskIds: [root.id] })));
   const completedWork = system.boards.flatMap(({ board }) => board.tasks.flatMap(({ result }) => result ? [result] : []));

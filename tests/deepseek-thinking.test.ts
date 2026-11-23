@@ -126,3 +126,26 @@ test('rejected destinations make zero requests and API errors cannot echo histor
   assert.ok(!JSON.stringify({ events, result }).includes('PRIVATE_FIXTURE_ECHO'));
   assert.ok(!JSON.stringify({ events, result }).includes(config.apiKey!));
 });
+
+test('record-only compaction shortens the wire transcript while retaining reasoning, tool pairs and final text', async t => {
+  const requests: ChatRequest[] = [];
+  const prefix = 'x'.repeat(3200);
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    requests.push(JSON.parse(String(init.body)));
+    if (requests.length === 1) return sse([{ reasoning_content: 'PRIVATE_A' }, { content: prefix }], 'length');
+    if (requests.length === 2) return sse([{ reasoning_content: 'PRIVATE_B' }, call('work')], 'tool_calls');
+    return sse([{ content: 'done' }], 'stop');
+  });
+  const { context, events } = capture();
+  const pi = new PiRuntime({ ...config, contextWindow: 512, maxTurns: 1, maxOutputContinuations: 0 },
+    { deepseekThinking: { effort: 'low' }, streamIdleTimeoutMs: 0 });
+  const result = await pi.execute(actor, task, { ...context, callPolicy: 'record-only' });
+  assert.equal(result.status, 'success', result.error);
+  assert.equal(result.answer, prefix + 'done');
+  const sent = requests[2]!.messages;
+  assert.deepEqual(sent.filter(m => m.role === 'assistant').map(m => m.reasoning_content), ['PRIVATE_A', 'PRIVATE_B']);
+  assert.deepEqual(sent.filter(m => m.role === 'tool').map(m => m.tool_call_id), ['work']);
+  assert.ok(!JSON.stringify(sent).includes(prefix));
+  assert.ok(events.some(e => e.type === 'runtime.context_compacted'));
+  assert.ok(!JSON.stringify(events).includes('PRIVATE_'));
+});

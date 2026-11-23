@@ -55,7 +55,9 @@ function unionMs(intervals) {
 }
 
 export function measureStages(events, tasks, configuredRoles, results) {
-  const boundaries = events.filter(e => e.type === partition);
+  // Legacy runs partitioned the budget just before planning. New runs start at planning.
+  const boundaryType = events.some(e => e.type === partition) ? partition : 'member.soleil.blackboard.planning';
+  const boundaries = events.filter(e => e.type === boundaryType);
   const last = events.at(-1);
   const completed = events.find(e => e.type === 'run.completed');
   const roles = [...new Set([...configuredRoles, ...events.map(e => e.agentId).filter(Boolean)])];
@@ -64,7 +66,7 @@ export function measureStages(events, tasks, configuredRoles, results) {
   // The blackboard runs one root at a time. Its partition marks ownership even when it invents a subtask ID.
   let currentStage;
   for (const e of events) {
-    if (e.type === partition) currentStage = e.taskId;
+    if (e.type === boundaryType) currentStage = e.taskId;
     if (!e.taskId) continue;
     const root = currentStage ?? rootIds.find(id => e.taskId === id || e.taskId.startsWith(id + '-') || e.taskId.startsWith(id + ':'));
     eventsByStage.get(root)?.push(e);
@@ -218,7 +220,7 @@ function readRun(dir, arm, revision, output) {
   const stages = measureStages(events, tasks, config.roleMapping.map(r => r.id), results);
   const controls = Object.fromEntries(runtimeControls.map(k => [k, config.runtime[k] ?? null]));
   const host = config.runtime.baseUrl && URL.canParse(config.runtime.baseUrl) ? new URL(config.runtime.baseUrl).hostname : '';
-  Object.assign(controls, { maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls,
+  Object.assign(controls, { callPolicy: config.callPolicy ?? 'bounded', maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls,
     streamIdleTimeoutMs: effectiveIdleTimeout(config),
     deepseekThinking: config.deepseekThinking === true, reasoningEffort: config.reasoningEffort ?? null,
     sourceHashes: config.sourceHashes ?? null, roles: config.roleMapping.map(r => r.id),
@@ -284,7 +286,7 @@ function requestLatency(calls) {
   }));
 }
 
-const cohortFields = ['provider', 'service', 'endpointDigest', 'model', 'streamIdleTimeoutMs', 'deepseekThinking', 'reasoningEffort'];
+const cohortFields = ['provider', 'service', 'endpointDigest', 'model', 'streamIdleTimeoutMs', 'deepseekThinking', 'reasoningEffort', 'callPolicy'];
 const groupKey = (scenario, controls) => JSON.stringify([scenario, ...cohortFields.map(k => controls[k] ?? null)]);
 const modelLabel = c => `${c.service ?? c.provider ?? '—'} / ${c.model ?? '—'}`;
 const thinkingLabel = c => c.deepseekThinking ? '开启' + (c.reasoningEffort ? ' / ' + c.reasoningEffort : '') : '关闭';

@@ -10,7 +10,7 @@ import { FusionReviewLedger } from '../src/collaboration/fusion-review.js';
 import { createPlannedBlackboardSystem } from '../src/strategies/soleil/blackboard/planned.js';
 import { dispatcherAgent } from '../src/strategies/soleil/blackboard/system.js';
 
-type Case = { issue: boolean; enoughBudget: boolean; fix: boolean };
+type Case = { issue: boolean; enoughBudget: boolean; fix: boolean; recordOnly?: boolean; failFirstCheck?: boolean };
 
 // Offline scheduler fixture. Runs real board grants and file tools with deterministic worker responses.
 async function exercise(options: Case) {
@@ -26,7 +26,7 @@ async function exercise(options: Case) {
   const artifact = 'labels.txt';
   const context: StrategyContext = {
     tasks: [root], agents: [dispatcherAgent, writer, reviewer], emit: () => {},
-    getBudget: () => ({ maxModelCalls: limit, usedModelCalls: used, remainingModelCalls: limit - used, remainingTasks: 30 - calls.length }),
+    ...(options.recordOnly ? {} : { getBudget: () => ({ maxModelCalls: limit, usedModelCalls: used, remainingModelCalls: limit - used, remainingTasks: 30 - calls.length }) }),
     execute: async (task, agent, limits) => {
       calls.push({ taskId: task.id, agentId: agent.id });
       const boardTools = system.createTools(agent, task);
@@ -68,17 +68,18 @@ async function exercise(options: Case) {
             await call(reviewTools, 'review_issue', { artifact, finding: 'The fixture label is outdated.' });
           }
         }
-        if (task.id === 'fixture:repair' && options.fix) {
-          await recordWrite('updated label');
+        if (task.id.startsWith('fixture:repair') && options.fix) {
+          await recordWrite('updated label ' + task.id);
           await call(reviewTools, 'review_fixed', { findingId: 'review-1', change: 'Updated the fixture label.' });
         }
-        if (task.id === 'fixture:recheck') {
+        if (task.id.startsWith('fixture:recheck')) {
           await recordRead();
-          await call(reviewTools, 'review_recheck', { findingId: 'review-1', finding: 'Observed updated label.', passed: true });
+          const passed = !options.failFirstCheck || task.id !== 'fixture:recheck';
+          await call(reviewTools, 'review_recheck', { findingId: 'review-1', finding: 'Observed updated label.', passed });
         }
       }
       assert.ok(modelCalls <= (limits?.maxModelCalls ?? Infinity));
-      assert.ok(used + modelCalls <= limit - (limits?.reserveModelCalls ?? 0), 'Fixture call exceeded the assigned partition');
+      if (!options.recordOnly) assert.ok(used + modelCalls <= limit - (limits?.reserveModelCalls ?? 0), 'Fixture call exceeded the assigned partition');
       used += modelCalls;
       return { taskId: task.id, agentId: agent.id, status: 'success', answer: 'Fixture complete.', usage: { ...emptyUsage(), modelCalls }, elapsedMs: 0 };
     },
@@ -111,4 +112,13 @@ test('without a recorded repair the original reviewer never receives a recheck c
   const { calls, findings } = await exercise({ issue: true, enoughBudget: true, fix: false });
   assert.deepEqual(calls.map(c => c.taskId), ['fixture-plan', 'fixture-draft', 'fixture-inspect', 'fixture:repair', 'fixture']);
   assert.equal(findings[0]?.status, 'open');
+});
+
+test('record-only review schedules new failure evidence and stops when the author reports no change', async () => {
+  for (const fix of [true, false]) {
+    const { calls, findings } = await exercise({ issue: true, enoughBudget: false, recordOnly: true, failFirstCheck: true, fix });
+    assert.equal(findings[0]?.status, fix ? 'verified' : 'open');
+    assert.deepEqual(calls.filter(c => c.taskId.includes(':')).map(c => c.taskId), fix
+      ? ['fixture:repair', 'fixture:recheck', 'fixture:repair-2', 'fixture:recheck-2'] : ['fixture:repair']);
+  }
 });

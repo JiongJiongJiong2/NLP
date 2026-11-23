@@ -35,17 +35,17 @@ function taskPrompt(scenario: Scenario, index: number): string {
   return `Original dataset request:\n${scenario.requests[index]}\n\nExecution context: Today is ${date}. This is Task ${index + 1} of the SAME scenario group. ${index ? 'Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace.' : 'Start in this scenario workspace.'} Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.`;
 }
 
-export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', outputDir: string, maxModelCalls: number, resume?: string, onlyTask?: number, fusion = false, workerTimeoutMs = 180000, streamIdleTimeoutMs?: number, deepseekThinking = false) {
+export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', outputDir: string, referenceCalls?: number, resume?: string, onlyTask?: number, fusion = false, workerTimeoutMs = 180000, streamIdleTimeoutMs?: number, deepseekThinking = false) {
   const runId = `mid-test-${scenario.id}-${Date.now()}-${randomUUID().slice(0, 6)}`;
   const config = parseConfig(readJson(provider === 'ust' ? 'configs/ust.example.json' : 'configs/mock.json'));
   const { agents, dispatcher } = scenarioTeam(scenario);
-  config.agents = agents; config.name = `Mid_Test ${scenario.id}`; config.maxTasks = 40; config.maxModelCalls = maxModelCalls;
+  config.agents = agents; config.name = `Mid_Test ${scenario.id}`; config.callPolicy = 'record-only';
   if (!Number.isSafeInteger(workerTimeoutMs) || workerTimeoutMs < 1 || workerTimeoutMs > 600000) throw new Error('worker-timeout-ms must be 1..600000');
   if (streamIdleTimeoutMs !== undefined && (!Number.isSafeInteger(streamIdleTimeoutMs) || streamIdleTimeoutMs < 0 || streamIdleTimeoutMs > workerTimeoutMs)) throw new Error('stream-idle-ms must be 0 (off) or within the worker timeout');
   if (deepseekThinking && (provider !== 'ust' || !['https://api.deepseek.com', 'https://api.deepseek.com/v1'].includes(config.runtime.baseUrl ?? ''))) {
     throw new Error('--deepseek-thinking requires the official DeepSeek HTTPS endpoint');
   }
-  config.runtime.maxTurns = 24; config.runtime.timeoutMs = workerTimeoutMs;
+  config.runtime.timeoutMs = workerTimeoutMs;
   config.outputDir = outputDir;
   const trace = new TraceRecorder(runId, outputDir, [config.runtime.apiKey ?? '']);
   const workspaceRoot = join(trace.directory, 'artifacts'); mkdirSync(workspaceRoot, { recursive: true });
@@ -58,7 +58,9 @@ export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', 
     writeFileSync(join(workspaceRoot, 'previous-run-context.json'), JSON.stringify({ summary: metadata, results: JSON.parse(readFileSync(join(parent, 'report.json'), 'utf8')).results }, null, 2));
   }
   const roots: Task[] = scenario.requests.flatMap((_prompt, index) => onlyTask && onlyTask !== index + 1 ? [] : [{ id: `task-${index + 1}`, prompt: `${taskPrompt(scenario, index)}${resume ? '\nRECOVERY RUN: Existing artifacts and previous-run-context.json were copied from the prior attempt. Inspect and preserve them, apply concrete repairs, and complete remaining requirements. If the requested artifact already exists and meets the request, only review it and publish a short handoff; no edits are needed. Prior ask_human questions remain unanswered.' : ''}`, ...(index && !onlyTask ? { dependsOn: [`task-${index}`] } : {}) }]);
-  trace.writeJson('config.json', { ...config, fusion, streamIdleTimeoutMs, deepseekThinking, ...(deepseekThinking ? { reasoningEffort: 'low' } : {}), dataset: scenario.directory, sourceHashes: scenario.sourceHashes, roleMapping: scenario.roles.map(({ id, title }) => ({ id, title })), workspaceRoot, resumedFrom: resume ? resolve(resume) : null });
+  const { maxTurns: _turns, maxOutputContinuations: _continuations, ...runtimeSettings } = config.runtime;
+  const { maxTasks: _tasks, maxModelCalls: _calls, ...settings } = config;
+  trace.writeJson('config.json', { ...settings, runtime: runtimeSettings, referenceCalls, fusion, streamIdleTimeoutMs, deepseekThinking, ...(deepseekThinking ? { reasoningEffort: 'low' } : {}), dataset: scenario.directory, sourceHashes: scenario.sourceHashes, roleMapping: scenario.roles.map(({ id, title }) => ({ id, title })), workspaceRoot, resumedFrom: resume ? resolve(resume) : null });
   trace.writeJson('tasks.json', roots);
   const emit: typeof trace.emit = (type, data, scope) => {
     trace.emit(type, data, scope);
@@ -70,7 +72,7 @@ export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', 
     trace.writeJson('report.json', report);
     writeFileSync(join(trace.directory, 'boards.json'), JSON.stringify(redact(boards, [config.runtime.apiKey ?? '']), null, 2));
     const files = readdirSync(workspaceRoot, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => ({ path: join(entry.parentPath, entry.name), bytes: readFileSync(join(entry.parentPath, entry.name)).byteLength }));
-    const summary = { scenario: scenario.id, provider, resumedFrom: resume ? resolve(resume) : null, onlyTask: onlyTask ?? null, runtimeStatus: report.status, validatedCorrectness: null, modelCalls: report.usage.modelCalls, tokens: provider === 'mock' ? null : report.usage.totalTokens, elapsedMs: report.elapsedMs, results: report.results.map(({ taskId, agentId, status, error }) => ({ taskId, agentId, status, error })), files, artifacts: trace.directory };
+    const summary = { scenario: scenario.id, provider, resumedFrom: resume ? resolve(resume) : null, onlyTask: onlyTask ?? null, runtimeStatus: report.status, validatedCorrectness: null, callPolicy: config.callPolicy, modelCalls: report.usage.modelCalls, toolCalls: report.usage.toolCalls, tokens: provider === 'mock' ? null : report.usage.totalTokens, elapsedMs: report.elapsedMs, results: report.results.map(({ taskId, agentId, status, error }) => ({ taskId, agentId, status, error })), files, artifacts: trace.directory };
     writeFileSync(join(trace.directory, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
     return summary;
   } finally { process.removeListener('SIGINT', cancel); }
@@ -81,20 +83,21 @@ async function main() {
   const { values } = parseArgs({ options: {
     'test-dir': { type: 'string', default: '/Users/soleil/Downloads/Mid_Test' }, provider: { type: 'string', default: 'mock' },
     scenario: { type: 'string' }, resume: { type: 'string' }, task: { type: 'string' }, output: { type: 'string', default: 'runs' },
-    'max-model-calls': { type: 'string', default: '100' }, fusion: { type: 'boolean', default: false },
+    'max-model-calls': { type: 'string' }, fusion: { type: 'boolean', default: false },
     'worker-timeout-ms': { type: 'string', default: '180000' }, 'stream-idle-ms': { type: 'string' }, 'deepseek-thinking': { type: 'boolean', default: false },
   } });
   if (values.resume && !values.scenario) throw new Error('--resume requires --scenario');
   if (values.task && (!values.resume || !['1', '2'].includes(values.task))) throw new Error('--task 1 or 2 requires --resume');
   if (values.provider !== 'ust' && values.provider !== 'mock') throw new Error('provider must be mock or ust');
-  const budget = Number(values['max-model-calls']); if (!Number.isSafeInteger(budget) || budget < 1 || budget > 150) throw new Error('max-model-calls must be 1..150 per scenario');
+  const referenceCalls = values['max-model-calls'] === undefined ? undefined : Number(values['max-model-calls']);
+  if (referenceCalls !== undefined && (!Number.isSafeInteger(referenceCalls) || referenceCalls < 1)) throw new Error('Historical call reference must be a positive integer');
   const root = resolve(values['test-dir']);
   const scenarios = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && /^scenario_\d/.test(entry.name) && (!values.scenario || entry.name.startsWith(`scenario_${values.scenario}_`))).sort((a, b) => a.name.localeCompare(b.name)).map((entry) => readScenario(join(root, entry.name)));
   if (!scenarios.length) throw new Error('No matching scenarios');
   const summaries = [];
   for (const scenario of scenarios) {
-    console.log(`Starting ${scenario.id}; provider=${values.provider}; budget=${budget}.`);
-    const summary = await runScenario(scenario, values.provider, resolve(values.output), budget, values.resume,
+    console.log(`Starting ${scenario.id}; provider=${values.provider}; calls recorded without a quota.`);
+    const summary = await runScenario(scenario, values.provider, resolve(values.output), referenceCalls, values.resume,
       values.task ? Number(values.task) : undefined, values.fusion, Number(values['worker-timeout-ms']),
       values['stream-idle-ms'] === undefined ? undefined : Number(values['stream-idle-ms']), values['deepseek-thinking']);
     summaries.push(summary); console.log(JSON.stringify(summary, null, 2));
