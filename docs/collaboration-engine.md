@@ -25,7 +25,9 @@ npm run collaborate -- --config /absolute/path/live-config.json --tasks /absolut
 
 `verify_calculation` 对具名输入及算式逐步求值，输入的来源与适用性由 worker 核对。复审人可以用 `review_issue` 将具体发现关联到作者保存的文件版本和自己的检查回执。每轮交付前，系统在预算允许时选取首个待办问题对应的一对作者与复审人，处理这一对角色的发现。原作者实际写入新版本并登记 `review_fixed` 后，原复审人才会被调度进行 `review_recheck`。剩余问题保留到交付记录。复核记录仅支持其实际覆盖的检查。
 
-`--worker-timeout-ms` 设置期中测试中单次角色执行的上限，默认 180000，最高 600000。角色在不同子任务的执行次数及实际用时可通过 [测量脚本](../evaluation/cxq-comparison/README.md) 分别读取。
+`--worker-timeout-ms` 设置期中测试中单次角色执行的上限，默认 180000，最高 600000。`--stream-idle-ms` 设置实时模型调用连续无输出的等待上限。比较脚本按实际等待设置分别统计。角色各次任务的时长和调用数见[测量脚本](../evaluation/cxq-comparison/README.md)。
+
+对于分别保存的 HTML、JS 和 CSS，浏览器可以用 `reviewArtifact` 将具体缺陷交给已加载组件的作者。回执含页面实际加载的全部本地资源哈希。已验证的页面依赖被改动后，原记录显示为过期。
 
 `web_search/fetch` 真实模式通过公开搜索和允许域名获取 HTML/文本，支持超时、重定向和大小限制；默认官方/学术来源列表可用程序参数 `researchDomains` 配置。PDF、任意网站与搜索可用性不保证。每次角色执行最多 8 次检索，失败必须报告证据缺口。模型是否选择恰当证据、交付是否正确，需要独立验收。
 
