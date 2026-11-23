@@ -37,6 +37,68 @@ function toolText(context: Parameters<StreamFn>[1], name: string): string {
   return context.messages.flatMap((item) => item.role === 'toolResult' && item.toolName === name ? item.content.filter((part) => part.type === 'text').map((part) => part.text) : []).join('\n');
 }
 
+test('public records reach the reviewer and dependent planner, with saved versions, provenance and task isolation', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'context-pool-'));
+  const cfg = config();
+  cfg.runtime.apiKey = 'synthetic-test-secret';
+  const roots = [{ id: 'edition', prompt: 'Prepare and review a layout.' },
+    { id: 'second', prompt: 'Extend the layout.', dependsOn: ['edition'] }, { id: 'edition-other', prompt: 'Independent request.' }];
+  const events: { type: string; data: Record<string, unknown> }[] = [];
+  const seen = new Set<string>();
+  const file = { id: 0 }, answer = { id: 0 };
+  try {
+    const { report } = await runCollaboration(cfg, roots, {
+      workspaceRoot: join(directory, 'files'), runDirectory: directory, runId: 'scoped-records',
+      dispatcher: lead, fusion: true, contextPool: true, askHuman: async () => 'Use A4. synthetic-test-secret',
+      emit: (type, data) => events.push({ type, data }),
+      mockStream: (_agent, task, base) => {
+        if (task.id === 'edition-plan') return script([[call('board_plan', {
+          steps: [{ id: 'draft', agentId: builder.id, prompt: 'Draft layout.', reason: 'Writer', dependsOn: [] }],
+          finalAgentId: reviewer.id, reason: 'Review and deliver.',
+        })], 'Planned.']);
+        if (task.id === 'edition-draft') return script([claim,
+          [call('memory_write', { scope: 'private', content: 'private canary' })],
+          [call('workspace_write', { path: 'layout.txt', content: 'draft' })],
+          [call('workspace_replace', { path: 'layout.txt', find: 'draft', replace: 'ready' })],
+          [call('workspace_replace', { path: 'layout.txt', find: 'missing', replace: 'bad' })],
+          [call('web_fetch', { url: 'https://example.com' })],
+          [call('ask_human', { question: 'Paper size?' })],
+          [call('board_post', { content: 'Margins still need checking.' })], 'Draft ready.']);
+        if (task.id === 'edition') return script([[call('board_read')], claim, [call('context_lookup', file), call('context_lookup', answer)],
+          [call('workspace_read', { path: 'layout.txt' })], 'Reviewed.'], context => {
+          const board = toolText(context, 'board_read');
+          if (!board) return;
+          const refs = JSON.parse(board).sharedContext.entries as { id: number; kind: string; agentId: string }[];
+          assert.deepEqual(refs.map(e => e.kind), ['handoff', 'human_answer', 'artifact']);
+          assert.ok(refs.every(e => e.agentId === builder.id));
+          file.id = refs[2]!.id; answer.id = refs[1]!.id;
+          const lookup = toolText(context, 'context_lookup');
+          if (lookup) {
+            assert.ok(lookup.includes(createHash('sha256').update('ready').digest('hex')));
+            assert.match(lookup, /Use A4\. \[REDACTED\]/);
+            assert.doesNotMatch(lookup, /private canary|synthetic-test-secret/);
+            seen.add('reviewer');
+          }
+        });
+        if (task.id === 'second-plan' || task.id === 'edition-other-plan') return script([
+          [call('context_lookup', file)], [call('board_plan', { steps: [], finalAgentId: builder.id, reason: 'Handle request.' })], 'Planned.',
+        ], context => {
+          const text = toolText(context, 'context_lookup');
+          if (!text) return;
+          if (task.id === 'second-plan') assert.match(text, /layout\.txt/);
+          else assert.match(text, /unavailable/);
+          seen.add(task.id);
+        });
+        return base;
+      },
+    });
+    assert.equal(report.status, 'success', JSON.stringify(report.results.map(r => r.error)));
+    assert.equal(seen.size, 3);
+    const published = events.filter(e => e.type.endsWith('context.published') && e.data.rootId === 'edition');
+    assert.deepEqual(published.map(e => e.data.kind), ['artifact', 'artifact', 'human_answer', 'handoff']);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('course workers continue beyond legacy quotas and resume only the interrupted module under context pressure', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'module-recovery-'));
   const workspaceRoot = join(directory, 'artifacts');

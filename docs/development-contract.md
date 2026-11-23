@@ -67,6 +67,8 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 ## 事件和可选扩展
 
+协作入口的可选 `contextPool` 开关会提供 `context_lookup` 工具和 `member.soleil.context.*` 事件。默认关闭。条目的作用域、来源和事件用途见[共享上下文试验](shared-context-pool.md)。
+
 `TraceEvent` 的 `schemaVersion` 当前为 `1`。事件包含同一次运行的 `runId`、递增 `sequence`、时间、类型、数据，以及可选任务和角色 ID。通过公共 `emit()` 写事件，由 `TraceRecorder` 生成事件外层，不自己拼接或覆盖序号。新增成员事件可使用 `member.<member>.<event>` 命名，避免改写现有 `run.*`、`task.*`、`pi.*` 等事件含义。
 
 日志与运行报告可能含任务文本、答案及错误信息；只记录排查或复现实验所需的信息。公共脱敏会处理已知密钥，但不代表任意工具输出都已经安全脱敏，扩展应主动避免输出凭据。

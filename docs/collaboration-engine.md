@@ -1,5 +1,7 @@
 # 系统协作引擎
 
+协作 CLI 和期中入口可用 `--context-pool` 试用按任务依赖共享的交接目录。[设计、来源与开关对照试验](shared-context-pool.md)
+
 `runCollaboration(config, tasks, options)` 是交互工作区、通用任务 CLI 和 Mid_Test 适配器共同使用的入口。计划、黑板认领、文件、检索、记忆和人类问答在 `src/collaboration/` 与共享黑板中装配。测试适配器负责读入原题和角色、设置运行参数、记录结果；不再单独提供一套更强的执行工具。基础 `runExperiment` 和原有 baseline CLI 继续兼容，调用它们不会自动启用这套策略。
 
 可用任意角色配置和任务 JSON 运行，不需要 Mid_Test 目录：

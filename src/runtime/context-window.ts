@@ -64,7 +64,7 @@ export function prepareContext(context: Context, window: number, output: number)
       return { ...message, content };
     }
     if (message.role !== 'toolResult' || message.isError || index > latestAssistant || (planning && message.toolName === 'board_read') ||
-        !['workspace_read', 'board_read', 'read_shared', 'memory_read'].includes(message.toolName) || estimateTokens(message.content) < 512) return message;
+        !['workspace_read', 'board_read', 'read_shared', 'memory_read', 'context_lookup'].includes(message.toolName) || estimateTokens(message.content) < 512) return message;
     const call = calls.get(message.toolCallId);
     if (!call || call.name !== message.toolName) return message;
     shortened++;

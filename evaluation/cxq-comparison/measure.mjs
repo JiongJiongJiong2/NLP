@@ -220,7 +220,7 @@ function readRun(dir, arm, revision, output) {
   const stages = measureStages(events, tasks, config.roleMapping.map(r => r.id), results);
   const controls = Object.fromEntries(runtimeControls.map(k => [k, config.runtime[k] ?? null]));
   const host = config.runtime.baseUrl && URL.canParse(config.runtime.baseUrl) ? new URL(config.runtime.baseUrl).hostname : '';
-  Object.assign(controls, { callPolicy: config.callPolicy ?? 'bounded', maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls,
+  Object.assign(controls, { callPolicy: config.callPolicy ?? 'bounded', contextPool: config.contextPool === true, maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls,
     streamIdleTimeoutMs: effectiveIdleTimeout(config),
     deepseekThinking: config.deepseekThinking === true, reasoningEffort: config.reasoningEffort ?? null,
     sourceHashes: config.sourceHashes ?? null, roles: config.roleMapping.map(r => r.id),
@@ -286,11 +286,11 @@ function requestLatency(calls) {
   }));
 }
 
-const cohortFields = ['provider', 'service', 'endpointDigest', 'model', 'streamIdleTimeoutMs', 'deepseekThinking', 'reasoningEffort', 'callPolicy'];
+const cohortFields = ['provider', 'service', 'endpointDigest', 'model', 'streamIdleTimeoutMs', 'deepseekThinking', 'reasoningEffort', 'callPolicy', 'contextPool'];
 const groupKey = (scenario, controls) => JSON.stringify([scenario, ...cohortFields.map(k => controls[k] ?? null)]);
 const modelLabel = c => `${c.service ?? c.provider ?? '—'} / ${c.model ?? '—'}`;
 const thinkingLabel = c => c.deepseekThinking ? '开启' + (c.reasoningEffort ? ' / ' + c.reasoningEffort : '') : '关闭';
-const conditionLabel = c => `${modelLabel(c)}，请求思考${thinkingLabel(c)}，流空闲阈值${idleLabel(c.streamIdleTimeoutMs)}`;
+const conditionLabel = c => `${modelLabel(c)}，请求思考${thinkingLabel(c)}，流空闲阈值${idleLabel(c.streamIdleTimeoutMs)}，共享池${c.contextPool ? '开' : '关'}`;
 
 export function compareRuns(runs) {
   const ids = new Set();

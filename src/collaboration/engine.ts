@@ -9,6 +9,7 @@ import { createPlannedBlackboardSystem } from '../strategies/soleil/blackboard/p
 import { FileMemoryStore, createMemoryTools, type ConversationEntry } from './memory.js';
 import { createResearchTools } from './research.js';
 import { createFusionTools } from './fusion-tools.js';
+import { ContextPool } from './context-pool.js';
 
 export interface CollaborationOptions {
   dispatcher: AgentDefinition;
@@ -17,6 +18,7 @@ export interface CollaborationOptions {
   runId: string;
   emit: EmitEvent;
   fusion?: boolean;
+  contextPool?: boolean;
   streamIdleTimeoutMs?: number;
   deepseekThinking?: boolean;
   signal?: AbortSignal;
@@ -33,6 +35,7 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
   mkdirSync(options.runDirectory, { recursive: true });
   const store = new FileMemoryStore(`${workspaceRoot}.memory.json`);
   const secrets = [config.runtime.apiKey ?? ''];
+  const pool = options.contextPool ? new ContextPool(roots, value => redact(value, secrets) as string, options.emit) : undefined;
   if (options.history) store.importConversation(redact(options.history, secrets) as ConversationEntry[]);
   const excluded = roots.map((root) => root.id);
   const recent = store.recentShared(excluded);
@@ -57,7 +60,8 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
       const tools = [...base, ...createMemoryTools(store, agent.id, task.id, guard, guardWork, (text) => redact(text, secrets) as string),
         ...research.filter((tool) => tool.name === 'ask_human' || base.some((tool) => tool.name === 'board_claim'))
           .map((tool) => tool.name === 'ask_human' ? tool : { ...tool, execute: async (...args: Parameters<typeof tool.execute>) => { guardWork(); return tool.execute(...args); } })];
-      return fusion && base.some(tool => tool.name === 'board_claim') ? fusion.forWorker(agent.id, task.id, guardWork, tools) : tools;
+      const workerTools = fusion && base.some(tool => tool.name === 'board_claim') ? fusion.forWorker(agent.id, task.id, guardWork, tools) : tools;
+      return pool ? pool.toolsFor({ rootId: guard(), agentId: agent.id, taskId: task.id }, workerTools, guard) : workerTools;
     },
     createMockStream: (agent, task) => {
       const base = system.createMockStream(agent, task);

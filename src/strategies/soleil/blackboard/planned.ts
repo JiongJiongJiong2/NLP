@@ -55,6 +55,7 @@ const reviewInstructions = 'Use the appropriate independent check on the deliver
 export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, dispatcher: AgentDefinition, workspaceRoot: string, review?: FusionReviewLedger) {
   let planning: { id: string; root: Task; workers: readonly AgentDefinition[]; plan?: WorkPlan; budget?: { rootModelCalls: number; reservedForLaterRoots: number } } | undefined;
   let active: ReturnType<typeof createBlackboardSystem> | undefined;
+  let rootId: string;
   const boards: { rootTaskId: string; plan: WorkPlan; board: ReturnType<ReturnType<typeof createBlackboardSystem>['board']['snapshot']> }[] = [];
   const strategy: CollaborationStrategy = {
     id: 'soleil-planned-blackboard',
@@ -67,6 +68,7 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
           results.set(root.id, { taskId: root.id, agentId: '', status: 'skipped', answer: '', error: 'Previous task did not finish', elapsedMs: 0, usage: emptyUsage() });
           continue;
         }
+        rootId = root.id;
         const snapshot = context.getBudget?.();
         const rootModelCalls = snapshot ? Math.floor(snapshot.remainingModelCalls / (orderedRoots.length - rootIndex)) : undefined;
         const reservedForLaterRoots = snapshot ? snapshot.remainingModelCalls - rootModelCalls! : 0;
@@ -197,8 +199,9 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
     if (phase?.kind !== 'work' || active?.board.entry(phase.targetId).ownerAgentId !== agent.id) throw new Error('Research tools require an active claimed task');
   };
   const guardAgent = (agent: AgentDefinition, task: Task) => {
-    if (active) { active.board.phase(task.id, agent.id); return; }
+    if (active) { active.board.phase(task.id, agent.id); return rootId; }
     if (!planning || planning.id !== task.id || agent.id !== dispatcher.id) throw new Error('Agent grant expired');
+    return planning.root.id;
   };
   return { strategy, createTools, createMockStream, boards, guardWork, guardAgent };
 }
