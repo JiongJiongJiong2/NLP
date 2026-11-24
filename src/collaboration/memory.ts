@@ -5,6 +5,7 @@ import { Type } from '@sinclair/typebox';
 import type { AgentTool } from '@mariozechner/pi-agent-core';
 import type { MemoryEntry, MemoryStore } from '../extensions/contracts.js';
 import type { TaskResult } from '../core/contracts.js';
+import { assertArtifactPathNoLinks } from '../scenarios/workspace.js';
 
 interface State { version: 1; entries: MemoryEntry[]; results: TaskResult[] }
 export interface ConversationEntry { id: string; text: string; kind: string; authorId: string; taskId?: string }
@@ -15,18 +16,22 @@ export class FileMemoryStore implements MemoryStore {
   private readonly state: State;
   constructor(path: string) {
     this.path = resolve(path);
-    this.state = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : { version: 1, entries: [], results: [] };
+    assertArtifactPathNoLinks(this.path);
+    this.state = existsSync(this.path) ? JSON.parse(readFileSync(this.path, 'utf8')) : { version: 1, entries: [], results: [] };
     if (this.state.version !== 1 || !Array.isArray(this.state.entries) || !Array.isArray(this.state.results)) throw new Error('Unsupported workspace memory');
   }
   private save() {
+    assertArtifactPathNoLinks(this.path);
     mkdirSync(dirname(this.path), { recursive: true });
-    const temporary = `${this.path}.${process.pid}.tmp`;
-    writeFileSync(temporary, JSON.stringify(this.state, null, 2), { mode: 0o600 });
+    assertArtifactPathNoLinks(this.path);
+    const temporary = `${this.path}.${randomUUID()}.tmp`;
+    writeFileSync(temporary, JSON.stringify(this.state, null, 2), { mode: 0o600, flag: 'wx' });
     renameSync(temporary, this.path);
   }
   private visible(entry: MemoryEntry, agentId: string) { return entry.scope === 'shared' || entry.ownerAgentId === agentId; }
   async put(entry: MemoryEntry) { this.putMany([entry]); }
   putMany(entries: MemoryEntry[]) {
+    assertArtifactPathNoLinks(this.path);
     for (const entry of entries) {
       if (!entry.id || !entry.content.trim() || entry.content.length > 100000 || !['shared', 'private'].includes(entry.scope) || (entry.scope === 'private' && !entry.ownerAgentId)) throw new Error('Invalid memory entry');
       const prior = this.state.entries.findIndex((item) => item.id === entry.id);
@@ -58,6 +63,7 @@ export class FileMemoryStore implements MemoryStore {
     return structuredClone(this.state.results.filter((result) => !excludeIds.includes(result.taskId)).slice(-20));
   }
   rememberResults(results: readonly TaskResult[]) {
+    assertArtifactPathNoLinks(this.path);
     for (const result of results) {
       const abbreviate = (text: string) => text.length > 8000 ? `${text.slice(0, 8000)}\n[Historical answer abbreviated. Use memory_read for result:${result.taskId}; the run report retains the original.]` : text;
       const cached = { ...result, answer: abbreviate(result.answer), ...(result.partialAnswer ? { partialAnswer: abbreviate(result.partialAnswer) } : {}) };

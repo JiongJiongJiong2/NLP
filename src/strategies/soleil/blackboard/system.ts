@@ -8,6 +8,7 @@ import {
   type AgentDefinition, type CollaborationStrategy, type EmitEvent, type ExecutionLimits, type Task, type TaskResult,
 } from '../../../index.js';
 import { TaskBoard, type DispatchAssignment, type Phase } from './board.js';
+import { PLAN_LIMITS } from './plan-contract.js';
 import { CheckpointStore } from './checkpoints.js';
 
 export interface BlackboardOptions {
@@ -88,14 +89,14 @@ export function createBlackboardSystem(tasks: readonly Task[], emit: EmitEvent, 
       }));
     }
     if (phase.kind === 'dispatch') tools.push(tool('board_publish', 'Publish every task exactly once with the selected worker and the dispatch reason. Only the dispatcher can route tasks; task definitions cannot be changed.', Type.Object({ assignments: Type.Array(Type.Object({
-      taskId: Type.String({ minLength: 1 }), agentId: Type.String({ minLength: 1 }), reason: Type.String({ minLength: 1, maxLength: 1000 }),
+      taskId: Type.String({ minLength: 1 }), agentId: Type.String({ minLength: 1 }), reason: Type.String({ minLength: 1, maxLength: PLAN_LIMITS.reason }),
     }, { additionalProperties: false }), { minItems: 1 }) }, { additionalProperties: false }), (params) => {
       guard('dispatch');
       if (agent.id !== dispatcherId) throw new Error('Dispatcher identity required');
       const assignments = params.assignments as { taskId: string; agentId: string; reason: string }[];
       board.publish(assignments); return { published: assignments };
     }));
-    if (phase.kind === 'bid' || (phase.kind === 'work' && options.combinedAssessment)) tools.push(tool('board_bid', 'Submit your own suitability score from 0 to 1 and a reason for the current target. Score 0 means abstain. This does not claim or execute the task.', Type.Object({ score: Type.Number({ minimum: 0, maximum: 1 }), reason: Type.String({ minLength: 1, maxLength: 2000 }) }, { additionalProperties: false }), (params) => {
+    if (phase.kind === 'bid' || (phase.kind === 'work' && options.combinedAssessment)) tools.push(tool('board_bid', 'Submit your own suitability score from 0 to 1 and a reason for the current target. Score 0 means abstain. This does not claim or execute the task.', Type.Object({ score: Type.Number({ minimum: 0, maximum: 1 }), reason: Type.String({ minLength: 1, maxLength: PLAN_LIMITS.reason }) }, { additionalProperties: false }), (params) => {
       guard(phase.kind); board.bid(phase.targetId, agent, params.score as number, params.reason as string);
       return { taskId: phase.targetId, agentId: agent.id, recorded: true };
     }));

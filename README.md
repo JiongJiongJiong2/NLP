@@ -77,7 +77,7 @@ GitHub 私有仓库：[JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2
 
 Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行：派发 Agent 读取任务及 A/B/C 能力，在任务板上明确发布执行人和理由，被派发的 Worker 确认适配度后认领、执行并提交交接消息。默认离线脚本仅验证工具和通讯流程；沿用公共运行器预算，当前仍为串行执行。设计、真实接口入口和边界见 [共享任务板说明](docs/blackboard.md)。
 
-`npm run workspace` 提供显示派发过程、成员对话和人工审查的 [Raft 风格本地工作区](docs/raft-workspace.md)。独立的 [Mid_Test 入口](docs/mid-test.md) 增加自动拆分、角色交接、受限研究工具和产物目录；该能力尚未接入网页入口。实际试运行及恢复记录见 [Mid_Test 报告](docs/mid-test-report.md)，执行完成不等于任务正确。
+`npm run workspace` 提供 [blackboard 本地工作区](docs/raft-workspace.md)：可按项目新建、切换和重命名工作区，各自保存对话、任务、上传资料、记忆和交付成果，已有历史工作区可继续正常使用。网页与 [Mid_Test 入口](docs/mid-test.md) 共用自动拆分、角色交接、受限研究、文件和记忆能力，任务完成后直接交付，无需逐项人工审查。实际试运行及恢复记录见 [Mid_Test 报告](docs/mid-test-report.md)，执行完成不等于任务正确。
 
 真实模式默认单次输出上限为 16384 tokens，截断后最多自动续接 2 次，保留已执行工具与产物，所有续接计入原预算；配置覆盖、部分回复记录及限制见 [输出恢复说明](docs/output-recovery.md)。
 
@@ -87,4 +87,4 @@ Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行�
 
 共享任务板与单 Agent 可通过 Python 适配器进入官方 BabyAI 环境。离线冒烟只验证接口，真实能力测评需要模型凭据。安装、命令、指标边界见 [AgentBoard 接入说明](docs/agentboard.md)。
 
-通用多 Agent 任务可用 `npm run collaborate -- --tasks /path/tasks.json --workspace .cache/my-project/artifacts`，与 Raft 网页及 Mid_Test 使用相同的计划、记忆、共享文件和人类反馈能力；默认离线。配置、交互模式与实际边界见 [系统协作引擎](docs/collaboration-engine.md)。
+通用多 Agent 任务可用 `npm run collaborate -- --tasks /path/tasks.json --workspace .cache/my-project/artifacts`，与 blackboard 网页及 Mid_Test 使用相同的计划、记忆、共享文件和人类反馈能力；默认离线。配置、交互模式与实际边界见 [系统协作引擎](docs/collaboration-engine.md)。

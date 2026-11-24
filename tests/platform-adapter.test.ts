@@ -28,7 +28,7 @@ test('member architecture runs behind the public gateway with exact accounting a
     });
     assert.equal(report.execution, 'completed'); assert.equal(report.usageComplete, true);
     assert.deepEqual(report.stages.map((stage) => stage.execution), ['completed', 'completed']);
-    assert.equal(report.usage.modelCalls, 38); assert.equal(integration.accounting().calls, 38);
+    assert.equal(report.usage.modelCalls, 36); assert.equal(integration.accounting().calls, 36);
     assert.equal(integration.accounting().aliases.length, 10);
     assert.ok(prompts.filter(({ id }) => id.startsWith('task-1-')).every(({ prompt }) => !prompt.includes('FUTURE_STAGE_MARKER')));
     assert.ok(prompts.filter(({ id }) => id.startsWith('task-2-')).every(({ prompt }) => prompt.includes('FIRST_VISIBLE_MARKER')));

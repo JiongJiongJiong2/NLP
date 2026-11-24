@@ -36,7 +36,7 @@ test('planned board charges planning and routes two consecutive tasks through sh
     const events: string[] = [];
     const emit = (type: string) => events.push(type);
     const system = createPlannedBlackboardSystem(roots, emit, dispatcher, directory);
-    const runtime = new PiRuntime(config.runtime, { createTools: system.createTools, createMockStream: system.createMockStream });
+    const runtime = new PiRuntime(config.runtime, { createTools: system.createTools, completeAfterTool: system.completeAfterTool, createMockStream: system.createMockStream });
     const report = await runExperiment(config, roots, runtime, emit, { strategy: system.strategy });
     assert.equal(report.status, 'success', report.results[0]?.error);
     assert.equal(report.results.length, 2);

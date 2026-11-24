@@ -96,7 +96,7 @@ async function plannedRun(greedy = false) {
     const emit = (type: string, data: Record<string, unknown>, scope?: { taskId?: string }) => events.push({ type, data, ...scope });
     const system = createPlannedBlackboardSystem(roots, emit, dispatcherAgent, directory);
     let greedyCalls = 0;
-    const runtime = new PiRuntime(cfg.runtime, { createTools: system.createTools, createMockStream: (agent, task) => {
+    const runtime = new PiRuntime(cfg.runtime, { createTools: system.createTools, completeAfterTool: system.completeAfterTool, createMockStream: (agent, task) => {
       const base = system.createMockStream(agent, task); let turn = 0;
       return async (...args) => {
         turn++; const response = await base(...args);
@@ -121,7 +121,7 @@ async function plannedRun(greedy = false) {
 test('validated plans reuse assignments while every worker still bids, claims and posts', async () => {
   const { report, events, boards } = await plannedRun();
   assert.equal(report.status, 'success', report.results[0]?.error);
-  assert.equal(report.usage.modelCalls, 38); // Same offline fixture previously needed 68, including redundant coordination.
+  assert.equal(report.usage.modelCalls, 36); // Two roots no longer spend a planning response on an acknowledgment.
   assert.equal(boards.length, 2);
   for (const group of boards) for (const entry of group.board.tasks) {
     assert.equal(entry.bids.length, 1); assert.ok(entry.bids[0]!.score > 0);
@@ -130,13 +130,13 @@ test('validated plans reuse assignments while every worker still bids, claims an
   assert.equal(events.filter((event) => event.type.endsWith('.plan_assignments_reused')).length, 2);
   const partitions = events.filter((event) => event.type.endsWith('.budget_partitioned'));
   assert.equal(partitions[0]!.data.rootModelCalls, 50);
-  assert.equal(partitions[1]!.data.rootModelCalls, 81); // Unspent first-task budget is available to the second task.
+  assert.equal(partitions[1]!.data.rootModelCalls, 82); // Unspent first-task budget is available to the second task.
 });
 
 test('a greedy first worker cannot take the later delivery and next-root reserves', async () => {
   const { report, events } = await plannedRun(true);
   assert.equal(report.status, 'success', report.results[0]?.error);
-  assert.equal(report.usage.modelCalls, 58);
+  assert.equal(report.usage.modelCalls, 56);
   for (const id of ['first', 'second']) {
     const delivery = events.find((event) => event.type === 'task.started' && event.taskId === id)!;
     assert.ok(Number(delivery.data.remainingModelCalls) >= 6);

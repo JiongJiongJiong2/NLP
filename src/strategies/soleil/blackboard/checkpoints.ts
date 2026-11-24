@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { artifactPath } from '../raft-workspace/artifacts.js';
 import type { EmitEvent, TaskResult } from '../../../core/contracts.js';
+import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 
 export interface WorkCheckpoint {
   rootTaskId: string; taskId: string; agentId: string; updatedAt: string;
@@ -17,11 +18,13 @@ export interface WorkCheckpoint {
 export class CheckpointStore {
   private records: WorkCheckpoint[];
   constructor(private readonly path: string, private readonly workspaceRoot: string, private readonly emit: EmitEvent, private readonly clean: <T>(value: T) => T = value => value) {
+    assertArtifactPathNoLinks(path);
     const state = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as { version: number; records: WorkCheckpoint[] } : { version: 1, records: [] };
     if (state.version !== 1 || !Array.isArray(state.records)) throw new Error('Unsupported progress file');
     this.records = state.records;
   }
   private entry(rootTaskId: string, taskId: string, agentId: string): WorkCheckpoint {
+    assertArtifactPathNoLinks(this.path);
     let record = this.records.find(record => record.taskId === taskId);
     if (record && (record.rootTaskId !== rootTaskId || record.agentId !== agentId)) throw new Error('Checkpoint owner mismatch');
     if (!record) {
@@ -31,11 +34,13 @@ export class CheckpointStore {
     return record;
   }
   private save(record: WorkCheckpoint) {
+    assertArtifactPathNoLinks(this.path);
     record.updatedAt = new Date().toISOString();
     this.records = this.clean(this.records.slice(-200));
     mkdirSync(dirname(this.path), { recursive: true });
-    const temporary = `${this.path}.${process.pid}.tmp`;
-    writeFileSync(temporary, JSON.stringify({ version: 1, records: this.records }, null, 2), { mode: 0o600 });
+    assertArtifactPathNoLinks(this.path);
+    const temporary = `${this.path}.${randomUUID()}.tmp`;
+    writeFileSync(temporary, JSON.stringify({ version: 1, records: this.records }, null, 2), { mode: 0o600, flag: 'wx' });
     renameSync(temporary, this.path);
     this.emit('member.soleil.progress.saved', this.clean({ ...record }), { taskId: record.taskId, agentId: record.agentId });
   }

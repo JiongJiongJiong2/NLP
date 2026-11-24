@@ -57,7 +57,7 @@ test('unrelated inventory tasks inherit real files, conversation and results acr
     assert.equal(second.report.status, 'success', second.report.results[0]?.error);
     assert.ok(observedPrior);
     assert.deepEqual(JSON.parse(readFileSync(join(workspaceRoot, 'stock.json'), 'utf8')), { name: 'tea', count: 4 });
-    assert.equal(first.report.usage.modelCalls, 7); assert.equal(second.report.usage.modelCalls, 8);
+    assert.equal(first.report.usage.modelCalls, 6); assert.equal(second.report.usage.modelCalls, 7);
     assert.equal(second.report.results.length, 1); // Historical usage and results are not re-billed/reported as new work.
     const isolated = new FileMemoryStore(`${join(directory, 'another-workspace')}.memory.json`);
     assert.deepEqual(await isolated.search('Aster', builder.id), []);

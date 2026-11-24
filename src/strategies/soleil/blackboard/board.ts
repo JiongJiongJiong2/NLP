@@ -1,3 +1,4 @@
+import { PLAN_LIMITS } from './plan-contract.js';
 import type { AgentDefinition, EmitEvent, Task, TaskResult } from '../../../index.js';
 
 export interface Bid { agentId: string; score: number; reason: string }
@@ -82,7 +83,7 @@ export class TaskBoard {
       if (!(entry.task.requiredCapabilities ?? []).every((capability) => worker.capabilities.includes(capability))) {
         throw new Error(`Worker ${worker.id} does not meet required capabilities for ${assignment.taskId}`);
       }
-      if (!assignment.reason.trim() || assignment.reason.length > 1000) throw new Error('Assignment reason must contain 1 to 1000 characters');
+      if (!assignment.reason.trim() || assignment.reason.length > PLAN_LIMITS.reason) throw new Error(`Assignment reason must contain 1 to ${PLAN_LIMITS.reason} characters`);
     }
     for (const assignment of assignments) {
       const entry = this.mutable(assignment.taskId);
@@ -127,7 +128,7 @@ export class TaskBoard {
   }
   bid(id: string, agent: AgentDefinition, score: number, reason: string) {
     if (!this.ready(id) || !this.compatible(id, agent)) throw new Error('Task is not ready or agent is incompatible');
-    if (!Number.isFinite(score) || score < 0 || score > 1 || !reason.trim() || reason.length > 2000) throw new Error('Invalid suitability bid');
+    if (!Number.isFinite(score) || score < 0 || score > 1 || !reason.trim() || reason.length > PLAN_LIMITS.reason) throw new Error('Invalid suitability bid');
     const entry = this.mutable(id);
     if (entry.bids.some((bid) => bid.agentId === agent.id)) throw new Error('Only one bid per agent and task');
     entry.bids.push({ agentId: agent.id, score, reason });

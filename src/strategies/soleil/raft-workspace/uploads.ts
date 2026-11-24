@@ -6,6 +6,7 @@ import { Type } from '@sinclair/typebox';
 import type { AgentTool } from '@mariozechner/pi-agent-core';
 import type { AgentDefinition, EmitEvent, Task } from '../../../index.js';
 import type { ExtractedDocument } from './upload-parser.js';
+import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_TASK_UPLOADS = 8;
@@ -48,7 +49,14 @@ export class UploadStore {
   constructor(readonly root: string, private readonly sanitize: (text: string) => string = text => text) { this.root = resolve(root); }
 
   private safeRoot(create = false): void {
-    if (create) mkdirSync(this.root, { recursive: true, mode: 0o700 });
+    try {
+      assertArtifactPathNoLinks(this.root);
+      if (create) mkdirSync(this.root, { recursive: true, mode: 0o700 });
+      assertArtifactPathNoLinks(this.root);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('symbolic links')) throw new Error('上传目录及父目录不可使用符号链接');
+      throw error;
+    }
     if (lstatSync(this.root).isSymbolicLink() || !lstatSync(this.root).isDirectory()) throw new Error('上传目录不可使用符号链接');
   }
   private path(id: string, file: 'metadata.json' | 'source.bin' | 'text.txt'): string {

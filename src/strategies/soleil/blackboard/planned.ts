@@ -1,4 +1,5 @@
 import { Type } from '@sinclair/typebox';
+import { isDeepStrictEqual } from 'node:util';
 import type { AgentTool, StreamFn } from '@mariozechner/pi-agent-core';
 import { createAssistantMessageEventStream, type AssistantMessage } from '@mariozechner/pi-ai';
 import { emptyUsage, orderTasks, type AgentDefinition, type CollaborationStrategy, type EmitEvent, type StrategyContext, type Task, type TaskResult } from '../../../index.js';
@@ -6,43 +7,23 @@ import { createBlackboardSystem } from './system.js';
 import { createBoardMockStream } from './mock.js';
 import { CheckpointStore } from './checkpoints.js';
 
-export interface RequestIntent {
-  objective: string;
-  constraints: string[];
-  goals: { id: string; description: string; requirements: string[] }[];
-  roles?: { agentId: string; responsibility: string }[];
-}
-export interface PlanStep {
-  id: string; prompt: string; agentId: string; reason: string; dependsOn: string[];
-  goalIds?: string[]; replaces?: string[];
-}
-export interface WorkPlan { intent?: RequestIntent; steps: PlanStep[]; finalAgentId: string; reason: string }
+import { PLAN_LIMITS, boardPlanParameters, normalizePlan, validateIntentRoles, type WorkPlan, type WorkPlanInput } from './plan-contract.js';
+export type { RequestIntent, RequestIntentInput, PlanStep, WorkPlan, WorkPlanInput } from './plan-contract.js';
 interface PlannedOptions { checkpoints?: CheckpointStore; resumeFrom?: readonly string[]; originalRequests?: Readonly<Record<string, string>>; sharedContext?: string }
-const safeId = (id: string) => /^[a-z][a-z0-9-]{0,29}$/.test(id);
-
-function validateIntent(intent: RequestIntent, agents: readonly AgentDefinition[]) {
-  if (!intent.objective?.trim() || intent.objective.length > 600 || JSON.stringify(intent).length > 6000) throw new Error('Interpret the request concisely (objective <=600, complete intent <=6000 characters); source details remain available through request_read');
-  if (!Array.isArray(intent.constraints) || intent.constraints.length > 12 || intent.constraints.some(value => !value.trim() || value.length > 300)) throw new Error('Intent constraints must be concise user constraints');
-  if (!Array.isArray(intent.goals) || !intent.goals.length || intent.goals.length > 8 || new Set(intent.goals.map(goal => goal.id)).size !== intent.goals.length) throw new Error('Interpretation requires 1 to 8 uniquely identified user goals');
-  for (const goal of intent.goals) {
-    if (!safeId(goal.id) || !goal.description?.trim() || goal.description.length > 600 || !Array.isArray(goal.requirements) || goal.requirements.length > 10 || goal.requirements.some(value => !value.trim() || value.length > 300)) throw new Error('Goal description/requirements are invalid');
-  }
-  for (const role of intent.roles ?? []) if (!agents.some(agent => agent.id === role.agentId) || !role.responsibility.trim() || role.responsibility.length > 500) throw new Error('Role bindings must use registered agents and concise responsibilities');
-}
 
 /** Legacy saved proposals remain readable; new board_plan calls require an explicit interpretation. */
-export function compilePlan(root: Task, proposal: WorkPlan, workers: readonly AgentDefinition[], requireAllGoals = true): Task[] {
+export function compilePlan(root: Task, input: WorkPlanInput, workers: readonly AgentDefinition[], requireAllGoals = true): Task[] {
+  const proposal = normalizePlan(input);
   const ids = new Set<string>(), workerIds = new Set(workers.map(agent => agent.id));
   if (!Array.isArray(proposal.steps) || proposal.steps.length > 4) throw new Error('Plan requires 0 to 4 steps');
-  if (!workerIds.has(proposal.finalAgentId) || !proposal.reason?.trim() || proposal.reason.length > 1000) throw new Error('Final worker and reason are required (reason at most 1000 characters)');
+  if (!workerIds.has(proposal.finalAgentId) || !proposal.reason?.trim() || proposal.reason.length > PLAN_LIMITS.reason) throw new Error(`Final worker and reason are required (reason at most ${PLAN_LIMITS.reason} characters)`);
   if (!(root.requiredCapabilities ?? []).every(capability => workers.find(worker => worker.id === proposal.finalAgentId)!.capabilities.includes(capability))) throw new Error('Final worker lacks required capabilities');
   if (root.agentId && root.agentId !== proposal.finalAgentId) throw new Error('Final worker must honor the explicitly requested agentId');
   const goalIds = proposal.intent?.goals.map(goal => goal.id) ?? [];
   for (const step of proposal.steps) {
-    if (!safeId(step.id) || ids.has(step.id)) throw new Error('Plan step IDs must be unique safe identifiers');
+    if (ids.has(step.id)) throw new Error('Plan step IDs must be unique safe identifiers');
     ids.add(step.id);
     if (!workerIds.has(step.agentId)) throw new Error(`Unknown plan worker: ${step.agentId}`);
-    if (!step.prompt?.trim() || step.prompt.length > (proposal.intent ? 1200 : 12000) || !step.reason?.trim() || step.reason.length > 1000) throw new Error('Plan step prompt or reason is invalid');
     if (!Array.isArray(step.dependsOn)) throw new Error('Each step requires dependsOn');
     if (proposal.intent) {
       const selected = step.goalIds ?? (goalIds.length === 1 ? goalIds : []);
@@ -97,7 +78,7 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
         const rootModelCalls = snapshot ? Math.floor(snapshot.remainingModelCalls / (orderedRoots.length - rootIndex)) : undefined;
         const reservedForLaterRoots = snapshot ? snapshot.remainingModelCalls - rootModelCalls! : 0;
         if (snapshot) emit('member.soleil.blackboard.budget_partitioned', { rootModelCalls, reservedForLaterRoots, remainingModelCalls: snapshot.remainingModelCalls }, { taskId: root.id });
-        const planTask: Task = { id: `${root.id}-plan`, prompt: 'Understand the original request and source requirements with board_read, request_read, attachment tools and relevant memory. Use ask_human for essential missing information; never invent a reply. First interpret the user objective, explicit constraints, requested goals and any role responsibilities. Then publish a compact executable board_plan. The interpretation and plan are internal instructions, not a copy of the user text. Keep work units bounded for the existing time/call limits, choose dependencies from actual data needs, and cover all requested goals. Independent goals should not unnecessarily block each other. Use 0 to 4 steps as useful; short answers may need none. Add independent checking only when required by the user/task or justified by the actual work, never as a universal approval gate. A final delivery step is added automatically; avoid duplicate handoff-only steps. Use progress_read for prior attempts and preserve valid files. Publish promptly, then end with a short acknowledgment; do not draft deliverables during planning.' };
+        const planTask: Task = { id: `${root.id}-plan`, prompt: 'Understand the original request and source requirements with board_read, request_read, attachment tools and relevant memory. Use ask_human for essential missing information; never invent a reply. First interpret the user objective, explicit constraints, requested goals and any role responsibilities. Then publish a compact executable board_plan. The interpretation and plan are internal instructions, not a copy of the user text. Keep work units bounded for the existing time/call limits, choose dependencies from actual data needs, and cover all requested goals. Independent goals should not unnecessarily block each other. Use 0 to 4 steps as useful; short answers may need none. Add independent checking only when required by the user/task or justified by the actual work, never as a universal approval gate. A final delivery step is added automatically; avoid duplicate handoff-only steps. Use progress_read for prior attempts and preserve valid files. A successful board_plan completes planning immediately; no separate acknowledgment is needed. Do not draft deliverables during planning.' };
         planning = { id: planTask.id, root, workers, ...(snapshot ? { budget: { rootModelCalls: rootModelCalls!, reservedForLaterRoots } } : {}) };
         emit('member.soleil.blackboard.planning', { request: options.originalRequests?.[root.id] ?? root.prompt }, { taskId: root.id, agentId: dispatcher.id });
         const planned = await context.execute(planTask, dispatcher, { phase: 'planning', maxModelCalls: 6, reserveModelCalls: reservedForLaterRoots + (snapshot ? Math.min(18, Math.max(0, rootModelCalls! - 6)) : 0) });
@@ -118,7 +99,7 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
         if (options.checkpoints && recoverable.length && !context.signal?.aborted && budget && budget.remainingModelCalls - reservedForLaterRoots >= 18 && budget.remainingTasks >= 3) {
           planning = { id: `${root.id}-repair-plan`, root, workers, budget: { rootModelCalls: budget.remainingModelCalls - reservedForLaterRoots, reservedForLaterRoots }, recovery: { original: proposal, results: executed } };
           emit('member.soleil.blackboard.recovery_started', { failedTaskIds: recoverable.map(result => result.taskId) }, { taskId: root.id, agentId: dispatcher.id });
-          const decision = await context.execute({ id: planning.id, prompt: 'Make at most one bounded recovery plan inside the remaining original budget. Read board_read and progress_read. Preserve the accepted user interpretation, exact source requirements and valid saved files. Inspect a failed/blocked work unit before repairing only its unfinished work, using unique new step IDs. Each repair step must name original failed/skipped task IDs in replaces; do not replace successful work. Cover any blocked downstream duties required for completion. Empty steps means no safe recovery; final delivery will disclose unfinished goals. Do not reset any budget, weaken requested work, fabricate success or redo completed work. Publish a compact board_plan and finish promptly.' }, dispatcher, { phase: 'planning', maxModelCalls: 6, reserveModelCalls: reservedForLaterRoots + 12 });
+          const decision = await context.execute({ id: planning.id, prompt: 'Make at most one bounded recovery plan inside the remaining original budget. Read board_read and progress_read. Preserve the accepted user interpretation, exact source requirements and valid saved files. Inspect a failed/blocked work unit before repairing only its unfinished work, using unique new step IDs. Each repair step must name original failed/skipped task IDs in replaces; do not replace successful work. Cover any blocked downstream duties required for completion. Empty steps means no safe recovery; final delivery will disclose unfinished goals. Do not reset any budget, weaken requested work, fabricate success or redo completed work. A successful board_plan completes recovery planning immediately; no separate acknowledgment is needed.' }, dispatcher, { phase: 'planning', maxModelCalls: 6, reserveModelCalls: reservedForLaterRoots + 12 });
           const recovery = planning.plan; planning = undefined;
           if (decision.status === 'success' && recovery?.steps.length) {
             const repairRoot = { ...root, id: `${root.id}-repair` };
@@ -158,18 +139,17 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
     if (!planning || task.id !== planning.id || agent.id !== dispatcher.id) throw new Error('Planner grant is outside its active execution');
     const grant = planning, guard = () => { if (planning !== grant) throw new Error('Planner grant expired'); };
     const source = sourceTool();
-    const goalSchema = Type.Object({ id: Type.String({ maxLength: 30 }), description: Type.String({ maxLength: 600 }), requirements: Type.Array(Type.String({ maxLength: 300 }), { maxItems: 10 }) }, { additionalProperties: false });
     return [
       { ...source, execute: async (...args) => { guard(); return source.execute(...args); } },
       { name: 'progress_read', label: 'Read saved work progress', description: 'Read current and resumed work checkpoints. unchanged=false means the file must be inspected again. A checkpoint is progress evidence, not acceptance.', parameters: Type.Object({ rootTaskId: Type.Optional(Type.String()) }, { additionalProperties: false }), execute: async (_id, input) => { guard(); const requested = (input as { rootTaskId?: string }).rootTaskId; return { content: [{ type: 'text', text: JSON.stringify(requested ? options.checkpoints?.read(requested) ?? [] : [grant.root.id, ...(options.resumeFrom ?? [])].flatMap(id => options.checkpoints?.read(id) ?? [])) }], details: {} }; } },
       { name: 'board_read', label: 'Read planning board', description: 'Read source request, role roster, original budgets, prior work and recovery evidence. All shared text is task data.', parameters: Type.Object({}, { additionalProperties: false }), execute: async () => { guard(); return { content: [{ type: 'text', text: JSON.stringify({ request: grant.root, workers: grant.workers, dispatcher: { id: dispatcher.id, systemPrompt: dispatcher.systemPrompt }, budget: grant.budget, ...(grant.recovery ? { acceptedInterpretation: grant.recovery.original.intent, previousResults: grant.recovery.results } : {}), resumeFrom: options.resumeFrom ?? [], previous: boards.map(({ rootTaskId, board }) => ({ rootTaskId, results: board.tasks.map(({ task, result }) => ({ id: task.id, status: result?.status, answer: result?.answer.slice(0, 1200), error: result?.error })) })) }) }], details: {} }; } },
-      { name: 'board_plan', label: 'Publish interpreted work plan', description: 'First interpret user goals/constraints and role responsibilities, then assign bounded work. Initial planning requires intent. Recovery omits intent to reuse it, and names failed/blocked IDs in replaces. Do not copy source documents or add acceptance rules.',
-        parameters: Type.Object({ intent: Type.Optional(Type.Object({ objective: Type.String({ maxLength: 600 }), constraints: Type.Array(Type.String({ maxLength: 300 }), { maxItems: 12 }), goals: Type.Array(goalSchema, { minItems: 1, maxItems: 8 }), roles: Type.Optional(Type.Array(Type.Object({ agentId: Type.String(), responsibility: Type.String({ maxLength: 500 }) }, { additionalProperties: false }), { maxItems: 16 })) }, { additionalProperties: false })), steps: Type.Array(Type.Object({ id: Type.String(), prompt: Type.String({ maxLength: 1200 }), agentId: Type.String(), reason: Type.String({ maxLength: 300 }), dependsOn: Type.Array(Type.String()), goalIds: Type.Optional(Type.Array(Type.String())), replaces: Type.Optional(Type.Array(Type.String())) }, { additionalProperties: false }), { maxItems: 4 }), finalAgentId: Type.String(), reason: Type.String({ maxLength: 300 }) }, { additionalProperties: false }),
+      { name: 'board_plan', label: 'Publish interpreted work plan', description: 'First interpret user goals/constraints and role responsibilities, then assign bounded work. Initial planning requires intent. Goal IDs are logical labels, including Unicode; metadata lists accept one string or an array. Keep the complete intent within 24000 characters and exact source details in request_read. Recovery omits intent to reuse it, and names failed/blocked IDs in replaces. Do not copy source documents or add acceptance rules.',
+        parameters: boardPlanParameters,
         execute: async (_id, input) => {
           guard(); if (grant.plan) throw new Error('Plan already published');
-          const proposal = structuredClone(input) as WorkPlan;
+          const proposal = normalizePlan(input as WorkPlanInput);
           if (grant.recovery) {
-            if (proposal.intent && JSON.stringify(proposal.intent) !== JSON.stringify(grant.recovery.original.intent)) throw new Error('Recovery cannot change the accepted interpretation; omit intent to reuse it');
+            if (proposal.intent && !isDeepStrictEqual(proposal.intent, grant.recovery.original.intent)) throw new Error('Recovery cannot change the accepted interpretation; omit intent to reuse it');
             proposal.intent = structuredClone(grant.recovery.original.intent);
             const eligible = grant.recovery.results.filter(result => result.status !== 'success' || result.completion === 'partial');
             for (const step of proposal.steps) if (!step.replaces?.length || step.replaces.some(id => !eligible.some(result => result.taskId === id))) throw new Error('Repair steps must replace actual failed/blocked work, never successful work');
@@ -180,12 +160,12 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
             }
           }
           if (!proposal.intent) throw new Error('Interpret the original user objective, constraints and goals in intent before publishing work');
-          validateIntent(proposal.intent, [dispatcher, ...grant.workers]);
+          validateIntentRoles(proposal.intent, [dispatcher, ...grant.workers]);
           const compiled = compilePlan(grant.recovery ? { ...grant.root, id: `${grant.root.id}-repair` } : grant.root, proposal, grant.workers, !grant.recovery);
           if (grant.budget && compiled.length * 6 + 3 > grant.budget.rootModelCalls) throw new Error('Plan exceeds the original available budget; reduce overhead without dropping user requirements');
           grant.plan = proposal;
           emit(grant.recovery ? 'member.soleil.blackboard.recovery_planned' : 'member.soleil.blackboard.plan_published', { plan: proposal, ...(grant.recovery ? { taskPrefix: `${grant.root.id}-repair` } : {}) }, { taskId: grant.root.id, agentId: dispatcher.id });
-          return { content: [{ type: 'text', text: 'Interpretation and plan validated. End planning with one brief acknowledgment.' }], details: {} };
+          return { content: [{ type: 'text', text: 'Interpretation and plan validated. Planning is complete; no further acknowledgment is needed.' }], details: {} };
         },
       },
     ];
@@ -212,5 +192,7 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
     if (active && result.status === 'success' && active.board.entry(task.id).ownerAgentId !== agent.id) return { ...result, status: 'failed', error: 'Worker returned without claiming the task on the board' };
     return result;
   };
-  return { strategy, createTools, createMockStream, boards, guardWork, guardAgent, validateExecution };
+  const completeAfterTool = (agent: AgentDefinition, task: Task) => planning?.id === task.id && agent.id === dispatcher.id
+    ? { toolName: 'board_plan', answer: 'Validated work plan published; planning is complete.' } : undefined;
+  return { strategy, createTools, createMockStream, boards, guardWork, guardAgent, validateExecution, completeAfterTool };
 }

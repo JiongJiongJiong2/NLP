@@ -1,10 +1,12 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
+import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 
 export interface WorkspaceArtifact { path: string; bytes: number }
 export function artifactPath(root: string, input: string): string {
   const base = resolve(root), path = resolve(base, input), rel = relative(base, path);
+  assertArtifactPathNoLinks(base);
   if (!rel || isAbsolute(input) || rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Artifact path must stay inside workspace');
   let cursor = base;
   for (const segment of ['', ...rel.split(sep)]) {
@@ -17,6 +19,7 @@ export function artifactPath(root: string, input: string): string {
 }
 export function listArtifacts(root?: string): WorkspaceArtifact[] {
   if (!root || !existsSync(root) || lstatSync(root).isSymbolicLink()) return [];
+  try { assertArtifactPathNoLinks(root); } catch { return []; }
   const files: WorkspaceArtifact[] = [];
   let visited = 0;
   const walk = (directory: string, depth: number) => {

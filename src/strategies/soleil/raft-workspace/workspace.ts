@@ -5,6 +5,7 @@ import { artifactZip, listArtifacts, readArtifact, type WorkspaceArtifact } from
 import { MAX_TASK_UPLOADS, UploadStore, uploadPrompt, type WorkspaceUpload } from './uploads.js';
 import type { RequestIntent } from '../blackboard/planned.js';
 import type { WorkCheckpoint } from '../blackboard/checkpoints.js';
+import { assertArtifactPathNoLinks } from '../../../scenarios/workspace.js';
 
 export type WorkspaceTaskStatus = 'queued' | 'working' | 'waiting_for_input' | 'interrupted' | 'partial' | 'completed' | 'awaiting_review' | 'reviewing' | 'awaiting_approval' | 'needs_changes' | 'approved' | 'closed' | 'failed';
 export interface WorkspaceMessage {
@@ -67,6 +68,7 @@ interface WorkspaceOptions {
 }
 
 function load(path: string): PersistedState {
+  assertArtifactPathNoLinks(path);
   if (!existsSync(path)) return { version: 1, messages: [], tasks: [] };
   const parsed = JSON.parse(readFileSync(path, 'utf8')) as PersistedState;
   if (parsed.version !== 1 || !Array.isArray(parsed.messages) || !Array.isArray(parsed.tasks) || (parsed.questions !== undefined && !Array.isArray(parsed.questions))) throw new Error('Workspace state file has an unsupported format');
@@ -75,6 +77,8 @@ function load(path: string): PersistedState {
 
 export class WorkspaceService {
   readonly uploads: UploadStore;
+  /** Trusted host location for registering this service; never accepted from HTTP input. */
+  get statePath(): string { return this.options.path; }
   private readonly state: PersistedState;
   private readonly listeners = new Set<(event: { type: string; data: unknown }) => void>();
   private queue: Promise<void> = Promise.resolve();
@@ -99,7 +103,11 @@ export class WorkspaceService {
   }
 
   snapshot(): WorkspaceSnapshot {
-    return structuredClone({ ...this.state, questions: this.state.questions!, uploads: this.uploads.list(), artifacts: listArtifacts(this.options.artifactRoot), memory: 'workspace-persistent' as const, agents: this.options.agents, provider: this.options.provider, model: this.options.model });
+    assertArtifactPathNoLinks(this.options.path);
+    return this.stateSnapshot(this.uploads.list(), listArtifacts(this.options.artifactRoot));
+  }
+  private stateSnapshot(uploads: WorkspaceUpload[], artifacts: WorkspaceArtifact[]): WorkspaceSnapshot {
+    return structuredClone({ ...this.state, questions: this.state.questions!, uploads, artifacts, memory: 'workspace-persistent' as const, agents: this.options.agents, provider: this.options.provider, model: this.options.model });
   }
 
   subscribe(listener: (event: { type: string; data: unknown }) => void): () => void {
@@ -108,9 +116,11 @@ export class WorkspaceService {
   }
 
   private save(): void {
+    assertArtifactPathNoLinks(this.options.path);
     mkdirSync(dirname(this.options.path), { recursive: true });
-    const temporary = `${this.options.path}.${process.pid}.tmp`;
-    writeFileSync(temporary, `${JSON.stringify(this.state, null, 2)}\n`, { mode: 0o600 });
+    assertArtifactPathNoLinks(this.options.path);
+    const temporary = `${this.options.path}.${randomUUID()}.tmp`;
+    writeFileSync(temporary, `${JSON.stringify(this.state, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
     renameSync(temporary, this.options.path);
   }
 
@@ -131,7 +141,16 @@ export class WorkspaceService {
   private schedule(work: () => Promise<void>): void {
     const next = this.queue.then(work);
     this.queue = next.catch((error: unknown) => {
-      this.addMessage('workspace', 'Workspace', 'system', `Background action failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      try { this.addMessage('workspace', 'Workspace', 'system', `Background action failed: ${error instanceof Error ? error.message : 'unknown error'}`); }
+      catch {
+        // An unavailable directory must never redirect a background write or
+        // cause an unhandled rejection while trying to persist its own error.
+        for (const task of this.state.tasks) if (['queued', 'working', 'waiting_for_input', 'reviewing'].includes(task.status)) {
+          task.status = 'interrupted'; task.error = '工作区存储不可用，未写入其他工作区。';
+        }
+        const data = this.stateSnapshot([], []);
+        for (const listener of this.listeners) { try { listener({ type: 'state', data }); } catch { /* The client may already be disconnected. */ } }
+      }
     });
   }
 

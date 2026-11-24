@@ -49,6 +49,7 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
   });
   const runtime = new PiRuntime(config.runtime, {
     captureMessages: options.captureMessages,
+    completeAfterTool: system.completeAfterTool,
     deferToolsNearDeadline: ['web_search', 'web_fetch'],
     createTools: (agent, task) => {
       const base = system.createTools(agent, task);

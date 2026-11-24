@@ -10,6 +10,7 @@ import {
 import { createMockStream, failureStream } from './mock-stream.js';
 import { ExecutionDeadline } from './deadline.js';
 
+const toolCompletionSignal = 'Execution completed by its successful terminal tool';
 // Fallback only when the provider supplies no input usage. Leave context headroom;
 // this is an estimate, not a tokenizer or a guarantee about gateway limits.
 function estimateTokens(value: unknown): number {
@@ -27,6 +28,8 @@ export interface PiRuntimeOptions {
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
+  /** Host-selected terminal tool; a successful execution completes this task without another model response. */
+  completeAfterTool?: (agent: AgentDefinition, task: Task) => { toolName: string; answer: string } | undefined;
   /** Transport inactivity threshold, bounded by the original task timeout. */
   streamIdleTimeoutMs?: number;
   /** Stop optional new research in the closing portion of the original deadline. */
@@ -49,6 +52,7 @@ export class PiRuntime implements AgentRuntime {
     let truncatedToolCalls = false;
     let idleRetries = 0;
     let idleInterrupted = false;
+    let toolCompletion: { toolName: string; answer: string } | undefined;
     const maxContinuations = this.config.maxOutputContinuations ?? 2;
     const scope = { taskId: task.id, agentId: definition.id };
     const cleanText = (text: string): string => this.config.apiKey ? text.split(this.config.apiKey).join('[REDACTED]') : text;
@@ -61,6 +65,12 @@ export class PiRuntime implements AgentRuntime {
       ...(truncations ? { outputRecovery: { truncations, continuations } } : {}),
       ...(idleRetries ? { requestRecovery: { idleRetries } } : {}),
     });
+    const succeeded = (answer: string): TaskResult => {
+      if (truncations) context.emit('runtime.output_recovered', { truncations, continuations }, scope);
+      return { ...scope, status: 'success', answer: cleanText(answer), elapsedMs: performance.now() - started, usage,
+        ...(truncations ? { outputRecovery: { truncations, continuations } } : {}),
+        ...(idleRetries ? { requestRecovery: { idleRetries } } : {}) };
+    };
     if (context.signal?.aborted) return failed('Task cancelled');
     if (this.config.provider === 'ust' && (!this.config.apiKey || !this.config.baseUrl)) {
       return failed('UST_API_KEY and UST_BASE_URL must be configured before live execution');
@@ -124,6 +134,21 @@ export class PiRuntime implements AgentRuntime {
           return tool.execute(...args);
         },
       }));
+      const terminal = this.options.completeAfterTool?.(definition, task);
+      if (terminal) {
+        if (!tools.some(tool => tool.name === terminal.toolName) || !terminal.answer.trim()) throw new Error('Tool completion requires a registered tool and a nonempty host acknowledgment');
+        const acknowledgment = { toolName: terminal.toolName, answer: cleanText(terminal.answer) };
+        for (const [index, tool] of tools.entries()) {
+          tools[index] = { ...tool, execute: async (...args) => {
+            if (toolCompletion) throw new Error('Execution already completed after its terminal tool; no further tools may run');
+            if (context.signal?.aborted) throw new Error('Task cancelled');
+            if (deadline.expired()) throw new Error(timeoutReason);
+            const result = await tool.execute(...args);
+            if (tool.name === acknowledgment.toolName && !context.signal?.aborted && !deadline.expired()) toolCompletion = acknowledgment;
+            return result;
+          } };
+        }
+      }
     } catch (error) {
       return failed(error);
     }
@@ -137,6 +162,11 @@ export class PiRuntime implements AgentRuntime {
     let activeCall: { modelCall: number; startedAt: number; lastProgressAt: number; firstProgressMs?: number; streamedCharacters: number } | undefined;
     let callWarningEmitted = false;
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
+      // Pinned Pi always asks for another response after tools. End its loop
+      // locally before transport, call accounting or the next budget check.
+      // Its local stop signal is replaced only by the successful host-selected
+      // tool result below; failed/truncated tools cannot set this state.
+      if (toolCompletion) return failureStream(selectedModel, toolCompletionSignal, true);
       if (deadline.expired()) { cancel(timeoutReason); return failureStream(selectedModel, timeoutReason, true); }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
@@ -227,6 +257,9 @@ export class PiRuntime implements AgentRuntime {
       streamFn, getApiKey: () => this.config.apiKey,
     });
     const unsubscribe = agent.subscribe((event) => {
+      // This local Pi stop signal is not a provider response or cancellation.
+      // Record runtime.completed_by_tool instead of a synthetic assistant error.
+      if (toolCompletion && 'message' in event && event.message.role === 'assistant' && event.message.errorMessage === toolCompletionSignal) return;
       const data: Record<string, unknown> = {};
       if (event.type === 'message_update') return;
       if (event.type === 'message_start' || event.type === 'message_end') {
@@ -247,6 +280,11 @@ export class PiRuntime implements AgentRuntime {
       if ('toolName' in event) data.toolName = event.toolName;
       if (event.type === 'tool_execution_end') {
         data.isError = event.isError;
+        if (event.isError) {
+          const content: unknown = event.result?.content;
+          const detail = Array.isArray(content) ? content.flatMap((part: unknown) => part && typeof part === 'object' && 'type' in part && part.type === 'text' && 'text' in part && typeof part.text === 'string' ? [part.text] : []).join('\n') : '';
+          data.errorDetail = cleanText(detail).slice(0, 2000);
+        }
         if (this.options.captureMessages) { data.toolCallId = event.toolCallId; data.result = event.result; }
       }
       context.emit(`pi.${event.type}`, redact(data, [this.config.apiKey ?? '']) as Record<string, unknown>, scope);
@@ -285,6 +323,10 @@ export class PiRuntime implements AgentRuntime {
         await Promise.race([running, stopped]);
         if (deadline.expired()) cancel(timeoutReason);
         if (stopReason) return failed(stopReason);
+        if (toolCompletion) {
+          context.emit('runtime.completed_by_tool', { toolName: toolCompletion.toolName, budgetPhase: context.budgetPhase }, scope);
+          return succeeded(toolCompletion.answer);
+        }
         const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
         if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
           if (idleInterrupted) {
@@ -306,10 +348,7 @@ export class PiRuntime implements AgentRuntime {
         if (last.stopReason !== 'length') {
           if (!text.trim()) return failed('Agent produced no text answer');
           const answer = [...fragments, text].join('');
-          if (truncations) context.emit('runtime.output_recovered', { truncations, continuations }, scope);
-          return { ...scope, status: 'success', answer, elapsedMs: performance.now() - started, usage,
-            ...(truncations ? { outputRecovery: { truncations, continuations } } : {}),
-            ...(idleRetries ? { requestRecovery: { idleRetries } } : {}) };
+          return succeeded(answer);
         }
         truncations++;
         if (!truncatedToolCalls && text.trim()) fragments.push(text);

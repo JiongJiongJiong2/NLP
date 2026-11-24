@@ -49,6 +49,10 @@
 
 工具实现需要处理传入的取消信号，说明参数、输出和副作用，并提供适当验证。扩展工具代码与平台在同一进程权限下运行，平台不对任意工具提供沙箱隔离。所有模型调用，包括子角色和评审角色，统一走公共运行层；自行调用另一个 SDK 会使公共计量不完整，不能用于声称符合统一预算的实验。
 
+`PiRuntimeOptions.completeAfterTool(agent, task)` 是可选的宿主完成机制，返回 `{toolName, answer}`，工具必须已注册，`answer` 为非空的宿主状态说明。只有工具通过参数校验并正常返回，且没有取消或超过原截止时间，才完成当前执行；后续工具不再执行。固定版本 Pi 的下一次响应循环在本地停止，不访问模型、不增加调用或 token，不把内部停止信号写成模型错误或伪造模型回答。未配置时仍要求模型文本收尾。宿主记录 `runtime.completed_by_tool`（`toolName` 和可选 `budgetPhase`），保持 v1 事件外层；这证明所选工具执行完成，不代表产物质量通过。
+
+共享协作引擎将 `system.completeAfterTool` 接入运行层，仅对活动 dispatcher 的首次/恢复规划选定 `board_plan`，不依据任务 ID 后缀、模型输出的 `completed` 字段或 Worker 的 `board_post` 判定完成。直接装配 `createPlannedBlackboardSystem` 与 `PiRuntime` 的调用方可同时传入 `createTools: system.createTools` 和 `completeAfterTool: system.completeAfterTool`；原调用兼容保留。规划仍最多 6 次模型调用，根结果仍必须由实际 runtime 返回并经过网关核对，Worker 认领、预算预留和最终交付要求不变。
+
 UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提示词、提交、日志和报告中不存放密钥。默认演示和 CI 保持离线；真实 API 的协议能力先用小样例确认，再开始实验。
 
 ## 预算和计量
@@ -85,6 +89,22 @@ PiRuntime 在原调用与时间上限内发送预算收尾提示；真实流式�
 
 Soleil 新的 `board_plan` 初始调用要求 `intent`。旧的持久计划和 `compilePlan` 调用可继续读取旧结构；模型工具调用需迁移为例如 `{intent: {objective: "整理资料", constraints: [], goals: [{id: "report", description: "交付报告", requirements: []}]}, steps: [], finalAgentId: "worker-a", reason: "直接处理短任务"}`。多目标步骤用 `goalIds` 追踪；恢复计划省略 `intent` 复用已接受解释，用 `replaces` 指定真实失败或跳过的旧步骤，不能替换成功工作或删掉相关目标。
 
+`WorkPlanInput` 兼容标准 `WorkPlan`，并允许 `constraints`、目标 `requirements` 和步骤 `goalIds` 使用单段文字；前两项可省略。`normalizePlan` 去除字段首尾空白，把这些简写转换为数组，不拆分正文、不改变角色身份或丢弃要求；发布事件和持久计划仍为标准 `WorkPlan`。例如 `{intent: {objective: "整理资料", goals: [{id: "目标_1", description: "交付报告", requirements: "保留原始引用"}]}, steps: [], finalAgentId: "worker-a", reason: "直接处理"}` 可规范化接入。恢复时比较规范化的已接受解释，字段顺序变化不会被当成新目标，实际内容变化仍拒绝。
+
+规划元数据上限集中在 `blackboard/plan-contract.ts`，工具声明、规范化、编译和实际派发共享限制：理由 4000、目标概述/描述 2000、单条要求/约束 1200、完整 `intent` 24000 字符；最多 16 个目标、每目标 24 条要求、24 条约束，步骤说明 4000 字符。目标标签最多 128 字符，允许大小写、数字、下划线、中文和空格，去除首尾空白后保持唯一并精确引用；执行步骤 ID 最多 64 字符，模式为 `^[A-Za-z0-9][A-Za-z0-9_-]*$`。错误指出具体字段，例如 `intent.goals[0].description`。原无 `intent` 的直接编译调用仍保留 12000 字符步骤说明上限。以上是兼容性放宽，不提高 Mid-Test 时间、调用或输出预算，不修改 v1 事件外层或质量判定。
+
 新增 `request_read`、`progress_read`、`work_checkpoint` 遵守当前任务/角色授权。`CollaborationOptions.resumeFrom` 显式指定同一工作区前次根任务的进度。进度上限与恢复策略见引擎说明；`member.soleil.progress.saved`、`member.soleil.blackboard.recovery_started/recovery_planned/result_restored` 为新增 v1 事件。任务完成事件可附 `completion/failureCauses`。阶段重建保留真实竞标、认领和交接，不重发已发布任务的发布事件，不据文件存在伪造 runtime 成功。
 
 `PiRuntimeOptions.deferToolsNearDeadline` 可选指定临近原截止时间延后的工具；共享引擎只用于新的网络检索，保留写文件和交接。新增 `runtime.tool_deferred` 不增加额度；`read_shared` 可选返回 `error/completion/failureCauses/partialAnswer/elapsedMs`，原有字段不变。上述离线故障注入验证的是工程行为，不是未知任务或 Mid-Test 的正确性成绩。
+
+默认 `pi.tool_execution_end` 在 `isError: true` 时附带可选 `errorDetail`：仅错误文字，先脱敏已知密钥，再限制为 2000 字符。它说明单次工具失败，不等同任务失败；网页不把该字段当作终态错误。未开启 `captureMessages` 时仍不记录完整参数、成功工具结果或模型对话。离线回归覆盖框架参数校验、工具抛错、长度限制与密钥脱敏。
+
+## 网页多工作区
+
+`createWorkspaceServer(legacyService?, {createService?}?)` 兼容原调用；`legacyService.statePath` 是宿主提供的可信位置，不从 HTTP 接收目录。服务器用 `WorkspaceDirectory` 管理 `workspaces.json` 清单：稳定 ID `default` 映射原服务，初始名称“历史工作区”，保留完整读写/执行能力；新 ID 由宿主生成，状态位于原状态目录下的 `workspaces/<id>/state.json`。工作区名称是最多 120 字符的非空展示文本，不用于拼接路径，规范化后重名返回 409。路径穿越、符号链接、被改写的目录清单与复用旧服务的错误工厂会被拒绝，不回退到其他工作区。自定义服务工厂应按传入状态位置创建相应的独立上传、产物、记忆和进度目录；正式入口继续使用同一 `createWorkspaceService` 装配。
+
+新增 `GET /api/workspaces` 返回 `{workspaces, defaultWorkspaceId}`；`POST /api/workspaces` 接受 `{name}` 创建独立空间，返回 201 及 `{workspace, workspaces, defaultWorkspaceId}`；`POST /api/workspaces/:id/rename` 更新名称并返回同样结构。请求不能提供文件路径等额外字段。原 `/api/state`、`/api/messages`、上传、问题、任务和成果接口仍只对应 `default`；新增 `/api/workspaces/:id/state`、`messages`、`uploads/...`、`questions/...`、`tasks/...`、`artifact`、`artifacts`、`artifacts.zip`、`events` 复用原处理逻辑，工作区不存在时返回 404，绝不静默切回历史工作区。
+
+网页的 `WorkspaceSession` 用显式 ID 生成所有工作区 URL，构造 URL 前拒绝包含点段或分隔符的无效 ID，服务器也在 URL 规范化前拒绝此类路径，避免落入旧接口。切换时关闭旧事件流并拒绝旧响应；同一工作区较晚到达的 POST 快照不能覆盖更新的实时状态。新建请求返回后只有选择仍未变化才自动进入新工作区，浏览器后退等新选择优先。消息、附件上传、问题回答、文件预览和下载各自捕获工作区归属，切换不取消已排队或执行的任务。URL 保存当前选择，输入与待发附件仅在当前页面内按工作区保存。各服务具有独立队列、历史和文件记忆，不设置可被其他页签改写的全局选择。本次没有改变 Pi 调用方式、模型预算、Mid-Test 参数或 v1 事件外层；默认测试和演示仍离线，隔离回归不代表任务内容质量评分。
+
+目录清单读写都限制在 2 MB 内，保存前按实际 UTF-8 字节验证，超限修改不会覆盖可重启的原清单。状态、上传、文件、记忆和进度操作检查完整路径祖先；后台执行或文件解析期间目录若被替换为符号链接，后续操作失败，不写入链接目标。状态/记忆/进度保存使用独占创建的随机临时文件和原子替换；无法写入状态时仅向现有连接报告本工作区内存状态，省略文件和资料列表，不为保存错误而跟随不安全目录。此保护用于本机项目分隔，不声称提供多用户权限控制或抵抗任意同用户本地恶意进程的所有文件竞态。

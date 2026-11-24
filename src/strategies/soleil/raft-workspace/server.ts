@@ -9,6 +9,7 @@ import { dispatcherAgent } from '../blackboard/system.js';
 import { WorkspaceService, type WorkspaceMessage, type WorkspaceTask, type WorkspaceResult } from './workspace.js';
 import { previewType } from './artifacts.js';
 import { createUploadTools, MAX_UPLOAD_BYTES, uploadPrompt, validateUploadName } from './uploads.js';
+import { WorkspaceDirectory, WorkspaceDirectoryError } from './workspace-directory.js';
 
 const webRoot = new URL('./web/', import.meta.url);
 function json(response: ServerResponse, status: number, value: unknown): void {
@@ -76,11 +77,37 @@ export function createWorkspaceService(statePath = '.cache/raft-workspace/state.
   return service;
 }
 
-export function createWorkspaceServer(service = createWorkspaceService()) {
+export function createWorkspaceServer(legacy = createWorkspaceService(), options: { createService?: (statePath: string) => WorkspaceService } = {}) {
+  const directory = new WorkspaceDirectory(legacy, options.createService ?? createWorkspaceService);
+  const catalog = (workspace?: ReturnType<WorkspaceDirectory['create']>) => ({ workspaces: directory.list(), defaultWorkspaceId: directory.defaultWorkspaceId, ...(workspace ? { workspace } : {}) });
+  const workspaceName = (body: Record<string, unknown>) => {
+    if (Object.keys(body).some(key => key !== 'name')) throw new WorkspaceDirectoryError('请仅提供工作区名称 name');
+    return body.name;
+  };
   return createServer(async (request, response) => {
     try {
+      // URL() normalizes dot and backslash segments. Reject those before they
+      // can turn an invalid scoped URL into a genuine legacy API request.
+      const rawPath = (request.url ?? '/').split(/[?#]/, 1)[0]!;
+      for (const segment of rawPath.split('/')) {
+        const decoded = decodeURIComponent(segment);
+        if (decoded === '.' || decoded === '..' || /[/\\\x00-\x1f\x7f]/.test(decoded)) throw new WorkspaceDirectoryError('工作区请求路径无效', 404);
+      }
       const url = new URL(request.url ?? '/', 'http://localhost');
       if (request.method === 'POST' && request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) return json(response, 403, { error: 'Cross-origin writes are not allowed' });
+      if (url.pathname === '/api/workspaces') {
+        if (request.method === 'GET') return json(response, 200, catalog());
+        if (request.method === 'POST') return json(response, 201, catalog(directory.create(workspaceName(await readBody(request)))));
+        return json(response, 404, { error: 'Not found' });
+      }
+      const scope = url.pathname.match(/^\/api\/workspaces\/([^/]+)(\/.*)?$/);
+      let service = legacy;
+      if (scope) {
+        const id = decodeURIComponent(scope[1]!);
+        service = directory.get(id);
+        if (scope[2] === '/rename' && request.method === 'POST') return json(response, 200, catalog(directory.rename(id, workspaceName(await readBody(request)))));
+        url.pathname = `/api${scope[2] ?? ''}`;
+      }
       if (request.method === 'GET' && url.pathname === '/api/state') return json(response, 200, service.snapshot());
       if (request.method === 'POST' && url.pathname === '/api/uploads') {
         const name = validateUploadName(url.searchParams.get('name'));
@@ -143,10 +170,14 @@ export function createWorkspaceServer(service = createWorkspaceService()) {
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
         response.end(readFileSync(new URL('index.html', webRoot))); return;
       }
+      if (request.method === 'GET' && ['/workspace-client.js', '/app.js'].includes(url.pathname)) {
+        response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+        response.end(readFileSync(new URL(url.pathname.slice(1), webRoot))); return;
+      }
       json(response, 404, { error: 'Not found' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Request failed';
-      if (!response.headersSent) json(response, message === 'Request body is too large' ? 413 : message === 'Unknown task' ? 404 : 400, { error: message });
+      if (!response.headersSent) json(response, error instanceof WorkspaceDirectoryError ? error.status : message === 'Request body is too large' ? 413 : message === 'Unknown task' ? 404 : 400, { error: message });
       else response.end();
     }
   });
@@ -155,5 +186,5 @@ export function createWorkspaceServer(service = createWorkspaceService()) {
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
   const server = createWorkspaceServer();
   const port = Number(process.env.PORT ?? 4317);
-  server.listen(port, '127.0.0.1', () => console.log(`Raft-style workspace running at http://127.0.0.1:${port}`));
+  server.listen(port, '127.0.0.1', () => console.log(`blackboard running at http://127.0.0.1:${port}`));
 }

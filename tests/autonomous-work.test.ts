@@ -98,7 +98,8 @@ test('scoped work covers requested goals and preserves source constraints and ro
 });
 
 test('a failed unit leaves independent work and truthful partial delivery runnable, while the report and assertion fail', async () => {
-  const result = await exercise({ calls: 28 });
+  // This offline fixture leaves fewer than 18 calls for repair; planning now saves one acknowledgment call.
+  const result = await exercise({ calls: 27 });
   assert.equal(result.report.status, 'failed'); assert.equal(result.report.results[0]!.completion, 'partial');
   assert.equal(result.report.evaluation.passed, 0); assert.ok(result.rootReadFailure);
   assert.match(result.report.results[0]!.failureCauses![0]!.error, /timed out after 180000/);
