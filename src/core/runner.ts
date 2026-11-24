@@ -14,6 +14,7 @@ import {
   type Usage,
 } from './contracts.js';
 import { AgentRegistry } from './registry.js';
+import { dependencyFailures } from './dependencies.js';
 import { orderTasks, roundRobinStrategy, singleAgentStrategy } from '../strategies/baselines.js';
 
 function freezeDeep<T>(value: T): T {
@@ -36,6 +37,8 @@ function validateResult(result: TaskResult): void {
   }
   if (!Number.isFinite(result.elapsedMs) || result.elapsedMs < 0) throw new Error('Invalid elapsedMs in result.');
   validateUsage(result.usage);
+  if (result.completion !== undefined && result.completion !== 'partial') throw new Error('Invalid completion state.');
+  if (result.failureCauses !== undefined && (!Array.isArray(result.failureCauses) || result.failureCauses.some(cause => !cause || typeof cause.taskId !== 'string' || typeof cause.agentId !== 'string' || typeof cause.error !== 'string'))) throw new Error('Invalid failure causes.');
 }
 
 function failure(task: Task, agentId: string, error: string, status: 'failed' | 'skipped' = 'failed'): TaskResult {
@@ -97,14 +100,16 @@ export async function runExperiment(
     const agent = registry.get(requestedAgent.id);
     const scope = { taskId: task.id, agentId: agent.id };
     let result: TaskResult;
-    const prerequisite = (task.dependsOn ?? []).find((id) => completed.get(id)?.status !== 'success');
+    const dependencies = (task.dependsOn ?? []).map(id => completed.get(id));
+    const causes = dependencyFailures(dependencies);
+    const prerequisite = (task.dependsOn ?? []).find(id => !completed.has(id) || (task.dependsOnMode !== 'settled' && (completed.get(id)?.status !== 'success' || completed.get(id)?.completion === 'partial')));
     const reserved = limits.reserveModelCalls ?? 0;
     const available = Math.max(0, config.maxModelCalls - usage.modelCalls - reserved);
     const remainingCalls = Math.min(available, limits.maxModelCalls === undefined ? available : Math.min(limits.maxModelCalls, config.runtime.maxTurns));
     if (options.signal?.aborted) {
       result = failure(task, agent.id, 'Run cancelled.', 'skipped');
     } else if (prerequisite) {
-      result = failure(task, agent.id, `Dependency ${prerequisite} has not succeeded.`, 'skipped');
+      result = { ...failure(task, agent.id, `Dependency ${prerequisite} has not succeeded.`, 'skipped'), ...(causes.length ? { failureCauses: causes } : {}) };
     } else if (!registry.supports(agent, task)) {
       result = failure(task, agent.id, `Agent ${agent.id} lacks required capabilities.`);
     } else if (task.agentId && task.agentId !== agent.id) {
@@ -141,9 +146,10 @@ export async function runExperiment(
         result = failure(task, agent.id, error instanceof Error ? error.message : 'Runtime failed.');
       }
     }
+    if (task.dependsOnMode === 'settled' && causes.length && result.status === 'success') result = { ...result, completion: 'partial', failureCauses: causes };
     const saved = freezeDeep(structuredClone(result));
     completed.set(task.id, saved);
-    emit(`task.${saved.status === 'success' ? 'completed' : saved.status}`, { answer: saved.answer, error: saved.error, elapsedMs: saved.elapsedMs, usage: saved.usage }, scope);
+    emit(`task.${saved.status === 'success' ? 'completed' : saved.status}`, { answer: saved.answer, error: saved.error, completion: saved.completion, failureCauses: saved.failureCauses, elapsedMs: saved.elapsedMs, usage: saved.usage }, scope);
     return saved;
   }
 
@@ -190,13 +196,13 @@ export async function runExperiment(
     if (!checks?.length) continue;
     checked++;
     const result = results[index]!;
-    const success = result.status === 'success' && checks.every((part) => result.answer.includes(part));
+    const success = result.status === 'success' && result.completion !== 'partial' && checks.every((part) => result.answer.includes(part));
     if (success) passed++;
     emit('evaluation.checked', { passed: success, kind: 'expectedContains' }, { taskId: result.taskId, agentId: result.agentId });
   }
   const report: RunReport = {
     schemaVersion: 1, runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model,
-    strategy: strategy.id, status: !runtimeFault && !budgetOverrun && results.every((result) => result.status === 'success') && checked === passed ? 'success' : 'failed',
+    strategy: strategy.id, status: !runtimeFault && !budgetOverrun && results.every((result) => result.status === 'success' && result.completion !== 'partial') && checked === passed ? 'success' : 'failed',
     startedAt, elapsedMs: performance.now() - started, results, usage,
     evaluation: { checked, passed, successRate: checked ? passed / checked : null },
   };

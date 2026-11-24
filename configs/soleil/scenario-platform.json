@@ -1,0 +1,18 @@
+{
+  "name": "Soleil architecture on public scenario platform",
+  "runtime": {
+    "provider": "ust",
+    "maxTurns": 24,
+    "maxOutputTokens": 16384,
+    "maxOutputContinuations": 2,
+    "timeoutMs": 180000,
+    "temperature": 0,
+    "contextWindow": 32768,
+    "supportsUsageInStreaming": false
+  },
+  "strategy": "round-robin",
+  "agents": [{ "id": "pack-roles", "systemPrompt": "Runtime roles are supplied unchanged by the scenario pack.", "capabilities": [] }],
+  "maxTasks": 40,
+  "maxModelCalls": 100,
+  "outputDir": "runs"
+}

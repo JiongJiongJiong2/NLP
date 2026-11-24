@@ -1,3 +1,4 @@
+import { redact } from '../trace.js';
 import { Agent, type AgentTool, type StreamFn } from '@mariozechner/pi-agent-core';
 import { createAssistantMessageEventStream, streamSimple, type Model } from '@mariozechner/pi-ai';
 import { Type } from '@sinclair/typebox';
@@ -18,16 +19,24 @@ function estimateTokens(value: unknown): number {
 }
 
 export interface PiRuntimeOptions {
+  /** Optional public-platform evidence capture, with known credentials redacted. */
+  captureMessages?: boolean;
+  /** Offline transport compatibility for the shared scenario platform. */
+  stream?: StreamFn;
   /** Offline fixture injection only; ignored by the live UST transport. */
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
   createTools?: (agent: AgentDefinition, task: Task, context: RuntimeContext) => AgentTool[];
   /** Transport inactivity threshold, bounded by the original task timeout. */
   streamIdleTimeoutMs?: number;
+  /** Stop optional new research in the closing portion of the original deadline. */
+  deferToolsNearDeadline?: readonly string[];
 }
 
 export class PiRuntime implements AgentRuntime {
-  constructor(private readonly config: RuntimeConfig, private readonly options: PiRuntimeOptions = {}) {}
+  constructor(private readonly config: RuntimeConfig, private readonly options: PiRuntimeOptions = {}) {
+    if (options.stream && config.provider !== 'mock') throw new Error('A custom stream is only allowed with the mock provider.');
+  }
 
   async execute(definition: AgentDefinition, task: Task, context: RuntimeContext): Promise<TaskResult> {
     const started = performance.now();
@@ -90,7 +99,11 @@ export class PiRuntime implements AgentRuntime {
           const taskId = (params as { taskId: string }).taskId;
           const result = Object.hasOwn(context.shared, taskId) ? context.shared[taskId] : undefined;
           if (!result) throw new Error(`Shared task result unavailable: ${taskId}`);
-          const data = { taskId: result.taskId, agentId: result.agentId, status: result.status, answer: result.answer };
+          const data = { taskId: result.taskId, agentId: result.agentId, status: result.status, answer: result.answer,
+            elapsedMs: result.elapsedMs, ...(result.error ? { error: result.error } : {}),
+            ...(result.completion ? { completion: result.completion } : {}),
+            ...(result.failureCauses ? { failureCauses: result.failureCauses } : {}),
+            ...(result.partialAnswer ? { partialAnswer: result.partialAnswer } : {}) };
           return { content: [{ type: 'text', text: JSON.stringify(data) }], details: { taskId } };
         },
       },
@@ -102,12 +115,20 @@ export class PiRuntime implements AgentRuntime {
         if (names.has(tool.name)) throw new Error(`Duplicate tool name: ${tool.name}`);
         names.add(tool.name);
       }
-      tools.push(...additionalTools);
+      tools.push(...additionalTools.map(tool => !this.options.deferToolsNearDeadline?.includes(tool.name) ? tool : {
+        ...tool, execute: async (...args: Parameters<typeof tool.execute>) => {
+          if (deadline.remainingMs() <= Math.min(60000, this.config.timeoutMs * 0.3)) {
+            context.emit('runtime.tool_deferred', { toolName: tool.name, remainingMs: deadline.remainingMs(), reason: 'Preserve time for saving and handoff within the original deadline' }, scope);
+            throw new Error('New optional research deferred near the original deadline. Save current work, checkpoint unfinished requirements, and publish a short handoff. Do not claim missing evidence was verified.');
+          }
+          return tool.execute(...args);
+        },
+      }));
     } catch (error) {
       return failed(error);
     }
     const transport = this.config.provider === 'mock'
-      ? (this.options.createMockStream?.(definition, task) ?? createMockStream(task))
+      ? (this.options.stream ?? this.options.createMockStream?.(definition, task) ?? createMockStream(task))
       : streamSimple;
     const maxCalls = Math.min(this.config.maxTurns, context.maxModelCalls ?? this.config.maxTurns);
     const idleMs = this.options.streamIdleTimeoutMs ?? (this.config.timeoutMs >= 3000 ? Math.min(30000, Math.floor(this.config.timeoutMs / 3)) : undefined);
@@ -121,7 +142,7 @@ export class PiRuntime implements AgentRuntime {
       if (usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
       const remainingCalls = maxCalls - usage.modelCalls;
       const remainingMs = deadline.remainingMs();
-      const closing = remainingCalls <= 2 || remainingMs <= this.config.timeoutMs * 0.2;
+      const closing = remainingCalls <= 2 || remainingMs <= this.config.timeoutMs * (this.options.deferToolsNearDeadline ? 0.3 : 0.2);
       if (closing && !callWarningEmitted) {
         callWarningEmitted = true;
         context.emit('runtime.budget_warning', { remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
@@ -210,6 +231,7 @@ export class PiRuntime implements AgentRuntime {
       if (event.type === 'message_update') return;
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
+        if (event.type === 'message_end' && this.options.captureMessages) data.message = event.message;
         if (event.type === 'message_end' && event.message.role === 'assistant') {
           usage.inputTokens += event.message.usage.input + event.message.usage.cacheRead + event.message.usage.cacheWrite;
           usage.outputTokens += event.message.usage.output;
@@ -218,10 +240,16 @@ export class PiRuntime implements AgentRuntime {
           data.totalTokens = event.message.usage.totalTokens;
         }
       }
-      if (event.type === 'tool_execution_start') usage.toolCalls += 1;
+      if (event.type === 'tool_execution_start') {
+        usage.toolCalls += 1;
+        if (this.options.captureMessages) { data.toolCallId = event.toolCallId; data.args = event.args; }
+      }
       if ('toolName' in event) data.toolName = event.toolName;
-      if (event.type === 'tool_execution_end') data.isError = event.isError;
-      context.emit(`pi.${event.type}`, data, scope);
+      if (event.type === 'tool_execution_end') {
+        data.isError = event.isError;
+        if (this.options.captureMessages) { data.toolCallId = event.toolCallId; data.result = event.result; }
+      }
+      context.emit(`pi.${event.type}`, redact(data, [this.config.apiKey ?? '']) as Record<string, unknown>, scope);
     });
 
     let stopReason: string | undefined;
@@ -243,7 +271,7 @@ export class PiRuntime implements AgentRuntime {
       const remainingMs = deadline.remainingMs();
       context.emit('runtime.time_budget_warning', { remainingMs, budgetPhase: context.budgetPhase }, scope);
       agent.steer({ role: 'user', content: [{ type: 'text', text: 'The original task deadline is approaching. Stop optional investigation, preserve saved artifacts, publish a short handoff, and finish with verified results and explicit unfinished items. The deadline has not been extended.' }], timestamp: Date.now() });
-    }, Math.max(0, deadline.remainingMs() - this.config.timeoutMs * 0.2));
+    }, Math.max(0, deadline.remainingMs() - this.config.timeoutMs * (this.options.deferToolsNearDeadline ? 0.3 : 0.2)));
     try {
       const sharedIds = Object.keys(context.shared);
       const prompt = `${task.prompt}\n\nTask ID: ${task.id}\nAvailable shared task IDs: ${JSON.stringify(sharedIds)}`;

@@ -8,7 +8,7 @@
 
 ## 立即运行
 
-需要 Node.js 22 或 24 和 npm。在仓库根目录执行：
+需要 Node.js 22.13+ 或 24 和 npm。在仓库根目录执行：
 
 ```sh
 npm ci --ignore-scripts

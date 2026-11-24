@@ -7,6 +7,8 @@ import { createAssistantMessageEventStream, type AssistantMessage } from '@mario
 import type { StreamFn } from '@mariozechner/pi-agent-core';
 import { FileMemoryStore, createMemoryTools, emptyUsage, parseConfig, readJson, runCollaboration, runExperiment, type AgentDefinition, type TaskResult } from '../src/index.js';
 
+import { mockIntent } from './fixtures/workspace-handoff.js';
+
 const lead: AgentDefinition = { id: 'coordinator', capabilities: ['dispatch'], systemPrompt: 'Plan work.' };
 const builder: AgentDefinition = { id: 'builder', capabilities: ['files', 'text'], systemPrompt: 'Produce requested artifacts.' };
 const reviewer: AgentDefinition = { id: 'inspector', capabilities: ['review'], systemPrompt: 'Inspect evidence.' };
@@ -23,7 +25,7 @@ function script(turns: (Call[] | string)[], inspect?: (context: Parameters<Strea
 }
 const call = (name: string, args: Record<string, unknown> = {}): Call => ({ name, arguments: args });
 const claim = [call('board_bid', { score: 0.9, reason: 'Declared file capability.' }), call('board_claim')];
-const plan = () => script([[call('board_read')], [call('board_plan', { steps: [], finalAgentId: builder.id, reason: 'One worker suffices for this small request.' })], 'Plan ready.']);
+const plan = () => script([[call('board_read')], [call('board_plan', { intent: mockIntent, steps: [], finalAgentId: builder.id, reason: 'One worker suffices for this small request.' })], 'Plan ready.']);
 function config() {
   const value = parseConfig(readJson('configs/mock.json'), {});
   value.agents = [builder, reviewer, lead]; value.maxModelCalls = 30; value.runtime.maxTurns = 12;
@@ -88,7 +90,7 @@ test('planning can await a real human answer through the shared engine without i
     const result = await runCollaboration(config(), [{ id: 'clarify', prompt: 'Prepare the requested file after clarifying its language.' }], {
       dispatcher: lead, workspaceRoot: join(directory, 'files'), runDirectory: join(directory, 'run'), runId: 'clarify', emit: () => {},
       askHuman: async (question, signal) => { assert.equal(question.agentId, lead.id); assert.equal(question.text, 'Which language?'); assert.ok(signal); received = true; return 'Chinese'; },
-      mockStream: (agent) => agent.id === lead.id ? script([[call('board_read')], [call('ask_human', { question: 'Which language?' })], [call('board_plan', { steps: [], finalAgentId: builder.id, reason: 'Human clarified language.' })], 'Ready.'], (context) => {
+      mockStream: (agent) => agent.id === lead.id ? script([[call('board_read')], [call('ask_human', { question: 'Which language?' })], [call('board_plan', { intent: mockIntent, steps: [], finalAgentId: builder.id, reason: 'Human clarified language.' })], 'Ready.'], (context) => {
         const text = toolText(context, 'ask_human'); if (text) { assert.match(text, /"pending":false/); assert.match(text, /Chinese/); observed = true; }
       }) : script([[call('board_read')], claim, [call('workspace_write', { path: 'greeting.txt', content: '你好' })], 'Saved greeting.txt.']),
     });

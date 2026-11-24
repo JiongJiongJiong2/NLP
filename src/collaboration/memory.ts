@@ -65,7 +65,7 @@ export class FileMemoryStore implements MemoryStore {
       if (index < 0) this.state.results.push(structuredClone(cached)); else this.state.results[index] = structuredClone(cached);
     }
     this.state.results = this.state.results.slice(-100);
-    this.putMany(results.filter((result) => result.answer).map((result) => ({ id: `result:${result.taskId}`, scope: 'shared', content: result.answer.slice(0, 100000), sourceTaskIds: [result.taskId], metadata: { status: result.status, authorId: result.agentId, originalCharacters: result.answer.length, abbreviated: result.answer.length > 100000 } })));
+    this.putMany(results.filter((result) => result.answer).map((result) => ({ id: `result:${result.taskId}`, scope: 'shared', content: result.answer.slice(0, 100000), sourceTaskIds: [result.taskId], metadata: { status: result.status, ...(result.completion ? { completion: result.completion } : {}), ...(result.error ? { error: result.error } : {}), authorId: result.agentId, originalCharacters: result.answer.length, abbreviated: result.answer.length > 100000 } })));
     this.save();
   }
 }

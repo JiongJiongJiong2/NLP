@@ -94,7 +94,29 @@ export class TaskBoard {
   }
   ready(id: string) {
     const entry = this.mutable(id);
-    return entry.status === 'pending' && (entry.task.dependsOn ?? []).every((dependency) => this.mutable(dependency).status === 'success');
+    return entry.status === 'pending' && (entry.task.dependsOn ?? []).every(dependency => {
+      const prior = this.mutable(dependency);
+      return entry.task.dependsOnMode === 'settled' ? ['success', 'failed', 'skipped'].includes(prior.status) : prior.status === 'success' && prior.result?.completion !== 'partial';
+    });
+  }
+  /** Trusted scheduler hydration of results already returned by this run's gateway. */
+  restoreResult(result: TaskResult) {
+    const entry = this.mutable(result.taskId);
+    if (entry.status !== 'pending' || entry.assignedAgentId !== result.agentId) throw new Error('Cannot restore a result for another task/worker');
+    entry.result = structuredClone(result); entry.status = result.status;
+    if (result.status === 'success') entry.ownerAgentId = result.agentId;
+    this.event('result_restored', { status: result.status, completion: result.completion }, result.taskId, result.agentId);
+  }
+  /** Preserve real bids and handoffs when the scheduler adds a recovery stage. */
+  restoreEvidence(snapshot: ReturnType<TaskBoard['snapshot']>) {
+    for (const previous of snapshot.tasks) {
+      const entry = this.mutable(previous.task.id);
+      if (entry.result && previous.result && entry.result.taskId === previous.result.taskId && entry.assignedAgentId === previous.assignedAgentId) {
+        entry.bids = structuredClone(previous.bids);
+        entry.ownerAgentId = previous.ownerAgentId;
+      }
+    }
+    this.messages.push(...structuredClone(snapshot.messages));
   }
   compatible(id: string, agent: AgentDefinition) {
     const entry = this.mutable(id);
@@ -140,6 +162,6 @@ export class TaskBoard {
     }
     entry.status = result.status;
     entry.result = structuredClone(result);
-    this.event('finished', { status: result.status, error: result.error }, result.taskId, result.agentId);
+    this.event('finished', { status: result.status, error: result.error, completion: result.completion, failureCauses: result.failureCauses }, result.taskId, result.agentId);
   }
 }

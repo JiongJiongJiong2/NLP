@@ -4,7 +4,9 @@
   "private": true,
   "description": "Shared Pi-based foundation for the NLP course multi-agent project",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
@@ -14,6 +16,9 @@
     "demo:blackboard": "tsx examples/blackboard.ts",
     "run:mid-test": "tsx evaluation/mid-test/run.ts",
     "collaborate": "tsx src/collaboration/cli.ts",
+    "scenario": "tsx src/scenarios/cli.ts",
+    "scenario:demo": "tsx src/scenarios/cli.ts demo",
+    "scenario:soleil": "tsx evaluation/platform/run.ts",
     "workspace": "tsx src/strategies/soleil/raft-workspace/server.ts",
     "example:member": "tsx examples/member-strategy.ts",
     "start": "tsx src/cli.ts",
@@ -22,10 +27,18 @@
   "dependencies": {
     "@mariozechner/pi-agent-core": "0.57.1",
     "@mariozechner/pi-ai": "0.57.1",
-    "@sinclair/typebox": "0.34.48"
+    "@sinclair/typebox": "0.34.48",
+    "exceljs": "4.4.0",
+    "mammoth": "1.13.0",
+    "pdfjs-dist": "6.5.438",
+    "yauzl": "3.4.0"
+  },
+  "overrides": {
+    "exceljs": { "uuid": "11.1.1" }
   },
   "devDependencies": {
     "@types/node": "22.15.30",
+    "@types/yauzl": "2.10.3",
     "tsx": "4.20.3",
     "typescript": "5.8.3"
   }

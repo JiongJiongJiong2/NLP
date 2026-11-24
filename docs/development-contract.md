@@ -69,8 +69,22 @@ PiRuntime 在原调用与时间上限内发送预算收尾提示；真实流式�
 
 日志与运行报告可能含任务文本、答案及错误信息；只记录排查或复现实验所需的信息。公共脱敏会处理已知密钥，但不代表任意工具输出都已经安全脱敏，扩展应主动避免输出凭据。
 
+成员共享文件工具在成功读写后新增 `member.soleil.blackboard.file_read` / `file_written` 事件，沿用 v1 外层及实际任务、角色 ID，数据仅包含相对 `path`，写入另含 `bytes`。失败操作不产生这些事件，文件内容不写入事件。网页以这些事件展示真实交接及交付文件；CLI 和测试适配器的执行、预算、结果及质量判定语义不变。
+
+`CollaborationOptions.additionalTools(agent, task)` 为应用提供可选工具扩展，仍受当前 planner/worker grant 限制，重名检查和真实调用计量继续由 PiRuntime 处理。网页上传适配器用它接入只读附件工具；未提供该选项的 CLI/测试适配器不受影响。上传文件仅做本地解析，派发后才通过共享运行层向配置模型提供实际读取的内容；不另行调用模型 SDK。`member.soleil.workspace.attachment_read` 沿用 v1 外层，记录实际任务/角色、上传 ID/文件名及已返回的字符范围 `offset/end`，不把原文写入该事件，不代表全篇已读或质量验收通过。
+
 `src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被基础运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。可选的 `runCollaboration` 已显式接入文件记忆与人类反馈，生命周期、权限、预算和调用示例见 [系统协作引擎](collaboration-engine.md)；基础 baseline 行为保持不变。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
 
 ## 成员离线响应流注入
 
 `PiRuntimeOptions.createMockStream(agent, task)` 是可选的离线测试入口，仅在 `provider=mock` 时生效，用于让新增工具经过真实 Pi 循环。未提供时使用原有 mock，UST 仍使用原生传输；该入口不改变预算或计量。成员共享任务板的实际调用场景与验证见 [blackboard.md](blackboard.md)。
+
+## 可选的部分交付与进度扩展
+
+`Task.dependsOnMode?: 'success' | 'settled'` 默认 `success`。`settled` 仍要求每个前置 ID 有真实结果，但允许失败或跳过输入用于说明部分成果；网关在此类收尾实际成功后加 `TaskResult.completion: 'partial'` 和可选 `failureCauses: {taskId, agentId, error}[]`。下游普通依赖、`RunReport.status` 与 `expectedContains` 均不将部分完成视为通过。没有改变 `success/failed/skipped` 的原枚举，成功根结果防伪仍对网关保存的完整结果核对。现有调用方可省略新字段；展示/评测时也应读取报告状态和 `completion`。网页已适配为“部分完成”，平台适配器将根因作为失败输出。
+
+Soleil 新的 `board_plan` 初始调用要求 `intent`。旧的持久计划和 `compilePlan` 调用可继续读取旧结构；模型工具调用需迁移为例如 `{intent: {objective: "整理资料", constraints: [], goals: [{id: "report", description: "交付报告", requirements: []}]}, steps: [], finalAgentId: "worker-a", reason: "直接处理短任务"}`。多目标步骤用 `goalIds` 追踪；恢复计划省略 `intent` 复用已接受解释，用 `replaces` 指定真实失败或跳过的旧步骤，不能替换成功工作或删掉相关目标。
+
+新增 `request_read`、`progress_read`、`work_checkpoint` 遵守当前任务/角色授权。`CollaborationOptions.resumeFrom` 显式指定同一工作区前次根任务的进度。进度上限与恢复策略见引擎说明；`member.soleil.progress.saved`、`member.soleil.blackboard.recovery_started/recovery_planned/result_restored` 为新增 v1 事件。任务完成事件可附 `completion/failureCauses`。阶段重建保留真实竞标、认领和交接，不重发已发布任务的发布事件，不据文件存在伪造 runtime 成功。
+
+`PiRuntimeOptions.deferToolsNearDeadline` 可选指定临近原截止时间延后的工具；共享引擎只用于新的网络检索，保留写文件和交接。新增 `runtime.tool_deferred` 不增加额度；`read_shared` 可选返回 `error/completion/failureCauses/partialAnswer/elapsedMs`，原有字段不变。上述离线故障注入验证的是工程行为，不是未知任务或 Mid-Test 的正确性成绩。

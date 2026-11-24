@@ -11,3 +11,6 @@ coverage/
 .DS_Store
 
 __pycache__/
+
+# Shared dependency cache may be a symlink in local integration worktrees.
+/node_modules

@@ -4,7 +4,7 @@
 
 ## 第一次运行
 
-接受私有仓库邀请后，使用你自己的 GitHub 登录克隆仓库。需要 Node.js 22 或 24 和 npm。
+接受私有仓库邀请后，使用你自己的 GitHub 登录克隆仓库。需要 Node.js 22.13+ 或 24 和 npm。
 
 ```sh
 git clone https://github.com/JiongJiongJiong2/NLP.git

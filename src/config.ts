@@ -88,6 +88,7 @@ export function parseTasks(raw: unknown): Task[] {
       ...(task.requiredCapabilities !== undefined ? { requiredCapabilities: strings(task.requiredCapabilities, 'requiredCapabilities') } : {}),
       ...(task.agentId !== undefined ? { agentId: identifier(task.agentId, 'task.agentId') } : {}),
       ...(task.dependsOn !== undefined ? { dependsOn: strings(task.dependsOn, 'dependsOn').map((id) => identifier(id, 'dependency')) } : {}),
+      ...(task.dependsOnMode !== undefined ? { dependsOnMode: task.dependsOnMode === 'success' || task.dependsOnMode === 'settled' ? task.dependsOnMode : (() => { throw new Error('dependsOnMode must be success or settled'); })() } : {}),
       ...(task.expectedContains !== undefined ? { expectedContains: strings(task.expectedContains, 'expectedContains') } : {}),
     };
   });

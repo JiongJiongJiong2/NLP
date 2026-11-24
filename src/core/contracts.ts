@@ -10,6 +10,8 @@ export interface Task {
   requiredCapabilities?: string[];
   agentId?: string;
   dependsOn?: string[];
+  /** Settled dependencies permit a truthful partial-delivery task after failures. */
+  dependsOnMode?: 'success' | 'settled';
   expectedContains?: string[];
 }
 
@@ -27,6 +29,9 @@ export interface TaskResult {
   status: 'success' | 'failed' | 'skipped';
   answer: string;
   error?: string;
+  /** Runtime finished, but required prerequisite work remains incomplete. */
+  completion?: 'partial';
+  failureCauses?: { taskId: string; agentId: string; error: string }[];
   /** Incomplete text retained on failure; never a validated answer. */
   partialAnswer?: string;
   outputRecovery?: { truncations: number; continuations: number };

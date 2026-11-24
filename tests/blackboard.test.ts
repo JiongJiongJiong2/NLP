@@ -172,7 +172,10 @@ test('workspace file tools share files but reject paths outside the configured r
   const outsidePath = join(directory, 'outside.txt');
   try {
     const task = { id: 'file-task', prompt: 'Create a file.' };
-    const system = createBlackboardSystem([task], () => {}, dispatcherAgent.id, { workspaceRoot });
+    const fileEvents: { type: string; data: Record<string, unknown>; taskId?: string; agentId?: string }[] = [];
+    const system = createBlackboardSystem([task], (type, data, scope) => {
+      if (type.includes('.file_')) fileEvents.push({ type, data, ...scope });
+    }, dispatcherAgent.id, { workspaceRoot });
     const worker = { id: 'worker-a', capabilities: ['writing'], systemPrompt: 'Write files.' };
     system.board.setWorkers([worker]);
     system.board.begin('dispatch', { kind: 'dispatch', agentId: dispatcherAgent.id });
@@ -198,6 +201,10 @@ test('workspace file tools share files but reject paths outside the configured r
     assert.ok(readContent?.type === 'text');
     assert.match(readContent.text, /Shared handoff/);
     await assert.rejects(byName.get('workspace_write')!.execute('escape', { path: '../outside.txt', content: 'no' }), /invalid segment/);
+    await assert.rejects(byName.get('workspace_read')!.execute('missing', { path: 'missing.md' }), /ENOENT/);
+    assert.deepEqual(fileEvents.map(event => event.type), ['member.soleil.blackboard.file_written', 'member.soleil.blackboard.file_written', 'member.soleil.blackboard.file_read']);
+    assert.ok(fileEvents.every(event => event.taskId === task.id && event.agentId === worker.id));
+    assert.deepEqual(fileEvents.at(-1)?.data, { path: 'nested/result.md' });
     assert.throws(() => readFileSync(outsidePath), /ENOENT/);
     system.board.end();
   } finally { rmSync(directory, { recursive: true, force: true }); }
