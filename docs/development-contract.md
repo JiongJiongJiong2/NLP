@@ -75,6 +75,10 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 `src/extensions/contracts.ts` 中的 `MemoryStore`、`HumanInteraction`、`Evaluator`、`TraceExporter` 是可选接口。它们不被基础运行器自动发现或调用；定义一个实现类并不意味着已经完成接入。可选的 `runCollaboration` 已显式接入文件记忆与人类反馈，生命周期、权限、预算和调用示例见 [系统协作引擎](collaboration-engine.md)；基础 baseline 行为保持不变。正式评估器、产物验收以及外部 benchmark 仍需单独接线并验证，相关计划见 [评测设计](evaluation-design.md)。
 
+## 实时输入与缓存计量
+
+UST 实时运行按逻辑模型调用发送 `runtime.model_usage`。其中 `inputTokens` 和 `completionTokens` 读取服务端原始字段，`cacheHitTokens` 和 `cacheMissTokens` 表示输入中的缓存命中和未命中部分。使用原生缓存字段或兼容接口的 `prompt_tokens_details.cached_tokens`，已知总输入和其中一项时计算另一项。未返回的数据记为 `null`，相互矛盾的缓存计数也按未知处理。任务与整次运行的可选 `usage.promptCache` 累计可计量调用的 `hitTokens`、`missTokens`、`reportedCalls`。命中率以这些调用的已知输入为分母。历史报告可缺省整个字段。课程 `record-only` 模式只统计调用次数。
+
 ## 成员离线响应流注入
 
 `PiRuntimeOptions.createMockStream(agent, task)` 是可选的离线测试入口，仅在 `provider=mock` 时生效，用于让新增工具经过真实 Pi 循环。未提供时使用原有 mock，UST 仍使用原生传输；该入口不改变预算或计量。成员共享任务板的实际调用场景与验证见 [blackboard.md](blackboard.md)。

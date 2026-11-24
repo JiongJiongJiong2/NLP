@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createAssistantMessageEventStream, type AssistantMessage } from '@mariozechner/pi-ai';
+import { createAssistantMessageEventStream, type AssistantMessage, type Context } from '@mariozechner/pi-ai';
 import type { StreamFn } from '@mariozechner/pi-agent-core';
+import { Type } from '@sinclair/typebox';
 import { FileMemoryStore, createMemoryTools, emptyUsage, parseConfig, readJson, runCollaboration, runExperiment, type AgentDefinition, type TaskResult } from '../src/index.js';
+import { estimateContext, prepareContext, type ContextCompactionState } from '../src/runtime/context-window.js';
 
 const lead: AgentDefinition = { id: 'coordinator', capabilities: ['dispatch'], systemPrompt: 'Plan work.' };
 const builder: AgentDefinition = { id: 'builder', capabilities: ['files', 'text'], systemPrompt: 'Produce requested artifacts.' };
@@ -130,7 +132,7 @@ test('course workers continue beyond legacy quotas and resume only the interrupt
     });
     const events: { type: string; data: Record<string, unknown> }[] = [];
     const { report } = await runCollaboration(cfg, [{ id: 'modules', prompt: 'Build two modules.' }], {
-      runId: 'modules', runDirectory: directory, dispatcher: lead, workspaceRoot, fusion: true,
+      runId: 'modules', runDirectory: directory, dispatcher: lead, workspaceRoot, fusion: true, contextPool: true,
       emit: (type, data) => events.push({ type, data }), mockStream: agent => agent.id === lead.id ? planner : worker,
     });
     assert.equal(report.status, 'success', report.results[0]?.error);
@@ -141,6 +143,73 @@ test('course workers continue beyond legacy quotas and resume only the interrupt
     assert.ok(events.some(e => e.type === 'runtime.context_compacted' && Number(e.data.estimatedTokensAfter) < Number(e.data.estimatedTokensBefore)));
     assert.deepEqual(events.filter(e => e.type.endsWith('.artifact_saved')).map(e => e.data.path), ['first.md', 'second.md']);
     assert.equal(readFileSync(join(workspaceRoot, 'second.md'), 'utf8'), 'complete');
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('alternating reads preserve evidence for each file and distinguish changed versions', () => {
+  const context: Context = { messages: [], tools: [
+    { name: 'context_lookup', description: 'Read captured evidence', parameters: Type.Object({}) },
+  ] };
+  for (const [id, path, version, observationId] of [['a1', 'proposal', 'old', 1], ['b1', 'risk', 'original', 2],
+    ['a2', 'proposal', 'old', 1], ['b2', 'risk', 'original', 2], ['r1', 'proposal', 'exact middle', 3],
+    ['a3', 'proposal', 'revised', 4]] as const) {
+    const body = version + 'x'.repeat(3500) + ' end of ' + path;
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    const range = id === 'r1' ? { startLine: 24, endLine: 24 } : {};
+    context.messages.push({ role: 'assistant', api: 'openai-completions', provider: 'ust', model: 'offline', timestamp: 0,
+      content: [{ type: 'toolCall', id, name: 'workspace_read', arguments: { path, ...range } }], stopReason: 'toolUse',
+      usage: { input: 0, output: 0, totalTokens: 0, cacheRead: 0, cacheWrite: 0, cost: { input: 0, output: 0, total: 0, cacheRead: 0, cacheWrite: 0 } } },
+    { role: 'toolResult', isError: false, timestamp: 0, toolCallId: id, toolName: 'workspace_read',
+      details: { contextObservation: { observationId, field: 'content', chars: body.length, ...range } },
+      content: [{ type: 'text', text: JSON.stringify({ path, sha256, content: body }) }] });
+  }
+  const state: ContextCompactionState = new WeakMap();
+  const prepared = prepareContext(context, 4096, 2048, state);
+  const results = prepared.context.messages.flatMap(m => m.role === 'toolResult' && m.content[0]?.type === 'text' ? [JSON.parse(m.content[0].text)] : []);
+  assert.ok(prepared.after < prepared.before);
+  assert.deepEqual(results.slice(0, 4).map(result => result.evidence.observationId), [1, 2, 1, 2]);
+  assert.match(results[4].content, /^exact middlex{3500}/);
+  assert.match(results[5].content, /^revisedx{3500}/);
+  assert.equal(prepared.after, estimateContext(prepared.context));
+  assert.equal(prepared.overTarget, true);
+
+  const reused = prepareContext(context, 128 * 1024, 2048, state);
+  assert.deepEqual(reused.context, prepared.context);
+  assert.equal(reused.overTarget, false);
+  const unreadable = prepareContext({ ...context, tools: [] }, 4096, 2048, state);
+  assert.equal(unreadable.shortened, 0);
+  assert.equal(unreadable.after, unreadable.before);
+});
+
+test('delivery rejects missing and stale files, accepts the inspected version and ends on the receipt', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'board-delivery-'));
+  const workspaceRoot = join(directory, 'artifacts');
+  const revised = 'first\nrevised\nthird';
+  const digest = createHash('sha256').update(revised).digest('hex');
+  const submit = (path: string) => call('board_deliver', { answer: 'Submitted after inspection.', files: [path] });
+  let calls = 0;
+  const worker = script([claim, [call('workspace_write', { path: 'result.md', content: 'first\noriginal\nthird' })],
+    [submit('missing.md')], [submit('result.md')], [call('workspace_read', { path: 'result.md', startLine: 2, endLine: 2 })],
+    [submit('result.md')]], context => {
+    calls++;
+    if (calls === 3) writeFileSync(join(workspaceRoot, 'result.md'), revised);
+    if (calls === 6) assert.deepEqual(JSON.parse(toolText(context, 'workspace_read')), { path: 'result.md', sha256: digest, content: 'revised' });
+  });
+  try {
+    const cfg = config();
+    cfg.maxModelCalls = cfg.runtime.maxTurns = 1;
+    cfg.callPolicy = 'record-only';
+    const events: { type: string; data: Record<string, unknown> }[] = [];
+    const { report } = await runCollaboration(cfg, [{ id: 'deliver', prompt: 'Submit the reviewed file.' }], {
+      runId: 'deliver', runDirectory: directory, workspaceRoot, dispatcher: lead, fusion: true,
+      mockStream: agent => agent.id === lead.id ? plan() : worker, emit: (type, data) => events.push({ type, data }),
+    });
+    assert.equal(calls, 6);
+    assert.equal(report.status, 'success', report.results[0]?.error);
+    assert.match(report.results[0]!.answer, /Submitted after inspection\.[\s\S]+result\.md/);
+    assert.deepEqual(events.filter(e => e.type === 'pi.tool_execution_end' && e.data.toolName === 'board_deliver').map(e => e.data.isError), [true, true, false]);
+    assert.deepEqual(events.filter(e => e.type.endsWith('.blackboard.delivered')).map(e => e.data.files),
+      [[{ path: 'result.md', sha256: digest, bytes: Buffer.byteLength(revised) }]]);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 

@@ -50,7 +50,7 @@ function reviewSummary(findings: FusionReviewFinding[]) {
   }));
 }
 
-const reviewInstructions = 'Use the appropriate independent check on the deliverable itself. Use browser_check on local HTML to exercise requested user actions and assert visible results, preserving a named session when testing continuity. Use verify_calculation for material quantitative claims after independently reading the inputs. For factual work, open original sources with web_fetch and identify claims those sources substantiate. Report specific defects in another worker’s artifact using review_issue with the artifact path and actual observation. Do not manufacture a defect or claim untested acceptance.';
+const reviewInstructions = 'Use the appropriate independent check on the deliverable itself. Use browser_check on local HTML to exercise requested user actions and assert visible results, preserving a named session when testing continuity. Use verify_calculation for material quantitative claims after independently reading the inputs. For factual work, open original sources with web_fetch and identify claims those sources substantiate. During review, use review_record_check to track material claims and checks with the evidenceCallId returned by the tool. If a file read repeats, use the current result to investigate an outstanding check or report the result. Report specific defects in another worker’s artifact using review_issue with the artifact path and actual observation. Do not manufacture a defect or claim untested acceptance.';
 
 export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, dispatcher: AgentDefinition, workspaceRoot: string, review?: FusionReviewLedger) {
   let planning: { id: string; root: Task; workers: readonly AgentDefinition[]; plan?: WorkPlan; budget?: { rootModelCalls: number; reservedForLaterRoots: number } } | undefined;
@@ -131,7 +131,7 @@ export function createPlannedBlackboardSystem(roots: Task[], emit: EmitEvent, di
           emit('member.soleil.fusion.delivery_review', { findings }, { taskId: root.id });
           return 'Recorded review status before delivery: ' + JSON.stringify(findings) + '. Disclose pending or unsuccessful checks. Later edits can invalidate verified versions.';
         }
-        active = createBlackboardSystem(tasks, emit, dispatcher.id, { workspaceRoot, compactReads: true,
+        active = createBlackboardSystem(tasks, emit, dispatcher.id, { workspaceRoot, compactReads: true, finalTaskId: root.id,
           combinedAssessment: true,
           beforeWork: review ? reviewBeforeDelivery : undefined,
           plannedAssignments: tasks.map((task, index) => ({ taskId: task.id, agentId: task.agentId!, reason: proposal.steps[index]?.reason ?? proposal.reason })),

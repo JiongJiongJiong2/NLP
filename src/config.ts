@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { AgentDefinition, RunConfig, Task } from './core/contracts.js';
 import { supportsDeepSeekThinking } from './runtime/deepseek-thinking.js';
+import { CONTEXT_PROTOCOL_RESERVE } from './runtime/context-window.js';
 
 type ObjectValue = Record<string, unknown>;
 function object(value: unknown, name: string): ObjectValue {
@@ -47,10 +48,16 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
     ['deepseek-flash', 'deepseek-v4-pro'].includes(env.UST_MODEL ?? '');
   const contextOverride = live ? env.UST_CONTEXT_WINDOW : undefined;
   const contextWindow = integer(contextOverride === undefined ? runtime.contextWindow : Number(contextOverride), deepSeek ? 131072 : 32768, 'contextWindow');
+  const providerWindowOverride = live ? env.UST_PROVIDER_CONTEXT_WINDOW : undefined;
+  const providerWindowValue = providerWindowOverride === undefined ? runtime.providerContextWindow : Number(providerWindowOverride);
+  const providerContextWindow = providerWindowValue === undefined ? undefined : integer(providerWindowValue, 0, 'providerContextWindow');
   const outputOverride = live ? env.UST_MAX_OUTPUT_TOKENS : undefined;
   const continuationOverride = live ? env.UST_MAX_OUTPUT_CONTINUATIONS : undefined;
   const maxOutputTokens = integer(outputOverride === undefined ? runtime.maxOutputTokens : Number(outputOverride), live ? 16384 : 1024, 'maxOutputTokens');
   if (maxOutputTokens > contextWindow) throw new Error('maxOutputTokens must not exceed contextWindow');
+  if (providerContextWindow !== undefined && maxOutputTokens + CONTEXT_PROTOCOL_RESERVE >= providerContextWindow) {
+    throw new Error('providerContextWindow must leave room for input after the output and protocol reserve');
+  }
   const maxOutputContinuations = continuationOverride === undefined ? (runtime.maxOutputContinuations ?? 2) : Number(continuationOverride);
   if (typeof maxOutputContinuations !== 'number' || !Number.isSafeInteger(maxOutputContinuations) || maxOutputContinuations < 0 || maxOutputContinuations > 5) throw new Error('maxOutputContinuations must be an integer between 0 and 5');
   if (input.callPolicy !== undefined && input.callPolicy !== 'record-only' && input.callPolicy !== 'bounded') throw new Error('Invalid callPolicy');
@@ -67,6 +74,7 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
       model: runtime.provider === 'mock' ? 'mock-tool-agent' : text(env.UST_MODEL, 'UST_MODEL'),
       maxTurns: integer(runtime.maxTurns, 4, 'maxTurns'),
       maxOutputTokens, maxOutputContinuations, contextWindow,
+      ...(providerContextWindow === undefined ? {} : { providerContextWindow }),
       timeoutMs: integer(runtime.timeoutMs, 30000, 'timeoutMs'),
       temperature,
       supportsUsageInStreaming: runtime.supportsUsageInStreaming ?? false,

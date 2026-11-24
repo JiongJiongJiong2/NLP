@@ -49,15 +49,22 @@ export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', 
   config.outputDir = outputDir;
   const trace = new TraceRecorder(runId, outputDir, [config.runtime.apiKey ?? '']);
   const workspaceRoot = join(trace.directory, 'artifacts'); mkdirSync(workspaceRoot, { recursive: true });
+  // The software dashboard extends Task 1; the newsroom and fund requests only share a team.
+  const needsSuccessfulTaskOne = !/^scenario_[23]_/.test(scenario.id);
   if (resume) {
     const parent = resolve(resume); const metadata = JSON.parse(readFileSync(join(parent, 'summary.json'), 'utf8'));
     if (metadata.scenario !== scenario.id) throw new Error('Resume run belongs to a different scenario');
-    if (onlyTask === 2 && !metadata.results?.some((result: { taskId: string; status: string }) => result.taskId === 'task-1' && result.status === 'success')) throw new Error('Task 2 recovery requires a successful Task 1 in the parent run');
+    if (onlyTask === 2 && needsSuccessfulTaskOne && !metadata.results?.some((result: { taskId: string; status: string }) => result.taskId === 'task-1' && result.status === 'success')) throw new Error('Task 2 recovery requires a successful Task 1 in the parent run');
     cpSync(join(parent, 'artifacts'), workspaceRoot, { recursive: true, dereference: false });
+    const parentMemory = join(parent, 'artifacts.memory.json');
+    if (onlyTask === 2 && existsSync(parentMemory)) cpSync(parentMemory, `${workspaceRoot}.memory.json`);
     if (existsSync(join(parent, 'research.jsonl'))) cpSync(join(parent, 'research.jsonl'), join(trace.directory, 'research-inherited.jsonl'));
     writeFileSync(join(workspaceRoot, 'previous-run-context.json'), JSON.stringify({ summary: metadata, results: JSON.parse(readFileSync(join(parent, 'report.json'), 'utf8')).results }, null, 2));
   }
-  const roots: Task[] = scenario.requests.flatMap((_prompt, index) => onlyTask && onlyTask !== index + 1 ? [] : [{ id: `task-${index + 1}`, prompt: `${taskPrompt(scenario, index)}${resume ? '\nRECOVERY RUN: Existing artifacts and previous-run-context.json were copied from the prior attempt. Inspect and preserve them, apply concrete repairs, and complete remaining requirements. If the requested artifact already exists and meets the request, only review it and publish a short handoff; no edits are needed. Prior ask_human questions remain unanswered.' : ''}`, ...(index && !onlyTask ? { dependsOn: [`task-${index}`] } : {}) }]);
+  const recovery = !resume ? '' : onlyTask === 2
+    ? '\nCONTINUATION: The previous run’s artifacts and results were copied. Preserve them and fulfill Task 2. Report prior unresolved questions when relevant to this request.'
+    : '\nRECOVERY RUN: Existing artifacts and previous-run-context.json were copied from the prior attempt. Inspect and preserve them, apply concrete repairs, and complete remaining requirements. If the requested artifact already exists and meets the request, only review it and publish a short handoff; no edits are needed. Prior ask_human questions remain unanswered.';
+  const roots: Task[] = scenario.requests.flatMap((_prompt, index) => onlyTask && onlyTask !== index + 1 ? [] : [{ id: `task-${index + 1}`, prompt: taskPrompt(scenario, index) + recovery, ...(index && !onlyTask && needsSuccessfulTaskOne ? { dependsOn: [`task-${index}`] } : {}) }]);
   const { maxTurns: _turns, maxOutputContinuations: _continuations, ...runtimeSettings } = config.runtime;
   const { maxTasks: _tasks, maxModelCalls: _calls, ...settings } = config;
   trace.writeJson('config.json', { ...settings, runtime: runtimeSettings, referenceCalls, fusion, contextPool, streamIdleTimeoutMs, deepseekThinking, ...(deepseekThinking ? { reasoningEffort: 'low' } : {}), dataset: scenario.directory, sourceHashes: scenario.sourceHashes, roleMapping: scenario.roles.map(({ id, title }) => ({ id, title })), workspaceRoot, resumedFrom: resume ? resolve(resume) : null });

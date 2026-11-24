@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { parseConfig, readJson, PiRuntime, runExperiment, type AgentDefinition, type Task } from '../src/index.js';
 import { compilePlan, createPlannedBlackboardSystem, type WorkPlan } from '../src/strategies/soleil/blackboard/planned.js';
-import { readScenario, scenarioTeam } from '../evaluation/mid-test/run.js';
+import { readScenario, runScenario, scenarioTeam } from '../evaluation/mid-test/run.js';
 import { createResearchTools } from '../evaluation/mid-test/tools.js';
 
 const workers: AgentDefinition[] = ['dev', 'qa', 'release'].map((id) => ({ id, capabilities: ['text', 'analysis'], systemPrompt: `Role: ${id}` }));
@@ -59,6 +59,40 @@ test('dataset reader preserves original role prompts and both task requests', ()
     assert.equal(scenarioTeam(scenario).dispatcher.id, 'lead');
     assert.match(scenarioTeam(scenario).agents[0]!.systemPrompt, /Original dev prompt/);
     assert.equal(Object.keys(scenario.sourceHashes).length, 3);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('only the software dashboard requires a successful first task', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'mid-test-continuation-'));
+  try {
+    for (const scenarioId of ['scenario_1_software', 'scenario_2_newsroom', 'scenario_3_securities_fund']) {
+      const parent = join(directory, scenarioId);
+      mkdirSync(join(parent, 'artifacts'), { recursive: true });
+      const scenario = {
+        id: scenarioId, directory: parent, requests: ['First request.', 'Second request.'], sourceHashes: {},
+        roles: ['lead', 'dev', 'qa', 'release'].map(id => ({ id, title: id, prompt: `Role: ${id}` })),
+      };
+      const first = await runScenario(scenario, 'mock', directory);
+      const roots = readJson(join(first.artifacts, 'tasks.json')) as Task[];
+      const software = scenarioId.startsWith('scenario_1_');
+      assert.deepEqual(roots[1]?.dependsOn, software ? ['task-1'] : undefined);
+
+      const results = [{ taskId: 'task-1', status: 'failed' }];
+      writeFileSync(join(parent, 'summary.json'), JSON.stringify({ scenario: scenarioId, results }));
+      writeFileSync(join(parent, 'report.json'), JSON.stringify({ results }));
+      writeFileSync(join(parent, 'artifacts', 'notes.md'), 'Prior workspace material');
+      const entry = { id: 'test-note', scope: 'shared', content: 'Prior team note', sourceTaskIds: ['task-1'] };
+      writeFileSync(join(parent, 'artifacts.memory.json'), JSON.stringify({ version: 1, entries: [entry], results: [] }));
+      const continued = runScenario(scenario, 'mock', directory, undefined, parent, 2);
+      if (software) {
+        await assert.rejects(continued, /requires a successful Task 1/);
+      } else {
+        const second = await continued;
+        assert.deepEqual(second.results.map(result => [result.taskId, result.status]), [['task-2', 'success']]);
+        assert.equal(readFileSync(join(second.artifacts, 'artifacts', 'notes.md'), 'utf8'), 'Prior workspace material');
+        assert.match(readFileSync(join(second.artifacts, 'effective-tasks.json'), 'utf8'), /Prior team note/);
+      }
+    }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 

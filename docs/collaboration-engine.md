@@ -23,6 +23,8 @@ npm run collaborate -- --config /absolute/path/live-config.json --tasks /absolut
 
 ### 此开发分支的实验选项
 
+开启 `--fusion` 时，同一角色执行中的文件读取按版本与实际行区间识别重复，事件 `member.soleil.fusion.repeat_read` 记录相同观察。Agent 可以用 `review_record_check` 把核查判断绑定到本轮实际完成的来源读取、浏览器检查、静态检查或计算。重复且核查状态未推进时，读取结果附带提示，帮助模型切换到待核查项。独立复审及修订后的复测照常执行。
+
 `npm run collaborate -- --fusion` 和 `npm run run:mid-test -- --fusion` 使用原有调度员、黑板和模型预算。认领后的 worker 可以用 `browser_check` 操作工作区静态页面，使用明确断言、资源版本、操作回执及可选截图记录观察。本机需要 Chrome 或 Chromium，可通过 `FUSION_CHROMIUM_PATH` 指定。命名会话在同一场景内保留 localStorage。浏览器仅加载工作区资源。依赖后端或第三方服务的功能需单列验收。
 
 `verify_calculation` 对具名输入及算式逐步求值，输入的来源与适用性由 worker 核对。复审人可以用 `review_issue` 将具体发现关联到作者保存的文件版本和自己的检查回执。交付前，默认调度每组待办问题的原作者与复审人。新的失败观察可以触发下一轮，同一问题在同一状态下没有新证据时留待交付说明。原作者实际写入新版本并登记 `review_fixed` 后，原复审人才会被调度进行 `review_recheck`。剩余问题保留到交付记录。复核记录仅支持其实际覆盖的检查。

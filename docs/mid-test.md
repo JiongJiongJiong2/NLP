@@ -18,7 +18,7 @@ npm run run:mid-test -- --provider ust --test-dir /path/to/Mid_Test
 
 `--scenario 1 --resume runs/<previous-scenario-run>` 可把先前产物复制到新一轮受限工作区，要求 Agent 保留有效文件并补修。来源必须属于同一场景。新运行记录 `resumedFrom` 和继承的研究记录；前一轮失败日志保持完整。恢复运行单独记录实际用量，不能覆盖或伪装成首次独立通过。
 
-加 `--task 2` 可只恢复第二题；父运行中的第一题必须已成功。工具会复制 `previous-run-context.json` 供新一轮读取原始结果和限制。此时不能把单题恢复成功说成同一轮两题首次通过。
+加 `--task 2` 可从父运行继续执行第二题。软件仪表盘依赖第一题的预约系统，要求父运行的第一题成功。新闻和基金场景的两题按顺序执行，第二题可在第一题失败后继续。续跑复制已有文件和工作区记忆，以 `previous-run-context.json` 保留原始结果。共享池在续跑中重新创建。单题续跑单独报告。
 
 产物在忽略的 `runs/mid-test-*/`：原始输入哈希、脱敏配置、任务、事件、报告、黑板快照、研究记录、以及 `artifacts/` 文件。`summary.json` 的 `runtimeStatus` 仅表示执行流程成功；`validatedCorrectness` 为 null，不能把模型自评、语法检查或文件存在当成正式测试集得分。
 

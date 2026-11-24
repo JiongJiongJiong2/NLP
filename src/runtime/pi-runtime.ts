@@ -8,11 +8,13 @@ import {
 } from '../core/contracts.js';
 import { createMockStream, failureStream } from './mock-stream.js';
 import { ExecutionDeadline } from './deadline.js';
-import { estimateTokens, prepareContext } from './context-window.js';
+import { observeProviderResponse, type ProviderResponse } from './provider-usage.js';
+import { CONTEXT_PROTOCOL_RESERVE, estimateContext, estimateTokens, prepareContext, type ContextCompactionState } from './context-window.js';
 import { deepSeekThinkingPayload, safeDeepSeekError, supportsDeepSeekThinking, type DeepSeekThinkingOptions } from './deepseek-thinking.js';
 export type { DeepSeekThinkingOptions } from './deepseek-thinking.js';
 
 interface ModelCallProgress {
+  providerResponse: ProviderResponse;
   modelCall: number; startedAt: number; lastProgressAt: number; streamedCharacters: number; thinkingCharacters: number;
   firstProgressMs?: number; firstThinkingMs?: number; firstTextMs?: number; firstToolMs?: number; firstVisibleOrToolMs?: number;
 }
@@ -46,7 +48,14 @@ export class PiRuntime implements AgentRuntime {
     let truncatedToolCalls = false;
     let idleRetries = 0;
     let idleInterrupted = false;
+    let transportRetries = 0;
+    let retryOfModelCall: number | undefined;
     const recordOnly = context.callPolicy === 'record-only';
+    const compactionState: ContextCompactionState = new WeakMap();
+    const providerWindow = this.config.providerContextWindow;
+    const workingWindow = Math.min(this.config.contextWindow, providerWindow ?? Infinity);
+    let finalToolId: string | undefined;
+    let deliveredAnswer: string | undefined;
     const maxContinuations = recordOnly ? undefined : this.config.maxOutputContinuations ?? 2;
     const scope = { taskId: task.id, agentId: definition.id };
     const cleanText = (text: string): string => this.config.apiKey ? text.split(this.config.apiKey).join('[REDACTED]') : text;
@@ -114,7 +123,12 @@ export class PiRuntime implements AgentRuntime {
         if (names.has(tool.name)) throw new Error(`Duplicate tool name: ${tool.name}`);
         names.add(tool.name);
       }
-      tools.push(...additionalTools);
+      tools.push(...additionalTools.map(tool => tool.name !== 'board_deliver' || context.budgetPhase !== 'delivery' ? tool : {
+        ...tool, execute: async (...args: Parameters<AgentTool['execute']>) => {
+          if (args[0] !== finalToolId) throw Error('Call board_deliver as the last action.');
+          return tool.execute(...args);
+        },
+      }));
     } catch (error) {
       return failed(error);
     }
@@ -127,8 +141,21 @@ export class PiRuntime implements AgentRuntime {
     if (idleMs !== undefined && (!Number.isSafeInteger(idleMs) || idleMs < 0)) return failed('streamIdleTimeoutMs must be a non-negative integer');
     let executionClosed = false;
     let activeCall: ModelCallProgress | undefined;
+    let lastProviderResponse: ProviderResponse | undefined;
+    const recordMeter = (call: ModelCallProgress) => {
+      if (this.config.provider !== 'ust') return;
+      const { inputTokens = null, completionTokens = null, cacheHitTokens = null, cacheMissTokens = null } = call.providerResponse.meter ?? {};
+      context.emit('runtime.model_usage', { modelCall: call.modelCall, inputTokens, completionTokens, cacheHitTokens, cacheMissTokens }, scope);
+      if (cacheHitTokens !== null && cacheMissTokens !== null) {
+        const cache = usage.promptCache ??= { hitTokens: 0, missTokens: 0, reportedCalls: 0 };
+        cache.hitTokens += cacheHitTokens;
+        cache.missTokens += cacheMissTokens;
+        cache.reportedCalls++;
+      }
+    };
     let callWarningEmitted = false;
     const streamFn: StreamFn = async (selectedModel, messages, options) => {
+      lastProviderResponse = undefined;
       if (deadline.expired()) { cancel(timeoutReason); return failureStream(selectedModel, timeoutReason, true); }
       if (options?.signal?.aborted) return failureStream(selectedModel, 'Task cancelled', true);
       if (maxCalls !== undefined && usage.modelCalls >= maxCalls) return failureStream(selectedModel, `Model call limit reached (${maxCalls})`);
@@ -140,15 +167,17 @@ export class PiRuntime implements AgentRuntime {
         context.emit('runtime.budget_warning', { remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
       }
       const budgetNotice = `\n\n${remainingCalls === undefined ? '' : remainingCalls + ' model responses remain. '}${remainingMs} ms remain before the execution deadline.${closing ? ' Save completed work, publish a concise handoff and disclose unfinished requirements.' : ''}`;
-      messages = { ...messages, systemPrompt: (messages.systemPrompt ?? '') + budgetNotice };
+      if (!recordOnly) messages = { ...messages, systemPrompt: (messages.systemPrompt ?? '') + budgetNotice };
       let maxTokens = this.config.maxOutputTokens;
+      let estimatedInput: number | undefined;
       if (recordOnly) {
-        const prepared = prepareContext(messages, this.config.contextWindow, maxTokens);
+        const prepared = prepareContext(messages, workingWindow, maxTokens, compactionState);
         messages = prepared.context;
-        if (prepared.shortened) context.emit('runtime.context_compacted', { modelCall: usage.modelCalls + 1,
-          estimatedTokensBefore: prepared.before, estimatedTokensAfter: prepared.after, shortened: prepared.shortened }, scope);
-        // This is a working window. Keep the configured output allowance after
-        // compaction; the provider decides whether the request fits its hard window.
+        estimatedInput = prepared.after;
+        const estimate = { modelCall: usage.modelCalls + 1, estimatedTokensBefore: prepared.before,
+          estimatedTokensAfter: prepared.after, estimatedInputTarget: prepared.target, shortened: prepared.shortened };
+        if (prepared.shortened) context.emit('runtime.context_compacted', estimate, scope);
+        if (prepared.overTarget) context.emit('runtime.context_over_target', estimate, scope);
       } else if (continuations > 0) {
         let inputTokens: number | undefined;
         for (let index = messages.messages.length - 1; index >= 0; index--) {
@@ -160,15 +189,28 @@ export class PiRuntime implements AgentRuntime {
           break;
         }
         inputTokens ??= estimateTokens({ systemPrompt: messages.systemPrompt, tools: messages.tools, messages: messages.messages.map(({ role, content }) => ({ role, content })) });
-        maxTokens = Math.min(maxTokens, this.config.contextWindow - inputTokens - 256);
+        maxTokens = Math.min(maxTokens, workingWindow - inputTokens - CONTEXT_PROTOCOL_RESERVE);
         if (maxTokens < 1) return failureStream(selectedModel, 'Output token limit recovery stopped: insufficient context space for continuation');
         if (maxTokens !== this.config.maxOutputTokens) context.emit('runtime.output_tokens_adjusted', { maxOutputTokens: maxTokens, configuredMaxOutputTokens: this.config.maxOutputTokens }, scope);
+      }
+      if (providerWindow !== undefined) {
+        estimatedInput ??= estimateContext(messages);
+        if (estimatedInput + maxTokens + CONTEXT_PROTOCOL_RESERVE > providerWindow) {
+          context.emit('runtime.context_limit_reached', { modelCall: usage.modelCalls + 1, estimatedInput,
+            reservedOutput: maxTokens, protocolReserve: CONTEXT_PROTOCOL_RESERVE, providerContextWindow: providerWindow }, scope);
+          return failureStream(selectedModel, 'Estimated request exceeds the configured provider context window');
+        }
       }
       usage.modelCalls += 1;
       truncatedToolCalls = false;
       idleInterrupted = false;
       const callStart = performance.now();
-      const call: ModelCallProgress = { modelCall: usage.modelCalls, startedAt: callStart, lastProgressAt: callStart, streamedCharacters: 0, thinkingCharacters: 0 };
+      const providerResponse: ProviderResponse = {};
+      lastProviderResponse = providerResponse;
+      const replayOf = retryOfModelCall;
+      retryOfModelCall = undefined;
+      const call: ModelCallProgress = { modelCall: usage.modelCalls, startedAt: callStart, lastProgressAt: callStart,
+        streamedCharacters: 0, thinkingCharacters: 0, providerResponse };
       activeCall = call;
       const requestAbort = new AbortController();
       let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -185,19 +227,24 @@ export class PiRuntime implements AgentRuntime {
       };
       const finishCall = () => {
         clearTimeout(idleTimer);
-        if (activeCall === call) activeCall = undefined;
+        if (activeCall === call) { recordMeter(call); activeCall = undefined; }
         if (!executionClosed) context.emit('runtime.model_call_finished', { modelCall: call.modelCall, elapsedMs: performance.now() - call.startedAt,
-          ...progressFields(call), idleMs: performance.now() - call.lastProgressAt, idleInterrupted }, scope);
+          ...progressFields(call), idleMs: performance.now() - call.lastProgressAt, idleInterrupted,
+          ...(!idleInterrupted && !options?.signal?.aborted && providerResponse.interruption
+            ? { streamInterruption: providerResponse.interruption } : {}) }, scope);
       };
       context.emit('runtime.model_call_started', { modelCall: call.modelCall, remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase,
+        ...(replayOf !== undefined ? { retryOfModelCall: replayOf } : {}),
         ...(thinking ? { thinkingRequested: true, requestedReasoningEffort: thinking.effort } : {}) }, scope);
       armIdle();
       try {
-        const response = await transport(selectedModel, messages, {
+        const send = () => transport(selectedModel, messages, {
           ...options, signal: options?.signal ? AbortSignal.any([options.signal, requestAbort.signal]) : requestAbort.signal,
           maxTokens, temperature: this.config.temperature,
           ...(thinking ? { onPayload: (payload: unknown) => deepSeekThinkingPayload(payload, messages.messages, thinking) } : {}),
         });
+        const response = await (this.config.provider === 'ust'
+          ? observeProviderResponse(this.config.baseUrl!, providerResponse, send) : send());
         const protectedStream = createAssistantMessageEventStream();
         void (async () => {
           try {
@@ -217,6 +264,19 @@ export class PiRuntime implements AgentRuntime {
                   else call.firstToolMs ??= elapsed;
                 }
               }
+              if (event.type === 'done' && providerResponse.observed && !providerResponse.finishReason) {
+                // Pi can synthesize done at EOF and repair unfinished tool JSON.
+                // An incomplete SSE response must never release a tool call.
+                providerResponse.interruption = 'missing_finish_reason';
+                context.emit('runtime.stream_incomplete', { modelCall: call.modelCall, reason: providerResponse.interruption }, scope);
+                protectedStream.push({ type: 'error', reason: 'error', error: {
+                  ...event.message, content: [], stopReason: 'error', errorMessage: 'Model stream ended without a finish reason',
+                } });
+                continue;
+              }
+              if (event.type === 'done' && replayOf !== undefined) context.emit('runtime.stream_recovered', {
+                modelCall: call.modelCall, retryOfModelCall: replayOf,
+              }, scope);
               if (event.type === 'done' && event.message.stopReason === 'length') {
                 // Pi otherwise executes even syntactically valid but truncated tool
                 // arguments. Remove the entire batch before Pi can run any tool.
@@ -248,6 +308,7 @@ export class PiRuntime implements AgentRuntime {
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
         if (event.type === 'message_end' && event.message.role === 'assistant') {
+          finalToolId = event.message.content.filter(part => part.type === 'toolCall').at(-1)?.id;
           usage.inputTokens += event.message.usage.input + event.message.usage.cacheRead + event.message.usage.cacheWrite;
           usage.outputTokens += event.message.usage.output;
           usage.totalTokens += event.message.usage.totalTokens;
@@ -259,6 +320,18 @@ export class PiRuntime implements AgentRuntime {
       if ('toolName' in event) data.toolName = event.toolName;
       if (event.type === 'tool_execution_end') data.isError = event.isError;
       context.emit(`pi.${event.type}`, data, scope);
+      if (context.budgetPhase === 'delivery' && event.type === 'tool_execution_end' && event.toolName === 'board_deliver' &&
+          event.toolCallId === finalToolId && !event.isError && !stopReason && !deadline.expired()) {
+        const block = event.result.content[0];
+        if (block?.type === 'text') {
+          let receipt;
+          try { receipt = JSON.parse(block.text); } catch { return; }
+          if (receipt?.delivered === true && typeof receipt.answer === 'string' && receipt.answer.trim()) {
+            deliveredAnswer = receipt.answer;
+            agent.abort(); stop();
+          }
+        }
+      }
     });
 
     let stopReason: string | undefined;
@@ -270,6 +343,7 @@ export class PiRuntime implements AgentRuntime {
       if (activeCall) context.emit('runtime.model_call_interrupted', { modelCall: activeCall.modelCall,
         elapsedMs: performance.now() - activeCall.startedAt, ...progressFields(activeCall),
         idleMs: performance.now() - activeCall.lastProgressAt, reason }, scope);
+      if (activeCall) { recordMeter(activeCall); activeCall = undefined; }
       agent.abort(); stop();
     };
     const onAbort = () => cancel('Task cancelled');
@@ -288,13 +362,14 @@ export class PiRuntime implements AgentRuntime {
       while (true) {
         if (deadline.expired()) cancel(timeoutReason);
         if (stopReason) return failed(stopReason);
-        const running = agent.prompt(nextPrompt);
+        const running = retryOfModelCall === undefined ? agent.prompt(nextPrompt) : agent.continue();
         // Recheck after attaching the handler, including cancellation from a trace observer.
         if (context.signal?.aborted) onAbort();
         await Promise.race([running, stopped]);
         if (deadline.expired()) cancel(timeoutReason);
         if (stopReason) return failed(stopReason);
         const last = agent.state.messages.filter((item) => item.role === 'assistant').at(-1);
+        if (deliveredAnswer) return { ...scope, status: 'success', answer: cleanText(deliveredAnswer), elapsedMs: performance.now() - started, usage };
         if (agent.state.error || !last || last.stopReason === 'error' || last.stopReason === 'aborted') {
           if (idleInterrupted) {
             if ((recordOnly || idleRetries < 1) && (maxCalls === undefined || usage.modelCalls < maxCalls) && !deadline.expired()) {
@@ -308,6 +383,21 @@ export class PiRuntime implements AgentRuntime {
               continue;
             }
             return failed('Model stream idle timeout; no further retry within the original budget');
+          }
+          const interruption = lastProviderResponse?.interruption;
+          if (interruption) {
+            if (transportRetries >= 1 || (maxCalls !== undefined && usage.modelCalls >= maxCalls))
+              return failed(`Model stream interrupted (${interruption}); no further retry within the original budget`);
+            const history = agent.state.messages;
+            if (history.at(-1)?.role !== 'assistant' || history.length < 2 || history.at(-2)?.role === 'assistant')
+              return failed(`Model stream interrupted (${interruption}); no replayable turn`);
+            transportRetries++;
+            retryOfModelCall = usage.modelCalls;
+            // Keep completed turns and tool receipts. Retry only the failed request.
+            agent.replaceMessages(history.slice(0, -1));
+            context.emit('runtime.model_call_retry', { reason: interruption, modelCall: retryOfModelCall, transportRetries,
+              remainingModelCalls: callsLeft(), remainingMs: deadline.remainingMs() }, scope);
+            continue;
           }
           return failed(agent.state.error ?? last?.errorMessage ?? 'Agent produced no successful response');
         }

@@ -12,10 +12,11 @@ const task = { id: 'roundtrip', prompt: 'Inspect a synthetic label.' };
 type ChatRequest = { model: string; thinking?: { type: string }; reasoning_effort?: string; temperature?: number;
   messages: Array<{ role: string; content: unknown; tool_call_id?: string; reasoning_content?: string }> };
 
-function sse(deltas: Record<string, unknown>[], finish: string) {
+function sse(deltas: Record<string, unknown>[], finish: string, usage?: Record<string, unknown>) {
   const data = [...deltas.map(delta => ({ delta, finish_reason: null })), { delta: {}, finish_reason: finish }]
     .map(choice => 'data: ' + JSON.stringify({ id: 'synthetic', model: config.model, choices: [{ index: 0, ...choice }] }) + '\n\n').join('');
-  return new Response(data + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+  const meter = usage ? 'data: ' + JSON.stringify({ id: 'synthetic', model: config.model, choices: [], usage }) + '\n\n' : '';
+  return new Response(data + meter + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
 }
 const call = (id: string) => ({ tool_calls: [{ index: 0, id, type: 'function', function: { name: 'text_stats', arguments: '{"text":"AB"}' } }] });
 const runtime = () => new PiRuntime(config, { deepseekThinking: { effort: 'low' }, streamIdleTimeoutMs: 0 });
@@ -64,6 +65,28 @@ test('the pinned Pi loop submits thinking and precisely replays each tool-call h
   assert.equal(closed[1]!.data.firstTextMs, undefined);
   for (const secret of [first.trim(), second.trim(), third, 'FINAL_FIXTURE_ONLY', config.apiKey!])
     assert.ok(!JSON.stringify({ result, events }).includes(secret));
+});
+
+test('live usage distinguishes native and compatible cache counts, missing fields and inconsistent totals', async t => {
+  const meters = [
+    { prompt_tokens: 10, completion_tokens: 2, prompt_cache_hit_tokens: 6, prompt_cache_miss_tokens: 4 },
+    { prompt_tokens: 12, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 0 } },
+    { prompt_tokens: 8, completion_tokens: 2 },
+    { prompt_tokens: 5, completion_tokens: 2, prompt_cache_hit_tokens: 5, prompt_cache_miss_tokens: 5 },
+  ];
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    const meter = meters[calls++];
+    return calls < meters.length ? sse([call('usage-' + calls)], 'tool_calls', meter) : sse([{ content: 'Done.' }], 'stop', meter);
+  });
+  const { context, events } = capture();
+  const result = await runtime().execute(actor, task, context);
+  assert.equal(result.status, 'success', result.error);
+  assert.equal(result.usage.inputTokens, 35);
+  assert.deepEqual(result.usage.promptCache, { hitTokens: 6, missTokens: 16, reportedCalls: 2 });
+  assert.deepEqual(events.filter(e => e.type === 'runtime.model_usage').map(({ data }) =>
+    [data.modelCall, data.inputTokens, data.cacheHitTokens, data.cacheMissTokens]),
+    [[1, 10, 6, 4], [2, 12, 0, 12], [3, 8, null, null], [4, 5, null, null]]);
 });
 
 test('idle zero waits past the default inactivity threshold and retains the original task timeout', async t => {

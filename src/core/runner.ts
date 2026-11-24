@@ -24,9 +24,14 @@ function freezeDeep<T>(value: T): T {
   return value;
 }
 
+const usageCounters = ['inputTokens', 'outputTokens', 'totalTokens', 'modelCalls', 'toolCalls'] as const;
 function validateUsage(usage: Usage): void {
-  for (const key of Object.keys(emptyUsage()) as (keyof Usage)[]) {
+  for (const key of usageCounters) {
     if (!Number.isSafeInteger(usage[key]) || usage[key] < 0) throw new Error(`Runtime returned invalid ${key}.`);
+  }
+  if (usage.promptCache && (![usage.promptCache.hitTokens, usage.promptCache.missTokens, usage.promptCache.reportedCalls]
+    .every(value => Number.isSafeInteger(value) && value >= 0) || usage.promptCache.reportedCalls > usage.modelCalls)) {
+    throw new Error('Runtime returned invalid prompt cache usage.');
   }
 }
 
@@ -134,7 +139,13 @@ export async function runExperiment(
         });
         validateResult(result);
         if (result.taskId !== task.id || result.agentId !== agent.id) throw new Error('Runtime returned mismatched task/agent IDs.');
-        for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += result.usage[key];
+        for (const key of usageCounters) usage[key] += result.usage[key];
+        if (result.usage.promptCache) {
+          const cache = usage.promptCache ??= { hitTokens: 0, missTokens: 0, reportedCalls: 0 };
+          cache.hitTokens += result.usage.promptCache.hitTokens;
+          cache.missTokens += result.usage.promptCache.missTokens;
+          cache.reportedCalls += result.usage.promptCache.reportedCalls;
+        }
         if (bounded && result.usage.modelCalls > remainingCalls) {
           budgetOverrun = true;
           result = { ...result, status: 'failed', error: 'Runtime exceeded its supplied model-call budget.' };

@@ -19,6 +19,8 @@ export interface Usage {
   totalTokens: number;
   modelCalls: number;
   toolCalls: number;
+  /** Sum over calls whose provider supplied a cache breakdown; other calls are unknown. */
+  promptCache?: { hitTokens: number; missTokens: number; reportedCalls: number };
 }
 
 export interface TaskResult {
@@ -100,7 +102,10 @@ export interface RuntimeConfig {
   maxOutputContinuations?: number;
   timeoutMs: number;
   temperature: number;
+  /** Locally configured soft threshold for compaction. */
   contextWindow: number;
+  /** Optional total input/output limit verified for the configured endpoint. */
+  providerContextWindow?: number;
   supportsUsageInStreaming?: boolean;
 }
 

@@ -108,7 +108,8 @@ test('UST adapter sends configured endpoint, key, model and max_tokens to a loca
     }).execute(definition, task, { shared: {}, emit: (type, data) => events.push({ type, data }) });
     assert.equal(result.status, 'success', result.error);
     assert.equal(result.answer, 'local streaming reply');
-    assert.deepEqual(result.usage, { inputTokens: 10, outputTokens: 3, totalTokens: 13, modelCalls: 1, toolCalls: 0 });
+    assert.deepEqual(result.usage, { inputTokens: 10, outputTokens: 3, totalTokens: 13, modelCalls: 1, toolCalls: 0,
+      promptCache: { hitTokens: 2, missTokens: 8, reportedCalls: 1 } });
     assert.equal(requests.length, 1);
     assert.equal(requests[0]?.path, '/v1/chat/completions');
     assert.equal(requests[0]?.auth, 'Bearer local-test-secret');
@@ -191,7 +192,8 @@ test('UST streaming custom-tool arguments execute in Pi and return on the next m
     assert.equal(factoryCalls, 1);
     assert.equal(toolCalls, 1);
     assert.equal(requests.length, 2);
-    assert.deepEqual(result.usage, { inputTokens: 22, outputTokens: 8, totalTokens: 30, modelCalls: 2, toolCalls: 1 });
+    assert.deepEqual(result.usage, { inputTokens: 22, outputTokens: 8, totalTokens: 30, modelCalls: 2, toolCalls: 1,
+      promptCache: { hitTokens: 2, missTokens: 8, reportedCalls: 1 } });
     const messages = requests[1]?.messages as { role: string; content: unknown; tool_call_id?: string; tool_calls?: unknown[] }[];
     const toolResult = messages.find((message) => message.role === 'tool');
     assert.ok(toolResult);
