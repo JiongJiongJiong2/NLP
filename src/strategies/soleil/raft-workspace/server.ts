@@ -3,8 +3,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { parseConfig, readJson, TraceRecorder, redact, runCollaboration, type Task } from '../../../index.js';
 import { dispatcherAgent } from '../blackboard/system.js';
+import { readRunArtifact, readRunView } from './run-view.js';
 import { WorkspaceService, type WorkspaceMessage, type WorkspaceTask, type WorkspaceResult } from './workspace.js';
 
 const webRoot = new URL('./web/', import.meta.url);
@@ -64,23 +67,72 @@ export function createWorkspaceService(statePath = '.cache/raft-workspace/state.
   return service;
 }
 
-export function createWorkspaceServer(service = createWorkspaceService()) {
+function streamRun(response: ServerResponse, directory: string, following: boolean): void {
+  let previous = JSON.stringify(readRunView(directory, following));
+  response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+  response.write(`event: state\ndata: ${previous}\n\n`);
+  let lastSent = Date.now();
+  const timer = setInterval(() => {
+    if (response.writableNeedDrain) return;
+    try {
+      const next = JSON.stringify(readRunView(directory, following));
+      if (next !== previous) {
+        response.write(`event: state\ndata: ${next}\n\n`);
+        previous = next;
+        lastSent = Date.now();
+      } else if (Date.now() - lastSent >= 20000) {
+        response.write(': keep-alive\n\n');
+        lastSent = Date.now();
+      }
+    } catch {
+      response.end();
+    }
+  }, 1000);
+  response.once('close', () => clearInterval(timer));
+}
+
+export function createWorkspaceServer(service?: WorkspaceService, runDirectory?: string, following = false) {
+  const workspace = runDirectory ? undefined : service ?? createWorkspaceService();
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? '/', 'http://localhost');
       if (request.method === 'POST' && request.headers.origin && request.headers.origin !== `http://${request.headers.host}`) return json(response, 403, { error: 'Cross-origin writes are not allowed' });
-      if (request.method === 'GET' && url.pathname === '/api/state') return json(response, 200, service.snapshot());
-      if (request.method === 'GET' && url.pathname === '/api/artifacts') return json(response, 200, service.snapshot().artifacts);
+      if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+        response.end(readFileSync(new URL('index.html', webRoot))); return;
+      }
+      if (request.method === 'GET' && url.pathname === '/api/run') {
+        if (!runDirectory) { response.writeHead(204).end(); return; }
+        return json(response, 200, readRunView(runDirectory, following));
+      }
+      if (runDirectory && request.method === 'GET') {
+        if (url.pathname === '/api/run/events') return streamRun(response, runDirectory, following);
+        if (url.pathname === '/api/run/artifact') {
+          const path = url.searchParams.get('path') ?? '';
+          let file: Buffer;
+          try { file = readRunArtifact(runDirectory, path); }
+          catch { return json(response, 404, { error: 'Artifact is unavailable' }); }
+          const inline = url.searchParams.get('view') === '1' && /\.(md|txt|csv|json|log)$/i.test(path);
+          const name = encodeURIComponent(path.split(/[\\/]/).at(-1) ?? 'artifact');
+          response.writeHead(200, { 'content-type': inline ? 'text/plain; charset=utf-8' : 'application/octet-stream',
+            'content-disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${name}`,
+            'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
+          response.end(file); return;
+        }
+      }
+      if (!workspace) return json(response, 404, { error: 'Not found' });
+      if (request.method === 'GET' && url.pathname === '/api/state') return json(response, 200, workspace.snapshot());
+      if (request.method === 'GET' && url.pathname === '/api/artifacts') return json(response, 200, workspace.snapshot().artifacts);
       if (request.method === 'GET' && url.pathname === '/api/artifact') {
         const path = url.searchParams.get('path') ?? '';
-        const file = service.artifact(path);
+        const file = workspace.artifact(path);
         response.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(path.split('/').at(-1) ?? 'artifact')}`, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
         response.end(file); return;
       }
       if (request.method === 'GET' && url.pathname === '/api/events') {
         response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
-        response.write(`event: state\ndata: ${JSON.stringify(service.snapshot())}\n\n`);
-        const unsubscribe = service.subscribe((event) => response.write(`event: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`));
+        response.write(`event: state\ndata: ${JSON.stringify(workspace.snapshot())}\n\n`);
+        const unsubscribe = workspace.subscribe((event) => response.write(`event: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`));
         const heartbeat = setInterval(() => response.write(': keep-alive\n\n'), 20000);
         request.on('close', () => { unsubscribe(); clearInterval(heartbeat); });
         return;
@@ -88,27 +140,23 @@ export function createWorkspaceServer(service = createWorkspaceService()) {
       if (request.method === 'POST' && url.pathname === '/api/messages') {
         const body = await readBody(request);
         if (typeof body.text !== 'string') return json(response, 400, { error: 'text must be a string' });
-        return json(response, 202, service.postMessage(body.text));
+        return json(response, 202, workspace.postMessage(body.text));
       }
       const questionMatch = url.pathname.match(/^\/api\/questions\/(question-[a-zA-Z0-9_-]+)\/answer$/);
       if (request.method === 'POST' && questionMatch) {
         const body = await readBody(request);
         if (typeof body.answer !== 'string') return json(response, 400, { error: 'answer must be a string' });
-        return json(response, 200, service.answerQuestion(questionMatch[1]!, body.answer));
+        return json(response, 200, workspace.answerQuestion(questionMatch[1]!, body.answer));
       }
       const taskMatch = url.pathname.match(/^\/api\/tasks\/([a-zA-Z0-9_-]+)\/(review|decision|close|continue)$/);
       if (request.method === 'POST' && taskMatch) {
         const [, taskId, action] = taskMatch;
-        if (action === 'review') return json(response, 202, service.requestReview(taskId!));
-        if (action === 'continue') return json(response, 202, service.continueTask(taskId!));
-        if (action === 'close') return json(response, 200, service.close(taskId!));
+        if (action === 'review') return json(response, 202, workspace.requestReview(taskId!));
+        if (action === 'continue') return json(response, 202, workspace.continueTask(taskId!));
+        if (action === 'close') return json(response, 200, workspace.close(taskId!));
         const body = await readBody(request);
         if (body.decision !== 'approve' && body.decision !== 'changes') return json(response, 400, { error: 'decision must be approve or changes' });
-        return json(response, 200, service.decide(taskId!, body.decision));
-      }
-      if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-        response.end(readFileSync(new URL('index.html', webRoot))); return;
+        return json(response, 200, workspace.decide(taskId!, body.decision));
       }
       json(response, 404, { error: 'Not found' });
     } catch (error) {
@@ -118,8 +166,10 @@ export function createWorkspaceServer(service = createWorkspaceService()) {
   });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  const server = createWorkspaceServer();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({ options: { 'run-dir': { type: 'string' }, follow: { type: 'boolean' } } });
+  const runDirectory = values['run-dir'] ? resolve(values['run-dir']) : undefined;
+  const server = createWorkspaceServer(undefined, runDirectory, values.follow);
   const port = Number(process.env.PORT ?? 4317);
   server.listen(port, '127.0.0.1', () => console.log(`Raft-style workspace running at http://127.0.0.1:${port}`));
 }
