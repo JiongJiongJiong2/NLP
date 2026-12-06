@@ -1,0 +1,192 @@
+NLP course project | Contributor Git history | Captured 7 December 2026
+Repository: https://github.com/JiongJiongJiong2/NLP
+
+Each PNG captures the client area of a real Git Bash (mintty) terminal
+on a separate Windows desktop. Each command was executed against a local
+Git checkout. The dollar sign precedes a command. The following lines are
+Git stdout. Dates are original author dates (%as).
+
+Display options for the commands below:
+  core.abbrev=8
+  log.decorate=false
+  color.ui=false
+  format.pretty=tformat:%h  %as  %an%n%w(73,2,2)%s%w(0)
+To replay, pass each setting as a quoted git -c option before log.
+The decorated tip also shows any additional local ref names on that commit.
+For each displayed commit, git merge-base --is-ancestor COMMIT TIP returned 0.
+The full IDs below keep the checked revisions identifiable if a branch advances.
+
+He Jiongle (team lead) / RockyHo
+================================
+Screenshot: he-jiongle.png
+PNG SHA-256: 5387312411b65766fd920906d966b5b5a1aeef4a833c576c9535381f1c5d51e2
+
+Branch view: origin/JiongleHe
+Captured tip: bcf899ca8c5115f301b76b589a5b495e95cb280a
+Git authors: RockyHo
+Coverage: selected reachable commits.
+Full Git IDs of the displayed commits, in screenshot order:
+  bcf899ca8c5115f301b76b589a5b495e95cb280a  2026-11-21  RockyHo
+  ea7a940e9265e11a4079d861aeb9102fcb644597  2026-11-21  RockyHo
+  f59ec5ec76552df7d1d9addaf320f140bced9414  2026-11-19  RockyHo
+  29a8c11df45c9584f4aad36d2068de859caee878  2026-11-18  RockyHo
+  9bf2d64ac4aa5688ab1e376cdd024e560d59f1e4  2026-11-17  RockyHo
+  49e0f608c0bf59e5041404fde867194cf9c6ff7b  2026-11-16  RockyHo
+  9833d6de5a1c8f381f62b3cd5df2872fa4fc4a57  2026-11-15  RockyHo
+  918c3698b1e70ff143b652e86c5fde18d153787e  2026-11-02  RockyHo
+
+Commands and original stdout:
+$ git log -1 '--format=%D @ %h' origin/JiongleHe
+origin/JiongleHe, JiongleHe @ bcf899ca
+
+$ git log --no-walk=unsorted bcf899c ea7a940 f59ec5e 29a8c11 9bf2d64 49e0f60 9833d6d 918c369
+bcf899ca  2026-11-21  RockyHo
+  docs(jionglehe): record order handoff suite and QA evidence
+ea7a940e  2026-11-21  RockyHo
+  feat(jionglehe): hand off testable work and scope peer review to its
+  order
+f59ec5ec  2026-11-19  RockyHo
+  feat(jionglehe): verify private QA retests and recover accepted Git
+  delivery
+29a8c11d  2026-11-18  RockyHo
+  feat(jionglehe): run original teacher scenarios with agent-owned
+  verification
+9bf2d64a  2026-11-17  RockyHo
+  feat(jionglehe): add bounded peer repair and verified v2.2 handoffs
+49e0f608  2026-11-16  RockyHo
+  feat(jionglehe): add bounded evidence-based collaboration prototype
+9833d6de  2026-11-15  RockyHo
+  feat: add shared two-stage scenario testing platform
+918c3698  2026-11-02  RockyHo
+  chore: bootstrap shared Pi multi-agent foundation
+
+
+Chen Xiangqi / Soleilc05
+========================
+Screenshot: chen-xiangqi.png
+PNG SHA-256: 40c720047974d0bb73cee769a1c05707e91f685e58501fb65158755cb3fbfc6d
+
+Branch view: feature/soleil/blackboard
+Captured tip: aabf566c322b0a374dc44af613710db11fc46587
+Git authors: Soleilc05
+Coverage: all author non-merge commits reachable from the branch.
+Full Git IDs of the displayed commits, in screenshot order:
+  aabf566c322b0a374dc44af613710db11fc46587  2026-11-25  Soleilc05
+  27894f04ad24e947f0c3ee73d2e783a46c0510d4  2026-11-25  Soleilc05
+  8902f5e826fa3c392efad8735d8789c9d007c500  2026-11-22  Soleilc05
+  5a0b52bf271d513264b0d6a8e1eda663608eb0a4  2026-11-21  Soleilc05
+  e6a08c21d571e4ec6a3e4b8f9db046b0a97c66df  2026-11-21  Soleilc05
+  c79b94b5822ab0eb27488beee64a75e0ebdb9e17  2026-11-21  Soleilc05
+  28a49bdc27401bb80a6162762db7ec4b1f3ec356  2026-11-07  Soleilc05
+
+Commands and original stdout:
+$ git log --no-merges --author=Soleilc05 feature/soleil/blackboard
+aabf566c  2026-11-25  Soleilc05
+  feat: isolate workspaces and fix planner validation and completion
+27894f04  2026-11-25  Soleilc05
+  feat: improve agent context, recovery and blackboard workspace
+8902f5e8  2026-11-22  Soleilc05
+  docs: add six-task platform summary
+5a0b52bf  2026-11-21  Soleilc05
+  feat: unify agent engine with persistent memory and human feedback
+e6a08c21  2026-11-21  Soleilc05
+  fix: recover truncated replies and preserve task budgets
+c79b94b5  2026-11-21  Soleilc05
+  feat: add dispatcher routing and Mid_Test evaluation workflow
+28a49bdc  2026-11-07  Soleilc05
+  feat: add blackboard communication and AgentBoard smoke tests (v1.0)
+
+
+Huang Zirui / Zirui Huang
+=========================
+Screenshot: huang-zirui.png
+PNG SHA-256: 9c6b0026ea552582191ac2c8146cdd2d1ea313214b582fdc41b167a05f62fab9
+
+Branch view: origin/ZiruiHuang
+Captured tip: cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f
+Git authors: Zirui Huang
+Coverage: selected reachable commits.
+Full Git IDs of the displayed commits, in screenshot order:
+  cdf9a8e71ae8de5c4e97f378455c7d5adf9c5f7f  2026-11-19  Zirui Huang
+  dbbe20249f0b5bd3738ce5620d794e6894164040  2026-11-16  Zirui Huang
+  368c5c7955235074fe5167c6d749ebaba1f1bf6d  2026-11-09  Zirui Huang
+  2b6caacc8d5780f8d5102c862eab2e33b3a50d17  2026-11-08  Zirui Huang
+  189c7a0d6ce9c153ac1a4dfa2fb199c137bf4335  2026-11-08  Zirui Huang
+  5a7c895dc2cf5fdbd09b08732287bfcb1e4c6311  2026-11-05  Zirui Huang
+  45e51a681390ed4ebd9f2a93eb0a9532057f5751  2026-11-04  Zirui Huang
+
+Commands and original stdout:
+$ git log -1 '--format=%D @ %h' origin/ZiruiHuang
+origin/ZiruiHuang @ cdf9a8e7
+
+$ git log --no-walk=unsorted cdf9a8e dbbe202 368c5c7 2b6caac 189c7a0 5a7c895 45e51a6
+cdf9a8e7  2026-11-19  Zirui Huang
+  feat(bounty): publish course-natural Mid Test runner and six reviewed
+  deliveries
+dbbe2024  2026-11-16  Zirui Huang
+  feat(bounty): deliver fixed-agent workflows and round-two evaluation
+368c5c79  2026-11-09  Zirui Huang
+  fix(bounty): require net quality signal and correct-root confirmation
+2b6caacc  2026-11-08  Zirui Huang
+  feat(bounty): add frozen text evidence delegation and offline
+  evaluation
+189c7a0d  2026-11-08  Zirui Huang
+  feat(bounty): resume owner drafts after version-bound rule checks
+5a7c895d  2026-11-05  Zirui Huang
+  fix(bounty): bind integration versions and gate a six-unit diagnostic
+  calibration
+45e51a68  2026-11-04  Zirui Huang
+  feat(services): isolate JavaScript execution and private workspaces
+
+
+Li Yuanjian / YuanJian_LEE and db-467
+=====================================
+Screenshot: li-yuanjian.png
+PNG SHA-256: 71514bb5892f8f518636fcfee4581a7588052c995f68ac4a95786ab5680430c9
+
+Branch view: origin/feature/db-467/mediator
+Captured tip: 6da131278b053f8c8510232037cfab457669b575
+Git authors: db-467, YuanJian_LEE
+Coverage: selected reachable commits.
+Full Git IDs of the displayed commits, in screenshot order:
+  6da131278b053f8c8510232037cfab457669b575  2026-11-08  db-467
+  18e025545bb370a2fc8250475269bc7973714879  2026-11-08  YuanJian_LEE
+  8383fa1b9be75e145699e3cb60ca99fbb0226307  2026-11-06  db-467
+
+Branch view: origin/liyuanjian
+Captured tip: 11120d209316bcfdc6f6874d4452ceaa2beb5865
+Git authors: db-467, YuanJian_LEE
+Coverage: selected reachable commits.
+Full Git IDs of the displayed commits, in screenshot order:
+  11120d209316bcfdc6f6874d4452ceaa2beb5865  2026-11-22  db-467
+  09aa3fde8bca0886b207fac407f3b774f5ebfd12  2026-11-22  db-467
+  766f642323a20f225438daa1163bc62a57c69692  2026-11-19  db-467
+  0fd982880d5b93c93f6166b179df7bd47927cb64  2026-11-19  db-467
+
+Commands and original stdout:
+$ git log -1 '--format=%D @ %h' origin/feature/db-467/mediator
+origin/feature/db-467/mediator @ 6da13127
+
+$ git log --no-walk=unsorted 6da1312 18e0255 8383fa1
+6da13127  2026-11-08  db-467
+  fix(mediator): reduce redundant tool calls in committee prompts
+18e02554  2026-11-08  YuanJian_LEE
+  feat(mediator): v1.1 structured mediation, independent openings,
+  faithful outcome
+8383fa1b  2026-11-06  db-467
+  feat: add bounded mediation committee prototype
+
+$ git log -1 '--format=%D @ %h' origin/liyuanjian
+origin/liyuanjian @ 11120d20
+
+$ git log --no-walk=unsorted 11120d2 09aa3fd 766f642 0fd9828
+11120d20  2026-11-22  db-467
+  Separate mid-test checks from mediation and compare repairs on recorded
+  disputes
+09aa3fde  2026-11-22  db-467
+  Route independent review disagreements through the four-role Mediator
+766f6423  2026-11-19  db-467
+  Refine Mediator handoffs and record booking and newsroom comparisons
+0fd98288  2026-11-19  db-467
+  Record Mediator mid-test run with six completed stages and pending
+  quality review

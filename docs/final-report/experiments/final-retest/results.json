@@ -1,0 +1,2814 @@
+{
+  "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+  "aggregateLogical": 299,
+  "aggregateHttpAttempts": 299,
+  "aggregateResponses": 297,
+  "runs": [
+    {
+      "run": "audit-challenge-c46a3643",
+      "arm": "audit-challenge",
+      "status": "success",
+      "logical": 24,
+      "httpAttempts": 24,
+      "responseBodies": 24,
+      "elapsedMs": 191646.0468,
+      "usage": {
+        "inputTokens": 351303,
+        "outputTokens": 57508,
+        "totalTokens": 408811,
+        "modelCalls": 24,
+        "toolCalls": 35,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 351303,
+          "reportedCalls": 24
+        }
+      },
+      "events": 371,
+      "eventSha256": "97f0d0215aaf274d01ce0fa1d6f2787ebc6761c6a306944f526068f3eee1972a",
+      "archivePath": "runs/final-clinic-20261207/audit-challenge-c46a3643",
+      "runnerSha256": "fe13159a650a6537c460c59610485bbf8882abc383ab45ed4a792dc4fd94f9df",
+      "settingsSha256": "a335fbde05c90a448ad9c9f8cf4993f24b7810d4812ab569d6625ecf7bff2810",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "contextWindow": 65536,
+      "rootTaskFileSha256": "e660fd6abb151a4549ad3fdc523ebaa60b583817873bd797db05f8403c9868b1",
+      "toolStarts": {
+        "board_read": 3,
+        "board_plan": 2,
+        "workspace_list": 5,
+        "board_bid": 2,
+        "board_claim": 2,
+        "workspace_read": 5,
+        "text_stats": 7,
+        "artifact_check": 3,
+        "workspace_write": 1,
+        "board_post": 2,
+        "review_record_check": 2,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-189.response.txt": "0290c9b9622269f8e42bf748d37f4bdea4fa974380d7bb77325c496bc2b4c632",
+        "http-192.response.txt": "d567fa20b03ace1fce855d87827ea1a574505257b59bca281793d5b875f072c0",
+        "http-196.response.txt": "f99df13385c9af88691d0db2fa912d85d58922dc68af946c2bdc93cb0820db81",
+        "http-197.response.txt": "04af08eea51e368257a79ca5b4ff00aff5195b006a2fdf22f8b587b3c8e6478d",
+        "http-198.response.txt": "469149a825f1783e693d420b5e0adbbfbde0a13cd8ea66eb558364613ce5bcbb",
+        "http-199.response.txt": "d3b191d7a7b2306d5b366595bf776fed238d922daba164f9daf5b29640d61466",
+        "http-200.response.txt": "2ee6bed1b38a71b2afdd81f641ea070cede19b82ac15ba783a3dd2240a4aa797",
+        "http-201.response.txt": "3511271655ed103f64058b3428ad8bb1c81fc0f5116985e81ca475a15222546e",
+        "http-202.response.txt": "de2fd86fd63fb79790e7060f0ed36d3ead47181b028eb911fcc0e25c0a653837",
+        "http-203.response.txt": "de8d56497044517ffe280f04b7c1ac4f151ca2cb99e678e2a5c9222d1068f451",
+        "http-218.response.txt": "6527980cd74695fc93d0aa8be3e4a14432371f65743ffd1347f3792e826ddc7a",
+        "http-219.response.txt": "b6fb7d13725ced697b6f9a8fd4bbb6b169f0248ae8bfb9bde8d0c5ba635e21b3",
+        "http-221.response.txt": "cd3ca4d37f479f4e3a1057ca4353ad5a4092771fcb7893328e15dd11cce68fee",
+        "http-223.response.txt": "b93043e13a7524a260e815c170119e96a999fe02031673907e070c35cffa7b07",
+        "http-224.response.txt": "aee19f67290146687d2513ea1219a3f41024cdf8885c0de6de9ba4e4cf9e59a7",
+        "http-225.response.txt": "a2a623c73c6ee31d70aa31b3c6b9f4a6b44b81c4fecd1b9ded408e9d8a9dc607",
+        "http-227.response.txt": "60a432732043ac65f8b0e6970bfa6e850a0734849cab125ca79c351bb3e6b9e4",
+        "http-228.response.txt": "f4fb080b4c72263243e608d812ff47b2d7771fa893e7600e87ee187035e05a38",
+        "http-229.response.txt": "3017081678696f4e626cdde3f0b346340d3d85efcf6fccfd71e41ac9949f9589",
+        "http-231.response.txt": "f40188a36138ac8c6791e26d9f84d841fe1adf80cb9488f243c1924533a0feeb",
+        "http-233.response.txt": "28fa29ebb16312cc142f0d6d460024edda755728dcd6e230e7c7582aa72ee74d",
+        "http-237.response.txt": "69f1c1f3adb1598e4d0c9b3beefac217b1f4a071f606fbc1ce49f4f8bf4d2467",
+        "http-239.response.txt": "b6fb7d073f827d8e5dbdee487cfa6f4a78ec40b429917b08adedcf7e930b87e0",
+        "http-241.response.txt": "b9d8d97a4ed825fb743f49fcecdb783aa2b13533ebf675dd90eb49348b25d95a"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-challenge-plan"
+        ],
+        [
+          50,
+          "board-dispatcher",
+          "task.completed",
+          "audit-challenge-plan"
+        ],
+        [
+          56,
+          "worker-b",
+          "task.started",
+          "audit-challenge-audit"
+        ],
+        [
+          204,
+          "worker-b",
+          "task.completed",
+          "audit-challenge-audit"
+        ],
+        [
+          209,
+          "worker-b",
+          "task.started",
+          "audit-challenge"
+        ],
+        [
+          369,
+          "worker-b",
+          "task.completed",
+          "audit-challenge"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 171,
+          "agent": "worker-b",
+          "task": "audit-challenge-audit",
+          "path": "audit.json",
+          "bytes": 4583,
+          "sha256": "d5668060ce594c4d35eeaed7a56ef73e9c3db527983bebdfe87423db2c366eb1"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 3,
+        "published": 3,
+        "offered": 1
+      },
+      "memoryEntryIds": [
+        "input:audit-challenge",
+        "result:audit-challenge-audit",
+        "result:audit-challenge"
+      ],
+      "delivery": {
+        "sequence": 366,
+        "agentId": "worker-b",
+        "taskId": "audit-challenge",
+        "files": [
+          {
+            "path": "audit.json",
+            "sha256": "d5668060ce594c4d35eeaed7a56ef73e9c3db527983bebdfe87423db2c366eb1",
+            "bytes": 4583
+          }
+        ]
+      },
+      "reviewedHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-201.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-201.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-202.response.txt",
+          "words": 760,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-221.response.txt",
+          "words": 633,
+          "matches": []
+        },
+        {
+          "response": "http-231.response.txt",
+          "words": 760,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-231.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-231.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "audit-original-0a1ab978",
+      "arm": "audit-original",
+      "status": "failed",
+      "logical": 1,
+      "httpAttempts": 1,
+      "responseBodies": 0,
+      "elapsedMs": 92.77880000000005,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "events": 13,
+      "eventSha256": "ad2c71714ee9d011c1e3d42cac7c0b35eaa8db987d9f4dfc28ff73e9a194a0b1",
+      "archivePath": "runs/final-clinic-20261207/audit-original-0a1ab978",
+      "runnerSha256": "73f91fb245f1b5c4f91af9aaf2ba223bea154ba6244b6738f28b569aef9e3861",
+      "settingsSha256": "01676728e794e6ca756b852e637cec0200152b0aaacfd552eea2372ed0bfa489",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "briefing.md": "4f407eb1cd1ff8056923f7337e7664b3e1ccb52e58f4b35f8b70a71c77452c29",
+        "fee_table.md": "0f4c4d6fece382d7071fb16a0f150f8768e8cf4c28f6ac6a540803de6f7edc83",
+        "social_post.md": "fc10ae69eec4c2755e7c5f0bec6cd5e488fca24106159e5e9cd38dd057dd17cc",
+        "source_fact_sheet.md": "cd8b6ad3b2f259e4ef75fb94c82d6f20b6e10fa3b841d233620b58872aca03fe"
+      },
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "34d044fe637815f87a9ed81d5d2773c520e4e8330f3a5e2f3794e9d91a132ebc",
+      "toolStarts": {},
+      "rawResponseDigests": {},
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-original-plan"
+        ],
+        [
+          12,
+          "board-dispatcher",
+          "task.failed",
+          "audit-original-plan"
+        ]
+      ],
+      "writtenVersions": [],
+      "reviewEvents": [],
+      "contextActions": {},
+      "memoryEntryIds": [
+        "input:audit-original"
+      ],
+      "reviewedHashes": {
+        "briefing.md": "4f407eb1cd1ff8056923f7337e7664b3e1ccb52e58f4b35f8b70a71c77452c29",
+        "fee_table.md": "0f4c4d6fece382d7071fb16a0f150f8768e8cf4c28f6ac6a540803de6f7edc83",
+        "social_post.md": "fc10ae69eec4c2755e7c5f0bec6cd5e488fca24106159e5e9cd38dd057dd17cc",
+        "source_fact_sheet.md": "cd8b6ad3b2f259e4ef75fb94c82d6f20b6e10fa3b841d233620b58872aca03fe"
+      },
+      "textStatsInputMatches": []
+    },
+    {
+      "run": "audit-original-0b8d9988",
+      "arm": "audit-original",
+      "status": "success",
+      "logical": 19,
+      "httpAttempts": 19,
+      "responseBodies": 19,
+      "elapsedMs": 117565.6508,
+      "usage": {
+        "inputTokens": 229729,
+        "outputTokens": 22741,
+        "totalTokens": 252470,
+        "modelCalls": 19,
+        "toolCalls": 37,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 229729,
+          "reportedCalls": 19
+        }
+      },
+      "events": 350,
+      "eventSha256": "6ecbeb7b7ddcb9af7f84008866091b78e7dc1f0a0f24676973b1f61ddd4bec3f",
+      "archivePath": "runs/final-clinic-20261207/audit-original-0b8d9988",
+      "runnerSha256": "73f91fb245f1b5c4f91af9aaf2ba223bea154ba6244b6738f28b569aef9e3861",
+      "settingsSha256": "ffeb486eb228389910d59fabeb087fa038e556017fed65dee660b0a88171c55d",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "briefing.md": "4f407eb1cd1ff8056923f7337e7664b3e1ccb52e58f4b35f8b70a71c77452c29",
+        "fee_table.md": "0f4c4d6fece382d7071fb16a0f150f8768e8cf4c28f6ac6a540803de6f7edc83",
+        "social_post.md": "fc10ae69eec4c2755e7c5f0bec6cd5e488fca24106159e5e9cd38dd057dd17cc",
+        "source_fact_sheet.md": "cd8b6ad3b2f259e4ef75fb94c82d6f20b6e10fa3b841d233620b58872aca03fe"
+      },
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "34d044fe637815f87a9ed81d5d2773c520e4e8330f3a5e2f3794e9d91a132ebc",
+      "toolStarts": {
+        "board_read": 3,
+        "board_plan": 1,
+        "workspace_list": 3,
+        "board_bid": 2,
+        "board_claim": 2,
+        "workspace_read": 8,
+        "text_stats": 6,
+        "artifact_check": 7,
+        "workspace_write": 2,
+        "board_post": 2,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-002.response.txt": "da4258e3e308dc73848f7bae765f47093d5f042621021771ca7698e9984a7a87",
+        "http-003.response.txt": "72fb0b3e1937556d1b252f5056d7378c3fc9175fb05a632f5176f6515b61c710",
+        "http-004.response.txt": "a1e1582f401fe0a9eadb3e03fdfcf610ee697d9527b63d2272d4ac39b539a065",
+        "http-005.response.txt": "7e07d597d88629954f9a5c290757c78e1dd969d8be40f4a40744b2836f844b0c",
+        "http-006.response.txt": "f340e27ea63721bf7bbd148f4011dfe1b46fdd86bc6b4c4f2f3d0b9c33430ecb",
+        "http-007.response.txt": "6afff162f23721a42dddaff476501725414ac1000d2e8b86d4c8aa6614fcc486",
+        "http-008.response.txt": "a1866a6af7ddcdaa27a1d80e086228cab70b8ad80758b97120c5e0792cd83ea1",
+        "http-009.response.txt": "10ab883c3e037ed8b92c66f6ecf809847e095c58907eb0cc88d240aec5d2bcd5",
+        "http-010.response.txt": "703a71b95446628bc18f33fa5e0cddba81acc4356ef58b0cb1820b09dd286e7c",
+        "http-011.response.txt": "67fdf25172f54c7bed927957b027f5a4b265cdd188ba5c19403c42e1ba146c61",
+        "http-012.response.txt": "902418cd57b49a9f43ebbd7d2b88a16ec6839ec91ab36c072367c1563a3f96d8",
+        "http-013.response.txt": "8ef34876ca2c2e930d91fd841dae089ec09076a36e2a4558c0abe82d883c66b3",
+        "http-014.response.txt": "89708fdb1458ca593b0dd65683d3d24a510b332a039911acb151420322aa02db",
+        "http-015.response.txt": "64b453cdd799c9940474ae8871b037e3c02cbc41750dbde576bc07bce5e76a8d",
+        "http-016.response.txt": "a9918da758ca323a09e682720b956f8098c411c93f7c82d2a465ee810e00ff28",
+        "http-017.response.txt": "7493d7f80361021d81d25b301cc5ecac6dd0737fde880afd59c7eb2e7d348ef2",
+        "http-020.response.txt": "efef82a831e6f4551828103c35b4e9df6be983306ae449cf938c5e6f65627b01",
+        "http-022.response.txt": "371013c0de10bb64f62ea9d45fdc3e663fe28744665e9be46db75163d7cb53ba",
+        "http-024.response.txt": "45435559a8f81bf23f5ac73939ff4cae3831217d2b9e6381f0281d70d0df6549"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-original-plan"
+        ],
+        [
+          39,
+          "board-dispatcher",
+          "task.completed",
+          "audit-original-plan"
+        ],
+        [
+          45,
+          "worker-b",
+          "task.started",
+          "audit-original-audit"
+        ],
+        [
+          192,
+          "worker-b",
+          "task.completed",
+          "audit-original-audit"
+        ],
+        [
+          197,
+          "worker-b",
+          "task.started",
+          "audit-original"
+        ],
+        [
+          348,
+          "worker-b",
+          "task.completed",
+          "audit-original"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 164,
+          "agent": "worker-b",
+          "task": "audit-original-audit",
+          "path": "audit.json",
+          "bytes": 7367,
+          "sha256": "a9412f9018287314fa295b30a77e26459d47c9b96b02ff1954037c1b3fe4a57f"
+        },
+        {
+          "sequence": 313,
+          "agent": "worker-b",
+          "task": "audit-original",
+          "path": "audit.json",
+          "bytes": 7657,
+          "sha256": "9b55e87fb6dea0c3d48eb86ace2769ff8504daf776f746db01daa237ee5225e5"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 8,
+        "published": 4,
+        "offered": 1
+      },
+      "memoryEntryIds": [
+        "input:audit-original",
+        "result:audit-original-audit",
+        "result:audit-original"
+      ],
+      "delivery": {
+        "sequence": 345,
+        "agentId": "worker-b",
+        "taskId": "audit-original",
+        "files": [
+          {
+            "path": "audit.json",
+            "sha256": "9b55e87fb6dea0c3d48eb86ace2769ff8504daf776f746db01daa237ee5225e5",
+            "bytes": 7657
+          }
+        ]
+      },
+      "reviewedHashes": {
+        "briefing.md": "4f407eb1cd1ff8056923f7337e7664b3e1ccb52e58f4b35f8b70a71c77452c29",
+        "fee_table.md": "0f4c4d6fece382d7071fb16a0f150f8768e8cf4c28f6ac6a540803de6f7edc83",
+        "social_post.md": "fc10ae69eec4c2755e7c5f0bec6cd5e488fca24106159e5e9cd38dd057dd17cc",
+        "source_fact_sheet.md": "cd8b6ad3b2f259e4ef75fb94c82d6f20b6e10fa3b841d233620b58872aca03fe"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-008.response.txt",
+          "words": 447,
+          "matches": [
+            {
+              "file": "briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-008.response.txt",
+          "words": 98,
+          "matches": [
+            {
+              "file": "social_post.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-009.response.txt",
+          "words": 466,
+          "matches": [
+            {
+              "file": "fee_table.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-016.response.txt",
+          "words": 447,
+          "matches": [
+            {
+              "file": "briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-016.response.txt",
+          "words": 98,
+          "matches": [
+            {
+              "file": "social_post.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-017.response.txt",
+          "words": 466,
+          "matches": [
+            {
+              "file": "fee_table.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "audit-protocol-70d2fbfb",
+      "arm": "audit-protocol",
+      "status": "success",
+      "logical": 26,
+      "httpAttempts": 26,
+      "responseBodies": 26,
+      "elapsedMs": 223345.8205,
+      "usage": {
+        "inputTokens": 476526,
+        "outputTokens": 65641,
+        "totalTokens": 542167,
+        "modelCalls": 26,
+        "toolCalls": 48,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 476526,
+          "reportedCalls": 26
+        }
+      },
+      "events": 460,
+      "eventSha256": "3cfc82e3add1407a93872d9d4b1d1c218c95c397fc59c07b2c641b2bd0db3591",
+      "archivePath": "runs/final-clinic-20261207/audit-protocol-70d2fbfb",
+      "runnerSha256": "fe13159a650a6537c460c59610485bbf8882abc383ab45ed4a792dc4fd94f9df",
+      "settingsSha256": "5255fb299f9349f85b2bb7500d83dd4c354067ce74860708ac4f68793a9d7927",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "briefing.md": "1425c56586daac1e676c00373ad69ad44e8fc83a8ed5d334197ce3ce06291e82",
+        "fact_check_report.md": "9dff401282e08bdc62c1bc8d2124821d82c6f099ab9506f209e448998b248d81",
+        "fact_sheet.md": "26cca3121f3d18dc0a4443e41b1d4ab015226a3f5f0f81f326311860edb256b8",
+        "fee_table.md": "96fd0bb1f1109a40555584e9b3cd5278963b2bde90b1fa3fa763f9bd16a900bd",
+        "social_post.md": "075307b68e471a67a22234c10964fc5ab795e9d1b2daec824d994a4802ad1a1b"
+      },
+      "contextWindow": 65536,
+      "rootTaskFileSha256": "3c0e36bc85134a4a7ef87a77388096ba46b59f011aa68c7b4050edb8a793e491",
+      "toolStarts": {
+        "board_read": 3,
+        "board_plan": 1,
+        "workspace_list": 3,
+        "board_bid": 2,
+        "board_claim": 2,
+        "workspace_read": 11,
+        "text_stats": 6,
+        "artifact_check": 6,
+        "review_record_check": 7,
+        "workspace_write": 1,
+        "board_post": 2,
+        "context_lookup": 3,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-190.response.txt": "b5a166424186792cd93b0d17127a67c819233b5e890086bad965dbabcd010a28",
+        "http-193.response.txt": "b09ec60e9a0e4da259ded31f09cbc3b7fd0fe2c4b189290e4574f09e8843a766",
+        "http-210.response.txt": "b42df2b3d99ae1932f12651ca7a10eb3c080a028ce0fa5dd794deb7910fa466e",
+        "http-211.response.txt": "85e1c39371fe2e6a62e2077b19dccea77cee6f867b13c1e9fd4196c15ef4cf6a",
+        "http-212.response.txt": "91a3a58bfd114915263690c005bb75d1ab4ff804901f0367ecd184bee05b57b8",
+        "http-213.response.txt": "1755a7666c0ac07ff9ee017f28d36cab1facd0335aaaa287379d6f9bae5177a8",
+        "http-214.response.txt": "02bb3578062f6902109dd561d7b86021cd8aa253214d493cc4ec5d8d44e1a86a",
+        "http-215.response.txt": "d50d670b9dc41a60d970f5aebc2ad8d2961e96d828e2b645b7ca1c5bdf6a85d3",
+        "http-216.response.txt": "697cedde4867e7e2d7ca564a17d85fdc7b7994887fa7a2a23813267804eff425",
+        "http-217.response.txt": "c3427d8abcfc55c05c15cb49ebcbb0b316e2b138014a0a8ecc246cdff80327e3",
+        "http-220.response.txt": "a3a0d6428d91f3547d5eb9a5fc47c4a60aa5b5da8a750a816e3c11daacacad8b",
+        "http-222.response.txt": "c032aaeecdeec00af5bd0d65b116f0154a9e51aaf2ad33c5e162a9884a91f822",
+        "http-226.response.txt": "b5dc3b06bc8c221b1622912bcaa869a660cb6f6cb1f6b8ac6a82450cc5ed8fc8",
+        "http-230.response.txt": "971e38ff067f1fbb721c5fce3af949a19e10eb9a7314cdfefea31c234653b09e",
+        "http-232.response.txt": "8d312441e8aadb6a4b988f1a2ef7fd49a1e5d11762097919151a93ae2bc5fc37",
+        "http-234.response.txt": "f383ac9216cc882f5d93a7ac86d2ff58aa4abff5e3c808dc3c1ea0ad026896bf",
+        "http-235.response.txt": "54c94357f75fa09d540bd48f41c45a46ca01ed83c678a5247e0d1ce015c8775e",
+        "http-236.response.txt": "cd1c5127bb7a68a5451c1a542076c399ffd2824a8fe940aa3a07c7d7c5cc4bb0",
+        "http-238.response.txt": "e2473848f7fe1f639c6a82e58bfbc1d0ac350be922a1fc88542e8e719ad3f451",
+        "http-240.response.txt": "b7b9b6448fcd2d5f3463ff50470665754ab1e6e6642cfdd0bb7b3f532ef3cd05",
+        "http-242.response.txt": "c9fcf726970f343a2d64bb5077cf689f3c5573a02b6e5ba23a2cd732cce4693d",
+        "http-243.response.txt": "914b3a5300231987656f845187b2529babe6137526612922906e168408c42512",
+        "http-244.response.txt": "524797e054b9105ee90527462c7ab68b72cd6127dc56a890b02cd59accf20571",
+        "http-245.response.txt": "4813bf8509bab5f86a72d9e14126a239cef44906412e72c7bff8eb628451ce35",
+        "http-246.response.txt": "5d089c1c1f495abacfdfdbdb21c89de55c6253b05449ba6e65776aa89ad473e2",
+        "http-247.response.txt": "05712149874810657a8a070174bcb42e564ad7bb82a4b5db4e41bfb29739dcaf"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-protocol-plan"
+        ],
+        [
+          53,
+          "board-dispatcher",
+          "task.completed",
+          "audit-protocol-plan"
+        ],
+        [
+          59,
+          "worker-b",
+          "task.started",
+          "audit-protocol-qa-audit"
+        ],
+        [
+          236,
+          "worker-b",
+          "task.completed",
+          "audit-protocol-qa-audit"
+        ],
+        [
+          241,
+          "worker-b",
+          "task.started",
+          "audit-protocol"
+        ],
+        [
+          458,
+          "worker-b",
+          "task.completed",
+          "audit-protocol"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 197,
+          "agent": "worker-b",
+          "task": "audit-protocol-qa-audit",
+          "path": "audit.json",
+          "bytes": 6163,
+          "sha256": "5bf94f23b0655c6741c17a42bd360f98e733db82f51856438b48daeb800006d4"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 11,
+        "published": 3,
+        "offered": 1,
+        "lookup": 1
+      },
+      "memoryEntryIds": [
+        "input:audit-protocol",
+        "result:audit-protocol-qa-audit",
+        "result:audit-protocol"
+      ],
+      "delivery": {
+        "sequence": 455,
+        "agentId": "worker-b",
+        "taskId": "audit-protocol",
+        "files": [
+          {
+            "path": "audit.json",
+            "sha256": "5bf94f23b0655c6741c17a42bd360f98e733db82f51856438b48daeb800006d4",
+            "bytes": 6163
+          }
+        ]
+      },
+      "reviewedHashes": {
+        "briefing.md": "1425c56586daac1e676c00373ad69ad44e8fc83a8ed5d334197ce3ce06291e82",
+        "fact_check_report.md": "9dff401282e08bdc62c1bc8d2124821d82c6f099ab9506f209e448998b248d81",
+        "fact_sheet.md": "26cca3121f3d18dc0a4443e41b1d4ab015226a3f5f0f81f326311860edb256b8",
+        "fee_table.md": "96fd0bb1f1109a40555584e9b3cd5278963b2bde90b1fa3fa763f9bd16a900bd",
+        "social_post.md": "075307b68e471a67a22234c10964fc5ab795e9d1b2daec824d994a4802ad1a1b"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-215.response.txt",
+          "words": 494,
+          "matches": [
+            {
+              "file": "briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-215.response.txt",
+          "words": 105,
+          "matches": [
+            {
+              "file": "social_post.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-222.response.txt",
+          "words": 763,
+          "matches": []
+        },
+        {
+          "response": "http-236.response.txt",
+          "words": 494,
+          "matches": [
+            {
+              "file": "briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-236.response.txt",
+          "words": 105,
+          "matches": [
+            {
+              "file": "social_post.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-238.response.txt",
+          "words": 763,
+          "matches": []
+        }
+      ]
+    },
+    {
+      "run": "audit-repeat-29340232",
+      "arm": "audit-repeat",
+      "status": "interrupted before native delivery",
+      "logical": 29,
+      "httpAttempts": 29,
+      "responseBodies": 28,
+      "elapsedMs": null,
+      "usage": null,
+      "events": 435,
+      "eventSha256": "e7270aa67fd97cb3023d97fbdbf87b78a1d30c9c6d66d45c7dce2025acb6515b",
+      "archivePath": "runs/final-clinic-20261207/audit-repeat-29340232",
+      "runnerSha256": "6950044f83a48f77454308683525ee81aa008f61d73f054f7c807d6ac9315fc9",
+      "settingsSha256": "96b24ec48e9c22a094de65f39db4c6f1440f2d49cea6cb821a389203d6341122",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "f7510be6c7deff296deabfe51eafa3ea1b788e2aea6d5d8ef01087f17d825481",
+      "toolStarts": {
+        "board_read": 4,
+        "memory_search": 1,
+        "board_plan": 2,
+        "workspace_list": 5,
+        "board_bid": 3,
+        "board_claim": 3,
+        "workspace_read": 7,
+        "text_stats": 10,
+        "artifact_check": 3,
+        "workspace_write": 1,
+        "board_post": 2,
+        "read_shared": 1
+      },
+      "rawResponseDigests": {
+        "http-064.response.txt": "70ebb16d186f896fadc8f91fdc7d45ddaf966a3baded7f29800ab62554c6a4aa",
+        "http-065.response.txt": "55b5729c7809cd553289a195ae9990d83323be6273053b9794c51f9cddebeb1c",
+        "http-066.response.txt": "e7bda8cca63261b3d92e4c7c19d9b9573810d0bf199e35848e7adc17ca796d19",
+        "http-067.response.txt": "329d46161668f12a02ea2313414610a79a1f5653bf862e2a1b5c492fdae61b5a",
+        "http-068.response.txt": "2683b01120708fa25ad7f33fa045353ab1072d3268792e78d6c15fcbf5da16a3",
+        "http-069.response.txt": "cbe08049e3a86a56f4341a3e8907a987a511487d18700e92a99c0670c360e556",
+        "http-070.response.txt": "7dd10d02f2f349527df7a439b9f082471178a1727bf3266d4d4adeaeb9af1e24",
+        "http-071.response.txt": "54dd93b1c58f8a3e842ce56109f5407534bde55a1122138551327973341a9bed",
+        "http-072.response.txt": "10d32dc603fee7ee5178c7a8c2cdab983d449e95467b7628c8b041ea045220b2",
+        "http-073.response.txt": "3d35f4731f1c4ecd83127c56f1324cfb351253123076f341ff331d892be94f50",
+        "http-074.response.txt": "a156867af5c229cbe3fd153d9280103b3ca58b2433b4a404d2e50d68f4bd18f6",
+        "http-075.response.txt": "372ba498d0d18f4c90fa908d0e3208434195db0dcf1e44e60eb725b823b13d3d",
+        "http-076.response.txt": "dcb75992ce87578e63c4173d7fb7af6c3c5d7787e4c0bfe6d6775590e1634d4a",
+        "http-077.response.txt": "f7b7419a7a5a907f052a702f6842da9eaf8baf4ca9de3e91dd262f4fa283d2f3",
+        "http-078.response.txt": "1737d36e42f9903cb15b27cd40bbed6ccfd35d390b2dd525902202803b419c6d",
+        "http-079.response.txt": "1d3d5a2c2b96e9686e94ddc94359f4268bdf6ba0f1ee5c6b7b882a8e0d9c8baa",
+        "http-080.response.txt": "473a5dbaac1bb4e56506f870bbe3949a54cb194dd95aacc69b60fb87471aae02",
+        "http-081.response.txt": "1528f875573db357dada8cc7a564770e48c9067a451ee743f4c37f18f15f43c0",
+        "http-082.response.txt": "187115990a11c2ef02620163a46d576d09ff3ac99c48c82c852f33636b68ce78",
+        "http-083.response.txt": "99fcbd1bd9e1a6692fd9e108daac926bdd0ccf7740bb8d9bf79bc2fadbbb1d8e",
+        "http-084.response.txt": "d9174051d0e8d913ab6501ea9e6d6cfa373c566d2caf01c47fba4b8856db83bb",
+        "http-085.response.txt": "60035dcba094e113d2aee2074509888f8ff4a04644ad1b835a58267be6b49a55",
+        "http-086.response.txt": "508f6dd656c450102960b6aeb16670ecbb10de4b6b3b8425e0d83ee02728ca90",
+        "http-087.response.txt": "36d5b76eab970a23a651710e7eccace8fcfbf611dc99b3e8db2749824d0da4ef",
+        "http-088.response.txt": "21d640f766f9a36c48366d8f4e6e40fcd390627102e09c579adca23266ff4cb6",
+        "http-089.response.txt": "10707af106bc18507eef4d747056e308a57e65898692118280ea0310d3cc5f68",
+        "http-090.response.txt": "defdff9b02a93b37ca3e3280f412e36f3e33eff599621a333609d6231b515601",
+        "http-091.response.txt": "1cba08fd2c2de7da0ad547c62061970d30c28776b21660f0c3f2d6d25a49944b"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-repeat-plan"
+        ],
+        [
+          54,
+          "board-dispatcher",
+          "task.completed",
+          "audit-repeat-plan"
+        ],
+        [
+          61,
+          "worker-b",
+          "task.started",
+          "audit-repeat-audit"
+        ],
+        [
+          186,
+          "worker-b",
+          "task.completed",
+          "audit-repeat-audit"
+        ],
+        [
+          190,
+          "worker-c",
+          "task.started",
+          "audit-repeat-verify"
+        ],
+        [
+          313,
+          "worker-c",
+          "task.completed",
+          "audit-repeat-verify"
+        ],
+        [
+          318,
+          "worker-b",
+          "task.started",
+          "audit-repeat"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 152,
+          "agent": "worker-b",
+          "task": "audit-repeat-audit",
+          "path": "audit.json",
+          "bytes": 7308,
+          "sha256": "7c729f2de7379b1d6beee129b4155afc07d0958bc0d40d8d3fc3872375fad888"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 5,
+        "published": 3,
+        "offered": 2
+      },
+      "reviewedHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-071.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-071.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-072.response.txt",
+          "words": 81,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "contiguous passage"
+            }
+          ]
+        },
+        {
+          "response": "http-080.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-080.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-081.response.txt",
+          "words": 81,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "contiguous passage"
+            }
+          ]
+        },
+        {
+          "response": "http-089.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-089.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-090.response.txt",
+          "words": 760,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-091.response.txt",
+          "words": 80,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "contiguous passage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "audit-repeat-66024e95",
+      "arm": "audit-repeat",
+      "status": "failed",
+      "logical": 20,
+      "httpAttempts": 20,
+      "responseBodies": 20,
+      "elapsedMs": 177418.87780000002,
+      "usage": {
+        "inputTokens": 214313,
+        "outputTokens": 58922,
+        "totalTokens": 273235,
+        "modelCalls": 20,
+        "toolCalls": 27,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 214313,
+          "reportedCalls": 20
+        }
+      },
+      "events": 313,
+      "eventSha256": "ac44d2b1f6f51ad16f8d4317e6c869dadad5c49e88ab0e7e1b9d19d92bb71300",
+      "archivePath": "runs/final-clinic-20261207/audit-repeat-66024e95",
+      "runnerSha256": "004c652ad557aa01a0bb18cabece3a42253d287815b6b81a3ce6f20a15d5c5da",
+      "settingsSha256": "a5fd34a7f1c3b762b3beb67ed33b738e601ad0c49a3d6dc87ff3cbc293ccf3b3",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "f7510be6c7deff296deabfe51eafa3ea1b788e2aea6d5d8ef01087f17d825481",
+      "toolStarts": {
+        "board_read": 3,
+        "board_plan": 1,
+        "workspace_list": 3,
+        "board_bid": 2,
+        "board_claim": 2,
+        "workspace_read": 5,
+        "text_stats": 5,
+        "artifact_check": 2,
+        "review_record_check": 2,
+        "workspace_write": 1,
+        "board_post": 1
+      },
+      "rawResponseDigests": {
+        "http-095.response.txt": "2a243be5eb8255e02bd3d65731830da09ae84d2a24a3de21e6d6cb837efd1eae",
+        "http-096.response.txt": "8b428716a5e4937ac0ba8beb5f90bb3ebe438b5c3ac6f597b4b13289374c6e15",
+        "http-097.response.txt": "13f9d6df88737ad737aef791a89e0b29980d691b4733aec4296580d5e9859292",
+        "http-098.response.txt": "0e2da80f4a84e2ea0541f1ff3a0129ad37a837c52126e2999bd6237f36d5baa8",
+        "http-099.response.txt": "0c78151c94b25f6c6f10d67d1cd53285628c7d691d490876dfada6bc2163ba24",
+        "http-100.response.txt": "45ec40ef797e32387021cce922f8d61e8072fa82bd5599be5ba68c1872718ee2",
+        "http-102.response.txt": "35251bcfb7abc2d83ff18c6dadb07d9c2f3fc6c142f8a484ca743c60e94f8a8d",
+        "http-106.response.txt": "3cf7eb67f66c68b74af9b274ee459879a5e31983bba32e019b4939b7784a0e40",
+        "http-114.response.txt": "e23e15bfa480091622808a5f507436d695029803071fb074cb8b30effa16ba4c",
+        "http-116.response.txt": "3886ffeb07c8501007e255b050954b2ebcc62fd8e767189e58645abc99ff6d12",
+        "http-119.response.txt": "1dac3511b4efbf9727f7784f6d119b75b705d1b714f02aa9807093cff5cca36a",
+        "http-122.response.txt": "f037227e184069a63b464e152ca76bcf054bb1fe505e6d729b79e08c41081562",
+        "http-124.response.txt": "a0eb4b3d1ddb9f1985f954c6030383ae59875aba55abf4e6fa78e55e9e90ec17",
+        "http-125.response.txt": "300dd7e1315e4cc27e78c7a4c128299e3bd85a7bbdeca1f6510295f88d6cf438",
+        "http-126.response.txt": "851cd4802fee0d4eab40b4a1e055138ec842d72f15ca11283fe84f37ccb69d48",
+        "http-128.response.txt": "ce3173ae058af9295348e350b316a571085f0f29692d7cc607df3fc9bf39b440",
+        "http-129.response.txt": "2435b1126780c3249ed68f96116ee095ad11042b75b0d069ee972c2b4b0a6326",
+        "http-130.response.txt": "7be1bb676c19e706d7b94f64fe4b2a9fa55d8c17538098918556e3a7bf5a2a94",
+        "http-133.response.txt": "ab77f1db2f57e4ac47deff3f23703bdfb95cc2f5a9401135475811a948904171",
+        "http-136.response.txt": "4e3e389848bb98a24a9de9a3ba0760002fe476a3c146500891ca434eecbf7509"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-repeat-plan"
+        ],
+        [
+          39,
+          "board-dispatcher",
+          "task.completed",
+          "audit-repeat-plan"
+        ],
+        [
+          45,
+          "worker-b",
+          "task.started",
+          "audit-repeat-audit"
+        ],
+        [
+          181,
+          "worker-b",
+          "task.completed",
+          "audit-repeat-audit"
+        ],
+        [
+          186,
+          "worker-b",
+          "task.started",
+          "audit-repeat"
+        ],
+        [
+          311,
+          "worker-b",
+          "task.failed",
+          "audit-repeat"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 153,
+          "agent": "worker-b",
+          "task": "audit-repeat-audit",
+          "path": "audit.json",
+          "bytes": 6518,
+          "sha256": "2b23bca506768bdb2b8158b0e6b1169e5ebfc547c9363c4ac63fc6e90d68180c"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 3,
+        "published": 2,
+        "offered": 1
+      },
+      "memoryEntryIds": [
+        "input:audit-repeat",
+        "result:audit-repeat-audit"
+      ],
+      "reviewedHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-102.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-102.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-106.response.txt",
+          "words": 760,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-130.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-130.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "audit-repeat-final-cd7714ae",
+      "arm": "audit-repeat-final",
+      "status": "success",
+      "logical": 27,
+      "httpAttempts": 27,
+      "responseBodies": 27,
+      "elapsedMs": 171694.14,
+      "usage": {
+        "inputTokens": 426019,
+        "outputTokens": 43226,
+        "totalTokens": 469245,
+        "modelCalls": 27,
+        "toolCalls": 39,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 426019,
+          "reportedCalls": 27
+        }
+      },
+      "events": 412,
+      "eventSha256": "efb3859dd04d865f2d1d39a159794dbe7ea7a41a5513b47ec71e0026ccaf3923",
+      "archivePath": "runs/final-clinic-20261207/audit-repeat-final-cd7714ae",
+      "runnerSha256": "cdda0135dbabcb8cd9e724c45b0c846626c2358b9be748e7389616b2d8c472ea",
+      "settingsSha256": "8b17d3d71ba4724021f0b1d5a74b77b9e7e9c70085af2b8e2d03732fa6b407ef",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "contextWindow": 65536,
+      "rootTaskFileSha256": "bef39c04a65ee0c69c992c44cea1acc1317a14dc0a7240e2ca4af9d3237f598f",
+      "toolStarts": {
+        "board_read": 3,
+        "board_plan": 2,
+        "workspace_list": 3,
+        "board_bid": 2,
+        "board_claim": 2,
+        "workspace_read": 5,
+        "text_stats": 9,
+        "artifact_check": 2,
+        "review_record_check": 3,
+        "workspace_write": 1,
+        "board_post": 2,
+        "verify_calculation": 1,
+        "workspace_replace": 3,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-164.response.txt": "ed81674c509f68af284c360b40c477bf485e845d422c0c2a2a2c2ed943126b7c",
+        "http-165.response.txt": "8fee79a363e980599cee1d163dabf0d3dbf0c0538dd7dc9f2d40149bf86f17b7",
+        "http-171.response.txt": "c560f9c0ef87050e5cbf705036a6a57e40a23aacd9b4d19797ba80b62476d3f1",
+        "http-173.response.txt": "09e450cd761bbe70acdb1b20a761d69e11d540e9c9c7de9facaedf300ab92d1a",
+        "http-175.response.txt": "1bf9771ea2ff3a7ba241682509dc2dc9a53ac0d8e220d756bd0b88c60d3bcdbb",
+        "http-176.response.txt": "e47a713d7c014f94b78fe84cd72b3ddff86c9af49157d1d1d94ec2512bf3a631",
+        "http-177.response.txt": "d3d10dc0cfa8731ef4e5876ce481edffa213df379207c2a97636729dea8c937e",
+        "http-178.response.txt": "7669b303377811deed56e6e4878d97becb3e1a87709c0832784cc1fbba6fc1e2",
+        "http-179.response.txt": "6af327dbd08a64d747848bae73a1c494c81c56ffef01b8782202bf9dd84b1dfc",
+        "http-180.response.txt": "6ce9a4f719152be47a9314bf56ad563072164f523109529d0df58b0a86de2b3c",
+        "http-181.response.txt": "2954c5df77a13de3190e3e985c88a45f68515e4664eb444d14d86178bb048c22",
+        "http-182.response.txt": "56f23bf0f39694cea26e719f944676a240c95bc18a85e5a8a0483dcfa07f57ad",
+        "http-183.response.txt": "6f861cc0aa18ba9523c03dcb8ef7c4036505639592c8fdd9d43439086425174c",
+        "http-184.response.txt": "8c47c08b65e55dd35a245a8910df2dd683f7291d73df67a5f36e565817e1441b",
+        "http-185.response.txt": "3bb27eee05062ef76abe2d00639c748b5eda89c626e732efa73d4fb46a21b757",
+        "http-186.response.txt": "41898901c832e6d64798d122e8fe9d652044cf6fdf1845acad8057460f48d262",
+        "http-187.response.txt": "3f84550f3d94e27013b856a28ddf2a69befc30476b6639eea4aed3d3b07c2431",
+        "http-188.response.txt": "98ea9c1dc41e79f572b64e7ab6ecffefbab563f1a0fe3d3d1e69860591073097",
+        "http-191.response.txt": "30152ddf17ae0b978e677cf8ea5ba1292190f18134746681c09ec1e53c67ea8b",
+        "http-194.response.txt": "986a0b0b492f04e3ea5b732fb47cfaa5024192addb8bd389e939440452483a37",
+        "http-195.response.txt": "50e1fcf0fbc2ce807519f89ee2633cc6bc7d3b640a9ed9d0a7e3eb5138bfabd9",
+        "http-204.response.txt": "edb1f782d30e5b850e55e9200445c734c7a0302235f3b9c1db33e84475b549b3",
+        "http-205.response.txt": "f6e07421ee4215fc1872f5138e2525a3e698dbdf8f52055e3cbfae564fe41a2b",
+        "http-206.response.txt": "92377d3cf3e2793efc7e3e92411bcc73b119f86f8cd4a32a0ef6eda17e908628",
+        "http-207.response.txt": "f41fa3f7d104b4634714a8e5590ed0e70e9a2739625a7b961a9268be2be6031a",
+        "http-208.response.txt": "8ab5d2584e3f895f6a8f0ba9744f418f80a036e752b2a3fd559639e7f0c81e33",
+        "http-209.response.txt": "e89f07cbf678a076ba536d108575df44fec56aee9d33b0be43d1f217f7ac935c"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "audit-repeat-final-plan"
+        ],
+        [
+          50,
+          "board-dispatcher",
+          "task.completed",
+          "audit-repeat-final-plan"
+        ],
+        [
+          56,
+          "worker-b",
+          "task.started",
+          "audit-repeat-final-audit"
+        ],
+        [
+          203,
+          "worker-b",
+          "task.completed",
+          "audit-repeat-final-audit"
+        ],
+        [
+          208,
+          "worker-b",
+          "task.started",
+          "audit-repeat-final"
+        ],
+        [
+          410,
+          "worker-b",
+          "task.completed",
+          "audit-repeat-final"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 164,
+          "agent": "worker-b",
+          "task": "audit-repeat-final-audit",
+          "path": "audit.json",
+          "bytes": 7702,
+          "sha256": "4a93f849973f830827ec551e1c0469d536d5d923b56844537ad4d2c8987c18e0"
+        },
+        {
+          "sequence": 335,
+          "agent": "worker-b",
+          "task": "audit-repeat-final",
+          "path": "audit.json",
+          "bytes": 7701,
+          "sha256": "08b8627ac157cb2fbc7ece786af0c5afc2f35809e6a44c91ffcac05e660b48af"
+        },
+        {
+          "sequence": 349,
+          "agent": "worker-b",
+          "task": "audit-repeat-final",
+          "path": "audit.json",
+          "bytes": 7700,
+          "sha256": "c5a3cfc8256421b4b08bcc9a5615d5a6c9de2ba62a5ce5c480cecdcfb416a540"
+        },
+        {
+          "sequence": 380,
+          "agent": "worker-b",
+          "task": "audit-repeat-final",
+          "path": "audit.json",
+          "bytes": 7748,
+          "sha256": "793bcb0a638eac055cb90e1df09c0e8484daf25b79b0e051f151589be58d84f3"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 4,
+        "published": 6,
+        "offered": 1
+      },
+      "memoryEntryIds": [
+        "input:audit-repeat-final",
+        "result:audit-repeat-final-audit",
+        "result:audit-repeat-final"
+      ],
+      "delivery": {
+        "sequence": 407,
+        "agentId": "worker-b",
+        "taskId": "audit-repeat-final",
+        "files": [
+          {
+            "path": "audit.json",
+            "sha256": "793bcb0a638eac055cb90e1df09c0e8484daf25b79b0e051f151589be58d84f3",
+            "bytes": 7748
+          }
+        ]
+      },
+      "reviewedHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-178.response.txt",
+          "words": 760,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-178.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-178.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-182.response.txt",
+          "words": 922,
+          "matches": []
+        },
+        {
+          "response": "http-191.response.txt",
+          "words": 760,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "full text excluding outer whitespace"
+            }
+          ]
+        },
+        {
+          "response": "http-191.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-191.response.txt",
+          "words": 97,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-194.response.txt",
+          "words": 92,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "contiguous passage"
+            }
+          ]
+        },
+        {
+          "response": "http-206.response.txt",
+          "words": 960,
+          "matches": []
+        }
+      ]
+    },
+    {
+      "run": "protocol-06dea458",
+      "arm": "protocol",
+      "status": "success",
+      "logical": 58,
+      "httpAttempts": 58,
+      "responseBodies": 58,
+      "elapsedMs": 271353.6998,
+      "usage": {
+        "inputTokens": 716809,
+        "outputTokens": 53534,
+        "totalTokens": 770343,
+        "modelCalls": 58,
+        "toolCalls": 91,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 716809,
+          "reportedCalls": 58
+        }
+      },
+      "events": 945,
+      "eventSha256": "477ca7bcc2a9fd2c0caf3e1f373968f5bd2193fce6087b50b91fc2966514a873",
+      "archivePath": "runs/final-clinic-20261207/protocol-06dea458",
+      "runnerSha256": "004c652ad557aa01a0bb18cabece3a42253d287815b6b81a3ce6f20a15d5c5da",
+      "settingsSha256": "e891985dc308dc5def86ce670eeb4ed25e358b54aec4ba090477e8b57d4f84e7",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {},
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "cef2b33c4a21dcbdcc67c822b2a41b71635320871405d38af5c01e88feb149b6",
+      "toolStarts": {
+        "board_read": 7,
+        "board_plan": 1,
+        "workspace_list": 4,
+        "board_bid": 6,
+        "board_claim": 6,
+        "workspace_write": 7,
+        "board_post": 6,
+        "workspace_read": 21,
+        "read_shared": 2,
+        "text_stats": 13,
+        "review_issue": 3,
+        "workspace_replace": 2,
+        "review_fixed": 3,
+        "context_lookup": 3,
+        "review_recheck": 3,
+        "artifact_check": 3,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-093.response.txt": "466bfb81d94963366465265f56a344f6a1d415be194ad1e9fd95f5f6e396f593",
+        "http-094.response.txt": "28dfe31be514bf77ebdb53779e14f3755ec82564caf6bc96898a4eca4d0c23a9",
+        "http-101.response.txt": "b72e601766843ff0a1fd7bb1a430a77fc98315f78378356391ae28245cfcc50f",
+        "http-103.response.txt": "1ec43c994d273bf4d291067ff910b550901e4577d4ddae58c2ff817a1cb18e37",
+        "http-104.response.txt": "9f069fa8c9c47ea0f5f17cdf6b22d16bab92588b4a21f7dbbf80717f305c714e",
+        "http-105.response.txt": "d7f2ee6621e3df0cc38d611a6b292e13edf62d466b19453406b33c15744a0503",
+        "http-107.response.txt": "36ecef0374d00e53020f05701105a1dff2a028408ed27d62382740e71394d1ca",
+        "http-108.response.txt": "888d6438e8e831e3998e74acf24914b9e7752bd9c6da4f837f018d8c3725b007",
+        "http-109.response.txt": "da63106fc3a75a2c59a3edcda08d03d5d05605b753363e6c4bd589a0cfcb41fe",
+        "http-110.response.txt": "790fd4b8c4777758656457086cab38342736a7ff129384b179b8eeab81d8bea6",
+        "http-111.response.txt": "b8927f1e73bc7140097bb6e41c6d5287fdde9f788c9fc0fa8d237d57fd059a0f",
+        "http-112.response.txt": "e9e46bc263690dbc465bf215aafb897f0c52117c52346b4de97b9d9caa6734d9",
+        "http-113.response.txt": "5a62b6f41aac47e6e420f36535df3f35960119a26e7959b074d80302602b8934",
+        "http-115.response.txt": "2cab0c2899b2dfdb857b1817bd467418c125dc80229d5bc13454f6bfe9461989",
+        "http-117.response.txt": "4843caefc1d6523d87a3769bab690edd2ff508b05a141dd45b720c694cc6dd4c",
+        "http-118.response.txt": "208bc135403764b00f213f77ee1d9eec5c6fa35302667c0edaf26013bf242941",
+        "http-120.response.txt": "4bdad13103fa11c5c1b5353d93c33f2aa251d9f1d14267b0aff1522ea1b722b1",
+        "http-121.response.txt": "b42e10c79b58be60899a840edcbbd1d6c53da6d964ed008967641b8d8b553c00",
+        "http-123.response.txt": "6daf45059c3882af31acb872c4cbcdebe138ced70fe4919f151849251624d9f3",
+        "http-127.response.txt": "780f8f4eab3c539ab4daae70e1a35275e1b01dcfc9e0a352a21b69e4f2e874cd",
+        "http-131.response.txt": "1d981e0090c25d093d5dfc4919d71624ec9c81911138597ede0e01f44a773302",
+        "http-132.response.txt": "eb262fb6c466df20d0cfb29a02465ef3fd66044142e7a9aedf152ab8f325723e",
+        "http-134.response.txt": "dc16edc0acdfba8cda1c0cb2131cc78e918e13db9d835bc063c2a25a3e29897e",
+        "http-135.response.txt": "feda6de4fe568dc3422eb32e829e7e937e3315f4578f011526368b60c0744a62",
+        "http-137.response.txt": "d11df25e81b83b23c9f3d55ae5760a9499227f8aaff2c29ee84a9f394b7adebf",
+        "http-138.response.txt": "5ca0cd8b2d2ec8672aa480b4c56c7a78a26b2671b019d81dc0c1efe4025077cc",
+        "http-139.response.txt": "4de1d1710fda358262f3d3a6524faae158097a37937780110bc67c4cc93b3132",
+        "http-140.response.txt": "abfc64e8524313f1ae57db5665f061a5d04c4a57d136d3e8206cb6ffdb048827",
+        "http-141.response.txt": "47071ae6319516c7e617f853da51bc5705f13331b14ede7c021365ea3636b495",
+        "http-142.response.txt": "55a78e3c9252797461d854e9e62dc11fdad93c9f2c2c392ad437806d5ff25101",
+        "http-143.response.txt": "1d71a2ab56bdde197df21665be0dd9e1dfb82800f128f5fc6ed4af3602c6d2ae",
+        "http-144.response.txt": "cc2f9d034284a954e74ac198e85efb64bc5656904066d1b17527a3f126eca3d4",
+        "http-145.response.txt": "af7ed0239e6870939a0a778df94837818ec8c8e7ff2ba5da2d554bb087128893",
+        "http-146.response.txt": "33bb334b1457e0280dd272756de0188b662565ec6278ca0160d21d85533d2a1d",
+        "http-147.response.txt": "34c7496fde5b0ec7ed24e749dc64b064bcac1238ab95268d1e9f9f750dcf2478",
+        "http-148.response.txt": "379638bf45be22de52a8002ce1d663dfa11f7ea868a1f230a4cd8dd6a81e3a9e",
+        "http-149.response.txt": "741cf9235922304b4d9b7716a4408ae53524bb89802cc268d66f6494409c6b57",
+        "http-150.response.txt": "27511bb384e200f04d790082bfbc6eb81d6de5aeb75def24149182d131f31415",
+        "http-151.response.txt": "13b55f986550d56e2c68557f7aac7c7bfa8215210e36783997ce8a8d3037719a",
+        "http-152.response.txt": "f9fd54e11e018d9dafa10e73273e99296b5e9e286f73536b0a5ed245e20103ed",
+        "http-153.response.txt": "af4104d208d63adbd3d5c73c179f1f3f1f55b6c5037d0062cf3d47f1c49a9395",
+        "http-154.response.txt": "c0f2c29bea30d9e9ac6cd864134195c05f0f5161df8fdfd7d1007237112e0113",
+        "http-155.response.txt": "dc7ecca081b43e515f45f4bcddba903ac77e7b12f6cfbbea6488b074c69f5802",
+        "http-156.response.txt": "16ce47a52a81eecd354dae77376ff20d5c98e5aef203b2111df2197050855c68",
+        "http-157.response.txt": "321ad7d52e496c07052171ffe60b17837cdb9a8d55a6bdf091798481c3980e10",
+        "http-158.response.txt": "20a2a893c377b1b353399e10f6563a52f50a2ebeb4ac7f2f43f8722ed7ce3228",
+        "http-159.response.txt": "5b519a57e2563369999a8c1f1187c9a305e5e79fd8902a2ae4135f0b60f6d83f",
+        "http-160.response.txt": "657777b194a9920f41a4177f5561f10d1caa7e8f301faed8f942d5535d23db2d",
+        "http-161.response.txt": "2330e4328dd958c2dfb67ec7483c0f6a710b59c8832d3ae8078f536e318930a0",
+        "http-162.response.txt": "034eb9a7f10de8f276e04af81895f896d21a6e150345fb5b70313e909e94e63d",
+        "http-163.response.txt": "f305945e63d5223ded97cbfd59ce8394397ffe6c07acb208c0c60bb6e4fc0a1f",
+        "http-166.response.txt": "35189f1faee80195c0163779c1e6aea42eaa962b911fac88ec87d57ed2fc6ce9",
+        "http-167.response.txt": "d32ee79578b1724e234ec83ffbabf4d80e35e5609bfe3f574193c0938dbc6dfd",
+        "http-168.response.txt": "67ae82b3dc8a07a9862c54168fb9f5350c182d8892e60052abe6a588b3d8f663",
+        "http-169.response.txt": "2687059ff67ce01ef77e4b872068915e6cdda2e1973997e9e4acb3a7dd570bd6",
+        "http-170.response.txt": "bd12023eccab179c6e5e210f00915df577960286eec1d3644556c8f29aa6c06c",
+        "http-172.response.txt": "9e96a6d714bfa36ad10868b35b7c47bb3c7e9f0cd93aee2247596c1d83777133",
+        "http-174.response.txt": "2fe326c49b7466a95032d0fa79dbbe94e4dae17ac2b92af1c446f3e47d7de86e"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "chief_editor",
+          "task.started",
+          "protocol-plan"
+        ],
+        [
+          39,
+          "chief_editor",
+          "task.completed",
+          "protocol-plan"
+        ],
+        [
+          47,
+          "reporter",
+          "task.started",
+          "protocol-s1"
+        ],
+        [
+          131,
+          "reporter",
+          "task.completed",
+          "protocol-s1"
+        ],
+        [
+          135,
+          "editor",
+          "task.started",
+          "protocol-s2"
+        ],
+        [
+          290,
+          "editor",
+          "task.completed",
+          "protocol-s2"
+        ],
+        [
+          294,
+          "fact_checker",
+          "task.started",
+          "protocol-s3"
+        ],
+        [
+          438,
+          "fact_checker",
+          "task.completed",
+          "protocol-s3"
+        ],
+        [
+          444,
+          "editor",
+          "task.started",
+          "protocol:repair"
+        ],
+        [
+          665,
+          "editor",
+          "task.completed",
+          "protocol:repair"
+        ],
+        [
+          670,
+          "fact_checker",
+          "task.started",
+          "protocol:recheck"
+        ],
+        [
+          806,
+          "fact_checker",
+          "task.completed",
+          "protocol:recheck"
+        ],
+        [
+          810,
+          "editor",
+          "task.started",
+          "protocol"
+        ],
+        [
+          943,
+          "editor",
+          "task.completed",
+          "protocol"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 90,
+          "agent": "reporter",
+          "task": "protocol-s1",
+          "path": "fact_sheet.md",
+          "bytes": 5199,
+          "sha256": "26cca3121f3d18dc0a4443e41b1d4ab015226a3f5f0f81f326311860edb256b8"
+        },
+        {
+          "sequence": 223,
+          "agent": "editor",
+          "task": "protocol-s2",
+          "path": "briefing.md",
+          "bytes": 2572,
+          "sha256": "c78086de6e845385c9b552084700356c7f31269e387a0cce49c998409d5bbe88"
+        },
+        {
+          "sequence": 237,
+          "agent": "editor",
+          "task": "protocol-s2",
+          "path": "fee_table.md",
+          "bytes": 1386,
+          "sha256": "2eff711d9b4c713dc5e36c987377987283214127630294c1d909224775771dc3"
+        },
+        {
+          "sequence": 262,
+          "agent": "editor",
+          "task": "protocol-s2",
+          "path": "social_post.md",
+          "bytes": 633,
+          "sha256": "075307b68e471a67a22234c10964fc5ab795e9d1b2daec824d994a4802ad1a1b"
+        },
+        {
+          "sequence": 388,
+          "agent": "fact_checker",
+          "task": "protocol-s3",
+          "path": "fact_check_report.md",
+          "bytes": 6327,
+          "sha256": "9dff401282e08bdc62c1bc8d2124821d82c6f099ab9506f209e448998b248d81"
+        },
+        {
+          "sequence": 520,
+          "agent": "editor",
+          "task": "protocol:repair",
+          "path": "briefing.md",
+          "bytes": 3281,
+          "sha256": "85c76588587d671fb0c3b53754d19426d410d6d5ed9235be22cf5ca993d1798f"
+        },
+        {
+          "sequence": 558,
+          "agent": "editor",
+          "task": "protocol:repair",
+          "path": "fee_table.md",
+          "bytes": 1434,
+          "sha256": "96fd0bb1f1109a40555584e9b3cd5278963b2bde90b1fa3fa763f9bd16a900bd"
+        },
+        {
+          "sequence": 587,
+          "agent": "editor",
+          "task": "protocol:repair",
+          "path": "briefing.md",
+          "bytes": 3014,
+          "sha256": "1425c56586daac1e676c00373ad69ad44e8fc83a8ed5d334197ce3ce06291e82"
+        }
+      ],
+      "reviewEvents": [
+        {
+          "sequence": 401,
+          "agent": "fact_checker",
+          "task": "protocol-s3",
+          "kind": "issue",
+          "toolCallId": "chatcmpl-tool-9942127d27f2f419",
+          "findingId": "review-1",
+          "artifact": "briefing.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "open"
+        },
+        {
+          "sequence": 403,
+          "agent": "fact_checker",
+          "task": "protocol-s3",
+          "kind": "issue",
+          "toolCallId": "chatcmpl-tool-a9890c794eecc2a5",
+          "findingId": "review-2",
+          "artifact": "fee_table.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "open"
+        },
+        {
+          "sequence": 406,
+          "agent": "fact_checker",
+          "task": "protocol-s3",
+          "kind": "issue",
+          "toolCallId": "chatcmpl-tool-b770d8219fe204c1",
+          "findingId": "review-3",
+          "artifact": "briefing.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "open"
+        },
+        {
+          "sequence": 628,
+          "agent": "editor",
+          "task": "protocol:repair",
+          "kind": "fixed",
+          "toolCallId": "chatcmpl-tool-91c6330fd1caf463",
+          "findingId": "review-1",
+          "artifact": "briefing.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "fixed"
+        },
+        {
+          "sequence": 630,
+          "agent": "editor",
+          "task": "protocol:repair",
+          "kind": "fixed",
+          "toolCallId": "chatcmpl-tool-8b41f8bbbc99f6e2",
+          "findingId": "review-2",
+          "artifact": "fee_table.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "fixed"
+        },
+        {
+          "sequence": 633,
+          "agent": "editor",
+          "task": "protocol:repair",
+          "kind": "fixed",
+          "toolCallId": "chatcmpl-tool-a26a28b3fefe8aa6",
+          "findingId": "review-3",
+          "artifact": "briefing.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "fixed"
+        },
+        {
+          "sequence": 769,
+          "agent": "fact_checker",
+          "task": "protocol:recheck",
+          "kind": "recheck",
+          "toolCallId": "chatcmpl-tool-8d1bbbcfa32ebb7e",
+          "findingId": "review-1",
+          "artifact": "briefing.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "verified"
+        },
+        {
+          "sequence": 771,
+          "agent": "fact_checker",
+          "task": "protocol:recheck",
+          "kind": "recheck",
+          "toolCallId": "chatcmpl-tool-966a81700f161d81",
+          "findingId": "review-2",
+          "artifact": "fee_table.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "verified"
+        },
+        {
+          "sequence": 774,
+          "agent": "fact_checker",
+          "task": "protocol:recheck",
+          "kind": "recheck",
+          "toolCallId": "chatcmpl-tool-a3655ab9aec74a62",
+          "findingId": "review-3",
+          "artifact": "briefing.md",
+          "producerId": "editor",
+          "reviewerId": "fact_checker",
+          "status": "verified"
+        }
+      ],
+      "contextActions": {
+        "published": 14,
+        "observed": 14,
+        "offered": 5,
+        "lookup": 3
+      },
+      "memoryEntryIds": [
+        "input:protocol",
+        "result:protocol-s1",
+        "result:protocol-s2",
+        "result:protocol-s3",
+        "result:protocol"
+      ],
+      "protocolInput": {
+        "taskBodySha256": "14b9ae369792e17108f5f1c2f68059d04f71fd079ba790e48da3604dbe5b6246",
+        "rolePromptSha256": {
+          "chief_editor": "0bbb93c360e3d8436d48eb1fa82a6ac16ce487ce4f159aa82add6e1ae253eeec",
+          "reporter": "845b6ffd16fbf186024f9047368d59d1013b486ae321efd64e804ea067009112",
+          "fact_checker": "0087fc12923e37fb3cc82f1cdd2339c23370982d6686329668bf8e86af767a3a",
+          "editor": "d0ecf1ef6395645875ae45d267e21fecc8c529acfc5b09bb3b0136ee82e54c29"
+        }
+      },
+      "roleVisibility": [
+        {
+          "request": 93,
+          "systemRole": "chief_editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 94,
+          "systemRole": "chief_editor",
+          "otherFullRolePrompts": [
+            "editor",
+            "fact_checker",
+            "reporter"
+          ],
+          "readmeSeen": false
+        },
+        {
+          "request": 101,
+          "systemRole": "chief_editor",
+          "otherFullRolePrompts": [
+            "editor",
+            "fact_checker",
+            "reporter"
+          ],
+          "readmeSeen": false
+        },
+        {
+          "request": 103,
+          "systemRole": "reporter",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 104,
+          "systemRole": "reporter",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 105,
+          "systemRole": "reporter",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 107,
+          "systemRole": "reporter",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 108,
+          "systemRole": "reporter",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 109,
+          "systemRole": "reporter",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 110,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 111,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 112,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 113,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 115,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 117,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 118,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 120,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 121,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 123,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 127,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 131,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 132,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 134,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 135,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 137,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 138,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 139,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 140,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 141,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 142,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 143,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 144,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 145,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 146,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 147,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 148,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 149,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 150,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 151,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 152,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 153,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 154,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 155,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 156,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 157,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 158,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 159,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 160,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 161,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 162,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 163,
+          "systemRole": "fact_checker",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 166,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 167,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 168,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 169,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 170,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 172,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        },
+        {
+          "request": 174,
+          "systemRole": "editor",
+          "otherFullRolePrompts": [],
+          "readmeSeen": false
+        }
+      ],
+      "delivery": {
+        "sequence": 940,
+        "agentId": "editor",
+        "taskId": "protocol",
+        "files": [
+          {
+            "path": "briefing.md",
+            "sha256": "1425c56586daac1e676c00373ad69ad44e8fc83a8ed5d334197ce3ce06291e82",
+            "bytes": 3014
+          },
+          {
+            "path": "fee_table.md",
+            "sha256": "96fd0bb1f1109a40555584e9b3cd5278963b2bde90b1fa3fa763f9bd16a900bd",
+            "bytes": 1434
+          },
+          {
+            "path": "social_post.md",
+            "sha256": "075307b68e471a67a22234c10964fc5ab795e9d1b2daec824d994a4802ad1a1b",
+            "bytes": 633
+          },
+          {
+            "path": "fact_sheet.md",
+            "sha256": "26cca3121f3d18dc0a4443e41b1d4ab015226a3f5f0f81f326311860edb256b8",
+            "bytes": 5199
+          },
+          {
+            "path": "fact_check_report.md",
+            "sha256": "9dff401282e08bdc62c1bc8d2124821d82c6f099ab9506f209e448998b248d81",
+            "bytes": 6327
+          }
+        ]
+      }
+    },
+    {
+      "run": "recheck-2de0eaf3",
+      "arm": "recheck",
+      "status": "success",
+      "logical": 21,
+      "httpAttempts": 21,
+      "responseBodies": 21,
+      "elapsedMs": 117136.3015,
+      "usage": {
+        "inputTokens": 256924,
+        "outputTokens": 36967,
+        "totalTokens": 293891,
+        "modelCalls": 21,
+        "toolCalls": 31,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 256924,
+          "reportedCalls": 21
+        }
+      },
+      "events": 329,
+      "eventSha256": "50e31d546a9b3c17889f7adf66eac275ede3c8a43ee1846c0042ca40ed6c93d0",
+      "archivePath": "runs/final-clinic-20261207/recheck-2de0eaf3",
+      "runnerSha256": "d9fe135af153c55d60fbd661b2d2ae14f91282c17126e50c0dfe0cb4af8fbb8d",
+      "settingsSha256": "0cc44fa606371b86f654e2122fca217b81669a08ae8f6b9ab7a3bce021c928b9",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "clinic_cost_briefing.md": "cb30d9f50209d89dc9d0d891e58d437a6cc795e8d5f3c14698c6a3f4cd9032b8"
+      },
+      "contextWindow": 65536,
+      "rootTaskFileSha256": "3010dbf482139cb759b7614cebcb79e72eb8beb34db41de535665d67d3ec2e02",
+      "toolStarts": {
+        "board_read": 3,
+        "board_plan": 3,
+        "workspace_list": 3,
+        "board_bid": 2,
+        "board_claim": 2,
+        "workspace_read": 4,
+        "text_stats": 5,
+        "artifact_check": 2,
+        "review_record_check": 2,
+        "workspace_write": 2,
+        "board_post": 2,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-279.response.txt": "ad91493e6fc0a4ff4576bee6462b13c5aa4e0ce3ede5de9d57123a9a52dec980",
+        "http-280.response.txt": "53b12b1da5d4203e469f19438ccf0a9f83cb95344585550be291c1952e326b06",
+        "http-281.response.txt": "7b73bad5f776ed09cc8701440511fc3de2e078e06be38d49def46185a06d882d",
+        "http-282.response.txt": "7ceff4b01d650e46ef8711f59392c91a52958aac6775433309a75b0f74248ca3",
+        "http-283.response.txt": "b72a35ba9557baff7a9940b12c18c7db84bda4b088727ce2381423fc7ad038fd",
+        "http-284.response.txt": "7fd8faaee9c68a7bf2d45af6c8ed3d68edb8ad68869e5296710c44b83693ba89",
+        "http-285.response.txt": "5a69dd20476de684c21ed8b095a50775c44f987ed807fbe6c82f4f7472e0bca2",
+        "http-286.response.txt": "766cd952ad28f11822d3bf92eea03688cacf0b4bf559679a760e590fcb1e9661",
+        "http-287.response.txt": "2e440b98b56c6e84d24555187450a44399cb14aa62833c74694d4350879b5a87",
+        "http-288.response.txt": "f03dede1888b532b943e6dc7173c560edc7ced6be7ca86b8a4df328d8c7b4d6f",
+        "http-289.response.txt": "83de5d817a0fa71550fecb8bf65024b02274704dab6ae8d344e05f8a7a9c2d81",
+        "http-290.response.txt": "dc6c9ab7f1deadfe32297a46d492ed345f0602fbd2d51b9ded35121a97071b03",
+        "http-291.response.txt": "d39769af81f0d5beee386c7d5db283f3784214ff85de91d1fef806f8aa36144c",
+        "http-292.response.txt": "ce20eb1babfa8981acded15071f75db47fb4309522642597f0a38ab238eec677",
+        "http-293.response.txt": "673dc751dff8d95e67f97936bda1f71cbfa3ad6d3c0335bc237ea4c35b94e734",
+        "http-294.response.txt": "2006bc0478bb825b5782aeede00376f383de449d44294f7c2e6f10170ed1b729",
+        "http-295.response.txt": "f2290acfde570f6d48ef24981e575f85895825d571ea84a4f8f670627f7cd096",
+        "http-296.response.txt": "973f33ab108f0572e5f9e7bbe6169560a6bf19187019b730c9726dd071d6b3d7",
+        "http-297.response.txt": "481db5389cebaa55aa38e4dc17f2a14b92713a0241a7a4ccb33f1bd02cae46c0",
+        "http-298.response.txt": "c16821b461333a25088307b59d60574ff794663bb142e2d9873d788c06df03c8",
+        "http-299.response.txt": "cf6228fa037d954ff2dab7f82f82a1c41d1274c03f2c754006664114f25c9525"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "recheck-plan"
+        ],
+        [
+          62,
+          "board-dispatcher",
+          "task.completed",
+          "recheck-plan"
+        ],
+        [
+          68,
+          "worker-b",
+          "task.started",
+          "recheck-qa"
+        ],
+        [
+          197,
+          "worker-b",
+          "task.completed",
+          "recheck-qa"
+        ],
+        [
+          202,
+          "worker-b",
+          "task.started",
+          "recheck"
+        ],
+        [
+          327,
+          "worker-b",
+          "task.completed",
+          "recheck"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 164,
+          "agent": "worker-b",
+          "task": "recheck-qa",
+          "path": "audit.json",
+          "bytes": 6327,
+          "sha256": "539e4891613b4aa0810c208a7a14b0ed1240ced54b9997a3c62bc69d40d41b6a"
+        },
+        {
+          "sequence": 297,
+          "agent": "worker-b",
+          "task": "recheck",
+          "path": "audit.json",
+          "bytes": 7701,
+          "sha256": "c0070f6161dbb663d9c0c45153a4a2c01bbebc6fdecba521fa35169e052f3164"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "observed": 3,
+        "published": 4,
+        "offered": 1
+      },
+      "memoryEntryIds": [
+        "input:recheck",
+        "result:recheck-qa",
+        "result:recheck"
+      ],
+      "delivery": {
+        "sequence": 324,
+        "agentId": "worker-b",
+        "taskId": "recheck",
+        "files": [
+          {
+            "path": "audit.json",
+            "sha256": "c0070f6161dbb663d9c0c45153a4a2c01bbebc6fdecba521fa35169e052f3164",
+            "bytes": 7701
+          }
+        ]
+      },
+      "reviewedHashes": {
+        "clinic_cost_briefing.md": "cb30d9f50209d89dc9d0d891e58d437a6cc795e8d5f3c14698c6a3f4cd9032b8"
+      },
+      "textStatsInputMatches": [
+        {
+          "response": "http-287.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-287.response.txt",
+          "words": 115,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        },
+        {
+          "response": "http-288.response.txt",
+          "words": 92,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "contiguous passage"
+            }
+          ]
+        },
+        {
+          "response": "http-296.response.txt",
+          "words": 419,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Briefing"
+            }
+          ]
+        },
+        {
+          "response": "http-296.response.txt",
+          "words": 115,
+          "matches": [
+            {
+              "file": "clinic_cost_briefing.md",
+              "match": "complete headed section",
+              "heading": "Social Media Post"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": "repair-31172da1",
+      "arm": "repair",
+      "status": "success",
+      "logical": 31,
+      "httpAttempts": 31,
+      "responseBodies": 31,
+      "elapsedMs": 103773.4875,
+      "usage": {
+        "inputTokens": 326610,
+        "outputTokens": 25466,
+        "totalTokens": 352076,
+        "modelCalls": 31,
+        "toolCalls": 49,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 326610,
+          "reportedCalls": 31
+        }
+      },
+      "events": 499,
+      "eventSha256": "6cbaf584c881f3d641d826c2dede04062f02e2bfb66424ff51e6cca96bbe68ef",
+      "archivePath": "runs/final-clinic-20261207/repair-31172da1",
+      "runnerSha256": "d9fe135af153c55d60fbd661b2d2ae14f91282c17126e50c0dfe0cb4af8fbb8d",
+      "settingsSha256": "52015b19c975303528f41681a961c9409822182342d7b9753c48bcf3a096b168",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {
+        "clinic_cost_briefing.md": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5",
+        "prior-audit.json": "d5668060ce594c4d35eeaed7a56ef73e9c3db527983bebdfe87423db2c366eb1"
+      },
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "9fc9562a3890a3ab9959a1e2fa548b552c19fc7c805d1216bbde35a230501dae",
+      "toolStarts": {
+        "board_read": 4,
+        "memory_search": 2,
+        "context_lookup": 2,
+        "read_shared": 3,
+        "board_plan": 1,
+        "workspace_list": 2,
+        "workspace_read": 12,
+        "board_bid": 3,
+        "board_claim": 3,
+        "workspace_replace": 1,
+        "text_stats": 6,
+        "board_post": 3,
+        "artifact_check": 2,
+        "review_record_check": 4,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-248.response.txt": "3536b7ab398d075a951d9c227d44b5d5cab892ee13b586f13e9311706f5a3ee8",
+        "http-249.response.txt": "22870ff2b56f0ffccd6c0335e0d129384f15adcb618ecb714a5eb83be2825dc7",
+        "http-250.response.txt": "1f47a64900e53c294c00849884c4f520d18ee7695b51b79935447297252c3992",
+        "http-251.response.txt": "3d5285806751a9de47e6f73fe09e48b29bbe909656d5fd82cd36e880181d9b0c",
+        "http-252.response.txt": "a0f39f04c5ccb43cad4d05b851731ac81cca04fe35c7219a16a5d6e81bdf9a17",
+        "http-253.response.txt": "ed6886ad58248a2813c35ff1231c3732cbc2906b8a5250088d8ae6ce59ce6c8b",
+        "http-254.response.txt": "38517303a59f8de90d83e226e983e2e3c4bcd62a82d26af0b1b7a794e18b288a",
+        "http-255.response.txt": "9708cb13ed8113b40e447ab646f4ed9f3ebfffe1706c93cb72b3c83515478f4a",
+        "http-256.response.txt": "157d025e9f618337c25f2fe48bffe35bb7f3ec7147510edde76dff6c02901d05",
+        "http-257.response.txt": "b27999e176e5e365369bddec8a72c874c1912385ea6aa3b424cbbf3d142187a5",
+        "http-258.response.txt": "9ad0bf8f57a916b02cd42b6b7b4545449baf0d6fca25a423f407e5d4acb1346a",
+        "http-259.response.txt": "a04f0cae309f3c3a339e3ce29c144a3efc1bb2e90e244f602e846ee5f02f79d9",
+        "http-260.response.txt": "08b918a282d223e4f6bb6b8837d37398b50f4b6ced348badb256f7ba82c8cc69",
+        "http-261.response.txt": "a630d5fe943fe71a816bc6343830d2f7b1252d4517e1f4b8ed381049e8a6d5a5",
+        "http-262.response.txt": "9d93c12be9f772a86d75ea519a6e6935467daa782767debf2609eb3ee61249e0",
+        "http-263.response.txt": "8c79c04a896ca309eea9695bacbcc4d655e16f7b8c52237e68812671b649c8f0",
+        "http-264.response.txt": "430151feb0f33d09e86fe10433c55bd1a2057f171b24d252a398adcff39888ef",
+        "http-265.response.txt": "41c8cf540d6716a2a53fd18cafe1ff13472ff1fe9df16e43da5934c6fe8a5a52",
+        "http-266.response.txt": "3c456854104bd4fe7718af200487ad89bfcdbbab7f243f49804f6f57b3135ebb",
+        "http-267.response.txt": "a0101d88aaad530ff120cbf38bb95641a6fe3a7c5fb7192489ee31c86c4c8a6f",
+        "http-268.response.txt": "87e32550a14f1baedc1198754ee7f269990a41077e4594bf13e67b44e36b9a66",
+        "http-269.response.txt": "be836689901ac148a4858d9f3af50b2a8f7074b3d59a6adfe53b97bc82ae15fb",
+        "http-270.response.txt": "7b7ad994a4589d4834b9a257e77a6c8df2abe776622fa36083313478bb3c908b",
+        "http-271.response.txt": "9b2d2839845385e35a8aacf927a58ce28c7dd7e921163d944b461ac6dac56fbe",
+        "http-272.response.txt": "7baa06debaeea63da5463fcf9b8507f10800b8f3f0e02d9c79b22479b49fca56",
+        "http-273.response.txt": "fce2bef441503e7d81cfa8eaef10a06d72f9d88f1fb617dd5fb891856b5b560c",
+        "http-274.response.txt": "3335bc4da5a3f7550631c89b143ed554553a559e6171fa1d5fc944041944621d",
+        "http-275.response.txt": "df62086aae46ed9a25b6b19247f2f802969c30d02e3f822ba4d54b9e4abbd0c2",
+        "http-276.response.txt": "f1a2d9cb6cc5f1ae279083c51f1b4cb43d58e5907b389b29993dc70d6f8e5005",
+        "http-277.response.txt": "82edc489268a16d99b283fc7a8bea0f80c28bfca9e2017f8e51aba4426e137c3",
+        "http-278.response.txt": "c1dca85cde00299082d63710ff27e981d7e0e0660d0bae4fab7689472298ebda"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "repair-plan"
+        ],
+        [
+          79,
+          "board-dispatcher",
+          "task.completed",
+          "repair-plan"
+        ],
+        [
+          86,
+          "worker-c",
+          "task.started",
+          "repair-repair"
+        ],
+        [
+          221,
+          "worker-c",
+          "task.completed",
+          "repair-repair"
+        ],
+        [
+          225,
+          "worker-b",
+          "task.started",
+          "repair-recheck"
+        ],
+        [
+          351,
+          "worker-b",
+          "task.completed",
+          "repair-recheck"
+        ],
+        [
+          356,
+          "worker-c",
+          "task.started",
+          "repair"
+        ],
+        [
+          497,
+          "worker-c",
+          "task.completed",
+          "repair"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 165,
+          "agent": "worker-c",
+          "task": "repair-repair",
+          "path": "clinic_cost_briefing.md",
+          "bytes": 4599,
+          "sha256": "cb30d9f50209d89dc9d0d891e58d437a6cc795e8d5f3c14698c6a3f4cd9032b8"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "lookup": 2,
+        "observed": 7,
+        "published": 4,
+        "offered": 2
+      },
+      "memoryEntryIds": [
+        "input:repair",
+        "result:repair-repair",
+        "result:repair-recheck",
+        "result:repair"
+      ],
+      "delivery": {
+        "sequence": 494,
+        "agentId": "worker-c",
+        "taskId": "repair",
+        "files": [
+          {
+            "path": "clinic_cost_briefing.md",
+            "sha256": "cb30d9f50209d89dc9d0d891e58d437a6cc795e8d5f3c14698c6a3f4cd9032b8",
+            "bytes": 4599
+          }
+        ]
+      }
+    },
+    {
+      "run": "repeat-10112a03",
+      "arm": "repeat",
+      "status": "success",
+      "logical": 43,
+      "httpAttempts": 43,
+      "responseBodies": 43,
+      "elapsedMs": 200657.6422,
+      "usage": {
+        "inputTokens": 496682,
+        "outputTokens": 32365,
+        "totalTokens": 529047,
+        "modelCalls": 43,
+        "toolCalls": 59,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 496682,
+          "reportedCalls": 43
+        }
+      },
+      "events": 644,
+      "eventSha256": "7e0688cbf42384dec8ac337ea7edc103431d224063466db74b94fd5b1595bc2b",
+      "archivePath": "runs/final-clinic-20261207/repeat-10112a03",
+      "runnerSha256": "16729a0890e5b230db351cf5836f1f4b32d42a4ea6cf37c0bd113ab6a4d6d9d4",
+      "settingsSha256": "ad2d4e341ab98673ce637217c1073d0d7620eac550d473c062739a5a160374bd",
+      "originalConfigSha256": "a1b425eb4f06a1a2df9320eae6fd40197af57c052c0e9f6aa89e32ec51a3218d",
+      "engineSha256": "4456d34ec7c6faecc1816c3c1b5101d5a2c05bc2b7b9be32f2ef01d78b62d224",
+      "packageSnapshotSha256": "a78748f1fc20cce8ebc73f05bf254db4934a6fd0f5c10c6696a9340da0f0fb0c",
+      "rubricSha256": "51805669a235b6edd5c76005fa6729bee8bfceb7e029ab2d859bd688d91ea628",
+      "frozenInputHashes": {},
+      "contextWindow": 32768,
+      "rootTaskFileSha256": "289204e882eb65ac24b3e7cb1c367808653fb6922caa1d6091fa6adb97c3fb06",
+      "toolStarts": {
+        "board_read": 5,
+        "board_plan": 2,
+        "workspace_list": 4,
+        "board_bid": 4,
+        "board_claim": 4,
+        "workspace_write": 1,
+        "text_stats": 10,
+        "workspace_replace": 6,
+        "workspace_read": 8,
+        "board_post": 4,
+        "read_shared": 3,
+        "artifact_check": 3,
+        "review_record_check": 3,
+        "verify_calculation": 1,
+        "board_deliver": 1
+      },
+      "rawResponseDigests": {
+        "http-018.response.txt": "26af56ef8f075985d3fd67e66724a83e64ac9729bbefc4ae0516d3b23e401a25",
+        "http-019.response.txt": "575103205bae5d7d1d7f38f815232adba4317f8d587c12788ec2fb759b44df11",
+        "http-021.response.txt": "df44cc44967bcd2c1ecc5a33be9366fdae6e6a403e5a92c91ede3c7f7f67fe95",
+        "http-023.response.txt": "9821c3c3713de3dc6f500ea6ee86b58a66eb11a6b47098525a28a9ff7041955e",
+        "http-025.response.txt": "427c82498ce5239489c8775c17e9bf23e36b6cefa202672216d957ff164ecd1a",
+        "http-026.response.txt": "c4c92e00a72d1d55ba4c406fc75a74c22e5ceedefdada9860f3961cec94ec83b",
+        "http-027.response.txt": "bb748baf62f48e16c43014da14cd5d9cd586a63a2b73b4e4e40d6f7a3c87e4fc",
+        "http-028.response.txt": "209596d65a5375c4e8a0f63cc0859ba506e56f23580ad1bde860b37fcb8b32b7",
+        "http-029.response.txt": "b14c45360f12016bceee1e4b8f749d1782e9ea0effaa94330d0d797d7c8669da",
+        "http-030.response.txt": "a1803967817ecd54e45ada91e6e7561c3197938ae5df18539665aca01eb3bf84",
+        "http-031.response.txt": "cb7e73db55fa4f8e879a9df9c799bf7c1167cdf51e2958a0bc43491aecedd59c",
+        "http-032.response.txt": "8cab2a0fdada4f90d5f90182bf03c8a5a76921e1c4701d940e99f9f3df0350a9",
+        "http-033.response.txt": "2b229b87b8f1201c172ab3e5765ca42b3a6515b94841347887fdb2efeed6035c",
+        "http-034.response.txt": "1f3f9cf1fe3691dd23187de7fdbad943a7197439b714f1813420d715625e44cc",
+        "http-035.response.txt": "ec334c5b0a888cc26c8ed9fb46a60a26e5267739185aa2e020291598edf760b9",
+        "http-036.response.txt": "4873dc8705a716b06452b05dd2c0af93eabb47c38beeebd079b043bb6421dcb9",
+        "http-037.response.txt": "cc751244d1c1bb73f916a55129c66ba855ed6659498105e2ad7f8500482e46f2",
+        "http-038.response.txt": "6e0c214fca68d4efdeb8dd28eabfa525156691bf4a6560a61d37306bde1feded",
+        "http-039.response.txt": "1ae9895164ba21db5c9cc30c322ddfb68aa11fc80df0afc6297b79cb25b0db62",
+        "http-040.response.txt": "b89024a75f14a2ee7a23912d2ec75445bb20a54137b99c3250798b81330f2c7c",
+        "http-041.response.txt": "02fbff5482580baf33ed13e119dff40cab6478328036771aca913cf9cd93970a",
+        "http-042.response.txt": "14e9fc2441bd8728c574f51ee62cb950ac0cf45c6b4f1ab834e995955e2988be",
+        "http-043.response.txt": "651b2663c0ee0fb93735b494267a35bda57b66d13a6babe2625a628bcaa7aae3",
+        "http-044.response.txt": "7992c48547af069a17267a976453ffe857da10992fe5c423d8bb86dfd757b3b9",
+        "http-045.response.txt": "a2b8170a7e998fecd73d48a3afbcf3207f23fdf3d3a5b57bc628497363aae21c",
+        "http-046.response.txt": "bc1cd768d73132bcaa5dc8c8ca5b85afb5af594ceb08ff9dea224916f73dbf72",
+        "http-047.response.txt": "70f058ba6108b890eaeb56f4552050d947f14f93bd980ed9f10b18be8cf0c435",
+        "http-048.response.txt": "91567025cb8c7ce69e722952c192bd3b7e5f8c360046d368a7b63f734901f97c",
+        "http-049.response.txt": "a58a0383b112e3730f44962fb88793e3aae820c614b22b9b179575c32d8b3194",
+        "http-050.response.txt": "3c1b224b4e515ad118cad512d497ffa0c7d3264b19721279fb6fddb2b68c35e9",
+        "http-051.response.txt": "7a0a428284f06e3071a76c5abb38b7bfff2c40e5ecea4e482aedb9861c5ebe43",
+        "http-052.response.txt": "3f06cf5c8e13141f87bf79b6832682d507f32214ae7b6839d5f92ceb3122e633",
+        "http-053.response.txt": "d76589aff9ef5a4e053a9c833cc14a0be708e55557e42ac8d2f4f4e8e12c3c88",
+        "http-054.response.txt": "1bbbc803928d15e9c980b7ec100100289c6cec77f1249bf536d27137dd69e96d",
+        "http-055.response.txt": "5ab351ec9d4c086461d38aa1f94b7b448f3a31e2810e56c12ae19a1cc2c70a36",
+        "http-056.response.txt": "e99734ca0cbfcf7233e7b9bdd303cc0de12f3eb9257e0d68baf82057b560b0e7",
+        "http-057.response.txt": "2cd51d3f7deabe6cc9b5266816a8ba2083363994a36df23c52a2087628eb1186",
+        "http-058.response.txt": "65281a4e153f940fa39307aef82c708bcb99aa3e451384c219ca8de161b190dc",
+        "http-059.response.txt": "9c4bb3eb3a08c7b7d3fde2c45b8db7e3d00759599dc425b040153499cc4c8d54",
+        "http-060.response.txt": "53a4251c059990d66c14860ced0d426ce2b570f249d6d140d0739023a4029aec",
+        "http-061.response.txt": "aa17ae6dfa6d7a074938e13b7c1b4e1cb3dd7ef26632f77dc967c9dd2a05adbe",
+        "http-062.response.txt": "a1606861407424110b275311c68494dddf0ae6cd3c5a53b4da8a56fd080c7f24",
+        "http-063.response.txt": "d5c0cd3afee7c48e25339f501e5f8c7b5fc60fbf3468cb54888b3f18433b2074"
+      },
+      "blockedExternalRequests": false,
+      "actorSegments": [
+        [
+          4,
+          "board-dispatcher",
+          "task.started",
+          "repeat-plan"
+        ],
+        [
+          50,
+          "board-dispatcher",
+          "task.completed",
+          "repeat-plan"
+        ],
+        [
+          58,
+          "worker-a",
+          "task.started",
+          "repeat-s1"
+        ],
+        [
+          210,
+          "worker-a",
+          "task.completed",
+          "repeat-s1"
+        ],
+        [
+          214,
+          "worker-b",
+          "task.started",
+          "repeat-s2"
+        ],
+        [
+          369,
+          "worker-b",
+          "task.completed",
+          "repeat-s2"
+        ],
+        [
+          373,
+          "worker-c",
+          "task.started",
+          "repeat-s3"
+        ],
+        [
+          532,
+          "worker-c",
+          "task.completed",
+          "repeat-s3"
+        ],
+        [
+          537,
+          "worker-c",
+          "task.started",
+          "repeat"
+        ],
+        [
+          642,
+          "worker-c",
+          "task.completed",
+          "repeat"
+        ]
+      ],
+      "writtenVersions": [
+        {
+          "sequence": 101,
+          "agent": "worker-a",
+          "task": "repeat-s1",
+          "path": "clinic_cost_briefing.md",
+          "bytes": 3814,
+          "sha256": "124223c3bb64f4cf980e026708041c28819657bda3b07af0d210ea9202446785"
+        },
+        {
+          "sequence": 171,
+          "agent": "worker-a",
+          "task": "repeat-s1",
+          "path": "clinic_cost_briefing.md",
+          "bytes": 4436,
+          "sha256": "b9b22eb6bd7dac6b7a238436464a8c1b757419dbac40d6f5e97936417b00e30e"
+        },
+        {
+          "sequence": 450,
+          "agent": "worker-c",
+          "task": "repeat-s3",
+          "path": "clinic_cost_briefing.md",
+          "bytes": 4459,
+          "sha256": "02ef05d1aded65177e39719e7fd40d088580185f98f4de998c4c785f9a0f15ef"
+        },
+        {
+          "sequence": 457,
+          "agent": "worker-c",
+          "task": "repeat-s3",
+          "path": "clinic_cost_briefing.md",
+          "bytes": 4455,
+          "sha256": "d022e15f3eb8002a67c9096f5b0172a0e1a330720bef0e7be918bf31fee0c134"
+        },
+        {
+          "sequence": 464,
+          "agent": "worker-c",
+          "task": "repeat-s3",
+          "path": "clinic_cost_briefing.md",
+          "bytes": 4475,
+          "sha256": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5"
+        }
+      ],
+      "reviewEvents": [],
+      "contextActions": {
+        "published": 9,
+        "observed": 5,
+        "offered": 3
+      },
+      "memoryEntryIds": [
+        "input:repeat",
+        "result:repeat-s1",
+        "result:repeat-s2",
+        "result:repeat-s3",
+        "result:repeat"
+      ],
+      "delivery": {
+        "sequence": 639,
+        "agentId": "worker-c",
+        "taskId": "repeat",
+        "files": [
+          {
+            "path": "clinic_cost_briefing.md",
+            "sha256": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5",
+            "bytes": 4475
+          }
+        ]
+      }
+    }
+  ]
+}

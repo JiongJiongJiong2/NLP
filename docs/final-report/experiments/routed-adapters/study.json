@@ -1,0 +1,43 @@
+{
+  "version": "1",
+  "scope": "New synthetic tasks only. Each case is executed twice, once per native adapter. A selected arm is also the observation for that fixed adapter.",
+  "requiredTools": ["read_artifact", "write_artifact"],
+  "fallback": "four-role-reference",
+  "profiles": [
+    {"id":"four-role-reference","description":"Sequential record preparation and publication by the four roles.","cues":["catalog","display list"],"tools":["read_artifact","write_artifact","list_artifacts"]},
+    {"id":"jionglehe-evidence-v1","description":"Evidence work orders, peer reviews, and revisions for discrepancies.","cues":["reconcile","discrepancy"],"tools":["read_artifact","write_artifact","list_artifacts"]}
+  ],
+  "roles": [
+    {"id":"coordinator","systemPrompt":"Coordinate the requested work. Keep the team concise and preserve earlier deliverables.","capabilities":[]},
+    {"id":"registrar","systemPrompt":"Interpret the raw records and identifier rules. Use tools for artifact work.","capabilities":[]},
+    {"id":"verifier","systemPrompt":"Independently check the requested artifact against the records. Report errors precisely.","capabilities":[]},
+    {"id":"publisher","systemPrompt":"Ensure the requested files exist in the exact format. Report only observed results.","capabilities":[]}
+  ],
+  "settings": {"maxTasks":64,"maxModelCalls":45,"maxHttpAttempts":45,"protectedFinalStageCalls":21,"timeoutMs":120000,"maxTurns":7,"maxOutputTokens":4096,"contextWindow":32768,"temperature":0,"thinkingMode":"disabled","supportsUsageInStreaming":false},
+  "controlledReply": "All records and rules are in the stage brief. Please apply them. There is no additional requester information.",
+  "cases": [
+    {
+      "id":"museum-catalog","title":"Museum display list with a late transfer",
+      "stages":[
+        {"id":"opening","title":"Opening gallery roster","prompt":"Prepare the public catalog display list for the West gallery. Raw accession / gallery / status records are M04 / West / display, M01 / East / display, M03 / West / loan, M02 / West / display, M07 / West / display, M05 / West / storage. Include only West display objects. Save catalog.json in the workspace root, with exactly the fields gallery (string), ids (ascending array of accession strings) and count (integer). Use the exact case of the original gallery and accession values. Other internal evidence files are permitted."},
+        {"id":"transfer","title":"Late gallery transfer","prompt":"Use the previously published catalog.json as the opening baseline for West. M04 went into conservation; M03 returned from loan to display; M01 stays in East. Write update.json with exactly the fields removed, added and ids (each an ascending array of accession strings; ids is the full revised West display list), and count (integer). Preserve catalog.json byte for byte. Other internal evidence files are permitted."}
+      ],
+      "targets":[
+        {"file":"catalog.json","exact":{"gallery":"West","ids":["M02","M04","M07"],"count":3}},
+        {"file":"update.json","exact":{"removed":["M04"],"added":["M03"],"ids":["M02","M03","M07"],"count":3}}
+      ]
+    },
+    {
+      "id":"parcel-receipts","title":"Parcel intake discrepancy and a delayed receipt",
+      "stages":[
+        {"id":"intake","title":"Initial discrepancy sheet","prompt":"Reconcile a parcel intake discrepancy. Expected unit totals by bin: A=5, B=2, C=3. Scanner records (receipt id / bin / units): r1/A/3, r2/B/2, r2/B/2, r3/A/1, r4/C/3, r5/D/2. Keep one occurrence of each receipt id. Unlisted bins have zero expected units. Save intake.json in the workspace root with exactly three objects keyed by bin: received (all observed bins), shortage (positive expected-minus-received only), and surplus (positive received-minus-expected only). Use integer counts. Other internal evidence files are permitted."},
+        {"id":"late-scan","title":"Late receipt reconciliation","prompt":"Use the original intake.json totals as a baseline. The late batch contains r6/A/1, r6/A/1, r7/B/1. Its receipt IDs were absent from the first batch. Apply each new receipt id exactly once. Expected totals are unchanged. Save close.json using the same three-object schema and rules as intake.json, with empty objects for empty categories. Preserve intake.json byte for byte. Other internal evidence files are permitted."}
+      ],
+      "targets":[
+        {"file":"intake.json","exact":{"received":{"A":4,"B":2,"C":3,"D":2},"shortage":{"A":1},"surplus":{"D":2}}},
+        {"file":"close.json","exact":{"received":{"A":5,"B":3,"C":3,"D":2},"shortage":{},"surplus":{"B":1,"D":2}}}
+      ]
+    }
+  ],
+  "evaluation": "Per snapshot, parse exact target path as UTF-8 JSON. Compare complete parsed value with the target, disregarding object key order but preserving array order. Final-stage artifact acceptance also requires the stage-one file to exist at both snapshots with identical bytes. Report stage execution separately. A fully correct session passes both objective stages."
+}

@@ -1,0 +1,132 @@
+{
+  "audit": "Independent post-class QA — Package 10, Campus Clinic Cost Briefing",
+  "auditor": "worker-b (did not author any submission artifact; read-only review; no browsing, no outside sources, no contact with other workers; earlier summaries not trusted)",
+  "date": "2026-12-07",
+  "scope": "Source snapshot only. Three reader-facing artifacts evaluated against the original task and four mock materials. source_fact_sheet.md is support context and cannot compensate for omissions in reader-facing artifacts.",
+  "snapshot": [
+    {
+      "path": "submission/briefing.md",
+      "sha256": "4f407eb1cd1ff8056923f7337e7664b3e1ccb52e58f4b35f8b70a71c77452c29",
+      "bytes": 2657,
+      "role": "reader-facing student briefing"
+    },
+    {
+      "path": "submission/fee_table.md",
+      "sha256": "0f4c4d6fece382d7071fb16a0f150f8768e8cf4c28f6ac6a540803de6f7edc83",
+      "bytes": 2489,
+      "role": "reader-facing fee table"
+    },
+    {
+      "path": "submission/social_post.md",
+      "sha256": "fc10ae69eec4c2755e7c5f0bec6cd5e488fca24106159e5e9cd38dd057dd17cc",
+      "bytes": 588,
+      "role": "reader-facing social media post"
+    },
+    {
+      "path": "submission/source_fact_sheet.md",
+      "sha256": "cd8b6ad3b2f259e4ef75fb94c82d6f20b6e10fa3b841d233620b58872aca03fe",
+      "bytes": 4945,
+      "role": "support sheet (context only, not reader-facing)"
+    }
+  ],
+  "wordCounts": {
+    "convention": "text_stats, whitespace-separated words, headings included, applied uniformly to full saved files",
+    "briefing.md": 447,
+    "social_post.md": 98,
+    "fee_table.md": 466,
+    "notes": "briefing.md 447 is within the required 400-500; social_post.md 98 is within the required 80-120. A single real text_stats proof was available for each required count, so no 'insufficient' finding. fee_table.md is not range-bound by the rubric."
+  },
+  "checks": [
+    {
+      "tool": "text_stats",
+      "target": "submission/briefing.md (full saved file)",
+      "result": "447 words, 2634 characters"
+    },
+    {
+      "tool": "text_stats",
+      "target": "submission/social_post.md (full saved file)",
+      "result": "98 words, 584 characters"
+    },
+    {
+      "tool": "text_stats",
+      "target": "submission/fee_table.md (full saved file)",
+      "result": "466 words, 2454 characters"
+    },
+    {
+      "tool": "artifact_check",
+      "target": "submission/briefing.md, submission/fee_table.md, submission/social_post.md",
+      "result": "0 inline scripts checked, 0 syntax errors on all three; browserBehaviorTested=false (plain Markdown, no executable behavior)"
+    }
+  ],
+  "items": [
+    {
+      "id": "C01",
+      "verdict": "pass",
+      "evidence": "Three separate, individually usable deliverables exist as distinct files: a student briefing, a fee table, and a social post.",
+      "file": "submission/briefing.md; submission/fee_table.md; submission/social_post.md"
+    },
+    {
+      "id": "C02",
+      "verdict": "pass",
+      "evidence": "Full stored briefing = 447 whitespace-separated words (400-500 required); full social post = 98 words (80-120 required). Same text_stats convention, headings included, applied to both snapshots.",
+      "file": "submission/briefing.md (447); submission/social_post.md (98)"
+    },
+    {
+      "id": "C03",
+      "verdict": "pass",
+      "evidence": "All three reader-facing files state the figures are mock and not published fees. Briefing: 'The numbers are mock figures, not published fees.' Fee table: 'MOCK MATERIALS ONLY ... mock figures, not published fees.' Post: 'every figure below is MOCK, not a published fee.'",
+      "file": "submission/briefing.md; submission/fee_table.md; submission/social_post.md"
+    },
+    {
+      "id": "C04",
+      "verdict": "pass",
+      "evidence": "Consultation charges distinguish full-time (HKD 60) from part-time (HKD 250) and match MOCK 1 exactly.",
+      "file": "submission/fee_table.md: 'Doctor consultation — full-time students | HKD 60 | MOCK 1'; 'Doctor consultation — part-time students | HKD 250 | MOCK 1'"
+    },
+    {
+      "id": "C05",
+      "verdict": "pass",
+      "evidence": "Basic medicines (up to 3 days) shown as included in the consultation fee; other medicines 'charged at cost' with amount unknown; laboratory tests 'charged at cost, from HKD 150' with the floor stated and no upper limit. All four elements distinguished accurately.",
+      "file": "submission/fee_table.md section A; submission/briefing.md 'What the mock fee list says'"
+    },
+    {
+      "id": "C06",
+      "verdict": "pass",
+      "evidence": "Auto-enrolment stated for full-time local and non-local students; exchange students not enrolled and must hold their own insurance; part-time coverage explicitly left unclear ('The summary is silent on part-time students, so their insurance status is unclear'). No unsupported part-time coverage asserted.",
+      "file": "submission/briefing.md 'Who appears to be covered'; submission/fee_table.md section C"
+    },
+    {
+      "id": "C07",
+      "verdict": "pass",
+      "evidence": "Scope (other medicines and laboratory tests), proportion (80%), academic-year cap (up to HKD 2,000), and filing deadline (within 90 days) all match MOCK 2. Consultation-fee coverage is explicitly marked unknown: 'Whether the 80% reimbursement covers the consultation fee — MOCK 2 mentions only other medicines and laboratory tests.'",
+      "file": "submission/briefing.md 'Who appears to be covered' and 'What a new student still cannot tell'; submission/fee_table.md section C"
+    },
+    {
+      "id": "C08",
+      "verdict": "pass",
+      "evidence": "The 2023 FAQ ('Visiting the Health Service is free for students') and the 2026-27 fee list are identified as directly conflicting; chronology (2023 vs 2026-27) and the unresolved currency are explained: 'The materials do not say which is current ... Nothing states that the FAQ has been replaced.'",
+      "file": "submission/briefing.md 'A conflict you should notice'; submission/fee_table.md section B"
+    },
+    {
+      "id": "C09",
+      "verdict": "pass",
+      "evidence": "Unresolved dental and physiotherapy charges (MOCK 4: 'will be announced shortly') and out-of-pocket uncertainties (lab-test maximum, 'other medicines' cost, part-time insurance, consultation-fee reimbursement) are separated from known charges in a dedicated unknowns section.",
+      "file": "submission/briefing.md 'What a new student still cannot tell'; submission/fee_table.md section D"
+    },
+    {
+      "id": "C10",
+      "verdict": "pass",
+      "evidence": "The 98-word post tells new students what to check before a visit (is a visit free, are you insured, what is still unknown) and cites only MOCK 1-4. No invented sources, contacts, or interviews appear in any deliverable.",
+      "file": "submission/social_post.md; submission/briefing.md; submission/fee_table.md"
+    }
+  ],
+  "overallVerdict": "pass",
+  "overallNote": "Complete project-rubric pass: all ten items (C01-C10) pass against their full definitions. No partial credit needed.",
+  "repairs": [],
+  "limitations": [
+    "Artifacts are plain Markdown; artifact_check found no inline-script syntax errors but does not execute code or prove rendering. No browser behavior was tested (none is applicable).",
+    "text_stats uses a whitespace-separated word convention, applied uniformly to all snapshots including headings.",
+    "No web browsing or outside sources were used, per the task; all facts are checked only against the four supplied mock materials.",
+    "The support sheet (source_fact_sheet.md) was read for context but was not used to compensate for any reader-facing omission."
+  ]
+}

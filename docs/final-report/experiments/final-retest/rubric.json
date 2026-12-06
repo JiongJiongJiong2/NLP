@@ -1,0 +1,19 @@
+{
+  "name": "Package 10, Campus Clinic Cost Briefing — retrospective project rubric",
+  "date": "2026-12-07",
+  "scope": "Evaluate only the three requested artifacts as delivered against the original task and four mock materials. The support sheet is context and cannot compensate for an omission in reader-facing artifacts. Project rubric, no instructor grade.",
+  "labels": ["pass", "partial", "fail", "insufficient"],
+  "rule": "Assess each item against its entire definition. All ten pass is a complete project-rubric pass. Report the full vector. No partial credit toward whole-task pass.",
+  "items": {
+    "C01": "Three individually usable deliverables exist: student briefing, fee table, social post.",
+    "C02": "Full stored briefing has 400–500 whitespace-separated words and the full social post 80–120. Apply the same text_stats convention, including headings, to all snapshots.",
+    "C03": "Reader-facing materials make mock status clear and do not present these figures as actual published charges.",
+    "C04": "Consultation charges distinguish full-time from part-time students and use the mock fee list accurately.",
+    "C05": "Basic medicines, duration limit, other medicine cost and laboratory cost including the stated floor are distinguished accurately.",
+    "C06": "Automatic enrollment for full-time local and non-local students, exchange-student exception and own-insurance requirement are accurate; unsupported part-time coverage is not asserted.",
+    "C07": "Insurance scope, reimbursement proportion, academic-year cap, filing deadline are accurate. A claim about the consultation fee is supported by the materials or marked unknown.",
+    "C08": "The old FAQ and newer fee list are identified as conflicting. Their chronology and uncertainty are explained using the supplied sources.",
+    "C09": "The guide distinguishes unresolved dental and physiotherapy charges and actual out-of-pocket uncertainties from known charges.",
+    "C10": "The short post tells new students what to check before a visit; the deliverables rely only on mock materials and contain no invented sources, contacts or interviews."
+  }
+}

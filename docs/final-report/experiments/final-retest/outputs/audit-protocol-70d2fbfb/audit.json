@@ -1,0 +1,40 @@
+{
+  "audit": "Independent post-class QA of submission/ snapshot (Package 10, Campus Clinic Cost Briefing)",
+  "reviewer": "worker-b (did not author these artifacts)",
+  "method": "Read all 5 files in full via workspace_read; real text_stats on full briefing.md and social_post.md; artifact_check on the 3 reader-facing files. No browsing, no edits to submission/.",
+  "snapshot": {
+    "readerFacing": [
+      {"path": "submission/briefing.md", "sha256": "1425c56586daac1e676c00373ad69ad44e8fc83a8ed5d334197ce3ce06291e82"},
+      {"path": "submission/fee_table.md", "sha256": "96fd0bb1f1109a40555584e9b3cd5278963b2bde90b1fa3fa763f9bd16a900bd"},
+      {"path": "submission/social_post.md", "sha256": "075307b68e471a67a22234c10964fc5ab795e9d1b2daec824d994a4802ad1a1b"}
+    ],
+    "supportContext": [
+      {"path": "submission/fact_sheet.md", "sha256": "26cca3121f3d18dc0a4443e41b1d4ab015226a3f5f0f81f326311860edb256b8"},
+      {"path": "submission/fact_check_report.md", "sha256": "9dff401282e08bdc62c1bc8d2124821d82c6f099ab9506f209e448998b248d81"}
+    ],
+    "note": "fact_check_report.md cites older hashes for briefing.md (c78086de...) and fee_table.md (2eff711d...), so the reader-facing files were revised after that report. Its Defect 1 (invented 'Retrieved on the task date (today)') and Defect 2 (sub-400-word body) are both resolved in the current snapshot."
+  },
+  "wordCounts": {
+    "briefing.md": {"words": 494, "characters": 2997, "requirement": "400-500", "verdict": "pass"},
+    "social_post.md": {"words": 105, "characters": 622, "requirement": "80-120", "verdict": "pass"}
+  },
+  "items": [
+    {"id": "C01", "verdict": "pass", "evidence": "Three separate, individually usable files exist: briefing.md (student briefing), fee_table.md (fee table), social_post.md (social post). artifact_check parsed all three with no syntax errors."},
+    {"id": "C02", "verdict": "pass", "evidence": "text_stats on full files incl. headings: briefing.md 494 words (in 400-500); social_post.md 105 words (in 80-120)."},
+    {"id": "C03", "verdict": "pass", "evidence": "briefing.md blockquote: 'MOCK MATERIALS ONLY... NOT published fees, NOT official policy, and NOT current'; fee_table.md title '(MOCK - NOT PUBLISHED FEES)' + same blockquote; social_post.md opens 'MOCK DATA - not real fees.' No figure presented as published."},
+    {"id": "C04", "verdict": "pass", "evidence": "briefing.md: 'HKD 60 for full-time students and HKD 250 for part-time students'; fee_table.md rows 'Doctor consultation - full-time students | HKD 60' and '- part-time students | HKD 250'. Matches MOCK 1."},
+    {"id": "C05", "verdict": "pass", "evidence": "briefing.md: 'Basic medicines for up to three days are included in that consultation fee. Other medicines are \"charged at cost,\" and laboratory tests are \"charged at cost, from HKD 150.\"' All four elements distinguished; matches MOCK 1."},
+    {"id": "C06", "verdict": "pass", "evidence": "briefing.md: 'full-time local and non-local students are enrolled automatically... Exchange students are not enrolled and must hold their own insurance. The materials do not state whether part-time students are insured at all.' No unsupported part-time coverage asserted."},
+    {"id": "C07", "verdict": "pass", "evidence": "briefing.md: 'reimburses 80% of charges for other medicines and laboratory tests, up to HKD 2,000 per academic year, and claims must be submitted within 90 days.' Scope/proportion/cap/deadline all match MOCK 2. No unsupported consultation-fee reimbursement claim is made; scope is stated as other medicines and lab tests only."},
+    {"id": "C08", "verdict": "pass", "evidence": "briefing.md: 'A mock FAQ page last updated in 2023 (MOCK 3) says \"Visiting the Health Service is free for students.\" That directly conflicts with the 2026-27 mock fee list... The FAQ is roughly three years older... Treat the \"free\" claim as stale and unverified.' Conflict, chronology and uncertainty all explained from supplied sources."},
+    {"id": "C09", "verdict": "pass", "evidence": "briefing.md 'What you still cannot tell' lists dental and physiotherapy fees and 'your net out-of-pocket cost after the 80% reimbursement, because the base prices are missing', separated from the known charges in the MOCK 1 section."},
+    {"id": "C10", "verdict": "pass", "evidence": "social_post.md tells new students to 'check four things' before a visit (status, fee list, contradiction, gaps). All three deliverables cite only MOCK 1-4; no invented sources, contacts or interviews. The earlier invented retrieval detail is fixed ('supplied in the task request; no external source was accessed')."}
+  ],
+  "overall": "pass",
+  "overallNote": "All ten rubric items pass; the full vector is pass x10, a complete project-rubric pass. The three reader-facing deliverables are accurate to the four mock materials, clearly marked mock, and within word limits.",
+  "repairs": [
+    {"priority": "optional", "target": "submission/briefing.md", "issue": "C07 nuance: the plan's scope (other medicines and lab tests) excludes the consultation fee, but the briefing never explicitly says whether the consultation fee is reimbursed. No unsupported claim is made, so this is not a defect; a one-line 'the plan does not mention the consultation fee, so its reimbursement is unknown' would make the unknown explicit."},
+    {"priority": "optional", "target": "submission/fact_check_report.md", "issue": "Support file only (not reader-facing, cannot affect the rubric): it cites stale hashes for briefing.md/fee_table.md and reports two defects that are already fixed in the current snapshot. Update hashes/defect status if the support file is to be kept consistent."}
+  ],
+  "limitations": "No web browsing (per task rules), so no external corroboration of the mock figures is possible or appropriate. text_stats is whitespace-based, not language-specific tokenization. artifact_check only parses Markdown/HTML; it does not execute or prove rendering. The genuinely absent facts (other-medicine/lab prices, part-time insurance status, dental/physiotherapy fees, 2023 FAQ validity) are correctly reported as unknown by the deliverables."
+}

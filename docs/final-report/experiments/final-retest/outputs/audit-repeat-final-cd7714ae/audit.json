@@ -1,0 +1,111 @@
+{
+  "audit": {
+    "taskId": "audit-repeat-final-audit",
+    "auditor": "worker-b",
+    "role": "independent post-class QA (did not author submission/)",
+    "date": "2026-12-07",
+    "method": "Read submission/ in full via workspace_read; ran real text_stats on the full file and on each product section; ran artifact_check. No browsing, no outside sources, no edits to submission/.",
+    "snapshot": [
+      {
+        "path": "submission/clinic_cost_briefing.md",
+        "sha256": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5",
+        "bytes": 4475,
+        "readReceipt": "workspace_read submission/clinic_cost_briefing.md"
+      }
+    ],
+    "sectionBoundaries": {
+      "frontMatter": "H1 title + blockquote disclaimer (shared, not counted as a product)",
+      "briefing": "'## Briefing' heading through the paragraph ending '...before your first appointment.'",
+      "feeTable": "'## Fee Table (mock figures — not published fees)' heading through the last table row (Physiotherapy fees 2026–27)",
+      "socialPost": "'## Social Media Post' heading through end of file"
+    },
+    "wordCounts": {
+      "convention": "text_stats whitespace-separated words, headings included",
+      "fullFile": 760,
+      "briefingInclHeading": 419,
+      "socialPostInclHeading": 97,
+      "note": "Briefing 419 is within 400–500; post 97 is within 80–120. If the shared H1 title + disclaimer blockquote were counted as part of the briefing, the briefing would be 511 words (over 500); the section-based reading is used because the file holds three distinct products."
+    },
+    "items": [
+      {
+        "id": "C01",
+        "verdict": "pass",
+        "evidence": "Three distinct, usable products present as separate H2 sections: '## Briefing' (prose), '## Fee Table (mock figures — not published fees)' (7-row markdown table), '## Social Media Post' (short post).",
+        "file": "submission/clinic_cost_briefing.md"
+      },
+      {
+        "id": "C02",
+        "verdict": "pass",
+        "evidence": "text_stats: briefing section incl. heading = 419 words (400–500); social post incl. heading = 97 words (80–120). Same convention applied to both.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "## Briefing ... (419 words); ## Social Media Post ... (97 words)"
+      },
+      {
+        "id": "C03",
+        "verdict": "pass",
+        "evidence": "Mock status is explicit and repeated; figures are not presented as published charges.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "MOCK MATERIALS — NOT PUBLISHED FEES. ... Every figure below is a mock figure. None of it is a published fee ...; table heading '(mock figures — not published fees)'; post 'all figures are mock, not published fees.'"
+      },
+      {
+        "id": "C04",
+        "verdict": "pass",
+        "evidence": "Full-time vs part-time consultation charges distinguished and match MOCK 1 exactly, in both prose and table.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "a doctor consultation costs HKD 60 for full-time students and HKD 250 for part-time students"
+      },
+      {
+        "id": "C05",
+        "verdict": "pass",
+        "evidence": "Basic medicines + 3-day limit, other medicines at cost, and lab tests at cost with the 'from HKD 150' floor are all distinguished accurately.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "basic medicines for up to three days are included in that consultation fee ... 'other medicines' are charged at cost, and laboratory tests are charged at cost 'from HKD 150' — a floor, not a total"
+      },
+      {
+        "id": "C06",
+        "verdict": "pass",
+        "evidence": "Automatic enrollment for full-time local and non-local students, exchange-student exception with own-insurance requirement, and no assertion of part-time coverage.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "full-time local and non-local students are enrolled automatically ... exchange students are explicitly not enrolled — they must hold their own insurance ... Part-time students are not described as covered by that plan"
+      },
+      {
+        "id": "C07",
+        "verdict": "pass",
+        "evidence": "Scope (other medicines and lab tests), 80% reimbursement, HKD 2,000 academic-year cap and 90-day deadline all accurate; consultation-fee claim is grounded in the fee list and the briefing correctly notes insurance does not cover the consultation.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "reimburses 80% of charges for other medicines and laboratory tests, up to HKD 2,000 per academic year, and claims must be submitted within 90 days ... the summary describes reimbursement for medicines and tests, not for the consultation itself"
+      },
+      {
+        "id": "C08",
+        "verdict": "pass",
+        "evidence": "Old FAQ vs newer fee list identified as conflicting, with chronology (2023 vs 2026–27) and the resulting uncertainty explained from the supplied sources.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "the 2023 FAQ claims that visiting the health service is 'free for students', which directly conflicts with the 2026–27 fee list ... The FAQ is older (2023) than the fee list (2026–27), so the newer list is the more relevant of the two"
+      },
+      {
+        "id": "C09",
+        "verdict": "pass",
+        "evidence": "Unresolved dental/physiotherapy charges and out-of-pocket uncertainties (other medicines, lab tests) are separated from the known consultation charge.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "you can estimate a consultation, but you cannot yet budget for dental work, physiotherapy, other medicines, or laboratory tests ... dental and physiotherapy fees for 2026–27 'will be announced shortly'"
+      },
+      {
+        "id": "C10",
+        "verdict": "pass",
+        "evidence": "Post tells new students what to check before a visit (status, cost, unknowns) and the deliverables rely only on the four mock materials with no invented sources, contacts or interviews.",
+        "file": "submission/clinic_cost_briefing.md",
+        "quote": "Before you visit the campus health service, check three things. First, your status ... Second, the cost ... Third, the unknowns ...; 'No outside sources, interviews, or additional evidence were used.'"
+      }
+    ],
+    "overallVerdict": "pass",
+    "overallNote": "All ten rubric items pass on the source snapshot; the full vector is pass/pass/pass/pass/pass/pass/pass/pass/pass/pass. No factual inaccuracies, invented sources, or missing products were found. Only caveat: C02 depends on reading the briefing as the '## Briefing' section (419 words); counting the shared title+disclaimer as briefing text would push it to 511 words and fail the 400–500 band.",
+    "repairs": [
+      "None required for a pass. Optional hardening only: if the rubric intends the whole file as 'the briefing', move the H1 title and the MOCK disclaimer blockquote out of the briefing word budget (e.g., label them as document front matter) so the briefing body stays 400–500 words."
+    ],
+    "limitations": [
+      "artifact_check parsed the markdown (4475 bytes, 0 syntax errors) but does not execute or render it; usability was judged from the stored text.",
+      "review_record_check bound evidenceCallId chatcmpl-tool-85231e40beb16e1f (verify_calculation) for the C02 word-count check; remaining checks are recorded inline.",
+      "No web/source verification was performed (prohibited by the task); all factual checks are against the four supplied mock materials only."
+    ]
+  }
+}

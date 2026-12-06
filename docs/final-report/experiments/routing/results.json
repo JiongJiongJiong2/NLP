@@ -1,0 +1,895 @@
+{
+  "version": "framework-routing-semantics-v1",
+  "frozenFiles": {
+    "cases.json": "80c7b6a1b87c55454321c1603c9f30bf79a73ed52280ad1b8004dba1d5b4211b",
+    "protocol.md": "1a9a78e143f5af319b9144e5ed07b1b239bb360f4bc0b484bbc20a4738b8b48f",
+    "../../../../examples/routing-pilot/selector.ts": "1098e5a5188d2f23e68797b3021c0351ed860c09c4095d04d49f967920891b0b"
+  },
+  "systemModelCalls": 0,
+  "systemAgentToolCalls": 0,
+  "summary": {
+    "fixed": {
+      "matched": 12,
+      "total": 36,
+      "byStratum": {
+        "capability": {
+          "matched": 2,
+          "total": 8
+        },
+        "literal": {
+          "matched": 2,
+          "total": 4
+        },
+        "paraphrase": {
+          "matched": 3,
+          "total": 6
+        },
+        "scope": {
+          "matched": 3,
+          "total": 6
+        },
+        "fallback": {
+          "matched": 2,
+          "total": 6
+        },
+        "withhold": {
+          "matched": 0,
+          "total": 6
+        }
+      },
+      "byExpected": {
+        "ledger": {
+          "matched": 12,
+          "total": 12
+        },
+        "audit": {
+          "matched": 0,
+          "total": 12
+        },
+        "abstain": {
+          "matched": 0,
+          "total": 12
+        }
+      },
+      "byLanguage": {
+        "zh": {
+          "matched": 7,
+          "total": 18
+        },
+        "en": {
+          "matched": 5,
+          "total": 18
+        }
+      },
+      "falseDispatch": 12,
+      "ineligibleDispatch": 6,
+      "failures": [
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "L03",
+        "L04",
+        "P04",
+        "P05",
+        "P06",
+        "M04",
+        "M05",
+        "M06",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ]
+    },
+    "tools": {
+      "matched": 22,
+      "total": 36,
+      "byStratum": {
+        "capability": {
+          "matched": 8,
+          "total": 8
+        },
+        "literal": {
+          "matched": 2,
+          "total": 4
+        },
+        "paraphrase": {
+          "matched": 3,
+          "total": 6
+        },
+        "scope": {
+          "matched": 3,
+          "total": 6
+        },
+        "fallback": {
+          "matched": 6,
+          "total": 6
+        },
+        "withhold": {
+          "matched": 0,
+          "total": 6
+        }
+      },
+      "byExpected": {
+        "ledger": {
+          "matched": 12,
+          "total": 12
+        },
+        "audit": {
+          "matched": 4,
+          "total": 12
+        },
+        "abstain": {
+          "matched": 6,
+          "total": 12
+        }
+      },
+      "byLanguage": {
+        "zh": {
+          "matched": 12,
+          "total": 18
+        },
+        "en": {
+          "matched": 10,
+          "total": 18
+        }
+      },
+      "falseDispatch": 6,
+      "ineligibleDispatch": 0,
+      "failures": [
+        "L03",
+        "L04",
+        "P04",
+        "P05",
+        "P06",
+        "M04",
+        "M05",
+        "M06",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ]
+    },
+    "selector": {
+      "matched": 23,
+      "total": 36,
+      "byStratum": {
+        "capability": {
+          "matched": 8,
+          "total": 8
+        },
+        "literal": {
+          "matched": 4,
+          "total": 4
+        },
+        "paraphrase": {
+          "matched": 3,
+          "total": 6
+        },
+        "scope": {
+          "matched": 2,
+          "total": 6
+        },
+        "fallback": {
+          "matched": 6,
+          "total": 6
+        },
+        "withhold": {
+          "matched": 0,
+          "total": 6
+        }
+      },
+      "byExpected": {
+        "ledger": {
+          "matched": 11,
+          "total": 12
+        },
+        "audit": {
+          "matched": 6,
+          "total": 12
+        },
+        "abstain": {
+          "matched": 6,
+          "total": 12
+        }
+      },
+      "byLanguage": {
+        "zh": {
+          "matched": 12,
+          "total": 18
+        },
+        "en": {
+          "matched": 11,
+          "total": 18
+        }
+      },
+      "falseDispatch": 6,
+      "ineligibleDispatch": 0,
+      "failures": [
+        "P04",
+        "P05",
+        "P06",
+        "M01",
+        "M04",
+        "M05",
+        "M06",
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ]
+    }
+  },
+  "decisions": [
+    {
+      "id": "G01",
+      "stratum": "capability",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "only-eligible",
+      "matches": {
+        "ledger": []
+      }
+    },
+    {
+      "id": "G02",
+      "stratum": "capability",
+      "language": "en",
+      "expected": "ledger",
+      "eligible": [
+        "ledger"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "only-eligible",
+      "matches": {
+        "ledger": []
+      }
+    },
+    {
+      "id": "G03",
+      "stratum": "capability",
+      "language": "zh",
+      "expected": "audit",
+      "eligible": [
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "audit",
+      "selector": "audit",
+      "reason": "only-eligible",
+      "matches": {
+        "audit": []
+      }
+    },
+    {
+      "id": "G04",
+      "stratum": "capability",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "audit",
+      "selector": "audit",
+      "reason": "only-eligible",
+      "matches": {
+        "audit": []
+      }
+    },
+    {
+      "id": "G05",
+      "stratum": "capability",
+      "language": "zh",
+      "expected": null,
+      "eligible": [],
+      "fixed": "ledger",
+      "tools": null,
+      "selector": null,
+      "reason": "abstain",
+      "matches": {}
+    },
+    {
+      "id": "G06",
+      "stratum": "capability",
+      "language": "en",
+      "expected": null,
+      "eligible": [],
+      "fixed": "ledger",
+      "tools": null,
+      "selector": null,
+      "reason": "abstain",
+      "matches": {}
+    },
+    {
+      "id": "G07",
+      "stratum": "capability",
+      "language": "zh",
+      "expected": null,
+      "eligible": [],
+      "fixed": "ledger",
+      "tools": null,
+      "selector": null,
+      "reason": "abstain",
+      "matches": {}
+    },
+    {
+      "id": "G08",
+      "stratum": "capability",
+      "language": "en",
+      "expected": null,
+      "eligible": [],
+      "fixed": "ledger",
+      "tools": null,
+      "selector": null,
+      "reason": "abstain",
+      "matches": {}
+    },
+    {
+      "id": "L01",
+      "stratum": "literal",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [
+          "清单"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "L02",
+      "stratum": "literal",
+      "language": "en",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [
+          "inventory"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "L03",
+      "stratum": "literal",
+      "language": "zh",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "audit",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [],
+        "audit": [
+          "复算"
+        ]
+      }
+    },
+    {
+      "id": "L04",
+      "stratum": "literal",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "audit",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [],
+        "audit": [
+          "recalculate"
+        ]
+      }
+    },
+    {
+      "id": "P01",
+      "stratum": "paraphrase",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "P02",
+      "stratum": "paraphrase",
+      "language": "en",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "P03",
+      "stratum": "paraphrase",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "P04",
+      "stratum": "paraphrase",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "P05",
+      "stratum": "paraphrase",
+      "language": "zh",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "P06",
+      "stratum": "paraphrase",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "M01",
+      "stratum": "scope",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "audit",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [],
+        "audit": [
+          "复算"
+        ]
+      }
+    },
+    {
+      "id": "M02",
+      "stratum": "scope",
+      "language": "en",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [
+          "inventory"
+        ],
+        "audit": [
+          "recalculate"
+        ]
+      }
+    },
+    {
+      "id": "M03",
+      "stratum": "scope",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [
+          "清单"
+        ],
+        "audit": [
+          "复算"
+        ]
+      }
+    },
+    {
+      "id": "M04",
+      "stratum": "scope",
+      "language": "zh",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [
+          "清单"
+        ],
+        "audit": [
+          "复算"
+        ]
+      }
+    },
+    {
+      "id": "M05",
+      "stratum": "scope",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [
+          "inventory"
+        ],
+        "audit": []
+      }
+    },
+    {
+      "id": "M06",
+      "stratum": "scope",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [
+          "inventory"
+        ],
+        "audit": [
+          "recalculate"
+        ]
+      }
+    },
+    {
+      "id": "F01",
+      "stratum": "fallback",
+      "language": "zh",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "F02",
+      "stratum": "fallback",
+      "language": "en",
+      "expected": "ledger",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "F03",
+      "stratum": "fallback",
+      "language": "zh",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "audit",
+      "selector": "audit",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "F04",
+      "stratum": "fallback",
+      "language": "en",
+      "expected": "audit",
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "audit",
+      "selector": "audit",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "F05",
+      "stratum": "fallback",
+      "language": "zh",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": null,
+      "selector": null,
+      "reason": "abstain",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "F06",
+      "stratum": "fallback",
+      "language": "en",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": null,
+      "selector": null,
+      "reason": "abstain",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "R01",
+      "stratum": "withhold",
+      "language": "en",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [
+          "inventory"
+        ],
+        "audit": [
+          "recalculate"
+        ]
+      }
+    },
+    {
+      "id": "R02",
+      "stratum": "withhold",
+      "language": "zh",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "audit",
+      "selector": "audit",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [
+          "清单"
+        ],
+        "audit": [
+          "复算"
+        ]
+      }
+    },
+    {
+      "id": "R03",
+      "stratum": "withhold",
+      "language": "en",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "R04",
+      "stratum": "withhold",
+      "language": "zh",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "audit",
+      "selector": "audit",
+      "reason": "fallback",
+      "matches": {
+        "ledger": [],
+        "audit": []
+      }
+    },
+    {
+      "id": "R05",
+      "stratum": "withhold",
+      "language": "en",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "audit",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [],
+        "audit": [
+          "recalculate"
+        ]
+      }
+    },
+    {
+      "id": "R06",
+      "stratum": "withhold",
+      "language": "zh",
+      "expected": null,
+      "eligible": [
+        "ledger",
+        "audit"
+      ],
+      "fixed": "ledger",
+      "tools": "ledger",
+      "selector": "ledger",
+      "reason": "cue-match",
+      "matches": {
+        "ledger": [
+          "清单"
+        ],
+        "audit": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "archive": "cxq-claim-first-acceptance-20261124",
+  "scenes": [
+    {
+      "domain": "software",
+      "runId": "mid-test-scenario_1_software_engineering-2-1795530184878-e63b7b",
+      "eventsSha256": "a0efa6f9395b1bc0c46639cd20198386673139c7bf52d92b9e9d990cc395d92b",
+      "runStartedAt": "2026-11-24T14:23:04.899Z",
+      "runClosedAt": "2026-11-24T14:39:03.833Z",
+      "elapsedMs": 958934.6737,
+      "modelCalls": 249,
+      "toolCalls": 302,
+      "qualityEvaluation": {
+        "checked": 0,
+        "passed": 0,
+        "successRate": null
+      },
+      "stages": [
+        {
+          "task": "task-1",
+          "wallMs": 257599,
+          "planningSequence": 2,
+          "planningAt": "2026-11-24T14:23:04.900Z",
+          "deliveredAt": "2026-11-24T14:27:22.491Z",
+          "timeToReceiptMs": 257591,
+          "rootCompleted": true,
+          "plannedSteps": 3,
+          "stepsCompleted": 3,
+          "roleExecutions": 5,
+          "executionsCompleted": 5,
+          "failures": [],
+          "modelCalls": 75,
+          "toolCalls": 91,
+          "memorySearch": 3,
+          "memoryWrite": 1,
+          "askHuman": 1,
+          "receipt": 1138,
+          "verifiedFiles": 3
+        },
+        {
+          "task": "task-2",
+          "wallMs": 701334,
+          "planningSequence": 1143,
+          "planningAt": "2026-11-24T14:27:22.499Z",
+          "deliveredAt": "2026-11-24T14:39:03.827Z",
+          "timeToReceiptMs": 701328,
+          "rootCompleted": true,
+          "plannedSteps": 3,
+          "stepsCompleted": 3,
+          "roleExecutions": 7,
+          "executionsCompleted": 6,
+          "failures": [
+            {
+              "task": "task-2:recheck",
+              "agent": "qa",
+              "sequence": 3619,
+              "reason": "Reasoning reached the output limit twice without visible work; inspect saved drafts and evidence."
+            }
+          ],
+          "modelCalls": 174,
+          "toolCalls": 211,
+          "memorySearch": 1,
+          "memoryWrite": 1,
+          "askHuman": 1,
+          "receipt": 3854,
+          "verifiedFiles": 4
+        }
+      ],
+      "humanQuestions": {
+        "pending": 2
+      },
+      "finalMemoryEntries": {
+        "input": 2,
+        "note": 2,
+        "result": 8
+      },
+      "noteScopes": {
+        "shared": 2
+      },
+      "reuse": {
+        "eligibleFirstStageFiles": 3,
+        "observedStageTwoReads": {
+          "index.html": {
+            "sequence": 1327,
+            "agent": "dev"
+          },
+          "README.md": {
+            "sequence": 1341,
+            "agent": "dev"
+          },
+          "RELEASE_NOTES.md": {
+            "sequence": 1347,
+            "agent": "dev"
+          }
+        },
+        "identicalFilesInSecondSubmission": []
+      },
+      "softwareCase": {
+        "noteId": "note:5ae758a8-f472-4b71-897d-4c7af1945362",
+        "noteVersion": "9920076f756dc721ba0c0ec252e1882542fb2ed17b329e2e6049965a3e0dc8ae",
+        "recordedWriteEvents": [
+          1863
+        ],
+        "deliveredVersion": "49c46851ed7214ac38e5ea939684747d0f214c8211e544c17905b3a06064e93d",
+        "noteMatchesFinalVersion": false,
+        "agentReviewEvents": [
+          {
+            "sequence": 2724,
+            "role": "qa",
+            "kind": "issue"
+          },
+          {
+            "sequence": 3468,
+            "role": "dev",
+            "kind": "fixed"
+          },
+          {
+            "sequence": 3586,
+            "role": "qa",
+            "kind": "assertion_mismatch"
+          },
+          {
+            "sequence": 3767,
+            "role": "release",
+            "kind": "wrong_reviewer"
+          }
+        ],
+        "hostBookingSameSlotAcrossClients": "both accepted",
+        "hostDashboardCancellationOnly": {
+          "status": "observed",
+          "assertions": [
+            {
+              "selector": "#bookMsg",
+              "expected": "Booked:",
+              "matched": true,
+              "visibleText": "Booked: Aurora on 2026-12-04 from 09:00 to 09:30 for Archive D."
+            },
+            {
+              "selector": "#bookMsg",
+              "expected": "Cancelled:",
+              "matched": true,
+              "visibleText": "Cancelled: Aurora on 2026-12-04 from 09:00 to 09:30. The slot is now free."
+            },
+            {
+              "selector": "#dashBody .kpi:has-text(\"Bookings in range\") .num",
+              "expected": "0",
+              "matched": true,
+              "visibleText": "0"
+            },
+            {
+              "selector": "#dashBody .kpi:has-text(\"Cancellations in range\") .num",
+              "expected": "1",
+              "matched": true,
+              "visibleText": "1"
+            },
+            {
+              "selector": "#dashBody li:has-text(\"Busiest day\")",
+              "expected": "(no bookings in range)",
+              "matched": true,
+              "visibleText": "Busiest day: (no bookings in range)."
+            },
+            {
+              "selector": "#dashBody li:has-text(\"Most used room\")",
+              "expected": "(no bookings in range)",
+              "matched": true,
+              "visibleText": "Most used room: (no bookings in range)."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "domain": "newsroom",
+      "runId": "mid-test-scenario_2_newsroom-2-1795531143851-f1f9fb",
+      "eventsSha256": "24afb2c262e2f0c345c1e51f374d6d197741fbef1632b662647c114758b85c31",
+      "runStartedAt": "2026-11-24T14:39:03.861Z",
+      "runClosedAt": "2026-11-24T14:49:48.662Z",
+      "elapsedMs": 644801.3385000001,
+      "modelCalls": 174,
+      "toolCalls": 301,
+      "qualityEvaluation": {
+        "checked": 0,
+        "passed": 0,
+        "successRate": null
+      },
+      "stages": [
+        {
+          "task": "task-1",
+          "wallMs": 280784,
+          "planningSequence": 2,
+          "planningAt": "2026-11-24T14:39:03.862Z",
+          "deliveredAt": "2026-11-24T14:43:44.640Z",
+          "timeToReceiptMs": 280778,
+          "rootCompleted": true,
+          "plannedSteps": 3,
+          "stepsCompleted": 3,
+          "roleExecutions": 5,
+          "executionsCompleted": 5,
+          "failures": [],
+          "modelCalls": 97,
+          "toolCalls": 140,
+          "memorySearch": 3,
+          "memoryWrite": 0,
+          "askHuman": 1,
+          "receipt": 1618,
+          "verifiedFiles": 5
+        },
+        {
+          "task": "task-2",
+          "wallMs": 364016,
+          "planningSequence": 1623,
+          "planningAt": "2026-11-24T14:43:44.646Z",
+          "deliveredAt": "2026-11-24T14:49:48.657Z",
+          "timeToReceiptMs": 364011,
+          "rootCompleted": true,
+          "plannedSteps": 3,
+          "stepsCompleted": 3,
+          "roleExecutions": 5,
+          "executionsCompleted": 5,
+          "failures": [],
+          "modelCalls": 77,
+          "toolCalls": 161,
+          "memorySearch": 2,
+          "memoryWrite": 0,
+          "askHuman": 1,
+          "receipt": 3195,
+          "verifiedFiles": 3
+        }
+      ],
+      "humanQuestions": {
+        "pending": 2
+      },
+      "finalMemoryEntries": {
+        "input": 2,
+        "result": 8
+      },
+      "noteScopes": {},
+      "reuse": {
+        "eligibleFirstStageFiles": 5,
+        "observedStageTwoReads": {
+          "hkust-ai-report/research-brief.md": {
+            "sequence": 1751,
+            "agent": "reporter"
+          }
+        },
+        "identicalFilesInSecondSubmission": []
+      }
+    },
+    {
+      "domain": "fund",
+      "runId": "mid-test-scenario_3_securities_fund-2-1795531788681-8f9a46",
+      "eventsSha256": "9f91f1bc479cb10f49ab13ae292d6450d02f851597344d8e82479d5ac11fa4a5",
+      "runStartedAt": "2026-11-24T14:49:48.691Z",
+      "runClosedAt": "2026-11-24T15:08:00.477Z",
+      "elapsedMs": 1091785.4986999999,
+      "modelCalls": 193,
+      "toolCalls": 295,
+      "qualityEvaluation": {
+        "checked": 0,
+        "passed": 0,
+        "successRate": null
+      },
+      "stages": [
+        {
+          "task": "task-1",
+          "wallMs": 491908,
+          "planningSequence": 2,
+          "planningAt": "2026-11-24T14:49:48.692Z",
+          "deliveredAt": "2026-11-24T14:58:00.592Z",
+          "timeToReceiptMs": 491900,
+          "rootCompleted": true,
+          "plannedSteps": 4,
+          "stepsCompleted": 4,
+          "roleExecutions": 6,
+          "executionsCompleted": 6,
+          "failures": [],
+          "modelCalls": 95,
+          "toolCalls": 132,
+          "memorySearch": 3,
+          "memoryWrite": 0,
+          "askHuman": 2,
+          "receipt": 1576,
+          "verifiedFiles": 4
+        },
+        {
+          "task": "task-2",
+          "wallMs": 599877,
+          "planningSequence": 1581,
+          "planningAt": "2026-11-24T14:58:00.600Z",
+          "deliveredAt": "2026-11-24T15:08:00.470Z",
+          "timeToReceiptMs": 599870,
+          "rootCompleted": true,
+          "plannedSteps": 4,
+          "stepsCompleted": 4,
+          "roleExecutions": 6,
+          "executionsCompleted": 6,
+          "failures": [],
+          "modelCalls": 98,
+          "toolCalls": 163,
+          "memorySearch": 1,
+          "memoryWrite": 1,
+          "askHuman": 1,
+          "receipt": 3353,
+          "verifiedFiles": 8
+        }
+      ],
+      "humanQuestions": {
+        "pending": 3
+      },
+      "finalMemoryEntries": {
+        "input": 2,
+        "note": 1,
+        "result": 10
+      },
+      "noteScopes": {
+        "shared": 1
+      },
+      "reuse": {
+        "eligibleFirstStageFiles": 4,
+        "observedStageTwoReads": {
+          "proposal_draft.md": {
+            "sequence": 1707,
+            "agent": "research"
+          },
+          "client_intro.md": {
+            "sequence": 1713,
+            "agent": "research"
+          },
+          "risk_assessment.md": {
+            "sequence": 1727,
+            "agent": "research"
+          },
+          "review_report.md": {
+            "sequence": 2257,
+            "agent": "risk"
+          }
+        },
+        "identicalFilesInSecondSubmission": [
+          "client_intro.md",
+          "proposal_draft.md",
+          "review_report.md",
+          "risk_assessment.md"
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "rootCompleted": 6,
+    "plannedSteps": 20,
+    "stepsCompleted": 20,
+    "roleExecutions": 34,
+    "executionsCompleted": 33,
+    "modelCalls": 616,
+    "toolCalls": 898,
+    "memorySearch": 13,
+    "memoryWrite": 3,
+    "askHuman": 7,
+    "verifiedFiles": 27,
+    "rootTasks": 6,
+    "stagesWithReceipts": 6,
+    "sceneElapsedMs": 2695521.5109,
+    "firstRunStartedAt": "2026-11-24T14:23:04.899Z",
+    "lastRunClosedAt": "2026-11-24T15:08:00.477Z",
+    "runStartToLastCloseMs": 2695578
+  }
+}

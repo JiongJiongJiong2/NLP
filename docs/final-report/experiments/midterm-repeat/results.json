@@ -1,0 +1,336 @@
+{
+  "unit": "assigned task within a two-stage scenario",
+  "runs": [
+    {
+      "runId": "mid-test-scenario_1_software_engineering-2-1796577601515-07b96a",
+      "sameInputHashes": {
+        "01_role_initialization.md": "1a742e2a409f9e35487d6d9dd1fb6077399c9d316928a106136e3e56f3d0fd4d",
+        "02_task_1.md": "5348cba2dcb24a5ecf48f047642c132815ac63586858696dac12d29c7de04c6c",
+        "03_task_2.md": "884c6c3210b53e9b245463a95783e83f6c2803b8477030377c8b7d5b6a58ace7"
+      },
+      "eventsSha256": "3750998c76f741f2eee24b3ae04244d290c8ecad051ff615def4b0324b63f17f",
+      "httpAttempts": 168,
+      "httpStatuses": {
+        "200": 168
+      },
+      "guardEvents": [],
+      "logicalModelCalls": 168,
+      "agentToolCalls": 225,
+      "runtimeStatus": "failed",
+      "elapsedSeconds": 653.362,
+      "observedTraceSeconds": 653.362,
+      "measuredFrom": "2026-12-06T17:20:01.540Z",
+      "observedUntil": "2026-12-06T17:30:54.902Z",
+      "requestLedgerUntil": "2026-12-06T17:30:49.723Z",
+      "evaluation": {
+        "checked": 0,
+        "passed": 0,
+        "successRate": null
+      },
+      "stages": [
+        {
+          "task": "task-1",
+          "execution": "success",
+          "rootError": null,
+          "submitted": true,
+          "receiptEvent": 2211,
+          "files": [
+            {
+              "path": "app.py",
+              "sha256": "d4b434460330013b83b85fcbd4b8d6e320e8df194b2cffca5b170c942f6bef16",
+              "bytes": 11754
+            },
+            {
+              "path": "db.py",
+              "sha256": "b42c765db0650a3bd518f457108532cc82ef1e13f79144f8af04c663b9b85b0d",
+              "bytes": 1351
+            },
+            {
+              "path": "schema.sql",
+              "sha256": "f5f6504104933d90e0ccb8dc8e40540c714d32138cfdbe060bde1bc4110ae32e",
+              "bytes": 2291
+            },
+            {
+              "path": "requirements.txt",
+              "sha256": "76571d5df62392d623f80fd01ffeaa70a7167623978e87569060c2f44208cebe",
+              "bytes": 16
+            },
+            {
+              "path": "README.md",
+              "sha256": "bba25492450c9bf1e3727acf1e02e44f6473992d00770c84a8127a0c1d704cb5",
+              "bytes": 8431
+            },
+            {
+              "path": "static/index.html",
+              "sha256": "ee1ceb3cd6d78b1663026a97ee5b4c48499da8ee75367591ea2286c0976db070",
+              "bytes": 2893
+            },
+            {
+              "path": "static/style.css",
+              "sha256": "6b357a14b65ff577d25c9cc91aacf2efb488cbed97eb5c18cacf492aa008de5a",
+              "bytes": 2715
+            },
+            {
+              "path": "static/app.js",
+              "sha256": "2949c8061ac067a396bbf7fa3fbcfebac75014bf50c35a4def0629dddb321be5",
+              "bytes": 13331
+            }
+          ],
+          "timeToDeliverySeconds": 572.386,
+          "planned": 2,
+          "plannedCompleted": 2,
+          "rolesStarted": 6,
+          "rolesCompleted": 6,
+          "roleFailures": [],
+          "modelCalls": 138,
+          "toolCalls": 172
+        },
+        {
+          "task": "task-2",
+          "execution": "skipped",
+          "rootError": "A prerequisite did not succeed",
+          "submitted": false,
+          "receiptEvent": null,
+          "files": [],
+          "timeToDeliverySeconds": null,
+          "planned": 2,
+          "plannedCompleted": 0,
+          "rolesStarted": 2,
+          "rolesCompleted": 1,
+          "roleFailures": [
+            {
+              "sequence": 2786,
+              "taskId": "task-2-step-1",
+              "agentId": "dev",
+              "reason": "Repeated actions produced no new evidence after guidance and handoff opportunities; saved drafts remain available."
+            }
+          ],
+          "modelCalls": 30,
+          "toolCalls": 53
+        }
+      ]
+    },
+    {
+      "runId": "mid-test-scenario_2_newsroom-2-1796577634940-69780a",
+      "sameInputHashes": {
+        "01_role_initialization.md": "fc55a51748240e084f745e60b46284523e1dad49cb0a918c7b21b0e779048367",
+        "02_task_1.md": "be7250cdbb23f0c5b82d0666df8d25fff87c8cd9dfe7746be2c57046224cdda0",
+        "03_task_2.md": "e471ee0d4de335b2e12d991b159b5d6940449e52dd9e9b48e4ee4a31769c5737"
+      },
+      "eventsSha256": "1b4793ba879561de67a2b5962d49953493c0e32067d4b03f1d300583e66b79ec",
+      "httpAttempts": 124,
+      "httpStatuses": {
+        "200": 124
+      },
+      "guardEvents": [],
+      "logicalModelCalls": 124,
+      "agentToolCalls": 233,
+      "runtimeStatus": "failed",
+      "elapsedSeconds": 861.073,
+      "observedTraceSeconds": 861.073,
+      "measuredFrom": "2026-12-06T17:20:34.951Z",
+      "observedUntil": "2026-12-06T17:34:56.024Z",
+      "requestLedgerUntil": "2026-12-06T17:34:54.103Z",
+      "evaluation": {
+        "checked": 0,
+        "passed": 0,
+        "successRate": null
+      },
+      "stages": [
+        {
+          "task": "task-1",
+          "execution": "skipped",
+          "rootError": "A prerequisite did not succeed",
+          "submitted": false,
+          "receiptEvent": null,
+          "files": [],
+          "timeToDeliverySeconds": null,
+          "planned": 4,
+          "plannedCompleted": 1,
+          "rolesStarted": 3,
+          "rolesCompleted": 2,
+          "roleFailures": [
+            {
+              "sequence": 527,
+              "taskId": "task-1-factcheck",
+              "agentId": "fact_checker",
+              "reason": "Reasoning reached the output limit twice without visible work; inspect saved drafts and evidence."
+            }
+          ],
+          "modelCalls": 32,
+          "toolCalls": 43
+        },
+        {
+          "task": "task-2",
+          "execution": "success",
+          "rootError": null,
+          "submitted": true,
+          "receiptEvent": 2362,
+          "files": [
+            {
+              "path": "articles/ai-writing-detectors-factcheck.md",
+              "sha256": "a73a00a9868e5411b677edcd1c18298905061baff3f2075b526ff0e69ea7bf34",
+              "bytes": 11793
+            },
+            {
+              "path": "research/ai-writing-detectors-evidence.md",
+              "sha256": "f404385e871e7391038436e959bdd86576a99d866185cf515928e4090e9449ee",
+              "bytes": 18693
+            },
+            {
+              "path": "research/ai-writing-detectors-evidence-review.md",
+              "sha256": "045f5b0ad5abb1dd47142e7caae17ed4faff4614eb851ea11abdbfbada6175c3",
+              "bytes": 5028
+            },
+            {
+              "path": "research/hkust-ai-story-dossier.md",
+              "sha256": "101f8428f95fbbe28d53d27df9c6fd32111ef28873532fd90eafed21e2b73104",
+              "bytes": 13753
+            }
+          ],
+          "timeToDeliverySeconds": 567.705,
+          "planned": 4,
+          "plannedCompleted": 4,
+          "rolesStarted": 6,
+          "rolesCompleted": 6,
+          "roleFailures": [],
+          "modelCalls": 92,
+          "toolCalls": 190
+        }
+      ]
+    },
+    {
+      "runId": "mid-test-scenario_3_securities_fund-2-1796577636470-c73279",
+      "sameInputHashes": {
+        "01_role_initialization.md": "ede6e2be8850cc4b213cc8e90bcf8d2aa3b870e2451ca5a4ca75fbc0f0052d4b",
+        "02_task_1.md": "c35990173358be55aa39e6955faffec9d1972c6550e38a76cbd4de26d0ca4b2b",
+        "03_task_2.md": "06fdc7b62d17bd83a6f5a3ef7d145411a5edb09d6c2851ea1cb76b2b4e0f8baa"
+      },
+      "eventsSha256": "5051cd8376433adcadfae3848d68758698a250c411f6ca10de2746cb060503fd",
+      "httpAttempts": 208,
+      "httpStatuses": {
+        "200": 208
+      },
+      "guardEvents": [],
+      "logicalModelCalls": 208,
+      "agentToolCalls": 277,
+      "runtimeStatus": "success",
+      "elapsedSeconds": 1094.787,
+      "observedTraceSeconds": 1094.786,
+      "measuredFrom": "2026-12-06T17:20:36.491Z",
+      "observedUntil": "2026-12-06T17:38:51.277Z",
+      "requestLedgerUntil": "2026-12-06T17:38:47.422Z",
+      "evaluation": {
+        "checked": 0,
+        "passed": 0,
+        "successRate": null
+      },
+      "stages": [
+        {
+          "task": "task-1",
+          "execution": "success",
+          "rootError": null,
+          "submitted": true,
+          "receiptEvent": 1412,
+          "files": [
+            {
+              "path": "client_proposal.md",
+              "sha256": "e0d389463583f6df268538b83ac130381c26f9430a299ed2b2a9af6331263f42",
+              "bytes": 8780
+            },
+            {
+              "path": "research_memo.md",
+              "sha256": "149c8b6820d3348ae010000d775f825ae51ac8fc333ff49445281d9fe839e7a8",
+              "bytes": 12716
+            },
+            {
+              "path": "risk_assessment.md",
+              "sha256": "48fd3900a2659853922e8fd669a39382d5485f9ef9c99e70caee908302053e1f",
+              "bytes": 13662
+            },
+            {
+              "path": "verification_note.md",
+              "sha256": "488dbd87f08a8b1d2acbec406791247e7c76d44840747269c6a03395d09619ab",
+              "bytes": 4376
+            }
+          ],
+          "timeToDeliverySeconds": 350.09,
+          "planned": 4,
+          "plannedCompleted": 4,
+          "rolesStarted": 6,
+          "rolesCompleted": 6,
+          "roleFailures": [],
+          "modelCalls": 90,
+          "toolCalls": 116
+        },
+        {
+          "task": "task-2",
+          "execution": "success",
+          "rootError": null,
+          "submitted": true,
+          "receiptEvent": 3349,
+          "files": [
+            {
+              "path": "semiconductor_outlook.html",
+              "sha256": "bc21fc1362af03724055055a15e30e931dd528d8ca32ad42b95b731af42b7a9d",
+              "bytes": 24268
+            },
+            {
+              "path": "semi_research.md",
+              "sha256": "b44ae263c242989c863435f8dbd704934b99fc1d65fb7675d197382526659ba7",
+              "bytes": 18713
+            },
+            {
+              "path": "semi_risk.md",
+              "sha256": "d3ec9cb23d6e0ba82df1b3d5d1f938c4e52b065415efc27c1e2a5627e8008efb",
+              "bytes": 18223
+            },
+            {
+              "path": "semi_deck_review.md",
+              "sha256": "0f13f312f55c5a90533d75db4b2bb2df5cb5f933b02db7eb8bfa8c47d7ab0b8e",
+              "bytes": 6834
+            },
+            {
+              "path": "research_memo.md",
+              "sha256": "149c8b6820d3348ae010000d775f825ae51ac8fc333ff49445281d9fe839e7a8",
+              "bytes": 12716
+            },
+            {
+              "path": "risk_assessment.md",
+              "sha256": "48fd3900a2659853922e8fd669a39382d5485f9ef9c99e70caee908302053e1f",
+              "bytes": 13662
+            },
+            {
+              "path": "client_proposal.md",
+              "sha256": "e0d389463583f6df268538b83ac130381c26f9430a299ed2b2a9af6331263f42",
+              "bytes": 8780
+            },
+            {
+              "path": "verification_note.md",
+              "sha256": "488dbd87f08a8b1d2acbec406791247e7c76d44840747269c6a03395d09619ab",
+              "bytes": 4376
+            }
+          ],
+          "timeToDeliverySeconds": 744.676,
+          "planned": 4,
+          "plannedCompleted": 4,
+          "rolesStarted": 8,
+          "rolesCompleted": 8,
+          "roleFailures": [],
+          "modelCalls": 118,
+          "toolCalls": 161
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "assigned": 6,
+    "submitted": 4,
+    "rootCompleted": 4,
+    "planned": 20,
+    "plannedCompleted": 15,
+    "httpAttempts": 500,
+    "logicalModelCalls": 500,
+    "agentToolCalls": 735
+  }
+}

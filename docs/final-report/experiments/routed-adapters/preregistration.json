@@ -1,0 +1,52 @@
+{
+  "frozenAt": "2026-12-06T17:27:30.103Z",
+  "sources": {
+    "docs/final-report/experiments/routed-adapters/study.json": "4b081e0b94778b590a9ec252a13b7526b9dc35e3da39a1be0f71a6c725911b08",
+    "docs/final-report/experiments/routed-adapters/run.mjs": "432d8b57ee86e21b0e5e6dddf8a44ad428ccdd8b5630dd8c4f08845f033cdb8c",
+    "examples/routing-pilot/selector.ts": "1098e5a5188d2f23e68797b3021c0351ed860c09c4095d04d49f967920891b0b",
+    "examples/routing-pilot/adapter.ts": "c1595676e29d3f0bd87673926f5d065d298446e17c9bb4266abe07585f5f27e4",
+    "src/scenarios/reference.ts": "12d802446da23fde66cbdd5781d15ab55c373253b57c8ea4c812259c721a09a9",
+    "src/strategies/jionglehe/adapter.ts": "cac1bb8f4666f3cb319043dfaa928792c808eba7c94e2d58bef94fbfca8275fc",
+    "src/strategies/jionglehe/runtime.ts": "0a6017d110dac9aea245eba6e4508f4eb4582f12feb6f79698e5cb1f8f3048a8",
+    "src/scenarios/runner.ts": "17119ff7846b80570b1672dfd1374228b88eb614cf70b380a16a5b0cf645acce",
+    "src/scenarios/workspace.ts": "797ac8e0ce7955f6d17722c4eec622e570bdeebb36352ee48fe13e01213201fe",
+    "src/runtime/pi-runtime.ts": "d7059221b80f08a8a762fd7e97f6bbd844e84c81eab62ce068c86db624b5a57f",
+    "src/config.ts": "2789a2deb7e10da504f24bf70e63207b24156f82ed1ba9cfa7f9a0842d8209ac",
+    "package-lock.json": "b2aaed6c72f6c87ef5daba79e569e21418825d27977cfd2ff1761e207dad458b"
+  },
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "endpoint": "https://api1.hkgai.net/v1/chat/completions",
+  "design": "Four independent sessions, one per case and framework, two concurrent sessions on the same case. Cases follow the order in study.json. Each HTTP attempt is reserved before dispatch. No retries of an arm.",
+  "selection": {
+    "museum-catalog": {
+      "selected": "four-role-reference",
+      "reason": "cue-match",
+      "eligible": [
+        "four-role-reference",
+        "jionglehe-evidence-v1"
+      ],
+      "matches": {
+        "four-role-reference": [
+          "catalog",
+          "display list"
+        ],
+        "jionglehe-evidence-v1": []
+      }
+    },
+    "parcel-receipts": {
+      "selected": "jionglehe-evidence-v1",
+      "reason": "cue-match",
+      "eligible": [
+        "four-role-reference",
+        "jionglehe-evidence-v1"
+      ],
+      "matches": {
+        "four-role-reference": [],
+        "jionglehe-evidence-v1": [
+          "reconcile",
+          "discrepancy"
+        ]
+      }
+    }
+  }
+}

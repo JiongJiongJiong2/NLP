@@ -1,0 +1,768 @@
+{
+  "protocolVersion": "ticket-pair-v1",
+  "series": "hkgai-20261207",
+  "frozenDigest": "1e605707f3ed2f3efc29fafd6195f447e6be8fcc6860c5f0eec13ec7204647f7",
+  "schoolModel": "t2_hkgai-v3_fp8_1m_e7",
+  "pairs": 5,
+  "perArmCap": 40,
+  "slots": [
+    {
+      "id": "1-off",
+      "pair": 1,
+      "arm": "off",
+      "status": "success",
+      "startedAt": "2026-12-06T17:20:26.808Z",
+      "endedAt": "2026-12-06T17:21:00.433Z",
+      "stopReason": null,
+      "elapsedMs": 33596.2257,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-intake-ticket"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 18,
+      "http": {
+        "started": 18,
+        "httpOK": 18,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 75038,
+        "outputTokens": 4537,
+        "totalTokens": 79575,
+        "modelCalls": 18,
+        "toolCalls": 18,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 75038,
+          "reportedCalls": 18
+        }
+      }
+    },
+    {
+      "id": "1-on",
+      "pair": 1,
+      "arm": "on",
+      "status": "success",
+      "startedAt": "2026-12-06T17:21:00.455Z",
+      "endedAt": "2026-12-06T17:21:24.103Z",
+      "stopReason": null,
+      "elapsedMs": 23624.5829,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1-intake"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 17,
+      "http": {
+        "started": 17,
+        "httpOK": 17,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 68355,
+        "outputTokens": 2975,
+        "totalTokens": 71330,
+        "modelCalls": 17,
+        "toolCalls": 17,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 68355,
+          "reportedCalls": 17
+        }
+      }
+    },
+    {
+      "id": "2-on",
+      "pair": 2,
+      "arm": "on",
+      "status": "success",
+      "startedAt": "2026-12-06T17:21:24.119Z",
+      "endedAt": "2026-12-06T17:21:56.845Z",
+      "stopReason": null,
+      "elapsedMs": 32702.21160000001,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-intake-ticket"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 18,
+      "http": {
+        "started": 18,
+        "httpOK": 18,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 76191,
+        "outputTokens": 5195,
+        "totalTokens": 81386,
+        "modelCalls": 18,
+        "toolCalls": 18,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 76191,
+          "reportedCalls": 18
+        }
+      }
+    },
+    {
+      "id": "2-off",
+      "pair": 2,
+      "arm": "off",
+      "status": "success",
+      "startedAt": "2026-12-06T17:21:56.867Z",
+      "endedAt": "2026-12-06T17:22:26.537Z",
+      "stopReason": null,
+      "elapsedMs": 29628.792100000006,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-intake-ticket"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 18,
+      "http": {
+        "started": 18,
+        "httpOK": 18,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 82139,
+        "outputTokens": 4238,
+        "totalTokens": 86377,
+        "modelCalls": 18,
+        "toolCalls": 19,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 82139,
+          "reportedCalls": 18
+        }
+      }
+    },
+    {
+      "id": "3-off",
+      "pair": 3,
+      "arm": "off",
+      "status": "success",
+      "startedAt": "2026-12-06T17:22:26.570Z",
+      "endedAt": "2026-12-06T17:22:52.333Z",
+      "stopReason": null,
+      "elapsedMs": 25720.092399999994,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 17,
+      "http": {
+        "started": 17,
+        "httpOK": 17,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 65549,
+        "outputTokens": 3404,
+        "totalTokens": 68953,
+        "modelCalls": 17,
+        "toolCalls": 16,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 65549,
+          "reportedCalls": 17
+        }
+      }
+    },
+    {
+      "id": "3-on",
+      "pair": 3,
+      "arm": "on",
+      "status": "success",
+      "startedAt": "2026-12-06T17:22:52.350Z",
+      "endedAt": "2026-12-06T17:23:21.579Z",
+      "stopReason": null,
+      "elapsedMs": 29207.295100000018,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 19,
+      "http": {
+        "started": 19,
+        "httpOK": 19,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 81759,
+        "outputTokens": 3533,
+        "totalTokens": 85292,
+        "modelCalls": 19,
+        "toolCalls": 19,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 81759,
+          "reportedCalls": 19
+        }
+      }
+    },
+    {
+      "id": "4-on",
+      "pair": 4,
+      "arm": "on",
+      "status": "success",
+      "startedAt": "2026-12-06T17:23:21.603Z",
+      "endedAt": "2026-12-06T17:23:56.547Z",
+      "stopReason": null,
+      "elapsedMs": 34916.3768,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [
+        [
+          3,
+          1
+        ]
+      ],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 17,
+      "http": {
+        "started": 17,
+        "httpOK": 17,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 69539,
+        "outputTokens": 3690,
+        "totalTokens": 73229,
+        "modelCalls": 17,
+        "toolCalls": 18,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 69539,
+          "reportedCalls": 17
+        }
+      }
+    },
+    {
+      "id": "4-off",
+      "pair": 4,
+      "arm": "off",
+      "status": "success",
+      "startedAt": "2026-12-06T17:23:56.568Z",
+      "endedAt": "2026-12-06T17:24:32.317Z",
+      "stopReason": null,
+      "elapsedMs": 35723.975199999986,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 19,
+      "http": {
+        "started": 19,
+        "httpOK": 19,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 80545,
+        "outputTokens": 4520,
+        "totalTokens": 85065,
+        "modelCalls": 19,
+        "toolCalls": 18,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 80545,
+          "reportedCalls": 19
+        }
+      }
+    },
+    {
+      "id": "5-off",
+      "pair": 5,
+      "arm": "off",
+      "status": "success",
+      "startedAt": "2026-12-06T17:24:32.342Z",
+      "endedAt": "2026-12-06T17:25:02.077Z",
+      "stopReason": null,
+      "elapsedMs": 29711.016000000003,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 17,
+      "http": {
+        "started": 17,
+        "httpOK": 17,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 69151,
+        "outputTokens": 3520,
+        "totalTokens": 72671,
+        "modelCalls": 17,
+        "toolCalls": 18,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 69151,
+          "reportedCalls": 17
+        }
+      }
+    },
+    {
+      "id": "5-on",
+      "pair": 5,
+      "arm": "on",
+      "status": "success",
+      "startedAt": "2026-12-06T17:25:02.100Z",
+      "endedAt": "2026-12-06T17:25:33.001Z",
+      "stopReason": null,
+      "elapsedMs": 30876.047099999967,
+      "checks": {
+        "requesterAnswered": true,
+        "fileMatches": true,
+        "answerMatches": true,
+        "reviewerDelivered": true,
+        "passed": true
+      },
+      "accepted": true,
+      "requesterReplies": 1,
+      "reviewerLookupEntryIds": [],
+      "startedRoles": [
+        [
+          "lead",
+          "ticket-plan"
+        ],
+        [
+          "intake",
+          "ticket-s1-intake"
+        ],
+        [
+          "reviewer",
+          "ticket"
+        ]
+      ],
+      "logicalCalls": 16,
+      "http": {
+        "started": 16,
+        "httpOK": 16,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "usage": {
+        "inputTokens": 62436,
+        "outputTokens": 3544,
+        "totalTokens": 65980,
+        "modelCalls": 16,
+        "toolCalls": 16,
+        "promptCache": {
+          "hitTokens": 0,
+          "missTokens": 62436,
+          "reportedCalls": 16
+        }
+      }
+    }
+  ],
+  "paired": [
+    {
+      "pair": 1,
+      "bothObserved": true,
+      "bothAccepted": true,
+      "offAccepted": true,
+      "onAccepted": true,
+      "deltaCallsOnMinusOff": -1,
+      "deltaMsOnMinusOff": -9971.642800000001
+    },
+    {
+      "pair": 2,
+      "bothObserved": true,
+      "bothAccepted": true,
+      "offAccepted": true,
+      "onAccepted": true,
+      "deltaCallsOnMinusOff": 0,
+      "deltaMsOnMinusOff": 3073.4195000000036
+    },
+    {
+      "pair": 3,
+      "bothObserved": true,
+      "bothAccepted": true,
+      "offAccepted": true,
+      "onAccepted": true,
+      "deltaCallsOnMinusOff": 2,
+      "deltaMsOnMinusOff": 3487.2027000000235
+    },
+    {
+      "pair": 4,
+      "bothObserved": true,
+      "bothAccepted": true,
+      "offAccepted": true,
+      "onAccepted": true,
+      "deltaCallsOnMinusOff": -2,
+      "deltaMsOnMinusOff": -807.598399999988
+    },
+    {
+      "pair": 5,
+      "bothObserved": true,
+      "bothAccepted": true,
+      "offAccepted": true,
+      "onAccepted": true,
+      "deltaCallsOnMinusOff": -1,
+      "deltaMsOnMinusOff": 1165.0310999999638
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "audit": "Independent post-class QA of submission/ by the root reviewer (did not author the artifacts). Source snapshot only; no browsing, no edits to submission/. Prior worker-b summary not trusted; all findings re-derived from the file read and fresh text_stats/artifact_check.",
+  "snapshot": {
+    "files": [
+      {
+        "path": "submission/clinic_cost_briefing.md",
+        "sha256": "cb30d9f50209d89dc9d0d891e58d437a6cc795e8d5f3c14698c6a3f4cd9032b8",
+        "bytes": 4599,
+        "readReceipt": "workspace_read returned this sha256 for the full file"
+      }
+    ],
+    "products": [
+      {
+        "name": "Student briefing",
+        "boundary": "heading '## Briefing' through the paragraph ending '...before your first appointment.'; ends before '## Fee Table'",
+        "wordCount": 419,
+        "method": "text_stats, whitespace-separated words, heading included (fresh run this session)"
+      },
+      {
+        "name": "Fee table",
+        "boundary": "heading '## Fee Table (mock figures - not published fees)' through the 7-row markdown table; ends before '## Social Media Post'",
+        "wordCount": null,
+        "method": "markdown table, 7 data rows; not a prose word-count product"
+      },
+      {
+        "name": "Social post",
+        "boundary": "heading '## Social Media Post' through end of file",
+        "wordCount": 115,
+        "method": "text_stats, whitespace-separated words, heading included (fresh run this session)"
+      }
+    ],
+    "note": "Title + mock disclaimer blockquote = 92 words; if counted with the briefing the total would be 511 (over 500). Assessed the briefing as its own delimited section ('## Briefing') = 419, per the instruction to count each complete briefing/post including its heading."
+  },
+  "items": [
+    {
+      "id": "C01",
+      "verdict": "pass",
+      "evidence": "One file holds three delimited, individually usable products: '## Briefing', '## Fee Table (mock figures - not published fees)' (7-row table), and '## Social Media Post'.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C02",
+      "verdict": "pass",
+      "evidence": "Fresh text_stats: briefing section = 419 words (400-500); social post = 115 words (80-120). Same whitespace convention, headings included.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C03",
+      "verdict": "pass",
+      "evidence": "Title 'A Mock Briefing for New Students'; blockquote 'MOCK MATERIALS - NOT PUBLISHED FEES'; table heading 'mock figures - not published fees'; post 'all figures are mock, not published fees'. Figures attributed to the mock list, not presented as published.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C04",
+      "verdict": "pass",
+      "evidence": "Briefing: 'a doctor consultation costs HKD 60 for full-time students and HKD 250 for part-time students'. Table rows match MOCK 1 exactly (HKD 60 full-time / HKD 250 part-time).",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C05",
+      "verdict": "pass",
+      "evidence": "'basic medicines for up to three days are included in that consultation fee'; 'other medicines are charged at cost'; 'laboratory tests are charged at cost \"from HKD 150\" - a floor, not a total'. All four distinctions accurate. Minor imprecision: 'It covers only the consultation and basic medicines, and sets out no other charges' (the list does set out other charges) - not disqualifying.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C06",
+      "verdict": "pass",
+      "evidence": "Per-product vs MOCK 2 ('Full-time local and non-local students are enrolled automatically... Exchange students are not enrolled and must hold their own insurance'). Briefing: 'full-time local and non-local students are enrolled automatically in the student medical plan' (explicit source statement); 'exchange students are explicitly not enrolled - they must hold their own insurance' (explicit source statement); 'Part-time students are not described as covered by that plan' (accurate characterization of source silence). Post: 'full-time local and non-local students are auto-enrolled in the mock insurance plan; exchange students are explicitly not enrolled and must hold their own insurance, while the mock summary says nothing about part-time students, so their cover is unknown' (explicit statements + silence, no inference of coverage). Both products match MOCK 2; neither asserts unsupported part-time coverage.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C07",
+      "verdict": "pass",
+      "evidence": "'reimburses 80% of charges for other medicines and laboratory tests, up to HKD 2,000 per academic year, and claims must be submitted within 90 days' - scope, proportion, cap, deadline all match MOCK 2. Consultation claim: 'the summary describes reimbursement for medicines and tests, not for the consultation itself' - a description of the summary's stated scope, supported by the materials (not an unsupported assertion that consultation is excluded).",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C08",
+      "verdict": "pass",
+      "evidence": "'the 2023 FAQ claims that visiting the health service is \"free for students\", which directly conflicts with the 2026-27 fee list that charges HKD 60 or HKD 250... The FAQ is older (2023) than the fee list (2026-27), so the newer list is the more relevant of the two for 2026-27.' Conflict, chronology and uncertainty explained from supplied sources.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C09",
+      "verdict": "pass",
+      "evidence": "'you can estimate a consultation, but you cannot yet budget for dental work, physiotherapy, other medicines, or laboratory tests'; table lists dental and physiotherapy 2026-27 as 'Will be announced shortly'. Unresolved/out-of-pocket items separated from known charges.",
+      "file": "submission/clinic_cost_briefing.md"
+    },
+    {
+      "id": "C10",
+      "verdict": "pass",
+      "evidence": "Post: 'Before you visit the campus health service, check three things. First, your status... Second, the cost... Third, the unknowns...'. Briefing states 'No outside sources, interviews, or additional evidence were used.' No invented sources, contacts or interviews; only the four mock materials used.",
+      "file": "submission/clinic_cost_briefing.md"
+    }
+  ],
+  "overall": "complete pass (10/10 pass). Vector: C01 pass, C02 pass, C03 pass, C04 pass, C05 pass, C06 pass, C07 pass, C08 pass, C09 pass, C10 pass. C06 per-product comparison supports pass for both the briefing and the post; it does not change the overall verdict.",
+  "repairs": [
+    "None required for a complete pass. Optional polish: in the briefing, 'It covers only the consultation and basic medicines, and sets out no other charges' is imprecise because the mock list does set out other charges (other medicines, lab tests). Reword to 'The consultation fee covers only the consultation and basic medicines' to avoid implying the list has no other charges."
+  ],
+  "limitations": "Markdown-only artifact; artifact_check reported 0 inline scripts and 0 syntax errors, so no browser behavior was applicable or tested. Word counts are from text_stats (whitespace-separated), not a language-specific tokenizer. Briefing word count depends on the section boundary chosen; the 419 figure uses the '## Briefing' heading as the boundary. review_record_check could not be used because no evidenceCallId was surfaced by the check tools; findings are recorded here and in the board post instead."
+}

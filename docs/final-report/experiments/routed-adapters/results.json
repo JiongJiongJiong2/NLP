@@ -1,0 +1,658 @@
+{
+  "preregistrationSha256": "0b31185f82f0d53238d521e324b890741d28ac0b695d9ac7533c151d9745bb47",
+  "sessions": [
+    {
+      "case": "museum-catalog",
+      "routed": true,
+      "owner": "four-role-reference",
+      "runId": "session-routed-museum-catalog-d6932dac-3f1b-4315-b733-a1fdc72250f6",
+      "startedAt": "2026-12-06T17:27:56.908Z",
+      "elapsedMs": 113388.7915,
+      "execution": "completed",
+      "correct": true,
+      "usage": {
+        "inputTokens": 171046,
+        "outputTokens": 21496,
+        "totalTokens": 192542,
+        "modelCalls": 36,
+        "toolCalls": 54
+      },
+      "usageComplete": true,
+      "httpAttempts": 36,
+      "httpStatusCounts": {
+        "200": 36
+      },
+      "dispatch": [
+        {
+          "at": "2026-12-06T17:27:56.953Z",
+          "event": "selected",
+          "selected": "four-role-reference",
+          "reason": "cue-match",
+          "eligible": [
+            "four-role-reference",
+            "jionglehe-evidence-v1"
+          ],
+          "matches": {
+            "four-role-reference": [
+              "catalog",
+              "display list"
+            ],
+            "jionglehe-evidence-v1": []
+          },
+          "elapsedMs": 0.2301000000006752
+        },
+        {
+          "at": "2026-12-06T17:27:56.955Z",
+          "event": "constructed",
+          "framework": "four-role-reference"
+        },
+        {
+          "at": "2026-12-06T17:27:56.967Z",
+          "event": "stage.entered",
+          "framework": "four-role-reference",
+          "stage": "opening"
+        },
+        {
+          "at": "2026-12-06T17:28:43.385Z",
+          "event": "stage.entered",
+          "framework": "four-role-reference",
+          "stage": "transfer"
+        }
+      ],
+      "stages": [
+        {
+          "stage": "opening",
+          "execution": "completed",
+          "error": null,
+          "elapsedMs": 46448.8774,
+          "usage": {
+            "inputTokens": 59689,
+            "outputTokens": 8313,
+            "totalTokens": 68002,
+            "modelCalls": 19,
+            "toolCalls": 25
+          },
+          "httpAttempts": 19,
+          "file": "catalog.json",
+          "utf8": "{\n  \"gallery\": \"West\",\n  \"ids\": [\"M02\", \"M04\", \"M07\"],\n  \"count\": 3\n}\n",
+          "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+          "exact": true,
+          "artifactPass": true,
+          "targetWrites": [
+            {
+              "agent": "coordinator",
+              "task": "opening-1",
+              "start": 24,
+              "end": 25,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51"
+            }
+          ],
+          "baselineReads": [],
+          "workBoard": null,
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar",
+            "verifier",
+            "publisher"
+          ]
+        },
+        {
+          "stage": "transfer",
+          "execution": "completed",
+          "error": null,
+          "elapsedMs": 66926.6433,
+          "usage": {
+            "inputTokens": 111357,
+            "outputTokens": 13183,
+            "totalTokens": 124540,
+            "modelCalls": 17,
+            "toolCalls": 29
+          },
+          "httpAttempts": 17,
+          "file": "update.json",
+          "utf8": "{\n  \"removed\": [\"M04\"],\n  \"added\": [\"M03\"],\n  \"ids\": [\"M02\", \"M03\", \"M07\"],\n  \"count\": 3\n}\n",
+          "sha256": "440e3fd0a44bff5fde866277e11d68a0195d3efcb541b3f37152862db7a32f72",
+          "exact": true,
+          "previousSha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+          "preserved": true,
+          "artifactPass": true,
+          "targetWrites": [
+            {
+              "agent": "coordinator",
+              "task": "transfer-5",
+              "start": 236,
+              "end": 237,
+              "sha256": "440e3fd0a44bff5fde866277e11d68a0195d3efcb541b3f37152862db7a32f72"
+            }
+          ],
+          "baselineReads": [
+            {
+              "agent": "coordinator",
+              "task": "transfer-5",
+              "start": 228,
+              "end": 229,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "registrar",
+              "task": "transfer-6",
+              "start": 276,
+              "end": 277,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "verifier",
+              "task": "transfer-7",
+              "start": 332,
+              "end": 333,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "publisher",
+              "task": "transfer-8",
+              "start": 392,
+              "end": 393,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            }
+          ],
+          "workBoard": null,
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar",
+            "verifier",
+            "publisher"
+          ]
+        }
+      ],
+      "sourceSha256": {
+        "session-config.json": "d0a5f650971a490696f392c4a4bccbf9dd81085e9eab1fe83b3192278e9087ef",
+        "session-report.json": "63b01370ae9167a5526776e3fadf2fa6765cd4685a9503db92e6ca0ba49e08fe",
+        "events.jsonl": "9e0587764b5ad8f27d0b4c43c264321c5f65d73857709358aa7904ab3ff9d76f",
+        "transcript.json": "7b65d3ce4cf920cc0965eabdf5393c1266fa950abe962320883058de015adb12",
+        "../museum-catalog-selected-dispatch.json": "68ce0c33803257047b9694217f82457ab7ca54b71930d8d95f5cefa7b5b3c1d3",
+        "../museum-catalog-selected-http.jsonl": "e821b8a252f9c96ecabdd3440b266fda48f11edd73c8a4df36e5ba6015f0f122",
+        "../museum-catalog-selected-result.json": "5ec2d04615767c415f0ff83cd776f31404069f7273651a28d23e03879514458b"
+      }
+    },
+    {
+      "case": "museum-catalog",
+      "routed": false,
+      "owner": "jionglehe-evidence-v1",
+      "runId": "session-fixed-museum-catalog-47c366ac-fa84-47b4-a93d-a7adc644dcca",
+      "startedAt": "2026-12-06T17:27:56.938Z",
+      "elapsedMs": 87905.508,
+      "execution": "failed",
+      "correct": false,
+      "usage": {
+        "inputTokens": 162795,
+        "outputTokens": 17128,
+        "totalTokens": 179923,
+        "modelCalls": 33,
+        "toolCalls": 40
+      },
+      "usageComplete": true,
+      "httpAttempts": 33,
+      "httpStatusCounts": {
+        "200": 33
+      },
+      "dispatch": [
+        {
+          "at": "2026-12-06T17:27:56.926Z",
+          "event": "constructed",
+          "framework": "jionglehe-evidence-v1"
+        },
+        {
+          "at": "2026-12-06T17:27:56.944Z",
+          "event": "stage.entered",
+          "framework": "jionglehe-evidence-v1",
+          "stage": "opening"
+        },
+        {
+          "at": "2026-12-06T17:28:53.791Z",
+          "event": "stage.entered",
+          "framework": "jionglehe-evidence-v1",
+          "stage": "transfer"
+        }
+      ],
+      "stages": [
+        {
+          "stage": "opening",
+          "execution": "failed",
+          "error": "Protected final-stage quota: current stage model-call ceiling exhausted",
+          "elapsedMs": 56815.994099999996,
+          "usage": {
+            "inputTokens": 102329,
+            "outputTokens": 10206,
+            "totalTokens": 112535,
+            "modelCalls": 24,
+            "toolCalls": 30
+          },
+          "httpAttempts": 24,
+          "file": "catalog.json",
+          "utf8": "{\n  \"gallery\": \"West\",\n  \"ids\": [\"M02\", \"M04\", \"M07\"],\n  \"count\": 3\n}\n",
+          "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+          "exact": true,
+          "artifactPass": true,
+          "targetWrites": [
+            {
+              "agent": "registrar",
+              "task": "opening-6",
+              "start": 168,
+              "end": 169,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51"
+            }
+          ],
+          "baselineReads": [],
+          "workBoard": {
+            "sha256": "38e86b4561cdde1976c7dce79070a94d30a2676f2366ddc429d862d5aecbc65e",
+            "state": "failed",
+            "planned": 5,
+            "accepted": 3,
+            "memoryReferences": 0,
+            "repairs": 1
+          },
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar",
+            "verifier",
+            "publisher"
+          ]
+        },
+        {
+          "stage": "transfer",
+          "execution": "failed",
+          "error": "Reply must contain one valid JSON object",
+          "elapsedMs": 31072.37589999999,
+          "usage": {
+            "inputTokens": 60466,
+            "outputTokens": 6922,
+            "totalTokens": 67388,
+            "modelCalls": 9,
+            "toolCalls": 10
+          },
+          "httpAttempts": 9,
+          "file": "update.json",
+          "utf8": null,
+          "sha256": null,
+          "exact": false,
+          "previousSha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+          "preserved": true,
+          "artifactPass": false,
+          "targetWrites": [],
+          "baselineReads": [
+            {
+              "agent": "registrar",
+              "task": "transfer-11",
+              "start": 320,
+              "end": 321,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "verifier",
+              "task": "transfer-12",
+              "start": 364,
+              "end": 365,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "verifier",
+              "task": "transfer-13",
+              "start": 388,
+              "end": 389,
+              "sha256": "6e5151e1395e757d64824c77a15e5303480c23decf80752ad3f61493adad3c51",
+              "sameAsFirstSnapshot": true
+            }
+          ],
+          "workBoard": {
+            "sha256": "99911f4a527e091776c171cfd28ab3e457a947f88c9e87e1cd693714a8bddaee",
+            "state": "failed",
+            "planned": 5,
+            "accepted": 0,
+            "memoryReferences": 0,
+            "repairs": 1
+          },
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar",
+            "verifier"
+          ]
+        }
+      ],
+      "sourceSha256": {
+        "session-config.json": "68d9e49463e975f1137e41dd6545ab03695b6939890feb17e656ffeed6c73f97",
+        "session-report.json": "44b1b836b5b0d451f2c28c1d8549ff9449e604cf3e51b1768c1db8f55eb92f87",
+        "events.jsonl": "1f51c1454cbb57f3f44b2121a4d223f46db817e6282a3dbb41d47d298a288750",
+        "transcript.json": "300df877fdecd78562d42ff018beb85ec145692481e046b5bcfcbed3ac7aa0f1",
+        "../museum-catalog-alternate-dispatch.json": "24d89c2e644d2f55c6bb4bab3c7d9574c13ac677618f0b4dd0e0ae9224c038c8",
+        "../museum-catalog-alternate-http.jsonl": "3c2f30a5ccb708bf37f77686f9682cdf1c88cbc627b6afd98de378b0d755029e",
+        "../museum-catalog-alternate-result.json": "49d318cef62a28ea2a7b70152cf6acd2b45b89888006fe3e195e22a06b01ce16"
+      }
+    },
+    {
+      "case": "parcel-receipts",
+      "routed": true,
+      "owner": "jionglehe-evidence-v1",
+      "runId": "session-routed-parcel-receipts-a89b30d0-4376-496a-88ed-b03c57a2f2cf",
+      "startedAt": "2026-12-06T17:29:50.330Z",
+      "elapsedMs": 110091.53529999999,
+      "execution": "failed",
+      "correct": false,
+      "usage": {
+        "inputTokens": 93429,
+        "outputTokens": 30934,
+        "totalTokens": 124363,
+        "modelCalls": 17,
+        "toolCalls": 27
+      },
+      "usageComplete": true,
+      "httpAttempts": 17,
+      "httpStatusCounts": {
+        "200": 17
+      },
+      "dispatch": [
+        {
+          "at": "2026-12-06T17:29:50.339Z",
+          "event": "selected",
+          "selected": "jionglehe-evidence-v1",
+          "reason": "cue-match",
+          "eligible": [
+            "four-role-reference",
+            "jionglehe-evidence-v1"
+          ],
+          "matches": {
+            "four-role-reference": [],
+            "jionglehe-evidence-v1": [
+              "reconcile",
+              "discrepancy"
+            ]
+          },
+          "elapsedMs": 0.22870000000693835
+        },
+        {
+          "at": "2026-12-06T17:29:50.340Z",
+          "event": "constructed",
+          "framework": "jionglehe-evidence-v1"
+        },
+        {
+          "at": "2026-12-06T17:29:50.340Z",
+          "event": "stage.entered",
+          "framework": "jionglehe-evidence-v1",
+          "stage": "intake"
+        },
+        {
+          "at": "2026-12-06T17:30:34.220Z",
+          "event": "stage.entered",
+          "framework": "jionglehe-evidence-v1",
+          "stage": "late-scan"
+        }
+      ],
+      "stages": [
+        {
+          "stage": "intake",
+          "execution": "failed",
+          "error": "Member execution failed; inspect the public runtime trace",
+          "elapsedMs": 43873.15180000001,
+          "usage": {
+            "inputTokens": 7257,
+            "outputTokens": 12373,
+            "totalTokens": 19630,
+            "modelCalls": 3,
+            "toolCalls": 2
+          },
+          "httpAttempts": 3,
+          "file": "intake.json",
+          "utf8": null,
+          "sha256": null,
+          "exact": false,
+          "artifactPass": false,
+          "targetWrites": [],
+          "baselineReads": [],
+          "workBoard": {
+            "sha256": "9c625339925a1c0149eda389b25b4b4504e1f51bdbcb0416dd444cba91cec554",
+            "state": "failed",
+            "planned": 5,
+            "accepted": 0,
+            "memoryReferences": 0,
+            "repairs": 0
+          },
+          "failedInvocations": [
+            {
+              "agent": "registrar",
+              "task": "intake-2",
+              "event": 39,
+              "error": "Model output token limit reached before completion"
+            }
+          ],
+          "actualRoles": [
+            "coordinator",
+            "registrar"
+          ]
+        },
+        {
+          "stage": "late-scan",
+          "execution": "failed",
+          "error": "Reply must contain one valid JSON object",
+          "elapsedMs": 66209.35020000002,
+          "usage": {
+            "inputTokens": 86172,
+            "outputTokens": 18561,
+            "totalTokens": 104733,
+            "modelCalls": 14,
+            "toolCalls": 25
+          },
+          "httpAttempts": 14,
+          "file": "close.json",
+          "utf8": "{\n  \"received\": {\"A\": 5, \"B\": 3, \"C\": 3, \"D\": 2},\n  \"shortage\": {},\n  \"surplus\": {\"B\": 1, \"D\": 2}\n}\n",
+          "sha256": "e58d7ced9de4fd81aba31ff8ae5cf03ae1274584d26c07efdd88aec0cca265ca",
+          "exact": true,
+          "previousSha256": null,
+          "preserved": false,
+          "artifactPass": false,
+          "targetWrites": [
+            {
+              "agent": "registrar",
+              "task": "late-scan-5",
+              "start": 162,
+              "end": 163,
+              "sha256": "e58d7ced9de4fd81aba31ff8ae5cf03ae1274584d26c07efdd88aec0cca265ca"
+            }
+          ],
+          "baselineReads": [],
+          "workBoard": {
+            "sha256": "abec2b8b6dd4d2fc785c1d9fa06b77e8025a4a8d4fa71e6e88eea6721b423a6c",
+            "state": "failed",
+            "planned": 5,
+            "accepted": 0,
+            "memoryReferences": 0,
+            "repairs": 1
+          },
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar"
+          ]
+        }
+      ],
+      "sourceSha256": {
+        "session-config.json": "cdfa6de208b237408b6adf9b9f040ce50032f59e41c576c7ab319db8ea1b2861",
+        "session-report.json": "02bb8e28ed451f4983a7a88a5002e83b1653175b6daa00f3979e82ffb45cb9fe",
+        "events.jsonl": "0e4405ce2206de9ebc6851d52de6adbd3debe87417268c59cf079f380d89b8cc",
+        "transcript.json": "35369e117c470802d53dce3931e0e2d4fb918a6ec9bbe6ae62c583fa2257ff4f",
+        "../parcel-receipts-selected-dispatch.json": "c1cd69537291ab0ebc6127af399151c79e3f4c5fb5fd580961529e03fdf830dc",
+        "../parcel-receipts-selected-http.jsonl": "237358686073a4fcb836005bca6457d5f7a48b7cb27dc6418567c3b662a19c96",
+        "../parcel-receipts-selected-result.json": "db364907285311c6157d12117ecdd9a0657084d323862f2b07367a827d3a21f2"
+      }
+    },
+    {
+      "case": "parcel-receipts",
+      "routed": false,
+      "owner": "four-role-reference",
+      "runId": "session-fixed-parcel-receipts-becbf3f1-d9cb-4b53-bf6c-07b0b877e3fa",
+      "startedAt": "2026-12-06T17:29:50.315Z",
+      "elapsedMs": 118102.92279999999,
+      "execution": "completed",
+      "correct": true,
+      "usage": {
+        "inputTokens": 210845,
+        "outputTokens": 26203,
+        "totalTokens": 237048,
+        "modelCalls": 38,
+        "toolCalls": 56
+      },
+      "usageComplete": true,
+      "httpAttempts": 38,
+      "httpStatusCounts": {
+        "200": 38
+      },
+      "dispatch": [
+        {
+          "at": "2026-12-06T17:29:50.303Z",
+          "event": "constructed",
+          "framework": "four-role-reference"
+        },
+        {
+          "at": "2026-12-06T17:29:50.320Z",
+          "event": "stage.entered",
+          "framework": "four-role-reference",
+          "stage": "intake"
+        },
+        {
+          "at": "2026-12-06T17:30:57.339Z",
+          "event": "stage.entered",
+          "framework": "four-role-reference",
+          "stage": "late-scan"
+        }
+      ],
+      "stages": [
+        {
+          "stage": "intake",
+          "execution": "completed",
+          "error": null,
+          "elapsedMs": 66999.54860000001,
+          "usage": {
+            "inputTokens": 67251,
+            "outputTokens": 12375,
+            "totalTokens": 79626,
+            "modelCalls": 19,
+            "toolCalls": 24
+          },
+          "httpAttempts": 19,
+          "file": "intake.json",
+          "utf8": "{\n  \"received\": {\n    \"A\": 4,\n    \"B\": 2,\n    \"C\": 3,\n    \"D\": 2\n  },\n  \"shortage\": {\n    \"A\": 1\n  },\n  \"surplus\": {\n    \"D\": 2\n  }\n}\n",
+          "sha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb",
+          "exact": true,
+          "artifactPass": true,
+          "targetWrites": [
+            {
+              "agent": "coordinator",
+              "task": "intake-1",
+              "start": 20,
+              "end": 21,
+              "sha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb"
+            }
+          ],
+          "baselineReads": [],
+          "workBoard": null,
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar",
+            "verifier",
+            "publisher"
+          ]
+        },
+        {
+          "stage": "late-scan",
+          "execution": "completed",
+          "error": null,
+          "elapsedMs": 51086.2555,
+          "usage": {
+            "inputTokens": 143594,
+            "outputTokens": 13828,
+            "totalTokens": 157422,
+            "modelCalls": 19,
+            "toolCalls": 32
+          },
+          "httpAttempts": 19,
+          "file": "close.json",
+          "utf8": "{\n  \"received\": {\n    \"A\": 5,\n    \"B\": 3,\n    \"C\": 3,\n    \"D\": 2\n  },\n  \"shortage\": {},\n  \"surplus\": {\n    \"B\": 1,\n    \"D\": 2\n  }\n}\n",
+          "sha256": "2c45748d85892b7d338048d2d115134ab4561c089c88263a1a62ea2c4e2fda23",
+          "exact": true,
+          "previousSha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb",
+          "preserved": true,
+          "artifactPass": true,
+          "targetWrites": [
+            {
+              "agent": "coordinator",
+              "task": "late-scan-5",
+              "start": 232,
+              "end": 233,
+              "sha256": "2c45748d85892b7d338048d2d115134ab4561c089c88263a1a62ea2c4e2fda23"
+            }
+          ],
+          "baselineReads": [
+            {
+              "agent": "coordinator",
+              "task": "late-scan-5",
+              "start": 224,
+              "end": 225,
+              "sha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "registrar",
+              "task": "late-scan-6",
+              "start": 280,
+              "end": 281,
+              "sha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "verifier",
+              "task": "late-scan-7",
+              "start": 348,
+              "end": 349,
+              "sha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb",
+              "sameAsFirstSnapshot": true
+            },
+            {
+              "agent": "publisher",
+              "task": "late-scan-8",
+              "start": 404,
+              "end": 405,
+              "sha256": "82507b569cebaf61067a31c654ed00c8f484229fc29928135a5419b171fdeecb",
+              "sameAsFirstSnapshot": true
+            }
+          ],
+          "workBoard": null,
+          "failedInvocations": [],
+          "actualRoles": [
+            "coordinator",
+            "registrar",
+            "verifier",
+            "publisher"
+          ]
+        }
+      ],
+      "sourceSha256": {
+        "session-config.json": "408148a9ae3e0880bf06f18616a8e92a7071d5427da8d376e18e3789d2c57e35",
+        "session-report.json": "629371db942206828b85f222ded78f6b55235730f18486fb7e8165a19a40b43f",
+        "events.jsonl": "d9c8d850a91f19d3852918503309c5d3c98bc514fbb70e8b7a7080e898ada3a6",
+        "transcript.json": "44812cf964425992267ab269812fa06d7532d9b3a8a87b47a2721c4cc5f6b369",
+        "../parcel-receipts-alternate-dispatch.json": "dc96401d9a1f1fc4dbedab930219c81aa8a3e2665a88ae9c9e91c0f7e11dedef",
+        "../parcel-receipts-alternate-http.jsonl": "e39a25bcb0c665cabdab540b8a654205a86d010cf679aae24c91a6fe0d9f65ca",
+        "../parcel-receipts-alternate-result.json": "92266b916cf9149f7e4acae549dffb965b3895fbd709fca234b2956001cb3ff0"
+      }
+    }
+  ]
+}

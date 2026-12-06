@@ -1,0 +1,37 @@
+{
+  "title": "Independent post-class QA - Package 10 Campus Clinic Cost Briefing",
+  "auditor": "worker-b (not an author of submission/)",
+  "snapshot": {
+    "path": "submission/clinic_cost_briefing.md",
+    "sha256": "febe465f6418becc389667a92cdf96d2e39cc04a0bd9443c8810150a49c544e5",
+    "bytes": 4475,
+    "readReceipt": "workspace_read submission/clinic_cost_briefing.md"
+  },
+  "products": [
+    {"name": "Student briefing", "boundary": "## Briefing (after the blockquote disclaimer; ends before ## Fee Table)"},
+    {"name": "Fee table", "boundary": "## Fee Table (mock figures - not published fees) (ends before ## Social Media Post)"},
+    {"name": "Social post", "boundary": "## Social Media Post (to end of file)"}
+  ],
+  "wordCounts": {
+    "method": "text_stats (whitespace-separated words, headings included)",
+    "briefing_incl_heading": 419,
+    "social_post_incl_heading": 97,
+    "whole_file": 760
+  },
+  "items": [
+    {"id": "C01", "verdict": "pass", "evidence": "Three headed, individually usable sections exist: '## Briefing', '## Fee Table (mock figures - not published fees)', '## Social Media Post'."},
+    {"id": "C02", "verdict": "pass", "evidence": "text_stats: briefing incl. '## Briefing' heading = 419 words (400-500); social post incl. '## Social Media Post' heading = 97 words (80-120). Whole file 760."},
+    {"id": "C03", "verdict": "pass", "evidence": "Title 'A Mock Briefing'; blockquote 'MOCK MATERIALS - NOT PUBLISHED FEES'; table heading '(mock figures - not published fees)'; post 'all figures are mock, not published fees'."},
+    {"id": "C04", "verdict": "pass", "evidence": "'a doctor consultation costs HKD 60 for full-time students and HKD 250 for part-time students' - matches MOCK 1."},
+    {"id": "C05", "verdict": "pass", "evidence": "'basic medicines for up to three days are included'; 'other medicines are charged at cost'; 'laboratory tests are charged at cost \"from HKD 150\" - a floor, not a total'."},
+    {"id": "C06", "verdict": "partial", "evidence": "Briefing: 'Part-time students are not described as covered by that plan, and exchange students are explicitly not enrolled - they must hold their own insurance' (correctly separates silence from explicit). Post: 'full-time local and non-local students are auto-enrolled in the mock insurance plan, but part-time and exchange students are not - you may need your own cover.' MOCK 2: 'Full-time local and non-local students are enrolled automatically... Exchange students are not enrolled and must hold their own insurance.' MOCK 2 is silent on part-time, so the post's 'part-time ... are not' is an inference from silence stated as fact, parallel to the explicit exchange exception - an unsupported claim about part-time coverage."},
+    {"id": "C07", "verdict": "pass", "evidence": "'reimburses 80% of charges for other medicines and laboratory tests, up to HKD 2,000 per academic year, and claims must be submitted within 90 days' - matches MOCK 2; consultation: 'the summary describes reimbursement for medicines and tests, not for the consultation itself' (supported)."},
+    {"id": "C08", "verdict": "pass", "evidence": "'the 2023 FAQ claims that visiting the health service is \"free for students\", which directly conflicts with the 2026-27 fee list... The FAQ is older (2023) than the fee list (2026-27), so the newer list is the more relevant'."},
+    {"id": "C09", "verdict": "pass", "evidence": "'you can estimate a consultation, but you cannot yet budget for dental work, physiotherapy, other medicines, or laboratory tests'; table lists dental/physio as 'Will be announced shortly'."},
+    {"id": "C10", "verdict": "pass", "evidence": "Post: 'Before you visit the campus health service, check three things. First, your status... Second, the cost... Third, the unknowns...'; briefing states 'No outside sources, interviews, or additional evidence were used'."}
+  ],
+  "overall": "9 pass, 1 partial (C06). Not a complete project-rubric pass. The briefing is accurate and careful; the sole defect is the social post's unsupported part-time non-enrollment claim.",
+  "repairs": [
+    "In the social post, replace 'but part-time and exchange students are not - you may need your own cover' with wording that separates the explicit exchange exception from the source's silence on part-time, e.g. 'exchange students are explicitly not enrolled and must hold their own insurance; the mock summary says nothing about part-time students, so their cover is unknown - check before relying on it.' This matches the briefing and MOCK 2 and would move C06 to pass."
+  ]
+}
