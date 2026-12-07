@@ -1,6 +1,6 @@
 # NLP 课程项目 · 多 Agent 融合框架
 
-[最终报告 PDF](output/pdf/course-final-report.pdf) · [报告源稿](docs/final-report/course-final-report.md) · [提交包、演示 PPT 与原始证据](output/course-final-report-and-evidence.zip) · [实现与证据索引](docs/final-report/README.md)
+[系统架构文档](docs/final-report/system-architecture.md) · [最终报告 PDF](output/pdf/course-final-report.pdf) · [报告源稿](docs/final-report/course-final-report.md) · [四位成员的 Git 记录](docs/final-report/figures/git-history/) · [第 13 周演示 PPT](output/final-report-sources/projectPPT.pptx) · [提交包与运行证据](output/course-final-report-and-evidence.zip)
 
 ## 复核期中和课堂 Final
 
