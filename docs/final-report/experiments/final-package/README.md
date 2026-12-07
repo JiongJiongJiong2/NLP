@@ -41,10 +41,10 @@
 
 系统共尝试登记检查 10 次。#708、#710、#914 获得登记，另外七次因本次角色执行缺少有效的检查凭证而被拒。三个成功登记分别引用 #680、#694、#900 的算术凭证。原始输入、运算与结果保存在 `verification.json` 的 `checkRegistrations` 项；“登记成功”记录了工具对凭证的接受，任务质量仍须按对应要求验证。
 
-解压提交包后，可以从包根目录用原始事件复算计时、记忆和检查登记，无须原下载目录。
+解压提交包后，可以从包根目录核对归档题包与现场输入、所有交付文件的哈希，并复算计时、记忆和检查登记。只需 Python 标准库。
 
 ```sh
-python docs/final-report/experiments/final-package/verify.py --trace-only
+python -X utf8 docs/final-report/experiments/final-package/verify.py --archive-only
 ```
 
 校验脚本需要 Python 标准库、本仓库保留的原运行副本，以及用户指定的 ZIP 和四份下载文件。脚本只读这些文件，不调用模型或执行教师任务。归档校验已实际运行。原始 ZIP 的 SHA-256 为 `1adf0d5183d9795c53950c9178004da7d301384317f978323bca079c0f6c7839`。校验脚本（`verify.py`） · 逐文件校验结果（`verification.json`）

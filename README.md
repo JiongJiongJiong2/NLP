@@ -1,4 +1,39 @@
-# NLP 多 Agent 课程项目：公共平台
+# NLP 课程项目 · 多 Agent 融合框架
+
+[最终报告 PDF](output/pdf/course-final-report.pdf) · [报告源稿](docs/final-report/course-final-report.md) · [提交包、演示 PPT 与原始证据](output/course-final-report-and-evidence.zip) · [实现与证据索引](docs/final-report/README.md)
+
+## 复核期中和课堂 Final
+
+在仓库根目录运行以下命令。需要 Python 3.11 或更新版本，只使用标准库。Windows 建议将仓库检出到较短的路径，例如 `C:\nlp`，便于解压原始日志。
+
+```sh
+python docs/final-report/reproduce.py
+```
+
+脚本核对提交包的 SHA-256 清单，从事件和交付回执重算结果，并核对期中冻结候选的 116 个源码文件。期中原轮应得到 **6/6**、场景累计 **2,695.522 秒**，同版本复跑应得到 **4/6**、累计 **2,609.222 秒**。课堂 Final 应得到 **1/1**、指定文件 **3/3**、规划到交付 **262.326 秒**。脚本还会复核 Final 的题包、记忆调用与检查登记。完整明细及原始文件在 `.cache/course-review/evidence/`。这些数字对应归档的交付记录，质量检查和失败案例详见报告第 4–6 节。
+
+## 回放课堂 Final
+
+运行上面的复核命令后，使用 Node.js 22 或 24 启动只读界面。
+
+```sh
+npm ci --ignore-scripts
+npm run workspace -- --run-dir .cache/course-review/classroom
+```
+
+在浏览器打开命令打印的本地地址，默认 `http://127.0.0.1:4317`。选择调度员或执行 Agent 可查看派工和运行事件，右侧可打开三份指定成果与事实表。复核和回放均无需课程密钥。用 `Ctrl+C` 结束服务。
+
+## 启动课堂用的融合框架
+
+完成上述依赖安装后，在仓库根目录运行。
+
+```sh
+npm run workspace -- --fusion
+```
+
+这会启动课堂使用的融合执行路径，包括黑板派工和共享上下文池。默认用本地 mock 验证工作区操作和工具接线。要执行新的真实模型任务，先在忽略提交的 `.env` 中填写课程 `UST_API_KEY`、`UST_BASE_URL` 和 `UST_MODEL`，再运行 `npm run workspace -- --fusion --school`。课堂运行请求的是 HKGAI 的 `https://api1.hkgai.net/v1` 和 `t2_hkgai-v3_fp8_1m_e7`。启动后，在团队对话中发送任务并按提示回复澄清。课堂题面的归档在 `.cache/course-review/evidence/output/final-report-sources/campus-clinic/tasks.json`。新运行会消耗课程配额。期中冻结源码的核验与复跑命令见 [期中复现说明](docs/final-report/experiments/midterm-repeat/README.md)。
+
+## 公共平台开发入口
 
 基于 Pi Agent 的本地 TypeScript 公共平台，提供统一的运行入口、任务与结果接口、模型配置、工具扩展、预算和日志，供各成员独立开发与测试自己的项目。会议中讨论的想法属于各成员的探索，不构成本平台的功能需求或开发计划。
 
@@ -77,7 +112,7 @@ GitHub 私有仓库：[JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong2
 
 Soleil 的独立共享任务板模式可通过 `npm run demo:blackboard` 运行：派发 Agent 读取任务及 A/B/C 能力，在任务板上明确发布执行人和理由，被派发的 Worker 确认适配度后认领、执行并提交交接消息。默认离线脚本仅验证工具和通讯流程；沿用公共运行器预算，当前仍为串行执行。设计、真实接口入口和边界见 [共享任务板说明](docs/blackboard.md)。
 
-`npm run workspace` 提供显示派发过程、成员对话和人工审查的 [Raft 风格本地工作区](docs/raft-workspace.md)。独立的 [Mid_Test 入口](docs/mid-test.md) 增加自动拆分、角色交接、受限研究工具和产物目录；该能力尚未接入网页入口。实际试运行及恢复记录见 [Mid_Test 报告](docs/mid-test-report.md)，执行完成不等于任务正确。
+`npm run workspace` 提供显示派发过程、成员对话和人工审查的 [Raft 风格本地工作区](docs/raft-workspace.md)。[Mid_Test 命令行](docs/mid-test.md) 单独负责加载期中场景、按顺序发布两阶段题面和统计结果。实际试运行及恢复记录见 [Mid_Test 报告](docs/mid-test-report.md)。
 
 真实模式默认单次输出上限为 16384 tokens，截断后最多自动续接 2 次，保留已执行工具与产物，所有续接计入原预算；配置覆盖、部分回复记录及限制见 [输出恢复说明](docs/output-recovery.md)。
 

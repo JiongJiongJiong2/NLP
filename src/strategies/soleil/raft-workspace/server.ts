@@ -28,10 +28,18 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
   return value as Record<string, unknown>;
 }
 
-export function createWorkspaceService(statePath = '.cache/raft-workspace/state.json'): WorkspaceService {
+interface WorkspaceRunOptions {
+  fusion?: boolean;
+  contextPool?: boolean;
+  streamIdleTimeoutMs?: number;
+  provider?: 'mock' | 'ust';
+}
+
+export function createWorkspaceService(statePath = '.cache/raft-workspace/state.json', options: WorkspaceRunOptions = {}): WorkspaceService {
   if (existsSync('.env')) loadEnvFile('.env');
+  const { provider, ...runOptions } = options;
   const raw = readJson('configs/collaboration.mock.json') as { runtime: Record<string, unknown> };
-  if (process.env.RAFT_WORKSPACE_PROVIDER === 'ust') {
+  if ((provider ?? process.env.RAFT_WORKSPACE_PROVIDER) === 'ust') {
     raw.runtime.provider = 'ust';
     // Inherit the live provider's output/context defaults rather than the mock allowance.
     delete raw.runtime.maxOutputTokens; delete raw.runtime.contextWindow;
@@ -48,7 +56,7 @@ export function createWorkspaceService(statePath = '.cache/raft-workspace/state.
     const trace = new TraceRecorder(runId, config.outputDir, [config.runtime.apiKey ?? '']);
     trace.writeJson('config.json', config); trace.writeJson('tasks.json', [task]);
     const result = await runCollaboration(structuredClone(config), [task], {
-      dispatcher: dispatcherAgent, workspaceRoot, runDirectory: trace.directory, runId, history,
+      ...runOptions, dispatcher: dispatcherAgent, workspaceRoot, runDirectory: trace.directory, runId, history,
       emit: (type, data, scope) => { trace.emit(type, data, scope); emit(type, redact({ ...scope, ...data }, [config.runtime.apiKey ?? '']) as Record<string, unknown>); },
       askHuman: ({ agentId, text }, signal) => service.askHuman(workspaceTask.id, agentId, text, signal),
     });
@@ -167,9 +175,18 @@ export function createWorkspaceServer(service?: WorkspaceService, runDirectory?:
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: { 'run-dir': { type: 'string' }, follow: { type: 'boolean' } } });
+  const { values } = parseArgs({ options: {
+    'run-dir': { type: 'string' }, follow: { type: 'boolean' }, fusion: { type: 'boolean' }, school: { type: 'boolean' },
+  } });
   const runDirectory = values['run-dir'] ? resolve(values['run-dir']) : undefined;
-  const server = createWorkspaceServer(undefined, runDirectory, values.follow);
+  if ((values.fusion && runDirectory) || (values.school && !values.fusion) || (values.follow && !runDirectory)) {
+    throw new Error('Use --fusion [--school] to run the framework or --run-dir <path> [--follow] to view a recorded run.');
+  }
+  const service = values.fusion ? createWorkspaceService(
+    `.cache/course-workspace/${values.school ? 'school' : 'mock'}/state.json`,
+    { fusion: true, contextPool: true, streamIdleTimeoutMs: 0, provider: values.school ? 'ust' : 'mock' },
+  ) : undefined;
+  const server = createWorkspaceServer(service, runDirectory, values.follow);
   const port = Number(process.env.PORT ?? 4317);
   server.listen(port, '127.0.0.1', () => console.log(`Raft-style workspace running at http://127.0.0.1:${port}`));
 }

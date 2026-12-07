@@ -1,10 +1,10 @@
 # A Fusion Framework for Multi-Agent Collaboration and Versioned Review
 
-He Jiongle (21321732) · Chen Xiangqi (________) · Huang Zirui (21313436) · Li Yuanjian (21324552)
+He Jiongle (21321732) · Chen Xiangqi (21316440) · Huang Zirui (21313436) · Li Yuanjian (21324552)
 
 Natural Language Processing · Course Project
 
-Test Results and Performance Report · 7 December 2026
+Test Results and Performance Report
 
 ## Abstract
 
@@ -40,7 +40,7 @@ The member runs used different review rules and tools. We use them to trace the 
 
 Figure 2 shows the classroom team’s division of work. One worker assembled the evidence from the four mock sources, another drafted the products, and a third checked them before delivery.
 
-![Figure 2. Read-only replay of the 25 November Campus Clinic run, opened in the fusion workspace on 7 December. The left panel lists the agents. The center shows the dispatcher assigning work at events 82–85. The right panel lists the three requested products and the supporting fact sheet recorded in delivery receipt 949.](figures/fusion-interface.png)
+![Figure 2. Read-only replay of the 25 November Campus Clinic run in the fusion workspace. The left panel lists the agents. The center shows the dispatcher assigning work at events 82–85. The right panel lists the three requested products and the supporting fact sheet recorded in delivery receipt 949.](figures/fusion-interface.png)
 
 ### 2.2 Traceability and reproducible verification
 
@@ -60,7 +60,7 @@ In Figure 3 the reviewer cleared the date and entered 2 December. The page still
 
 **Execution time.** For an assigned task, we use its first board planning event as the recorded start and its delivery receipt as the endpoint. A task without a receipt has no time to delivery. For a test run, we report both the sum of the scenario durations and the wall-clock span from the first start to the last close. These durations include waiting and final bookkeeping. Model and tool counts cover logical calls and agent tool starts during production. Later audits are accounted for separately.
 
-The December experiments used **1,099 school-model HTTP attempts** out of 2,000, including failures. The midterm repeat used 500, clinic production and review 299, paired memory tests 176, and routed execution 124. The 36-case selector diagnostic and archive audits made no model calls.
+The follow-up experiments used **1,099 school-model HTTP attempts** out of 2,000, including failures. The midterm repeat used 500, clinic production and review 299, paired memory tests 176, and routed execution 124. The 36-case selector diagnostic and archive audits made no model calls.
 
 **Archived materials.** The submission includes the Week 13 slides, classroom outputs, event traces and an SHA-256 manifest. Under `docs/final-report/experiments/`, `final-package/verification.json` matches the released package to the classroom input and files. The later reviews are in `final-retest/results.json`. For the paired memory experiment, `context-pool/summary-hkgai-20261207.json` gives the result for each condition and the adjacent evidence archive contains the reviewer’s tool calls.
 
@@ -92,11 +92,11 @@ An earlier school candidate delivered 4/6 tasks in 28.90 minutes using 554 calls
 
 ### 4.2 Independent midterm repeat
 
-On 7 December we ran the same 116-file candidate on the original six tasks, starting each scenario in an empty workspace. Both stages within a scenario ran in order. We ran the three scenarios concurrently, and the task wrapper supplied the current date. We preserved the original runtime settings and added an external ceiling of 300 physical school requests per scenario. All 500 requests received HTTP 200, and no ceiling was reached. Test dates, changing web content and service load limit timing comparisons. The submission’s `docs/final-report/experiments/` directory contains the original audit in `run-audit/results.json` and repeat results and raw traces in `midterm-repeat/`.
+We reran the same 116-file candidate on the original six tasks, starting each scenario in an empty workspace. Both stages within a scenario ran in order. We ran the three scenarios concurrently, and the task wrapper supplied the current date. We preserved the original runtime settings and added an external ceiling of 300 physical school requests per scenario. All 500 requests received HTTP 200, and no ceiling was reached. Test dates, changing web content and service load limit timing comparisons. The submission’s `docs/final-report/experiments/` directory contains the original audit in `run-audit/results.json` and repeat results and raw traces in `midterm-repeat/`.
 
 Table 2. Midterm completion and runtime for the same frozen candidate. A scenario is complete when both assigned tasks reach delivery. The original scenarios ran in sequence and the repeat scenarios ran concurrently.
 
-| Metric | 24 November original | 7 December repeat |
+| Metric | 24 November original | Same-version repeat |
 | --- | ---: | ---: |
 | Successful top-level tasks with a delivery receipt | 6/6 (100%) | 4/6 (66.7%) |
 | Scenarios with both assigned tasks delivered | 3/3 (100%) | 1/3 (33.3%) |
@@ -126,9 +126,9 @@ Table 3. Three production runs on the same clinic assignment. Time is the full r
 
 **Retrospective checks.** We froze ten project criteria covering the products, word ranges, source restrictions, fees, insurance, conflicting advice and unresolved costs. A fresh reviewer used `text_stats` and `artifact_check` on the unchanged onsite files and passed all ten at #345 (117.566 s, 19 model and 37 tool calls). The reviewer used the same system and model as the classroom team, so the two judgments can share errors.
 
-The classroom dispatcher assigned work from the whole package. To follow the instructor’s separate-role protocol, the December reproduction gave each role its own prompt and released only the task body. The chief editor could subsequently see the other role descriptions through the board. No agent requested human input. The fact-checker flagged an unsupported access date and a briefing that depended on the disclaimer to meet its word minimum. The editor revised the files, the fact-checker retested them, and the editor submitted three requested products and two supporting files. A fresh reviewer counted the final texts and passed all ten criteria at #455.
+The classroom dispatcher assigned work from the whole package. To follow the instructor’s separate-role protocol, a later run gave each role its own prompt and released only the task body. The chief editor could subsequently see the other role descriptions through the board. No agent requested human input. The fact-checker flagged an unsupported access date and a briefing that depended on the disclaimer to meet its word minimum. The editor revised the files, the fact-checker retested them, and the editor submitted three requested products and two supporting files. A fresh reviewer counted the final texts and passed all ten criteria at #455.
 
-The whole-package reproduction used a different format, placing all three products in separately usable sections of one file as allowed by the rubric. An initial review passed all ten criteria. On comparing the products, we found that the briefing left part-time insurance status open, but the post excluded both part-time and exchange students. The source explicitly excluded only exchange students. A fresh reviewer session, prompted to compare those passages, rated C06 partial at #366 and left the other nine criteria as passes. This error occurred in the December post.
+The whole-package reproduction used a different format, placing all three products in separately usable sections of one file as allowed by the rubric. An initial review passed all ten criteria. On comparing the products, we found that the briefing left part-time insurance status open, but the post excluded both part-time and exchange students. The source explicitly excluded only exchange students. A fresh reviewer session, prompted to compare those passages, rated C06 partial at #366 and left the other nine criteria as passes.
 
 In a fresh repair workspace, the original writer role (`worker-c`) changed one line. The post grew to 115 words and the briefing stayed at 419. After a recheck, the new receipt (#494) identified `cb30d9f5…`, replacing the originally delivered `febe465f…`. A separate audit passed those revised bytes on all ten criteria (#324). The whole-package row in Table 3 retains the verdict on its first delivery.
 
@@ -146,7 +146,7 @@ The classroom Final shows how new information moved between roles. The dispatche
 
 Huang Zirui separately tested role procedures derived from six development results on a six-task memory subset with two repetitions. Static, learned and feedback conditions passed 7/12, 6/12 and 7/12 respectively, providing no observed gain from the learned procedure on that subset. In an initial synthetic handoff, both context-pool settings recovered the ticket and cutoff.
 
-On 7 December we ran five more matched pairs using the frozen engine and school model, alternating which setting ran first. Each pair started from clean workspaces with identical inputs and retained the board, files and durable memory. The intake agent obtained a ticket code and deadline from a scripted requester. Both values had to appear in the reviewer’s answer and file, whose hash was independently checked against the receipt.
+We ran five more matched pairs using the frozen engine and school model, alternating which setting ran first. Each pair started from clean workspaces with identical inputs and retained the board, files and durable memory. The intake agent obtained a ticket code and deadline from a scripted requester. Both values had to appear in the reviewer’s answer and file, whose hash was independently checked against the receipt.
 
 Table 4. Five matched handoffs per condition. Model and tool calls are totals. Elapsed time is the mean per run.
 

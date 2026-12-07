@@ -101,7 +101,7 @@ def trace_measures(events, report, submission):
 
 
 def verify(downloads):
-    archive = downloads / "nlp final test.zip"
+    archive = HERE / "nlp-final-test.zip" if downloads is None else downloads / "nlp final test.zip"
     task, = json.loads((RUN / "tasks.json").read_bytes())
     members = {}
     texts = []
@@ -129,10 +129,11 @@ def verify(downloads):
         author = writes[0]
         artifacts[name] = {**ident, "firstMatchingWrite": author["sequence"], "writer": author["agentId"]}
     downloads_map = {}
-    for name in DOWNLOADS:
-        digest = identity((downloads / name).read_bytes())
-        matching, = (n for n, a in artifacts.items() if all(a[k] == v for k, v in digest.items()))
-        downloads_map[name] = {"receiptFile": matching, **digest}
+    if downloads is not None:
+        for name in DOWNLOADS:
+            digest = identity((downloads / name).read_bytes())
+            matching, = (n for n, a in artifacts.items() if all(a[k] == v for k, v in digest.items()))
+            downloads_map[name] = {"receiptFile": matching, **digest}
     tools = Counter(e["data"]["toolName"] for e in events if e["type"] == "pi.tool_execution_start")
     models = sum(e["type"] == "runtime.model_call_started" for e in events)
     if (models, sum(tools.values())) != (report["usage"]["modelCalls"], report["usage"]["toolCalls"]):
@@ -165,12 +166,15 @@ def verify(downloads):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--downloads", type=Path, default=Path.home() / "Downloads")
-    parser.add_argument("--trace-only", action="store_true",
-                        help="Recompute timing, memory and check registrations from the submission archive alone")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--downloads", type=Path, default=Path.home() / "Downloads")
+    modes.add_argument("--archive-only", action="store_true",
+                       help="Verify the bundled instructor input, traces and delivered file hashes")
+    modes.add_argument("--trace-only", action="store_true",
+                       help="Recompute timing, memory and check registrations only")
     parser.add_argument("--output", type=Path)
     options = parser.parse_args()
-    result = trace_measures(*load_run()) if options.trace_only else verify(options.downloads)
+    result = trace_measures(*load_run()) if options.trace_only else verify(None if options.archive_only else options.downloads)
     body = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     if options.output:
         options.output.write_bytes(body.encode("utf-8"))
