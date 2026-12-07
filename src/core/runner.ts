@@ -6,6 +6,7 @@ import {
   type AgentRuntime,
   type CollaborationStrategy,
   type EmitEvent,
+  type ExecutionLimits,
   type RunConfig,
   type RunReport,
   type Task,
@@ -23,9 +24,14 @@ function freezeDeep<T>(value: T): T {
   return value;
 }
 
+const usageCounters = ['inputTokens', 'outputTokens', 'totalTokens', 'modelCalls', 'toolCalls'] as const;
 function validateUsage(usage: Usage): void {
-  for (const key of Object.keys(emptyUsage()) as (keyof Usage)[]) {
+  for (const key of usageCounters) {
     if (!Number.isSafeInteger(usage[key]) || usage[key] < 0) throw new Error(`Runtime returned invalid ${key}.`);
+  }
+  if (usage.promptCache && (![usage.promptCache.hitTokens, usage.promptCache.missTokens, usage.promptCache.reportedCalls]
+    .every(value => Number.isSafeInteger(value) && value >= 0) || usage.promptCache.reportedCalls > usage.modelCalls)) {
+    throw new Error('Runtime returned invalid prompt cache usage.');
   }
 }
 
@@ -46,9 +52,11 @@ export interface RunOptions {
   strategy?: CollaborationStrategy;
   /** Supply the trace writer's ID so report and JSONL events share one identity. */
   runId?: string;
+  /** Historical results are readable context, never charged as new executions. */
+  initialShared?: readonly TaskResult[];
 }
 
-/** Executes strategies through one bounded, sequential runtime gateway. */
+/** Executes strategies through one metered, sequential runtime gateway. */
 export async function runExperiment(
   config: RunConfig,
   tasks: Task[],
@@ -59,16 +67,25 @@ export async function runExperiment(
   const registry = new AgentRegistry(config.agents);
   orderTasks(tasks);
   if (tasks.length === 0) throw new Error('At least one task is required.');
-  for (const [name, limit] of Object.entries({ maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls })) {
-    if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error(`${name} must be a positive integer.`);
+  const bounded = config.callPolicy !== 'record-only';
+  if (bounded) {
+    for (const [name, limit] of Object.entries({ maxTasks: config.maxTasks, maxModelCalls: config.maxModelCalls })) {
+      if (!Number.isSafeInteger(limit) || limit <= 0) throw new Error(`${name} must be a positive integer.`);
+    }
+    if (tasks.length > config.maxTasks) throw new Error('Input tasks exceed maxTasks.');
   }
-  if (tasks.length > config.maxTasks) throw new Error('Input tasks exceed maxTasks.');
   const strategy = options.strategy ?? (config.strategy === 'single' ? singleAgentStrategy : roundRobinStrategy);
   const runId = options.runId ?? randomUUID();
   const started = performance.now();
   const startedAt = new Date().toISOString();
   const usage = emptyUsage();
   const completed = new Map<string, TaskResult>();
+  for (const result of options.initialShared ?? []) {
+    validateResult(result);
+    if (typeof result.taskId !== 'string' || !result.taskId.trim() || typeof result.agentId !== 'string') throw new Error('Invalid historical result identity.');
+    if (tasks.some((task) => task.id === result.taskId) || completed.has(result.taskId)) throw new Error('Historical task IDs must be unique and distinct from new root IDs.');
+    completed.set(result.taskId, freezeDeep(structuredClone(result)));
+  }
   const invoked = new Set<string>();
   let attempts = 0;
   let runtimeFault = false;
@@ -76,9 +93,12 @@ export async function runExperiment(
   let queue: Promise<void> = Promise.resolve();
   const input = freezeDeep(structuredClone(tasks));
 
-  emit('run.started', { runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model, strategy: strategy.id, taskCount: tasks.length });
+  emit('run.started', { runId, name: config.name, provider: config.runtime.provider, model: config.runtime.model, strategy: strategy.id, taskCount: tasks.length, callPolicy: bounded ? 'bounded' : 'record-only' });
 
-  async function executeOne(task: Task, requestedAgent: AgentDefinition): Promise<TaskResult> {
+  const getBudget = () => Object.freeze({ maxModelCalls: config.maxModelCalls, usedModelCalls: usage.modelCalls,
+    remainingModelCalls: Math.max(0, config.maxModelCalls - usage.modelCalls), remainingTasks: Math.max(0, config.maxTasks - attempts) });
+
+  async function executeOne(task: Task, requestedAgent: AgentDefinition, limits: ExecutionLimits): Promise<TaskResult> {
     if (!task.id.trim()) throw new Error('Task IDs must not be empty.');
     if (invoked.has(task.id)) throw new Error(`Task ${task.id} was already executed; use a unique subtask ID.`);
     invoked.add(task.id);
@@ -86,6 +106,9 @@ export async function runExperiment(
     const scope = { taskId: task.id, agentId: agent.id };
     let result: TaskResult;
     const prerequisite = (task.dependsOn ?? []).find((id) => completed.get(id)?.status !== 'success');
+    const reserved = limits.reserveModelCalls ?? 0;
+    const available = Math.max(0, config.maxModelCalls - usage.modelCalls - reserved);
+    const remainingCalls = Math.min(available, limits.maxModelCalls === undefined ? available : Math.min(limits.maxModelCalls, config.runtime.maxTurns));
     if (options.signal?.aborted) {
       result = failure(task, agent.id, 'Run cancelled.', 'skipped');
     } else if (prerequisite) {
@@ -94,27 +117,36 @@ export async function runExperiment(
       result = failure(task, agent.id, `Agent ${agent.id} lacks required capabilities.`);
     } else if (task.agentId && task.agentId !== agent.id) {
       result = failure(task, agent.id, `Task explicitly requires agent ${task.agentId}.`);
-    } else if (attempts >= config.maxTasks) {
+    } else if (bounded && attempts >= config.maxTasks) {
       result = failure(task, agent.id, 'Run maxTasks budget exhausted.');
     } else if (runtimeFault) {
       result = failure(task, agent.id, 'Runtime threw unexpectedly; further calls stopped because usage is unknown.');
-    } else if (usage.modelCalls >= config.maxModelCalls) {
+    } else if (bounded && usage.modelCalls >= config.maxModelCalls) {
       result = failure(task, agent.id, 'Run maxModelCalls budget exhausted.');
+    } else if (bounded && !remainingCalls) {
+      result = failure(task, agent.id, 'Remaining model calls are reserved for later stages.');
     } else {
       attempts++;
-      const remainingCalls = config.maxModelCalls - usage.modelCalls;
       const shared = Object.fromEntries([...completed].map(([id, value]) => [id, structuredClone(value)]));
       // Each execution sees an immutable snapshot, never another agent's private transcript.
       Object.setPrototypeOf(shared, null);
-      emit('task.started', { remainingModelCalls: remainingCalls }, scope);
+      emit('task.started', { ...(bounded ? { remainingModelCalls: remainingCalls, runRemainingModelCalls: config.maxModelCalls - usage.modelCalls,
+        reservedModelCalls: reserved } : { callPolicy: 'record-only' }), ...(limits.phase ? { budgetPhase: limits.phase } : {}) }, scope);
       try {
         result = await runtime.execute(agent, freezeDeep(structuredClone(task)), {
-          shared: freezeDeep(shared), emit, signal: options.signal, maxModelCalls: remainingCalls,
+          shared: freezeDeep(shared), emit, signal: options.signal, ...(bounded ? { maxModelCalls: remainingCalls } : { callPolicy: 'record-only' }),
+          ...(limits.phase ? { budgetPhase: limits.phase } : {}),
         });
         validateResult(result);
         if (result.taskId !== task.id || result.agentId !== agent.id) throw new Error('Runtime returned mismatched task/agent IDs.');
-        for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += result.usage[key];
-        if (result.usage.modelCalls > remainingCalls) {
+        for (const key of usageCounters) usage[key] += result.usage[key];
+        if (result.usage.promptCache) {
+          const cache = usage.promptCache ??= { hitTokens: 0, missTokens: 0, reportedCalls: 0 };
+          cache.hitTokens += result.usage.promptCache.hitTokens;
+          cache.missTokens += result.usage.promptCache.missTokens;
+          cache.reportedCalls += result.usage.promptCache.reportedCalls;
+        }
+        if (bounded && result.usage.modelCalls > remainingCalls) {
           budgetOverrun = true;
           result = { ...result, status: 'failed', error: 'Runtime exceeded its supplied model-call budget.' };
         }
@@ -130,15 +162,19 @@ export async function runExperiment(
   }
 
   // Serializing this boundary also keeps Promise.all-based plugins within one exact run budget.
-  function execute(task: Task, agent: AgentDefinition): Promise<TaskResult> {
-    const next = queue.then(() => executeOne(task, agent));
+  function execute(task: Task, agent: AgentDefinition, limits: ExecutionLimits = {}): Promise<TaskResult> {
+    const savedLimits = structuredClone(limits);
+    if (savedLimits.maxModelCalls !== undefined && (!Number.isSafeInteger(savedLimits.maxModelCalls) || savedLimits.maxModelCalls < 1)) throw new Error('Execution maxModelCalls must be a positive integer.');
+    if (savedLimits.reserveModelCalls !== undefined && (!Number.isSafeInteger(savedLimits.reserveModelCalls) || savedLimits.reserveModelCalls < 0)) throw new Error('Execution reserveModelCalls must be a non-negative integer.');
+    if (savedLimits.phase !== undefined && (typeof savedLimits.phase !== 'string' || !savedLimits.phase.trim() || savedLimits.phase.length > 80)) throw new Error('Invalid execution budget phase.');
+    const next = queue.then(() => executeOne(task, agent, savedLimits));
     queue = next.then(() => undefined, () => undefined);
     return next;
   }
 
   let results: TaskResult[];
   try {
-    results = await strategy.run({ tasks: input, agents: registry.list(), execute, emit, signal: options.signal });
+    results = await strategy.run({ tasks: input, agents: registry.list(), execute, ...(bounded ? { getBudget } : {}), emit, signal: options.signal });
     await queue;
     const ids = new Set<string>();
     for (const result of results) {

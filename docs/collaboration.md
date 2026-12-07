@@ -25,3 +25,5 @@ GitHub 私有远端为 [JiongJiongJiong2/NLP](https://github.com/JiongJiongJiong
 真实 API 信息到位后，先填写 `UST_BASE_URL`、`UST_API_KEY`、`UST_MODEL`，用小任务确认协议与工具调用兼容，再进行多 Agent 实验。模型名称和上下文上限应以学校提供的说明为准，不能仅凭会议中的 DeepSeek 名称推断型号或 `extra high` 等能力。
 
 AgentBench、AgentBoard 和 agent harness 在纪要中是候选方向。目前尚未锁定具体仓库、版本、任务环境和接入协议。正式接入前，应先选定实际任务和验证方式，再增加数据适配器；现有演示分数不能作为这些工具的评测结果。完整课程评分要求未随本次材料提供，实验设计还需在拿到原始要求后复核。
+
+已接通的可选系统引擎、持久记忆、共享产物和人类反馈见 [系统协作引擎](collaboration-engine.md)。基础 baseline 和成员接入方式保持可选。
