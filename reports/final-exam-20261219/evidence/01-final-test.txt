@@ -1,0 +1,76 @@
+E0AC6CFCAC6555A7563D47239DEB369205F867E1C8D70DA237B5172DAE0A5342  lending.py
+90F616571AFF527C2D8DF0D65E2C2F187A0DF7750AC3608641012E4016ADB895  test_evidence.py
+Equipment lending - automated evidence
+============================================================
+app under test : TEMP/test/lending.py
+python         : 3.9.12
+command        : python.exe test_evidence.py
+
+temporary data file: TEMP/lending_evidence_1nihoinp\data.json
+
+PASS  ENV  lending.py imports only standard-library modules
+        python: 3.9.12
+        imports found: argparse, datetime, json, os, sys
+        unexpected imports: none
+
+PASS  SEED exactly 10 mock items with unique ID, category and status
+        item count: 10, unique IDs: 10
+        IDs: CAM-01, CAM-02, MIC-01, MIC-02, PRJ-01, PRJ-02, LGT-01, TRP-01, AUD-01, SCR-01
+        statuses present: available, under maintenance
+        loans at seed: 0
+        reset clears an existing loan: yes (loans before reset: 1, after: 0)
+
+PASS  R1  member lists available items and borrows one for 7 days
+        available list shows CAM-01 and hides maintenance item PRJ-02: yes
+        borrow output: Choose 1-4: Item ID to borrow: OK: Alice borrowed CAM-01 (Canon EOS 250D DSLR camera). Borrow date 2026-03-02, due date 2026-03-09 (7 days).
+        recorded loan: {'item_id': 'CAM-01', 'member': 'Alice', 'borrow_date': '2026-03-02', 'due_date': '2026-03-09', 'returned_date': None}
+        CAM-01 status after borrow: on loan
+        member's own loans view shows the loan: yes
+
+PASS  R2  third borrow refused when member already holds 2 items
+        items held by Alice: 2 (CAM-01, CAM-02)
+        refusal message present: yes
+        MIC-01 status after refused borrow: available
+        returning one item frees a slot for a third borrow: yes
+
+PASS  R3  manager lists outstanding/overdue loans and records a return
+        loans listed with OVERDUE flag: 2 (expected 2)
+        return output: Choose 1-6: Item ID to return: OK: Alice returned CAM-01 (Canon EOS 250D DSLR camera) on 2026-03-20. The item is available again.
+        CAM-01 status after return: available
+        CAM-01 still in outstanding list after return: no
+
+PASS  R4  maintenance item cannot be borrowed (clear refusal)
+        PRJ-01 status after manager action: under maintenance
+        refusal message present: yes
+        PRJ-01 status after refused borrow: under maintenance
+        loans created for PRJ-01: 0
+        ending maintenance makes PRJ-01 borrowable again: yes (status available)
+
+PASS  EDGE non-existent item, already-on-loan item, return of non-loaned item, invalid input
+        borrow NOPE-99 refused: yes
+        borrow CAM-02 (on loan) refused: yes
+        return TRP-01 (not on loan) refused: yes
+        invalid menu input handled, exit code 0: yes
+        no side effects on TRP-01: yes
+
+PASS  PERSIST loan survives process exit and restart
+        run 1 (borrow, then exit): Choose 1-4: Item ID to borrow: OK: Cara borrowed AUD-01 (Zoom H5 audio recorder). Borrow date 2026-04-01, due date 2026-04-08 (7 days).
+        run 2 (new process, --loans): ID       BORROWER       BORROWED     DUE          STATUS | ------------------------------------------------------------------------------ | AUD-01   Cara           2026-04-01   2026-04-08   OVERDUE by 255 day(s)
+        run 3 (new process, --list) shows AUD-01 on loan: yes
+        data file: TEMP/lending_evidence_1nihoinp\persist.json
+
+============================================================
+SUMMARY: 8/8 checks passed
+  PASS  ENV  lending.py imports only standard-library modules
+  PASS  SEED exactly 10 mock items with unique ID, category and status
+  PASS  R1  member lists available items and borrows one for 7 days
+  PASS  R2  third borrow refused when member already holds 2 items
+  PASS  R3  manager lists outstanding/overdue loans and records a return
+  PASS  R4  maintenance item cannot be borrowed (clear refusal)
+  PASS  EDGE non-existent item, already-on-loan item, return of non-loaned item, invalid input
+  PASS  PERSIST loan survives process exit and restart
+============================================================
+temporary data directory removed: TEMP/lending_evidence_1nihoinp
+============================================================
+
+Report written to TEMP/test/evidence.txt

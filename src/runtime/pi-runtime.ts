@@ -25,6 +25,8 @@ const progressFields = (call: ModelCallProgress) => ({
 });
 
 export interface PiRuntimeOptions {
+  /** Optional local transcript sink. Only visible text and tool exchanges are included. */
+  onDialogue?: (entry: Record<string, unknown>) => void;
   /** Offline fixture injection only; ignored by the live UST transport. */
   createMockStream?: (agent: AgentDefinition, task: Task) => StreamFn;
   /** Create additional Pi tools for each task, with isolated closure state when needed. */
@@ -307,6 +309,19 @@ export class PiRuntime implements AgentRuntime {
       if (event.type === 'message_update') return;
       if (event.type === 'message_start' || event.type === 'message_end') {
         data.role = event.message.role;
+          if (event.type === 'message_end' && this.options.onDialogue) {
+            const message = event.message;
+            if (message.role === 'user' || message.role === 'assistant' || message.role === 'toolResult') {
+              const content: unknown[] = [];
+              if (typeof message.content === 'string') content.push({ type: 'text', text: message.content });
+              else for (const part of message.content) {
+                if (part.type === 'text') content.push({ type: 'text', text: part.text });
+                if (part.type === 'toolCall') content.push({ type: 'toolCall', id: part.id, name: part.name, arguments: part.arguments });
+              }
+              this.options.onDialogue({ ...scope, role: message.role, content,
+                ...(message.role === 'toolResult' ? { toolCallId: message.toolCallId, toolName: message.toolName } : {}) });
+            }
+          }
         if (event.type === 'message_end' && event.message.role === 'assistant') {
           finalToolId = event.message.content.filter(part => part.type === 'toolCall').at(-1)?.id;
           usage.inputTokens += event.message.usage.input + event.message.usage.cacheRead + event.message.usage.cacheWrite;

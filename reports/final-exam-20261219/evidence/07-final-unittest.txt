@@ -1,0 +1,33 @@
+EF4080CD62B885B38F446B6472DA31036A6B3BE8F89411B9377A554DC7D79775  app.py
+699D1B95F7A415792043A8D4AB0310CD659B098D23B76432372180BE8AEA57F3  test_rules.py
+test_cli_cancel_and_checkin_accept_padded_names (test_rules.TestCliLayer) ... ok
+test_cli_register_on_full_session_reports_waiting_position (test_rules.TestCliLayer) ... ok
+test_cli_status_with_padded_name_is_not_a_false_negative (test_rules.TestCliLayer) ... ok
+test_status_of_trims_for_waiting_position (test_rules.TestMemberIdentityTrimming) ... ok
+test_status_of_trims_session_code (test_rules.TestMemberIdentityTrimming) ... ok
+test_status_of_trims_surrounding_spaces (test_rules.TestMemberIdentityTrimming) ... ok
+test_cancelled_seed_registration_is_not_reseeded (test_rules.TestRestartPersistence) ... ok
+test_database_file_is_created_automatically (test_rules.TestRestartPersistence) ... ok
+test_registrations_waiting_order_cancellations_checkins_survive (test_rules.TestRestartPersistence) ... ok
+test_unknown_session_is_rejected (test_rules.TestRule1MemberActions) ... ok
+test_view_register_cancel_and_status (test_rules.TestRule1MemberActions) ... ok
+test_duplicate_on_waiting_list_also_rejected (test_rules.TestRule2NoDuplicateRegistration) ... ok
+test_duplicate_rejected_and_counts_unchanged (test_rules.TestRule2NoDuplicateRegistration) ... ok
+test_reregister_after_cancel_is_allowed_without_duplicates (test_rules.TestRule2NoDuplicateRegistration) ... ok
+test_cancel_promotes_earliest_waiting_member (test_rules.TestRule3WaitingListFifoAndPromotion) ... ok
+test_cancelling_waiting_member_does_not_promote (test_rules.TestRule3WaitingListFifoAndPromotion) ... ok
+test_capacity_never_exceeded (test_rules.TestRule3WaitingListFifoAndPromotion) ... ok
+test_database_trigger_blocks_overflow (test_rules.TestRule3WaitingListFifoAndPromotion) ... ok
+test_full_session_queues_in_order (test_rules.TestRule3WaitingListFifoAndPromotion) ... ok
+test_checkin_confirmed_participant (test_rules.TestRule4OrganizerCheckIn) ... ok
+test_checkin_unregistered_member_rejected (test_rules.TestRule4OrganizerCheckIn) ... ok
+test_checkin_waiting_participant_rejected (test_rules.TestRule4OrganizerCheckIn) ... ok
+test_database_trigger_blocks_checkin_of_waiting_member (test_rules.TestRule4OrganizerCheckIn) ... ok
+test_participant_list_shows_both_lists_and_checkin_state (test_rules.TestRule4OrganizerCheckIn) ... ok
+test_exactly_three_sessions_and_one_full (test_rules.TestSeedData) ... ok
+test_seeding_is_idempotent (test_rules.TestSeedData) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 1.161s
+
+OK
