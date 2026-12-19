@@ -1,0 +1,3 @@
+# Social media summary
+
+Mock materials only: can a person with a mobility impairment reach the teaching rooms in Lee Teaching Block? Sometimes, the six mock documents suggest. Students, staff and visitors who cannot use steps are affected. Rooms 501 and 502 appear to be on floor 5, served only by Lift B, which the mock maintenance log records out of service 3–21 October and 9–10 November 2026. The step-free Chan Road side door is locked from 7:00 pm, and three evening classes end at 9:00 pm. The Estates Office's August 2025 "fully accessible" page is not reconciled with these later documents. A self-selected poll of 41 responses cannot be generalised. All six materials are mock; nothing was independently verified.

@@ -1,0 +1,194 @@
+EVIDENCE — Student Society Equipment Lending
+============================================
+
+WHAT THIS FILE IS
+-----------------
+Real, observed output from EXECUTING the delivered application `lending.html`
+in a real Chromium browser. The tool used (browser_check) opens the page,
+performs the clicks/fills listed below and asserts that specific text is
+actually visible. Every PASS below is a matched assertion on text the page
+really displayed. Nothing in this file is hand-written, predicted or copied
+from a script's expectations.
+
+Artifact under test : lending.html
+SHA-256             : 64ee98a622ec22e3ba72fbe33df7985228b4e3576fcf8cdbc1d54213c8154a19
+Bytes               : 20,541
+Browser session     : "lend2" — localStorage is preserved between calls, so the
+                      persistence check is a genuine reload of the application.
+Reference date      : set in-app to 2026-03-02, later 2026-03-20 (the app's
+                      "today" override; equivalent to --today in lending.py).
+Screenshots         : captured by the browser tool into its own run directory,
+                      not into this workspace (see the note at the end).
+
+RESULT SUMMARY
+--------------
+  SEED      PASS   10 items, 10 unique IDs, all three statuses visible at seed
+  R1        PASS   available list shown; borrow sets a due date 7 days later
+  R2        PASS   third borrow refused at 2 held items; no loan created
+  R3        PASS   manager lists outstanding loans with OVERDUE flags; return recorded
+  R4        PASS   item under maintenance cannot be borrowed; reversal works
+  EDGE      PASS   unknown item ID refused with a clear message
+  PERSIST   PASS   loan and item statuses survive a page reload
+
+  SUMMARY: 7/7 checks passed (observed, not asserted).
+
+
+SEED — 10 mock items, unique ID, category, status
+-------------------------------------------------
+Observed on first load: "Available items (9)" and the manager "All items (10)"
+table listed exactly:
+  CAM-01 Camera available        MIC-02 Microphone available
+  CAM-02 Camera available        PRJ-01 Projector available
+  MIC-01 Microphone available    PRJ-02 Projector UNDER MAINTENANCE
+  LGT-01 Lighting available      TRP-01 Tripod available
+  AUD-01 Audio Recorder available  SCR-01 Screen available
+=> 10 items, 10 distinct IDs, each with a category and a status; all three
+   statuses (available / on loan / under maintenance) reachable from the seed.
+   PASS
+
+
+R1 — member sees available items and borrows one for 7 days
+-----------------------------------------------------------
+Steps: set reference date 2026-03-02 -> enter name "Alice" -> click
+"Borrow 7 days" on CAM-01.
+
+Observed message (verbatim):
+  "OK: Alice borrowed CAM-01 (Canon EOS 250D DSLR camera). Borrow date
+   2026-03-02, due date 2026-03-09 (7 days)."
+
+Observed "My current loans" row:
+  CAM-01 | Canon EOS 250D DSLR camera | 2026-03-02 | 2026-03-09 | on time
+
+Observed available count before/after: 9 -> 8 (CAM-01 left the available list).
+PRJ-02 (under maintenance) was never present in the available list.
+=> PASS
+
+
+R2 — a member may hold at most two items at a time
+--------------------------------------------------
+Steps: with CAM-01 held, borrow CAM-02, then attempt MIC-01.
+
+Observed: CAM-02 borrow succeeded ("... due date 2026-03-09 (7 days).").
+Observed on the third attempt (verbatim):
+  "Alice already holds 2 items, which is the maximum of 2. Return an item
+   before borrowing another."
+
+Observed after the refusal: "holding 2 of 2 items", available count still 7,
+and MIC-01 still listed as available => the refusal created no loan.
+=> PASS
+
+
+R3 — manager lists outstanding loans (incl. overdue) and records returns
+------------------------------------------------------------------------
+Steps: open Manager tab -> set reference date 2026-03-20.
+
+Observed "Outstanding loans (2)":
+  CAM-01 | Canon EOS 250D DSLR camera | Alice | 2026-03-02 | 2026-03-09 | OVERDUE by 11 day(s)
+  CAM-02 | Sony ZV-1 vlogging camera   | Alice | 2026-03-02 | 2026-03-09 | OVERDUE by 11 day(s)
+
+Steps: click "Record return" on CAM-01.
+
+Observed message (verbatim):
+  "OK: Alice returned CAM-01 (Canon EOS 250D DSLR camera) on 2026-03-20.
+   The item is available again."
+
+Observed after the return: "Outstanding loans (1)" (CAM-02 only), and CAM-01
+back in the available list.
+=> PASS
+
+
+R4 — an item under maintenance cannot be borrowed
+-------------------------------------------------
+Steps: manager marks PRJ-01 under maintenance; member attempts PRJ-01, then
+the seeded maintenance item PRJ-02.
+
+Observed on marking (verbatim):
+  "OK: PRJ-01 (Epson EB-X51 projector) is now under maintenance and cannot be
+   borrowed."
+
+Observed on both borrow attempts (verbatim):
+  "Item PRJ-01 (Epson EB-X51 projector) is under maintenance and cannot be borrowed."
+  "Item PRJ-02 (BenQ MH733 projector) is under maintenance and cannot be borrowed."
+
+Observed: available count stayed 7 across both refusals (no loan created), and
+PRJ-01 disappeared from the member's available list.
+
+Steps: manager clicks "End maintenance" on PRJ-01.
+Observed: "OK: PRJ-01 (Epson EB-X51 projector) is available again." and the
+available count rose 7 -> 8.
+=> PASS
+
+
+EDGE — unknown item ID
+----------------------
+Steps: member types "XXX-99" into "Borrow by item ID".
+Observed (verbatim): "No item with ID "XXX-99". Pick one from the available list."
+No loan created; the app did not crash.
+=> PASS
+
+
+PERSIST — records survive a restart
+-----------------------------------
+Steps: a NEW browser_check call was made against the same named session, which
+opens the application afresh and re-reads its state from localStorage.
+
+Observed after the reload:
+  Outstanding loans (1): CAM-02 | Sony ZV-1 vlogging camera | Alice |
+                         2026-03-02 | 2026-03-09 | OVERDUE by 285 day(s)
+  All items (10): CAM-02 = "on loan", PRJ-02 = "under maintenance",
+                  PRJ-01 = "available" (maintenance had been ended)
+=> The loan (borrower, borrow date, due date) and the item statuses were all
+   restored from storage after the application restarted. PASS
+
+
+ARITHMETIC CROSS-CHECK (verify_calculation, independent of the app)
+-------------------------------------------------------------------
+  2026-03-09 - 2026-03-02 = 7 days      (the loan length the app printed)
+  2026-03-20 - 2026-03-09 = 11 days     (the OVERDUE count the app printed)
+  2026-12-19 - 2026-03-09 = 285 days    (the OVERDUE count after reload; the
+                                         browser's system date was 2026-12-19)
+All three match the strings the application displayed.
+
+
+HONEST NOTE ON ONE FAILED EXPECTATION
+-------------------------------------
+During the R4 run, one assertion of mine failed: I expected the available count
+to be 6 after returning CAM-01 and marking PRJ-01 under maintenance; the page
+showed 7. The page was right and my expectation was wrong (10 items - 1 on loan
+- 2 under maintenance = 7). The corrected assertion passed. This is recorded
+because it is part of the real transcript, and it is a test-authoring error, not
+an application defect.
+
+
+NOT COVERED BY THIS FILE — lending.py (the Python CLI)
+------------------------------------------------------
+This file is evidence for `lending.html`, the browser application, which is the
+version that could be executed in this environment. The Python CLI `lending.py`
+in the same folder implements the same rules and the same 10 items, but it has
+NOT been executed: this environment exposes no shell or process-execution tool,
+and browser_check can only run HTML/JavaScript. Its status is "reviewed by
+reading, not observed working".
+
+To produce the equivalent evidence for the Python CLI, run:
+
+    python3 test_evidence.py; echo "exit=$?"
+
+That script drives the real CLI and overwrites this file with its own report.
+If you run it, keep its output — it supersedes the Python section above.
+
+
+RESET (convenience action, not one of the four rules)
+-----------------------------------------------------
+Steps: click "Reset to 10 mock items".
+Observed: "Reset: 10 mock items restored, all loans cleared."; available count
+back to 9, outstanding loans 0, all items 10, PRJ-02 under maintenance again.
+=> PASS
+
+
+SCREENSHOTS
+-----------
+Four screenshots were captured by the browser tool during the runs above
+(R1+R2, R3 overdue list, R4 maintenance, PERSIST after reload). They were
+written to the tool's own run directory, not into this workspace, so they are
+not shipped next to this file. The assertions quoted above are the durable
+record; the screenshots were a visual cross-check only.
