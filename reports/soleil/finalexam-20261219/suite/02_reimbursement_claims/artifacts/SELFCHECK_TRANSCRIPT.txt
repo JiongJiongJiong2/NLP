@@ -1,0 +1,101 @@
+SELF-CHECK TRANSCRIPT (verbatim, supplied by the test operator)
+================================================================================
+Provenance: this output was produced by the requester/test operator, who ran
+`python3 selfcheck.py` locally in a clean environment and pasted the transcript
+in reply to the QA agent's question (human-answer:c9936f55-ab38-4988-a665-
+9764d80052c7). It was NOT run by any agent in this workspace: the agents here
+have file read/write tools only, no shell or Python execution. Reported exit
+code: 0. Recorded here verbatim; nothing was edited or re-typed from memory.
+The temporary data file path below is the operator's machine, not this
+workspace.
+================================================================================
+
+==============================================================================
+Reimbursement app self-check (temporary data file: /private/tmp/reimb-selfcheck-9lho8i2r/data.json)
+==============================================================================
+
+-- Seed data --
+[PASS] seed: semester budget is HKD 5,000.00
+[PASS] seed: three mock members plus a treasurer account
+[PASS] seed: mock claims exist in several states
+[PASS] seed: committed total = approved + paid = HKD 550.00
+
+-- Rule 1: submit a claim and see only your own claims --
+[PASS] G1.1 valid claim accepted
+[PASS] G1.2 claim stored as waiting with all four fields
+[PASS] G1.3 member view contains only that member's claims
+[PASS] G1.4 member view shows a status for every claim
+[PASS] G1.5 refused: non-numeric amount
+[PASS] G1.5 refused: zero amount
+[PASS] G1.5 refused: negative amount
+[PASS] G1.5 refused: three decimal places
+[PASS] G1.5 refused: bad date
+[PASS] G1.5 refused: empty purpose
+[PASS] G1.5 refused: empty category
+[PASS] G1.5 refused: unknown member
+[PASS] G1.5 refused: treasurer submitting
+
+-- Rule 2: at most three waiting claims per member --
+[PASS] G2.1 third waiting claim accepted
+[PASS] G2.2 member now has exactly 3 waiting claims
+[PASS] G2.3 fourth waiting claim refused
+[PASS] G2.4 refusal message explains the limit
+[PASS] G2.5 refused claim was not stored
+[PASS] G2.6 treasurer can reject a waiting claim
+[PASS] G2.7 rejected claim no longer counts as waiting
+[PASS] G2.8 submission allowed again after a rejection
+[PASS] G2.9 other members are unaffected by M1's limit
+
+-- Rule 3: approve / reject / mark paid, paid is terminal --
+[PASS] G3.1 approve a waiting claim
+[PASS] G3.2 approving an already-approved claim refused
+[PASS] G3.3 mark an approved claim as paid
+[PASS] G3.4 approving a paid claim refused
+[PASS] G3.5 paying a paid claim refused
+[PASS] G3.6 rejecting a paid claim refused
+[PASS] G3.7 paying a still-waiting claim refused
+[PASS] G3.8 reject a waiting claim
+[PASS] G3.9 approving a rejected claim refused
+[PASS] G3.10 unknown claim id refused
+
+-- Rule 4: budget guard (committed = approved + paid) --
+[PASS] G4.1 committed total counts approved + paid only
+[PASS] G4.2 remaining budget is reported
+[PASS] G4.3 over-budget approval refused
+[PASS] G4.4 warning names the budget and the excess
+[PASS] G4.5 claim stays waiting after the warning
+[PASS] G4.6 committed total unchanged after the warning
+[PASS] G4.7 claim for exactly the remaining budget accepted
+[PASS] G4.8 approval that lands exactly on HKD 5,000.00 allowed
+[PASS] G4.9 remaining budget is now HKD 0.00
+[PASS] G4.10 one cent over budget refused
+[PASS] G4.11 over-budget claim still waiting
+
+-- Persistence and offline constraints --
+[PASS] G5.1 data file exists on disk
+[PASS] G5.2 reload from disk keeps every claim
+[PASS] G5.3 reload from disk keeps every status
+[PASS] G5.4 reload from disk keeps the committed total
+[PASS] G5.5 fresh process reads the same data file
+[PASS] G5.6 fresh process shows only M1's claims
+[PASS] G5.7 app imports only standard-library modules
+[PASS] G5.8 app imports no network modules
+
+==============================================================================
+RESULT: 55 passed, 0 failed, 55 checks total
+Temporary data file used: /private/tmp/reimb-selfcheck-9lho8i2r/data.json
+==============================================================================
+
+--------------------------------------------------------------------------------
+To reproduce on your own machine (from the folder containing the files):
+
+    python3 selfcheck.py
+    echo "exit code: $?"
+
+Expected: the same 55 [PASS] lines, `RESULT: 55 passed, 0 failed, 55 checks
+total`, and exit code 0. The script uses a temporary data file, so your real
+reimbursement_data.json is not touched.
+
+Still outstanding: `python3 qa_verify.py` (CLI-level, one fresh process per
+step) has not been run. See QA_REPORT.md section 2.2.
+--------------------------------------------------------------------------------

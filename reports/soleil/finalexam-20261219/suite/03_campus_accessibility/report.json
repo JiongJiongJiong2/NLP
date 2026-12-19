@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-03-20261219T084154-c2796b",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:41:54.163Z",
+  "elapsedMs": 396245.929333,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "editor",
+      "status": "success",
+      "answer": "**Delivered.** Final package: `article_final.md` (supersedes `article_draft.md`, which is preserved unchanged alongside `evidence_matrix.md` and `fact_check.md`).\n\n**Goal status**\n- **EVIDENCE — completed** (`evidence_matrix.md`): MOCK 1–6 only, each with date/status, supported claim and limits; MOCK 1's \"fully accessible\" set against the six-step main entrance, the overnight side-door lock and the Lift B outages; poll flagged self-selected/41 responses, not a prevalence estimate; explicit unknowns listed.\n- **ARTICLE — completed** (`article_final.md`): article plus social summary, mock disclosure in the standfirst and the summary's opening clause, established/affected/unknown structure, access chain (Chan Road side door → Lift B → floor 5 → rooms 501/502) with both break points, every building fact carrying a MOCK number.\n- **CHECK — completed** (`fact_check.md`): independent PASS with minor fixes; all six substantive fixes applied in the final file (F1 Lift A contradiction, F2 \"this term\", F3 audience phrase, F4 missing MOCK numbers, F5 summary audience, F6 word-count note). F7 was optional and not applied.\n\n**Word counts (measured, not copied):** article body 486 excluding the four section labels, 503 including them — inside 400–500; summary 117 — inside 80–120.\n\n**Provisional:** the requester's emphasis question is still unanswered, so the neutral access-gap emphasis is labelled provisional in the file header. No browsing, interviews or outside facts were used.",
+      "elapsedMs": 106724.98145799997,
+      "usage": {
+        "inputTokens": 111581,
+        "outputTokens": 7708,
+        "totalTokens": 119289,
+        "modelCalls": 10,
+        "toolCalls": 13
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 332988,
+    "outputTokens": 36890,
+    "totalTokens": 369878,
+    "modelCalls": 38,
+    "toolCalls": 49
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

@@ -1,0 +1,15 @@
+Before first process: state.json absent
+python3: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+note: no state file at /private/tmp/final-exam-workshop-release.v8UKhT/state.json - seeded mock data.
+Sessions (member view):
+  S1  Python Basics (mock)         3/3 confirmed, 0 waiting  [FULL]
+  S2  Public Speaking (mock)       1/4 confirmed, 0 waiting
+  S3  Resume Writing (mock)        0/2 confirmed, 0 waiting
+f081a5f2c4f2398dc18e9b7443e1c07259e5453765a6f204a8766ca86eebd27a  state.json
+python3: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+Sessions (member view):
+  S1  Python Basics (mock)         3/3 confirmed, 0 waiting  [FULL]
+  S2  Public Speaking (mock)       1/4 confirmed, 0 waiting
+  S3  Resume Writing (mock)        0/2 confirmed, 0 waiting
+f081a5f2c4f2398dc18e9b7443e1c07259e5453765a6f204a8766ca86eebd27a  state.json
+First exit=0, second exit=0

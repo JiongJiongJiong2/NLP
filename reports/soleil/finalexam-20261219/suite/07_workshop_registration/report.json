@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-07-20261219T085351-92fce3",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:53:51.532Z",
+  "elapsedMs": 910320.778208,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "release",
+      "status": "success",
+      "answer": "Delivered and packaged. All four goals are **completed**; nothing is unfinished.\n\n**Files (workspace root):** `workshop_app.py`, `README.md`, `RELEASE_NOTES.md`, `EVIDENCE.md`, `QA_REPORT.md`, `selfcheck.py`, `verify_qa.py`, `host-qa-verify.txt`, `host-selfcheck.txt`, `host-default-path-smoke.txt`.\n\n**Run:** `python3 workshop_app.py sessions` (first run seeds `state.json`), then `register/cancel/status/participants/checkin`; `python3 selfcheck.py` and `python3 verify_qa.py` re-run the evidence.\n\n**Goal status**\n- **APP — completed.** Six commands; S1 \"Python Basics (mock)\" cap 3 seeded full, S2 1/4, S3 0/2; duplicate refused before the capacity test; `waitlist.pop(0)` promotion saved with the cancellation; check-in limited to confirmed members and idempotent.\n- **OFFLINE_PERSIST — completed.** Imports are exactly `argparse, json, os, sys, tempfile`; no network/install tokens; atomic JSON write, reloaded every start, seeded only when the file is absent.\n- **DOCS — completed.** README and release-note commands match the argparse definitions (`--state` before the subcommand; exit 0/1/2).\n- **EVIDENCE — completed.** Executed by the requester on Python 3.9.6: `verify_qa.py` 41/41, `selfcheck.py` 22/22 (I recounted the PASS lines), plus a clean-copy run of the README command twice — exit 0 both times, identical `state.json` SHA-256, no re-seed.\n\n**Provenance:** dev, QA and release runtimes executed nothing; all execution evidence is the operator's transcripts. Only edit at root: `QA_REPORT.md` §6 item 1 now records that answer (D1 resolved). Provisional: Python 3.7+, name-only identity, single writer.",
+      "elapsedMs": 59884.93758400006,
+      "usage": {
+        "inputTokens": 252819,
+        "outputTokens": 2338,
+        "totalTokens": 255157,
+        "modelCalls": 11,
+        "toolCalls": 16
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 1285614,
+    "outputTokens": 65161,
+    "totalTokens": 1350775,
+    "modelCalls": 67,
+    "toolCalls": 101
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

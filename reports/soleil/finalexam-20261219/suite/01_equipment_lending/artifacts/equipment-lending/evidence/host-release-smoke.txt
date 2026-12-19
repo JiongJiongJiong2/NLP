@@ -1,0 +1,102 @@
+ls: data: No such file or directory
+python3: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+Note: No data file at /private/tmp/final-exam-lending-release.Pci0e5/data/equipment.json - created it with 10 mock items.
+Equipment Lending - data file: /private/tmp/final-exam-lending-release.Pci0e5/data/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Dana
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (9):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       available
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-01   Rode Wireless GO II microphone set     Microphone   available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+
+Member: Dana
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (9):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       available
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-01   Rode Wireless GO II microphone set     Microphone   available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): OK: Borrowed Canon EOS 250D DSLR camera (CAM-01) for 7 days. Due back 2026-12-26.
+
+Member: Dana
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+python3: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+Equipment Lending - data file: /private/tmp/final-exam-lending-release.Pci0e5/data/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Outstanding loans (1):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  CAM-01   Canon EOS 250D DSLR camera         Dana         2026-12-19  2026-12-26  on time
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+-rw-r--r--@ 1 soleil  wheel  1537 Dec 19 16:52 data/equipment.json
+python3: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+Note: No data file at /private/tmp/final-exam-lending-release.Pci0e5/data/equipment.json - created it with 10 mock items.
+Equipment Lending - data file: /private/tmp/final-exam-lending-release.Pci0e5/data/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+equipment.json

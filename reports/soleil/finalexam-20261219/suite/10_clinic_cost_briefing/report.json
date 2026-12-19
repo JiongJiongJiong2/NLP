@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-10-20261219T084154-4fce78",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:41:54.154Z",
+  "elapsedMs": 396089.130916,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "editor",
+      "status": "success",
+      "answer": "Package complete. All five goals are done, with the checker's fixes applied in place.\n\n**Files**\n- `briefing.md` — briefing, fee table and social post (7,483 bytes; artifact_check clean)\n- `factbase.md` — source-tagged fact base (unchanged)\n- `check-report.md` — independent check (unchanged)\n\n**Goal status**\n- **SOURCE_BASE — completed.** 18 tagged items, conflict note on the 2023 \"free\" FAQ vs the 2026–27 list, coverage map, 11 unknowns.\n- **FEE_TABLE — completed.** Status column (Known (mock) / At cost — amount unknown / At cost — floor only / Not yet announced / Not stated / Outdated); no gap filled.\n- **BRIEFING — completed.** 492 words (re-measured with text_stats after edits; in 400–500). Mock caveat in the first sentence; HKD 60 / HKD 250, three days of basic medicines, at-cost items, auto-enrolment, 80% up to HKD 2,000, 90-day window; unknowns stated.\n- **SOCIAL_POST — completed.** 112 words (in 80–120), six-item checklist, mock caveat in heading and closing line.\n- **VERIFY — completed.** Verdict pass, six minor fixes; F1–F6 and F7(b) now applied, F7(a) kept deliberately with corrected counts.\n\n**Limits:** MOCK 2 and MOCK 4 are undated, so those terms are of unknown currency (stated in the file). Source exclusivity is not auditable from the artifact — only that no outside fact, contact or link appears in the text.",
+      "elapsedMs": 94075.745459,
+      "usage": {
+        "inputTokens": 229342,
+        "outputTokens": 4771,
+        "totalTokens": 234113,
+        "modelCalls": 16,
+        "toolCalls": 25
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 493850,
+    "outputTokens": 32258,
+    "totalTokens": 526108,
+    "modelCalls": 47,
+    "toolCalls": 65
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

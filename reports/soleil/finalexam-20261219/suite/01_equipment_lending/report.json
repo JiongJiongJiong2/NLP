@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-01-20261219T084154-c31a87",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:41:54.163Z",
+  "elapsedMs": 746562.4880840001,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "release",
+      "status": "success",
+      "answer": "Delivered: **Equipment Lending 1.0.0** in `equipment-lending/`.\n\n**Goal status**\n- **APP — completed.** `lending.py` (Python 3, stdlib only): 10 mock items with unique IDs, categories, statuses; member availability list and 7-day borrow; third item refused with a message naming the two held; manager outstanding/`OVERDUE` list, returns, maintenance mark/clear that blocks borrowing.\n- **PERSIST — completed.** One local JSON file, atomic write, reloaded on start; missing file seeded, corrupt file backed up and reseeded. Imports: json, os, shutil, sys, datetime only.\n- **DOCS — completed.** `README.md` (prerequisites, start, member/manager usage, data location, reset, assumptions, limitations) and `RELEASE-NOTES.md` (version, file table, rule-to-evidence map).\n- **EVIDENCE — completed.** `evidence/QA-REPORT.md`, `host-qa-verify.txt` (42 checks, 0 failed, exit 0), `selfcheck-output.txt` (32 PASS), `host-release-smoke.txt` (README walkthrough), `PACKAGE-CHECK.md`, `qa_verify.py`, `QA-RUN.md`.\n\n**Provenance:** no agent had a shell. All quoted output was executed by the requester's test operator and stored in `evidence/`; I only inspected source and files this step. Unfixed defects D1–D3 and five provisional assumptions are listed in `RELEASE-NOTES.md`.",
+      "elapsedMs": 35855.347542,
+      "usage": {
+        "inputTokens": 205209,
+        "outputTokens": 1906,
+        "totalTokens": 207115,
+        "modelCalls": 9,
+        "toolCalls": 15
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 1228980,
+    "outputTokens": 68396,
+    "totalTokens": 1297376,
+    "modelCalls": 59,
+    "toolCalls": 84
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "npm run check": {
+    "steps": [
+      "typecheck",
+      "test",
+      "build"
+    ],
+    "passed": 182,
+    "failed": 0,
+    "elapsedSeconds": 6.43
+  },
+  "npm run demo": {
+    "mode": "mock",
+    "executed": 2,
+    "total": 2,
+    "elapsedSeconds": 0.39
+  },
+  "softwareDeliverableChecks": {
+    "01": {
+      "selfcheckPassed": 32,
+      "qaPassed": 42
+    },
+    "02": {
+      "selfcheckPassed": 55,
+      "qaPassed": 51
+    },
+    "07": {
+      "selfcheckPassed": 22,
+      "qaPassed": 41
+    },
+    "08": {
+      "selfcheckPassed": 22,
+      "additionalEdgeCase": "Malformed state missing item.id reproduced a KeyError"
+    }
+  }
+}

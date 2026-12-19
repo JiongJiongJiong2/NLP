@@ -1,0 +1,227 @@
+Scratch state file: /private/tmp/workshop-qa-e4vionr6/state.json
+Delivered state.json present before run: False
+
+=== R1: member views sessions, registers, cancels, sees status ===
+$ python3 workshop_app.py --state <scratch>/state.json sessions
+Sessions (member view):
+  S1  Python Basics (mock)         3/3 confirmed, 0 waiting  [FULL]
+  S2  Public Speaking (mock)       1/4 confirmed, 0 waiting
+  S3  Resume Writing (mock)        0/2 confirmed, 0 waiting
+note: no state file at /private/tmp/workshop-qa-e4vionr6/state.json - seeded mock data.
+  [exit 0]
+
+PASS [R1] sessions exits 0
+PASS [R1] exactly three sessions listed
+PASS [R1] S1 seeded already full and flagged [FULL]
+PASS [R1] S2 seeded 1/4
+PASS [R1] S3 seeded 0/2
+PASS [R1] all three sessions carry a (mock) label
+$ python3 workshop_app.py --state <scratch>/state.json sessions
+Sessions (member view):
+  S1  Python Basics (mock)         3/3 confirmed, 0 waiting  [FULL]
+  S2  Public Speaking (mock)       1/4 confirmed, 0 waiting
+  S3  Resume Writing (mock)        0/2 confirmed, 0 waiting
+  [exit 0]
+
+PASS [R1] seed happens only once (no re-seed note on second run)
+$ python3 workshop_app.py --state <scratch>/state.json register S2 erin
+OK: erin registered for S2 - CONFIRMED place (2/4).
+  [exit 0]
+
+PASS [R1] register on a session with space -> CONFIRMED, exit 0
+$ python3 workshop_app.py --state <scratch>/state.json status erin
+Status for erin:
+  S2  Public Speaking (mock)       CONFIRMED
+  [exit 0]
+
+PASS [R1] status shows CONFIRMED for erin
+$ python3 workshop_app.py --state <scratch>/state.json cancel S2 erin
+OK: erin cancelled their confirmed place in S2.
+No waiting list for S2; the place is now free.
+  [exit 0]
+
+PASS [R1] cancel of a confirmed place succeeds, exit 0
+$ python3 workshop_app.py --state <scratch>/state.json status erin
+Status for erin: no registrations.
+  [exit 0]
+
+PASS [R1] status after cancel reports no registrations
+$ python3 workshop_app.py --state <scratch>/state.json cancel S2 erin
+ERROR: erin has no registration for S2.
+  [exit 1]
+
+PASS [R1] cancelling a non-registration is refused, exit 1
+$ python3 workshop_app.py --state <scratch>/state.json register S9 erin
+ERROR: unknown session 'S9' (run: sessions)
+  [exit 1]
+
+PASS [R1] unknown session is refused, exit 1
+=== R2: duplicate registration for the same session is refused ===
+$ python3 workshop_app.py --state <scratch>/state.json register S2 dana
+ERROR: dana is already registered for S2 with a confirmed place.
+  [exit 1]
+
+PASS [R2] duplicate of a confirmed place refused, exit 1
+$ python3 workshop_app.py --state <scratch>/state.json register S2 DANA
+ERROR: dana is already registered for S2 with a confirmed place.
+  [exit 1]
+
+PASS [R2] duplicate detected case-insensitively (DANA vs dana), exit 1
+$ python3 workshop_app.py --state <scratch>/state.json register S1 frank
+OK: frank registered for S1 - session FULL, added to WAITING LIST at position 1.
+  [exit 0]
+
+PASS [R2] first registration on the full session joins waitlist at 1
+$ python3 workshop_app.py --state <scratch>/state.json register S1 frank
+ERROR: frank is already on the waiting list for S1 (position 1).
+  [exit 1]
+
+PASS [R2] duplicate of a waiting-list place refused, exit 1
+=== R3: FIFO waiting list, earliest waiter promoted on cancel ===
+$ python3 workshop_app.py --state <scratch>/state.json register S1 grace
+OK: grace registered for S1 - session FULL, added to WAITING LIST at position 2.
+  [exit 0]
+
+$ python3 workshop_app.py --state <scratch>/state.json register S1 heidi
+OK: heidi registered for S1 - session FULL, added to WAITING LIST at position 3.
+  [exit 0]
+
+PASS [R3] third waiter queued at position 3
+$ python3 workshop_app.py --state <scratch>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 3 waiting]
+Confirmed:
+  1. alice
+  2. ben
+  3. chloe
+Waiting list:
+  1. frank
+  2. grace
+  3. heidi
+  [exit 0]
+
+PASS [R3] waitlist listed in arrival order frank, grace, heidi
+$ python3 workshop_app.py --state <scratch>/state.json cancel S1 alice
+OK: alice cancelled their confirmed place in S1.
+PROMOTED: frank moved from the waiting list to a CONFIRMED place in S1 (3/3).
+  [exit 0]
+
+PASS [R3] cancelling a confirmed member promotes the earliest waiter
+$ python3 workshop_app.py --state <scratch>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS [R3] promoted member is confirmed and off the waitlist
+PASS [R3] cancelled member gone from the participant list
+PASS [R3] confirmed count back at capacity (3/3)
+$ python3 workshop_app.py --state <scratch>/state.json status frank
+Status for frank:
+  S1  Python Basics (mock)         CONFIRMED
+  [exit 0]
+
+PASS [R3] promoted member's own status reads CONFIRMED
+$ python3 workshop_app.py --state <scratch>/state.json status grace
+Status for grace:
+  S1  Python Basics (mock)         WAITING LIST position 1
+  [exit 0]
+
+PASS [R3] next waiter's status reads WAITING LIST position 1
+$ python3 workshop_app.py --state <scratch>/state.json register S3 ivan
+OK: ivan registered for S3 - CONFIRMED place (1/2).
+  [exit 0]
+
+$ python3 workshop_app.py --state <scratch>/state.json register S3 judy
+OK: judy registered for S3 - CONFIRMED place (2/2).
+  [exit 0]
+
+$ python3 workshop_app.py --state <scratch>/state.json register S3 kim
+OK: kim registered for S3 - session FULL, added to WAITING LIST at position 1.
+  [exit 0]
+
+PASS [R3] S3 fills to capacity then queues kim at position 1
+$ python3 workshop_app.py --state <scratch>/state.json cancel S3 ivan
+OK: ivan cancelled their confirmed place in S3.
+PROMOTED: kim moved from the waiting list to a CONFIRMED place in S3 (2/2).
+  [exit 0]
+
+PASS [R3] S3 promotion picks kim (only waiter)
+=== R4: organizer participant list and check-in ===
+$ python3 workshop_app.py --state <scratch>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS [R4] participant list has Confirmed and Waiting list sections
+$ python3 workshop_app.py --state <scratch>/state.json checkin S1 ben
+OK: ben checked in for S1.
+  [exit 0]
+
+PASS [R4] organizer checks a confirmed participant in, exit 0
+$ python3 workshop_app.py --state <scratch>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben  [checked in]
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS [R4] check-in mark appears in the participant list
+$ python3 workshop_app.py --state <scratch>/state.json checkin S1 ben
+OK: ben was already checked in for S1.
+  [exit 0]
+
+PASS [R4] repeat check-in is idempotent, exit 0
+$ python3 workshop_app.py --state <scratch>/state.json checkin S1 grace
+ERROR: grace is on the waiting list for S1 (position 1), not confirmed; cannot check in.
+  [exit 1]
+
+PASS [R4] waiting-list member cannot be checked in, exit 1
+$ python3 workshop_app.py --state <scratch>/state.json checkin S1 nobody
+ERROR: nobody is not registered for S1.
+  [exit 1]
+
+PASS [R4] unregistered member cannot be checked in, exit 1
+=== Persistence: state survives process restart ===
+PASS [P] on-disk S1 confirmed == [ben, chloe, frank]
+PASS [P] on-disk S1 waitlist == [grace, heidi]
+PASS [P] on-disk S1 checked_in == [ben]
+$ python3 workshop_app.py --state <scratch>/state.json status frank
+Status for frank:
+  S1  Python Basics (mock)         CONFIRMED
+  [exit 0]
+
+PASS [P] a brand-new process reloads the promoted place from disk
+$ python3 workshop_app.py --state <scratch>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben  [checked in]
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS [P] a brand-new process reloads the check-in mark from disk
+=== Offline compliance: standard-library imports only ===
+PASS [A] workshop_app.py imports only ['argparse', 'json', 'os', 'sys', 'tempfile']
+PASS [A] no network / install / subprocess tokens in workshop_app.py
+PASS [S] delivered state.json untouched by this harness
+
+Checks run: 41, passed: 41, failed: 0
+RESULT: PASS - all checks passed.

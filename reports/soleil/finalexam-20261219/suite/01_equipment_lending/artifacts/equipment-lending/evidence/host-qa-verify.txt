@@ -1,0 +1,842 @@
+QA run date (local clock): 2026-12-19
+Temporary data file: /private/tmp/qa-lending-plpder3o/equipment.json
+App under test: <WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-01-20261219T084154-c31a87/artifacts/equipment-lending/lending.py
+
+
+===== R1a fresh start: member lists available items =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nAlice\n1\n4\n3\n'
+Note: No data file at /private/tmp/qa-lending-plpder3o/equipment.json - created it with 10 mock items.
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (9):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       available
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-01   Rode Wireless GO II microphone set     Microphone   available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R1a fresh start: member lists available items (exit 0) =====
+
+PASS  R1.0 app starts, seeds a data file and exits cleanly
+PASS  R1.1 available list has 9 items (10 minus the maintenance item)
+PASS  R1.2 maintenance item CAM-03 is not in the available list
+PASS  R1.3 all nine borrowable items are listed
+
+===== R1b Alice borrows CAM-01 =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nAlice\n2\nCAM-01\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (9):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       available
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-01   Rode Wireless GO II microphone set     Microphone   available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): OK: Borrowed Canon EOS 250D DSLR camera (CAM-01) for 7 days. Due back 2026-12-26.
+
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R1b Alice borrows CAM-01 (exit 0) =====
+
+PASS  R1.4 borrowing an available item succeeds
+PASS  R1.5 the confirmation states the due date (today + 7 days)
+PASS  R1.6 stored loan has borrower, borrow date and due date
+PASS  R1.7 stored loan is exactly 7 days
+PASS  R1.8 borrowed item is no longer 'available' in the data file
+
+===== R1c Bob tries to borrow the same item =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nBob\n2\nCAM-01\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Bob
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (8):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-01   Rode Wireless GO II microphone set     Microphone   available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): REFUSED: Canon EOS 250D DSLR camera (CAM-01) is already on loan to Alice.
+
+Member: Bob
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R1c Bob tries to borrow the same item (exit 0) =====
+
+PASS  R1.9 an item already on loan cannot be borrowed again
+
+===== R2a Alice borrows a second item (MIC-01) =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nAlice\n2\nMIC-01\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (8):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-01   Rode Wireless GO II microphone set     Microphone   available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): OK: Borrowed Rode Wireless GO II microphone set (MIC-01) for 7 days. Due back 2026-12-26.
+
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R2a Alice borrows a second item (MIC-01) (exit 0) =====
+
+PASS  R2.1 a second item can be borrowed
+
+===== R2b Alice attempts a third item (PRJ-01) =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nAlice\n2\nPRJ-01\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (7):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): REFUSED: Alice already holds 2 items, which is the maximum of 2 (CAM-01, MIC-01). Return one before borrowing another.
+
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R2b Alice attempts a third item (PRJ-01) (exit 0) =====
+
+PASS  R2.2 the third borrow is refused with a clear message
+PASS  R2.3 the refusal names the two items already held
+PASS  R2.4 the refusal leaves the data file byte-for-byte unchanged
+PASS  R2.5 PRJ-01 is still available and Alice still holds exactly 2
+
+===== R3a manager lists outstanding loans =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '2\n1\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Outstanding loans (2):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  CAM-01   Canon EOS 250D DSLR camera         Alice        2026-12-19  2026-12-26  on time
+  MIC-01   Rode Wireless GO II microphone set Alice        2026-12-19  2026-12-26  on time
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R3a manager lists outstanding loans (exit 0) =====
+
+PASS  R3.1 outstanding list shows both loans with borrower and dates
+PASS  R3.2 no loan is flagged OVERDUE while its due date is in the future
+(edited a COPY of the data file: /private/tmp/qa-lending-plpder3o/overdue-copy.json, CAM-01 due_date -> 2026-12-17)
+
+
+===== R3b manager lists loans with CAM-01 due date in the past =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/overdue-copy.json
+  stdin: '2\n1\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/overdue-copy.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Outstanding loans (2):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  CAM-01   Canon EOS 250D DSLR camera         Alice        2026-12-19  2026-12-17  OVERDUE
+  MIC-01   Rode Wireless GO II microphone set Alice        2026-12-19  2026-12-26  on time
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R3b manager lists loans with CAM-01 due date in the past (exit 0) =====
+
+PASS  R3.3 the past-due loan is flagged OVERDUE
+PASS  R3.4 the not-yet-due loan is not flagged
+PASS  R3.5 exactly one loan is flagged OVERDUE
+
+===== R3c manager records the return of the overdue CAM-01 =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/overdue-copy.json
+  stdin: '2\n2\nCAM-01\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/overdue-copy.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Outstanding loans (2):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  CAM-01   Canon EOS 250D DSLR camera         Alice        2026-12-19  2026-12-17  OVERDUE
+  MIC-01   Rode Wireless GO II microphone set Alice        2026-12-19  2026-12-26  on time
+Item ID being returned (blank to cancel): OK: Returned Canon EOS 250D DSLR camera (CAM-01) from Alice (returned late; it was due 2026-12-17). The item is available again.
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R3c manager records the return of the overdue CAM-01 (exit 0) =====
+
+PASS  R3.6 recording the return succeeds and notes it was late
+PASS  R3.7 the returned item is free again (status available, loan gone)
+
+===== R3d another member lists available items after the return =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/overdue-copy.json
+  stdin: '1\nBob\n1\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/overdue-copy.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Bob
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (8):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       available
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+
+Member: Bob
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R3d another member lists available items after the return (exit 0) =====
+
+PASS  R3.8 the returned item is back in the available list
+
+===== R3e manager tries to return CAM-01 a second time =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/overdue-copy.json
+  stdin: '2\n2\nCAM-01\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/overdue-copy.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Outstanding loans (1):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  MIC-01   Rode Wireless GO II microphone set Alice        2026-12-19  2026-12-26  on time
+Item ID being returned (blank to cancel): REFUSED: Canon EOS 250D DSLR camera (CAM-01) is not on loan, so there is nothing to return.
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R3e manager tries to return CAM-01 a second time (exit 0) =====
+
+PASS  R3.9 returning an item that is not on loan is refused
+
+===== R4a manager marks PRJ-02 under maintenance =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '2\n3\nPRJ-02\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+All items:
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       on loan
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  CAM-03   GoPro Hero 11 action camera            Camera       under maintenance
+  MIC-01   Rode Wireless GO II microphone set     Microphone   on loan
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to mark under maintenance (blank to cancel): OK: BenQ MH733 projector (PRJ-02) is now under maintenance and cannot be borrowed.
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R4a manager marks PRJ-02 under maintenance (exit 0) =====
+
+PASS  R4.1 marking an item under maintenance succeeds
+PASS  R4.2 the data file records status 'under maintenance'
+
+===== R4b member lists available items =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nCarol\n1\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (6):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R4b member lists available items (exit 0) =====
+
+PASS  R4.3 the maintenance item is removed from the available list
+
+===== R4c Carol tries to borrow the maintenance item =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nCarol\n2\nPRJ-02\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (6):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): REFUSED: BenQ MH733 projector (PRJ-02) is under maintenance and cannot be borrowed.
+
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R4c Carol tries to borrow the maintenance item (exit 0) =====
+
+PASS  R4.4 borrowing a maintenance item is refused
+PASS  R4.5 the refused borrow created no loan
+
+===== R4d manager clears the maintenance mark =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '2\n4\nPRJ-02\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+All items:
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       on loan
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  CAM-03   GoPro Hero 11 action camera            Camera       under maintenance
+  MIC-01   Rode Wireless GO II microphone set     Microphone   on loan
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    under maintenance
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to make available again (blank to cancel): OK: BenQ MH733 projector (PRJ-02) is available again.
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R4d manager clears the maintenance mark (exit 0) =====
+
+PASS  R4.6 clearing maintenance succeeds
+
+===== R4e member lists available items again =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nCarol\n1\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (7):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R4e member lists available items again (exit 0) =====
+
+PASS  R4.7 the restored item is back in the available list
+
+===== R4f Carol borrows the restored item =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nCarol\n2\nPRJ-02\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Available items (7):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    available
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+Item ID to borrow (blank to cancel): OK: Borrowed BenQ MH733 projector (PRJ-02) for 7 days. Due back 2026-12-26.
+
+Member: Carol
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R4f Carol borrows the restored item (exit 0) =====
+
+PASS  R4.8 the restored item can now be borrowed
+
+===== R5a restart: Alice checks her own loans =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '1\nAlice\n3\n4\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Your name: 
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Your outstanding loans (2 of max 2):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  CAM-01   Canon EOS 250D DSLR camera         Alice        2026-12-19  2026-12-26  on time
+  MIC-01   Rode Wireless GO II microphone set Alice        2026-12-19  2026-12-26  on time
+
+Member: Alice
+  1) List available items
+  2) Borrow an item (7 days)
+  3) My current loans
+  4) Back to main menu
+Choose 1-4: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R5a restart: Alice checks her own loans (exit 0) =====
+
+PASS  R5.1 Alice's two loans survive the restart
+
+===== R5b restart: manager lists outstanding loans =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '2\n1\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Outstanding loans (3):
+  ID       ITEM                               BORROWER     BORROWED    DUE         STATE
+  CAM-01   Canon EOS 250D DSLR camera         Alice        2026-12-19  2026-12-26  on time
+  MIC-01   Rode Wireless GO II microphone set Alice        2026-12-19  2026-12-26  on time
+  PRJ-02   BenQ MH733 projector               Carol        2026-12-19  2026-12-26  on time
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R5b restart: manager lists outstanding loans (exit 0) =====
+
+PASS  R5.2 all three loans survive the restart
+
+===== R5c restart: manager lists all items =====
+$ python3 lending.py --data /private/tmp/qa-lending-plpder3o/equipment.json
+  stdin: '2\n5\n6\n3\n'
+Equipment Lending - data file: /private/tmp/qa-lending-plpder3o/equipment.json
+
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: 
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+All items (10):
+  ID       ITEM                                   CATEGORY     STATUS
+  CAM-01   Canon EOS 250D DSLR camera             Camera       on loan
+  CAM-02   Sony ZV-1 vlogging camera              Camera       available
+  CAM-03   GoPro Hero 11 action camera            Camera       under maintenance
+  MIC-01   Rode Wireless GO II microphone set     Microphone   on loan
+  MIC-02   Shure SM58 vocal microphone            Microphone   available
+  MIC-03   Zoom H5 audio recorder                 Microphone   available
+  PRJ-01   Epson EB-X51 projector                 Projector    available
+  PRJ-02   BenQ MH733 projector                   Projector    on loan
+  LGT-01   Neewer LED panel light kit             Lighting     available
+  TRP-01   Manfrotto Befree tripod                Tripod       available
+
+Manager
+  1) List outstanding loans (overdue flagged)
+  2) Record a return
+  3) Mark an item under maintenance
+  4) Clear maintenance (make available again)
+  5) List all items
+  6) Back to main menu
+Choose 1-6: 
+Main menu
+  1) Member
+  2) Manager
+  3) Quit
+Choose 1-3: Bye.
+===== end R5c restart: manager lists all items (exit 0) =====
+
+PASS  R5.3 the seeded maintenance mark on CAM-03 survives the restart
+PASS  R5.4 the loan taken in R4f survives the restart
+PASS  R5.5 with no --data flag the app creates data/equipment.json next to itself
+imports found in lending.py: ['datetime', 'json', 'os', 'shutil', 'sys']
+PASS  R6.1 every import in lending.py is a standard-library module
+PASS  R6.2 no network-capable module is imported
+PASS  R6.3 no network or package-install tokens appear in the source
+imports found in selfcheck.py: ['datetime', 'json', 'lending', 'os', 'shutil', 'sys', 'tempfile']
+PASS  R6.4 selfcheck.py imports only the standard library plus the local app
+
+(project data file <WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-01-20261219T084154-c31a87/artifacts/equipment-lending/data/equipment.json: absent)
+PASS  R7.1 the QA run kept all of its state inside the temporary folder
+
+checks run: 42, failed: 0
+RESULT: PASS (all checks passed)

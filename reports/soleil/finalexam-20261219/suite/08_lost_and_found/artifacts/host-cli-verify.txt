@@ -1,0 +1,153 @@
+Python 3.9.6
+$ lostfound.py --data state.json reset --yes
+reset /private/tmp/exam-lostfound-f-5i7o9dtn/state.json to seed data: 10 items, 3 claims
+exit= 0
+$ lostfound.py --data state.json organizer list
+ID      STATUS        CATEGORY     FOUND       DESCRIPTION
+LF-001  stored        Electronics  2026-09-02  Black wireless earbuds in a white charging case  [MOCK]
+LF-002  stored        Clothing     2026-09-03  Navy blue hoodie, size M, left in the common room  [MOCK]
+LF-003  claim pending Stationery   2026-09-05  Green A5 notebook with lecture notes inside  [MOCK]
+LF-004  stored        Keys         2026-09-06  Single brass key on a red keyring  [MOCK]
+LF-005  stored        Sports       2026-09-08  Blue badminton racket in a black cover  [MOCK]
+LF-006  returned      Electronics  2026-09-10  USB-C charger with a slightly frayed cable  [MOCK]
+LF-007  stored        Bags         2026-09-11  Grey canvas tote bag with a society pin on the strap  [MOCK]
+LF-008  disposed      Drinkware    2026-09-12  Insulated steel water bottle, dented lid, stickers  [MOCK]
+LF-009  stored        Books        2026-09-14  Copy of 'Introduction to Algorithms', 3rd edition  [MOCK]
+LF-010  claim pending Accessories  2026-09-15  Silver analogue wristwatch with a cracked strap  [MOCK]
+
+open conflicts: 0
+exit= 0
+$ lostfound.py --data state.json member claim --item LF-001 --name Alice Chan
+claim filed: C-0004
+C-0004  item=LF-001  member=Alice Chan       status=pending  filed=2026-12-19T09:04:33Z
+item LF-001 is now 'claim pending'
+exit= 0
+$ lostfound.py --data state.json member status --name Alice Chan
+claims filed by Alice Chan: 1
+C-0004  item=LF-001  member=Alice Chan       status=pending  filed=2026-12-19T09:04:33Z
+exit= 0
+$ lostfound.py --data state.json member claim --item LF-001 --name Ben Ortiz
+claim filed: C-0005
+C-0005  item=LF-001  member=Ben Ortiz        status=pending  filed=2026-12-19T09:04:33Z  <-- CONFLICT
+item LF-001 is now 'claim pending'
+NOTE: another member already has a pending claim on this item; the organizer has been flagged (no automatic decision).
+exit= 0
+$ lostfound.py --data state.json organizer conflicts
+CONFLICT LF-001 (claim pending): Black wireless earbuds in a white charging case
+  pending claims: C-0004, C-0005
+  members: Alice Chan, Ben Ortiz
+  action: organizer must accept one claim or reject the others
+exit= 0
+$ lostfound.py --data state.json organizer show --item LF-001
+LF-001  claim pending Electronics  2026-09-02  Black wireless earbuds in a white charging case  [MOCK]
+claims:
+C-0004  item=LF-001  member=Alice Chan       status=pending  filed=2026-12-19T09:04:33Z
+C-0005  item=LF-001  member=Ben Ortiz        status=pending  filed=2026-12-19T09:04:33Z  <-- CONFLICT
+exit= 0
+$ lostfound.py --data state.json organizer accept --claim C-0004
+claim C-0004 accepted
+C-0004  item=LF-001  member=Alice Chan       status=accepted filed=2026-12-19T09:04:33Z  decided=2026-12-19T09:04:33Z
+item LF-001 is now 'returned'
+exit= 0
+$ lostfound.py --data state.json organizer accept --claim C-0005
+ERROR: item LF-001 already has accepted claim C-0004; at most one accepted claim per item
+exit= 2
+$ lostfound.py --data state.json organizer reject --claim C-0004
+ERROR: claim C-0004 is already 'accepted' and cannot be rejected
+exit= 2
+$ lostfound.py --data state.json organizer show --item LF-001
+LF-001  returned      Electronics  2026-09-02  Black wireless earbuds in a white charging case  [MOCK]
+claims:
+C-0004  item=LF-001  member=Alice Chan       status=accepted filed=2026-12-19T09:04:33Z  decided=2026-12-19T09:04:33Z
+C-0005  item=LF-001  member=Ben Ortiz        status=pending  filed=2026-12-19T09:04:33Z  <-- CONFLICT
+exit= 0
+$ lostfound.py --data state.json organizer dispose --item LF-004
+item LF-004 is now 'disposed'
+LF-004  disposed      Keys         2026-09-06  Single brass key on a red keyring  [MOCK]
+exit= 0
+$ lostfound.py --data state.json member claim --item LF-004 --name Chloe Tan
+ERROR: item LF-004 is 'disposed' and accepts no new claims
+exit= 2
+$ lostfound.py --data state.json member claim --item LF-006 --name Chloe Tan
+ERROR: item LF-006 is 'returned' and accepts no new claims
+exit= 2
+$ lostfound.py --data state.json organizer dispose --item LF-001
+ERROR: item LF-001 is 'returned'; only a stored item can be disposed
+exit= 2
+$ lostfound.py --data state.json organizer show --item LF-001 --json
+{
+  "item": {
+    "id": "LF-001",
+    "category": "Electronics",
+    "date_found": "2026-09-02",
+    "description": "Black wireless earbuds in a white charging case",
+    "status": "returned",
+    "mock": true
+  },
+  "claims": [
+    {
+      "id": "C-0004",
+      "item_id": "LF-001",
+      "member": "Alice Chan",
+      "status": "accepted",
+      "timestamp": "2026-12-19T09:04:33Z",
+      "conflict": false,
+      "decided_at": "2026-12-19T09:04:33Z",
+      "decided_by": "organizer"
+    },
+    {
+      "id": "C-0005",
+      "item_id": "LF-001",
+      "member": "Ben Ortiz",
+      "status": "pending",
+      "timestamp": "2026-12-19T09:04:33Z",
+      "conflict": true,
+      "decided_at": null,
+      "decided_by": null
+    }
+  ]
+}
+exit= 0
+$ lostfound.py --data state.json member status --name Alice Chan --json
+{
+  "member": "Alice Chan",
+  "claims": [
+    {
+      "id": "C-0004",
+      "item_id": "LF-001",
+      "member": "Alice Chan",
+      "status": "accepted",
+      "timestamp": "2026-12-19T09:04:33Z",
+      "conflict": false,
+      "decided_at": "2026-12-19T09:04:33Z",
+      "decided_by": "organizer"
+    }
+  ]
+}
+exit= 0
+$ lostfound.py --data state.json member claim --item LF-999 --name X
+ERROR: no item with id 'LF-999' (try: organizer list)
+exit= 2
+$ lostfound.py --data state.json member status --name Nobody Here
+claims filed by Nobody Here: 0
+(no claims)
+exit= 0
+state sha256 17f57ff13923b04f213e28e0a7fe7670a053080cc35510cb62a0a50c11421118
+$ lostfound.py --data bad.json organizer list
+ID      STATUS        CATEGORY     FOUND       DESCRIPTION
+Traceback (most recent call last):
+  File "<WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-08-20261219T085421-f054ef/artifacts/lostfound.py", line 702, in <module>
+    sys.exit(main())
+  File "<WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-08-20261219T085421-f054ef/artifacts/lostfound.py", line 693, in main
+    return run(argv)
+  File "<WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-08-20261219T085421-f054ef/artifacts/lostfound.py", line 632, in run
+    print_items(items)
+  File "<WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-08-20261219T085421-f054ef/artifacts/lostfound.py", line 459, in print_items
+    print(format_item(item))
+  File "<WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-08-20261219T085421-f054ef/artifacts/lostfound.py", line 439, in format_item
+    f"{item['id']}  {item['status']:<13} {item['category']:<12} "
+KeyError: 'id'
+exit= 1
+$ lostfound.py --data bad.json organizer list
+ERROR: data file /private/tmp/exam-lostfound-f-5i7o9dtn/bad.json is not valid JSON (Expecting value: line 1 column 1 (char 0)); fix it or run: python3 lostfound.py --data /private/tmp/exam-lostfound-f-5i7o9dtn/bad.json reset --yes
+exit= 2

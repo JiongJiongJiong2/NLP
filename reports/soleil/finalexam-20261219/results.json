@@ -1,0 +1,273 @@
+{
+  "initialSuite": {
+    "startedAt": "2026-12-19T08:41:53.748Z",
+    "finishedAt": "2026-12-19T09:16:08.343Z",
+    "concurrency": 4,
+    "total": 10,
+    "runtimeSucceeded": 9,
+    "wallElapsedMs": 2054619.669,
+    "sumOfPerTaskElapsedMs": 6844546.591
+  },
+  "runtimeSettings": {
+    "provider": "ust",
+    "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+    "temperature": 0,
+    "maxModelCalls": 120,
+    "maxTasks": 40,
+    "maxTurnsPerRole": 30,
+    "timeoutMsPerRole": 600000,
+    "maxOutputTokens": 16384,
+    "maxOutputContinuations": 2,
+    "contextWindow": 32768,
+    "streamIdleTimeoutMs": 30000
+  },
+  "runs": [
+    {
+      "attempt": "suite",
+      "packageId": "01_equipment_lending",
+      "runId": "final-exam-01-20261219T084154-c31a87",
+      "startedAt": "2026-12-19T08:41:54.163Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 746562.488,
+      "modelCalls": 59,
+      "toolCalls": 84,
+      "directory": "suite/01_equipment_lending",
+      "artifacts": [
+        "artifacts/equipment-lending/README.md",
+        "artifacts/equipment-lending/RELEASE-NOTES.md",
+        "artifacts/equipment-lending/evidence/PACKAGE-CHECK.md",
+        "artifacts/equipment-lending/evidence/QA-REPORT.md",
+        "artifacts/equipment-lending/evidence/QA-RUN.md",
+        "artifacts/equipment-lending/evidence/host-qa-verify.txt",
+        "artifacts/equipment-lending/evidence/host-release-smoke.txt",
+        "artifacts/equipment-lending/evidence/qa_verify.py",
+        "artifacts/equipment-lending/evidence/selfcheck-output.txt",
+        "artifacts/equipment-lending/lending.py",
+        "artifacts/equipment-lending/selfcheck.py"
+      ],
+      "hostEvidence": [
+        "host-evidence/host-qa-verify.txt",
+        "host-evidence/host-selfcheck.txt"
+      ]
+    },
+    {
+      "attempt": "suite",
+      "packageId": "02_reimbursement_claims",
+      "runId": "final-exam-02-20261219T084154-1f80f9",
+      "startedAt": "2026-12-19T08:41:54.163Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 716925.017,
+      "modelCalls": 55,
+      "toolCalls": 73,
+      "directory": "suite/02_reimbursement_claims",
+      "artifacts": [
+        "artifacts/DELIVERY.md",
+        "artifacts/EVIDENCE.md",
+        "artifacts/QA_REPORT.md",
+        "artifacts/README.md",
+        "artifacts/RELEASE_NOTES.md",
+        "artifacts/SELFCHECK_TRANSCRIPT.txt",
+        "artifacts/qa_verify.py",
+        "artifacts/reimbursement.py",
+        "artifacts/selfcheck.py"
+      ],
+      "hostEvidence": [
+        "host-evidence/host-qa-verify.txt",
+        "host-evidence/host-selfcheck.txt"
+      ]
+    },
+    {
+      "attempt": "suite",
+      "packageId": "03_campus_accessibility",
+      "runId": "final-exam-03-20261219T084154-c2796b",
+      "startedAt": "2026-12-19T08:41:54.163Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 396245.929,
+      "modelCalls": 38,
+      "toolCalls": 49,
+      "directory": "suite/03_campus_accessibility",
+      "artifacts": [
+        "artifacts/article_draft.md",
+        "artifacts/article_final.md",
+        "artifacts/evidence_matrix.md",
+        "artifacts/fact_check.md"
+      ],
+      "hostEvidence": []
+    },
+    {
+      "attempt": "suite",
+      "packageId": "04_hall_housing_fact_check",
+      "runId": "final-exam-04-20261219T084830-ba0026",
+      "startedAt": "2026-12-19T08:48:30.786Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 233994.633,
+      "modelCalls": 37,
+      "toolCalls": 48,
+      "directory": "suite/04_hall_housing_fact_check",
+      "artifacts": [
+        "artifacts/evidence_brief.md",
+        "artifacts/factcheck_final.md",
+        "artifacts/verdict_notes.md"
+      ],
+      "hostEvidence": []
+    },
+    {
+      "attempt": "suite",
+      "packageId": "05_portfolio_adjustment",
+      "runId": "final-exam-05-20261219T084830-687bb6",
+      "startedAt": "2026-12-19T08:48:30.786Z",
+      "executionStatus": "failed",
+      "completion": "partial",
+      "formalValidation": null,
+      "elapsedMs": 736313.483,
+      "modelCalls": 44,
+      "toolCalls": 52,
+      "directory": "suite/05_portfolio_adjustment",
+      "artifacts": [
+        "artifacts/analysis.md",
+        "artifacts/proposal.md"
+      ],
+      "hostEvidence": []
+    },
+    {
+      "attempt": "suite",
+      "packageId": "06_retirement_withdrawals",
+      "runId": "final-exam-06-20261219T085225-6e8b54",
+      "startedAt": "2026-12-19T08:52:25.270Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 1423042.105,
+      "modelCalls": 65,
+      "toolCalls": 78,
+      "directory": "suite/06_retirement_withdrawals",
+      "artifacts": [
+        "artifacts/client_explanation.md",
+        "artifacts/risk_review.md",
+        "artifacts/simulation.md",
+        "artifacts/simulation_tables.csv",
+        "artifacts/simulation_tables_v2.csv"
+      ],
+      "hostEvidence": []
+    },
+    {
+      "attempt": "suite",
+      "packageId": "07_workshop_registration",
+      "runId": "final-exam-07-20261219T085351-92fce3",
+      "startedAt": "2026-12-19T08:53:51.532Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 910320.778,
+      "modelCalls": 67,
+      "toolCalls": 101,
+      "directory": "suite/07_workshop_registration",
+      "artifacts": [
+        "artifacts/EVIDENCE.md",
+        "artifacts/QA_REPORT.md",
+        "artifacts/README.md",
+        "artifacts/RELEASE_NOTES.md",
+        "artifacts/host-default-path-smoke.txt",
+        "artifacts/host-qa-verify.txt",
+        "artifacts/host-selfcheck.txt",
+        "artifacts/selfcheck.py",
+        "artifacts/verify_qa.py",
+        "artifacts/workshop_app.py"
+      ],
+      "hostEvidence": [
+        "host-evidence/host-qa-verify.txt",
+        "host-evidence/host-selfcheck.txt"
+      ]
+    },
+    {
+      "attempt": "suite",
+      "packageId": "08_lost_and_found",
+      "runId": "final-exam-08-20261219T085421-f054ef",
+      "startedAt": "2026-12-19T08:54:21.165Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 960193.572,
+      "modelCalls": 58,
+      "toolCalls": 74,
+      "directory": "suite/08_lost_and_found",
+      "artifacts": [
+        "artifacts/EVIDENCE.md",
+        "artifacts/README.md",
+        "artifacts/RELEASE.md",
+        "artifacts/demo_evidence.py",
+        "artifacts/host-cli-verify.txt",
+        "artifacts/host-demo-evidence.txt",
+        "artifacts/lostfound.py"
+      ],
+      "hostEvidence": [
+        "host-evidence/host-selfcheck.txt"
+      ]
+    },
+    {
+      "attempt": "suite",
+      "packageId": "09_reusable_cups_fact_check",
+      "runId": "final-exam-09-20261219T090047-2307f7",
+      "startedAt": "2026-12-19T09:00:47.553Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 324859.454,
+      "modelCalls": 37,
+      "toolCalls": 53,
+      "directory": "suite/09_reusable_cups_fact_check",
+      "artifacts": [
+        "artifacts/check/factcheck-review.md",
+        "artifacts/draft/factcheck-reusable-cups-draft.md",
+        "artifacts/final/factcheck-reusable-cups-final.md"
+      ],
+      "hostEvidence": []
+    },
+    {
+      "attempt": "suite",
+      "packageId": "10_clinic_cost_briefing",
+      "runId": "final-exam-10-20261219T084154-4fce78",
+      "startedAt": "2026-12-19T08:41:54.154Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 396089.131,
+      "modelCalls": 47,
+      "toolCalls": 65,
+      "directory": "suite/10_clinic_cost_briefing",
+      "artifacts": [
+        "artifacts/briefing.md",
+        "artifacts/check-report.md",
+        "artifacts/factbase.md"
+      ],
+      "hostEvidence": []
+    },
+    {
+      "attempt": "retry",
+      "packageId": "05_portfolio_adjustment",
+      "runId": "final-exam-05-20261219T091732-35b423",
+      "startedAt": "2026-12-19T09:17:32.995Z",
+      "executionStatus": "success",
+      "completion": null,
+      "formalValidation": null,
+      "elapsedMs": 1162483.303,
+      "modelCalls": 69,
+      "toolCalls": 82,
+      "directory": "retry/05_portfolio_adjustment",
+      "artifacts": [
+        "artifacts/client_proposal.md",
+        "artifacts/research_concentration_overlap.md",
+        "artifacts/risk_alternatives.md"
+      ],
+      "hostEvidence": []
+    }
+  ]
+}

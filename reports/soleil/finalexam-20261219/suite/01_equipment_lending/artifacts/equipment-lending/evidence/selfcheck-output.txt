@@ -1,0 +1,55 @@
+Self-check output for equipment-lending
+=======================================
+
+Provenance: this output was produced by the TEST OPERATOR (the requester's
+side), not by the agent. The agent's environment has no shell/execution tool,
+so the agent could not run the script itself. The operator reported running
+`python3 selfcheck.py` locally in a clean environment and supplied the stdout
+below verbatim. Treat it as operator-supplied evidence; QA should re-run the
+script independently.
+
+Command: python3 selfcheck.py
+Working directory: equipment-lending/
+
+PASS  seed: missing data file is created with 10 mock items
+PASS  seed: every item has a unique ID
+PASS  seed: every item has a name, category and valid status
+PASS  seed: mock data already shows more than one status
+PASS  rule 1: available list excludes the maintenance item
+PASS  rule 1: borrowing an available item succeeds
+PASS  rule 1: loan records borrower, borrow date and due date
+PASS  rule 1: loan is exactly 7 days
+PASS  rule 1: borrowed item leaves the available list and is on loan
+PASS  rule 1: an item already on loan cannot be borrowed again
+PASS  rule 2: a second item can be borrowed
+PASS  rule 2: a third item is refused with a clear message
+PASS  rule 2: the refusal does not change stored state
+PASS  rule 2: the limit is per member, not global
+PASS  rule 4: a maintenance item cannot be borrowed
+PASS  rule 4: maintenance item is excluded from the available list
+PASS  rule 4: manager can mark an item under maintenance
+PASS  rule 4: newly marked maintenance item is not borrowable
+PASS  rule 4: an item on loan cannot be marked under maintenance
+PASS  rule 3: manager list shows all outstanding loans
+PASS  rule 3: no loan is flagged overdue before its due date
+PASS  rule 3: overdue loan is detected by comparing due date to today
+PASS  rule 3: overdue loan is flagged in the manager list
+PASS  rule 3: recording a return frees the item
+PASS  rule 3: returned item is back in the available list
+PASS  rule 3: returning an item that is not on loan is refused
+PASS  persistence: loans survive a reload from disk
+PASS  persistence: maintenance marks survive a reload from disk
+PASS  persistence: reloaded loan keeps its borrower and due date
+PASS  persistence: corrupt data file is recovered without crashing
+PASS  persistence: recovered file is valid JSON on disk
+PASS  isolation: self-check used a temporary data file only
+
+RESULT: all checks passed
+
+Notes
+-----
+* 32 checks, 0 failures, exit status 0 (per the operator's report).
+* The script uses a temporary directory, so the real data file is untouched.
+* Not covered by this script: interactive menu keystrokes (the CLI menus call
+  the same functions the checks exercise). QA should still drive the menus
+  once by hand.

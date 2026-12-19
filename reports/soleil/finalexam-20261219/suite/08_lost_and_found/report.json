@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-08-20261219T085421-f054ef",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:54:21.165Z",
+  "elapsedMs": 960193.572209,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "release",
+      "status": "success",
+      "answer": "Delivered. Entry point: **`RELEASE.md`**.\n\n**Files (7, all preserved):** `lostfound.py` (app, v1.0.0, Python 3 stdlib only), `demo_evidence.py` (22 checks), `README.md`, `EVIDENCE.md` (QA verification), `host-cli-verify.txt`, `host-demo-evidence.txt`, `RELEASE.md`.\n\n**Goal status**\n- **APP — completed.** 10 `[MOCK]` items `LF-001`–`LF-010`, 9 categories, all four statuses; atomic JSON persistence.\n- **RULES — completed.** R1–R4 implemented; item status derived from claims.\n- **EVIDENCE — completed.** Real execution on the requester's host (Python 3.9.6), captured in the two transcripts: R1 `C-0004` pending + member read-back; R2 `C-0005 <-- CONFLICT`, both pending, nothing auto-decided; R3 accept → `returned`, second accept exit 2; R4 dispose `LF-004`, claims on disposed/returned exit 2; restart persistence via separate processes. `demo_evidence.py` → `RESULT: 22/22 checks passed`, exit 0.\n- **DELIVERY — completed.** Run instructions, per-rule evidence pointers, release notes, 12 known limitations, 9 provisional assumptions, 3 open questions.\n\n**Honest limits:** the build, QA and packaging agents had no shell, so the transcripts are executed evidence but not executed by us; I re-read them and cross-checked against the source. D1 (hand-edited data missing `id` → `KeyError`, exit 1) is confirmed and disclosed separately from the passing rules. `init`, `--version` and the Python 3.8 floor are untested.\n\n**Run:** `python3 lostfound.py init` → `python3 lostfound.py organizer list` → `python3 demo_evidence.py`.\n\n**Open:** Q1 dispose-with-pending-claim, Q2 society Python version, Q3 fix D1/D2 in v1.0.1.",
+      "elapsedMs": 27012.268583000056,
+      "usage": {
+        "inputTokens": 139353,
+        "outputTokens": 2086,
+        "totalTokens": 141439,
+        "modelCalls": 9,
+        "toolCalls": 11
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 1090123,
+    "outputTokens": 83118,
+    "totalTokens": 1173241,
+    "modelCalls": 58,
+    "toolCalls": 74
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

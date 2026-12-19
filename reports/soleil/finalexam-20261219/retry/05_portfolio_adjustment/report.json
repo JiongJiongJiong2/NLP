@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-05-20261219T091732-35b423",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T09:17:32.995Z",
+  "elapsedMs": 1162483.3029160001,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "status": "success",
+      "answer": "**Delivered — all three goals complete.** Files (workspace root): `research_concentration_overlap.md`, `risk_alternatives.md`, `client_proposal.md`.\n\n**One defect found and fixed:** the saved proposal claimed a 498-word body, but it actually measured **505 words** — over the ≤500 limit. I trimmed wording only (no figures, tables or caveats lost) and re-measured with text_stats: **492 words** on everything above Table 1 (title, headings, paragraphs — strictest reading). The file's note now states 492 and records the correction. The other two files were read only and are unchanged.\n\n**Arithmetic re-verified independently:** Option A cost 0.1% × 300,000 = 300, cash 499,700; Option B cost 0.1% × 400,000 = 400, cash 199,600. Stress (−25%, labelled a scenario): current left 499,899.90 after a forced sale of 100,100.10 (cost 100.10); A needs no sale, 300,000 available with 199,700 buffer, left 574,700; B sells 100,500.50 (cost 100.50), left 499,499.50. Derived prose figures (≈35% cash, ≈75,200 stress gap) check out.\n\n**Goal status:** CONCENTRATION_OVERLAP — complete (qualitative, mandate-based overlap, true tech > 50%, no outside data). TWO_ALTERNATIVES — complete (two materially different options, % and HKD tables, cost arithmetic shown, stress cash availability including cost of raising cash, assumptions A1–A9 labelled). CLIENT_PROPOSAL — complete (492 words, no new numbers, currency in words only, both open questions flagged Unanswered, simulation notice).\n\n**Unresolved:** tuition payment structure and acceptable drawdown remain explicitly unconfirmed per your reply; lump-sum month-18 timing is a provisional scenario assumption only. No trades executed.",
+      "elapsedMs": 148726.2645830001,
+      "usage": {
+        "inputTokens": 228744,
+        "outputTokens": 11208,
+        "totalTokens": 239952,
+        "modelCalls": 15,
+        "toolCalls": 18
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 633182,
+    "outputTokens": 71381,
+    "totalTokens": 704563,
+    "modelCalls": 69,
+    "toolCalls": 82
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

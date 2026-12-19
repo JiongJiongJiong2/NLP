@@ -1,0 +1,32 @@
+{
+  "runId": "final-exam-02-20261219T084154-1f80f9",
+  "startedAt": "2026-12-19T08:41:54.119Z",
+  "package": "02_reimbursement_claims",
+  "sourceHashes": {
+    "01_role_initialization.md": "6045d06e7c379bafd33a00851738b5ea3c73200d27566c222cb29c53a7885409",
+    "02_task.md": "cf126cf68651a710d7fc6efd5d96f4294a989c8d238bc02893610eeb5af41cf8"
+  },
+  "promptHash": "d85b0859914552182b9747efc29f17a89a2276c62dff05d270b7fe12ad16b9df",
+  "rolePromptHashes": {
+    "lead": "b6a908bee0b6d62094c70d9e641702c84ce58d049dd08c5819a49b6c5e207faa",
+    "dev": "7d154e5f45e715c288d24f006c228a4a570d6b5dee4f33221d07ba0c47a82183",
+    "qa": "4a21646dd96295ed2cc7fdf8eb2b8cae07dd3778659ef67eb100a74aaa90ffca",
+    "release": "836b9e985abc0cd5875251471728d619d2ae853f3094604ebd15e6ba25ff1b92"
+  },
+  "branch": "feature/soleil/blackboard",
+  "commit": "aabf566c322b0a374dc44af613710db11fc46587",
+  "trackedDiffHash": "cfd9e923483017815b31bf93bb4218e4cbeba74a924d69abed0f87614bc9d4fa",
+  "dirtyWorktree": true,
+  "runtimeSourceHashes": {
+    "src/collaboration/config.ts": "f88506b0f8a32e438638c44bc67f310aeec0ea39248d9b6bb0c83b4737846f07",
+    "src/collaboration/engine.ts": "d6fd9322accca967a30f28832eb9404ca55440c2dd686ca033acbb4e3cca57e9",
+    "src/runtime/pi-runtime.ts": "ea3f2d00538726f2a7e9082e4641b09e5f57f255dd0066a0a68e000fff8722ed",
+    "configs/collaboration.mock.json": "c73292cab07355c7e07899484f6e21f02e618145fc9a843b5885f9d452950541",
+    "package-lock.json": "ffd71b4b418aa290a919d4e53e7cba4cb8225ec5ddebae2770efd1e1b0c283c6"
+  },
+  "node": "v24.22.2",
+  "mode": "Current shared Blackboard engine, native four-role initialization, empty workspace",
+  "network": "Only the configured UST model API origin can be reached from this process",
+  "repeats": 1,
+  "acceptance": "Inspect evidence and artifacts against the package requirements; runtime success is recorded separately from correctness"
+}

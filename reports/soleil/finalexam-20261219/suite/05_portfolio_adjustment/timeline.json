@@ -1,0 +1,218 @@
+{
+  "runId": "final-exam-05-20261219T084830-687bb6",
+  "source": "Selected fields from the local v1 event trace",
+  "modelStreamElapsedMs": 678433.532,
+  "externalResearchAttempts": 0,
+  "confirmedReplyReads": [],
+  "events": [
+    {
+      "timestamp": "2026-12-19T08:48:30.787Z",
+      "sequence": 4,
+      "type": "task.started",
+      "taskId": "request-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:49:02.083Z",
+      "sequence": 50,
+      "type": "task.completed",
+      "taskId": "request-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 31296.73775
+    },
+    {
+      "timestamp": "2026-12-19T08:49:02.086Z",
+      "sequence": 57,
+      "type": "task.started",
+      "taskId": "request-analysis",
+      "agentId": "research",
+      "remainingModelCalls": 99
+    },
+    {
+      "timestamp": "2026-12-19T08:50:36.587Z",
+      "sequence": 114,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-analysis",
+      "agentId": "research",
+      "elapsedMs": 34634.704042,
+      "idleMs": 30005.372875,
+      "idleInterrupted": true,
+      "streamedCharacters": 49,
+      "modelCall": 5
+    },
+    {
+      "timestamp": "2026-12-19T08:50:36.587Z",
+      "sequence": 118,
+      "type": "runtime.model_call_retry",
+      "taskId": "request-analysis",
+      "agentId": "research",
+      "remainingModelCalls": 25,
+      "remainingMs": 505496.73508300004,
+      "idleRetries": 1
+    },
+    {
+      "timestamp": "2026-12-19T08:51:10.394Z",
+      "sequence": 125,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-analysis",
+      "agentId": "research",
+      "elapsedMs": 33807.33866600001,
+      "idleMs": 30004.737666999994,
+      "idleInterrupted": true,
+      "streamedCharacters": 159,
+      "modelCall": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:51:10.396Z",
+      "sequence": 129,
+      "type": "task.failed",
+      "taskId": "request-analysis",
+      "agentId": "research",
+      "elapsedMs": 128312.484625,
+      "error": "Model stream idle timeout; no further retry within the original budget"
+    },
+    {
+      "timestamp": "2026-12-19T08:51:10.398Z",
+      "sequence": 133,
+      "type": "task.skipped",
+      "taskId": "request-riskcheck",
+      "agentId": "risk",
+      "elapsedMs": 0,
+      "error": "Dependency request-analysis has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T08:51:10.400Z",
+      "sequence": 137,
+      "type": "task.skipped",
+      "taskId": "request-clientdoc",
+      "agentId": "marketing",
+      "elapsedMs": 0,
+      "error": "Dependency request-analysis has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T08:51:10.401Z",
+      "sequence": 140,
+      "type": "member.soleil.blackboard.recovery_started",
+      "taskId": "request",
+      "agentId": "fund_manager",
+      "failedTaskIds": [
+        "request-analysis"
+      ]
+    },
+    {
+      "timestamp": "2026-12-19T08:51:10.401Z",
+      "sequence": 141,
+      "type": "task.started",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:51:49.530Z",
+      "sequence": 192,
+      "type": "member.soleil.blackboard.recovery_planned",
+      "taskId": "request",
+      "agentId": "fund_manager"
+    },
+    {
+      "timestamp": "2026-12-19T08:51:49.532Z",
+      "sequence": 201,
+      "type": "task.completed",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 39131.78200000001
+    },
+    {
+      "timestamp": "2026-12-19T08:51:49.535Z",
+      "sequence": 210,
+      "type": "task.started",
+      "taskId": "request-repair-analysis-r2",
+      "agentId": "research",
+      "remainingModelCalls": 89
+    },
+    {
+      "timestamp": "2026-12-19T08:53:33.814Z",
+      "sequence": 267,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-repair-analysis-r2",
+      "agentId": "research",
+      "elapsedMs": 37319.341000000015,
+      "idleMs": 30002.78941700002,
+      "idleInterrupted": true,
+      "streamedCharacters": 2382,
+      "modelCall": 5
+    },
+    {
+      "timestamp": "2026-12-19T08:53:33.815Z",
+      "sequence": 271,
+      "type": "runtime.model_call_retry",
+      "taskId": "request-repair-analysis-r2",
+      "agentId": "research",
+      "remainingModelCalls": 25,
+      "remainingMs": 495717.015334,
+      "idleRetries": 1
+    },
+    {
+      "timestamp": "2026-12-19T08:54:14.911Z",
+      "sequence": 278,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-repair-analysis-r2",
+      "agentId": "research",
+      "elapsedMs": 41096.58679199999,
+      "idleMs": 30004.451750000007,
+      "idleInterrupted": true,
+      "streamedCharacters": 2595,
+      "modelCall": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:54:14.915Z",
+      "sequence": 282,
+      "type": "task.failed",
+      "taskId": "request-repair-analysis-r2",
+      "agentId": "research",
+      "elapsedMs": 145383.77504200002,
+      "error": "Model stream idle timeout; no further retry within the original budget"
+    },
+    {
+      "timestamp": "2026-12-19T08:54:14.917Z",
+      "sequence": 286,
+      "type": "task.skipped",
+      "taskId": "request-repair-riskcheck-r2",
+      "agentId": "risk",
+      "elapsedMs": 0,
+      "error": "Dependency request-repair-analysis-r2 has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T08:54:14.919Z",
+      "sequence": 290,
+      "type": "task.skipped",
+      "taskId": "request-repair-clientdoc-r2",
+      "agentId": "marketing",
+      "elapsedMs": 0,
+      "error": "Dependency request-repair-riskcheck-r2 has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T08:54:14.921Z",
+      "sequence": 302,
+      "type": "task.started",
+      "taskId": "request",
+      "agentId": "marketing",
+      "remainingModelCalls": 101
+    },
+    {
+      "timestamp": "2026-12-19T09:00:47.080Z",
+      "sequence": 599,
+      "type": "task.completed",
+      "taskId": "request",
+      "agentId": "marketing",
+      "elapsedMs": 392167.39416699996
+    },
+    {
+      "timestamp": "2026-12-19T09:00:47.083Z",
+      "sequence": 602,
+      "type": "run.completed",
+      "elapsedMs": 736313.483041
+    }
+  ]
+}

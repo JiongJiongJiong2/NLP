@@ -1,0 +1,12 @@
+attempt,packageId,runId,startedAt,executionStatus,completion,formalValidation,elapsedMs,modelCalls,toolCalls,directory
+suite,01_equipment_lending,final-exam-01-20261219T084154-c31a87,2026-12-19T08:41:54.163Z,success,,,746562.488,59,84,suite/01_equipment_lending
+suite,02_reimbursement_claims,final-exam-02-20261219T084154-1f80f9,2026-12-19T08:41:54.163Z,success,,,716925.017,55,73,suite/02_reimbursement_claims
+suite,03_campus_accessibility,final-exam-03-20261219T084154-c2796b,2026-12-19T08:41:54.163Z,success,,,396245.929,38,49,suite/03_campus_accessibility
+suite,04_hall_housing_fact_check,final-exam-04-20261219T084830-ba0026,2026-12-19T08:48:30.786Z,success,,,233994.633,37,48,suite/04_hall_housing_fact_check
+suite,05_portfolio_adjustment,final-exam-05-20261219T084830-687bb6,2026-12-19T08:48:30.786Z,failed,partial,,736313.483,44,52,suite/05_portfolio_adjustment
+suite,06_retirement_withdrawals,final-exam-06-20261219T085225-6e8b54,2026-12-19T08:52:25.270Z,success,,,1423042.105,65,78,suite/06_retirement_withdrawals
+suite,07_workshop_registration,final-exam-07-20261219T085351-92fce3,2026-12-19T08:53:51.532Z,success,,,910320.778,67,101,suite/07_workshop_registration
+suite,08_lost_and_found,final-exam-08-20261219T085421-f054ef,2026-12-19T08:54:21.165Z,success,,,960193.572,58,74,suite/08_lost_and_found
+suite,09_reusable_cups_fact_check,final-exam-09-20261219T090047-2307f7,2026-12-19T09:00:47.553Z,success,,,324859.454,37,53,suite/09_reusable_cups_fact_check
+suite,10_clinic_cost_briefing,final-exam-10-20261219T084154-4fce78,2026-12-19T08:41:54.154Z,success,,,396089.131,47,65,suite/10_clinic_cost_briefing
+retry,05_portfolio_adjustment,final-exam-05-20261219T091732-35b423,2026-12-19T09:17:32.995Z,success,,,1162483.303,69,82,retry/05_portfolio_adjustment

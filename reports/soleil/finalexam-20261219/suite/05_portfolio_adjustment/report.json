@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-05-20261219T084830-687bb6",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "failed",
+  "startedAt": "2026-12-19T08:48:30.786Z",
+  "elapsedMs": 736313.483041,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "status": "success",
+      "answer": "Delivered. All upstream units (analysis, riskcheck, clientdoc, both repair rounds) failed or were skipped with zero saved artifacts, so I built the deliverable from scratch; no existing files were overwritten.\n\n**Files**\n- `proposal.md` — client-facing proposal: 499 words of prose (tables excluded, verified with `text_stats`) plus Tables 1–5.\n- `analysis.md` — supporting arithmetic, formulas and self-checks.\n\n**Goal status**\n1. **CONCENTRATION_OVERLAP — done.** 80% equity / 20% cash; all equity US-listed and USD-priced; tech ETF = 62.5% of the equity sleeve. Overlap described qualitatively (tech ETF largely a subset of the broad US ETF); magnitude labelled Assumption A4 (true tech exposure >50%, plausibly 55–65%, not measured).\n2. **TWO_ALTERNATIVES — done.** A = Tuition-Secured (30/30/40), B = Growth-Tilted (40/35/25). Table 1 shows % and HKD for current, A and B; all columns sum to 100% and HKD 1,000,000.\n3. **COST_STRESS_TRADEOFF — done.** A: traded 200,000, cost 200, cash 399,800, stressed equity 450,000, stressed total 849,800 → HKD 300,000 available from cash alone. B: traded 150,000, cost 150, cash 249,850, stressed total 812,350 → short 50,150, so 300,000 only by selling 50,200 of equities at a 25% loss. Current: short 100,000, sale 100,100, cost 100. Stress framed as scenario; currency in words only.\n4. **CLIENT_PROPOSAL — done.** No outside data, explicit \"SIMULATION ONLY — no trades executed\", assumptions A1–A10 labelled, A1–A3 provisional.\n\nYour reply that tuition timing and acceptable drawdown stay unconfirmed (not client preferences) is reflected in Table 5 and section 8.\n\n**Verification:** arithmetic hand-checked and cross-reconciled; `artifact_check` found no syntax errors. No independent risk review was possible, so content correctness rests on my own checks only.",
+      "elapsedMs": 392167.39416699996,
+      "usage": {
+        "inputTokens": 228838,
+        "outputTokens": 33893,
+        "totalTokens": 262731,
+        "modelCalls": 25,
+        "toolCalls": 28
+      },
+      "completion": "partial",
+      "failureCauses": [
+        {
+          "taskId": "request-analysis",
+          "agentId": "research",
+          "error": "Model stream idle timeout; no further retry within the original budget"
+        },
+        {
+          "taskId": "request-repair-analysis-r2",
+          "agentId": "research",
+          "error": "Model stream idle timeout; no further retry within the original budget"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "inputTokens": 296593,
+    "outputTokens": 56551,
+    "totalTokens": 353144,
+    "modelCalls": 44,
+    "toolCalls": 52
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

@@ -1,0 +1,142 @@
+Self-check state file: /private/tmp/workshop-selfcheck-v61eqnxp/state.json
+(a fresh file, so the app seeds its mock data on first run)
+
+=== Rule 1: member views sessions, registers, cancels, sees status ===
+$ python3 workshop_app.py --state <tmp>/state.json sessions
+Sessions (member view):
+  S1  Python Basics (mock)         3/3 confirmed, 0 waiting  [FULL]
+  S2  Public Speaking (mock)       1/4 confirmed, 0 waiting
+  S3  Resume Writing (mock)        0/2 confirmed, 0 waiting
+note: no state file at /private/tmp/workshop-selfcheck-v61eqnxp/state.json - seeded mock data.
+  [exit 0]
+
+PASS: R1 three sessions are listed
+PASS: R1 S1 is seeded already full
+$ python3 workshop_app.py --state <tmp>/state.json register S2 erin
+OK: erin registered for S2 - CONFIRMED place (2/4).
+  [exit 0]
+
+PASS: R1 register on a session with space gives a CONFIRMED place
+$ python3 workshop_app.py --state <tmp>/state.json status erin
+Status for erin:
+  S2  Public Speaking (mock)       CONFIRMED
+  [exit 0]
+
+PASS: R1 status shows CONFIRMED
+$ python3 workshop_app.py --state <tmp>/state.json cancel S2 erin
+OK: erin cancelled their confirmed place in S2.
+No waiting list for S2; the place is now free.
+  [exit 0]
+
+PASS: R1 cancel succeeds
+$ python3 workshop_app.py --state <tmp>/state.json status erin
+Status for erin: no registrations.
+  [exit 0]
+
+PASS: R1 status after cancel shows no registration
+=== Rule 2: duplicate registration for the same session is refused ===
+$ python3 workshop_app.py --state <tmp>/state.json register S2 dana
+ERROR: dana is already registered for S2 with a confirmed place.
+  [exit 1]
+
+PASS: R2 duplicate of a confirmed place is refused (exit 1)
+$ python3 workshop_app.py --state <tmp>/state.json register S1 frank
+OK: frank registered for S1 - session FULL, added to WAITING LIST at position 1.
+  [exit 0]
+
+PASS: R2 first registration on the full session joins the waiting list
+$ python3 workshop_app.py --state <tmp>/state.json register S1 frank
+ERROR: frank is already on the waiting list for S1 (position 1).
+  [exit 1]
+
+PASS: R2 duplicate of a waiting-list place is refused (exit 1)
+=== Rule 3: FIFO waiting list, earliest waiter promoted on cancel ===
+$ python3 workshop_app.py --state <tmp>/state.json register S1 grace
+OK: grace registered for S1 - session FULL, added to WAITING LIST at position 2.
+  [exit 0]
+
+$ python3 workshop_app.py --state <tmp>/state.json register S1 heidi
+OK: heidi registered for S1 - session FULL, added to WAITING LIST at position 3.
+  [exit 0]
+
+PASS: R3 third waiter is queued at position 3
+$ python3 workshop_app.py --state <tmp>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 3 waiting]
+Confirmed:
+  1. alice
+  2. ben
+  3. chloe
+Waiting list:
+  1. frank
+  2. grace
+  3. heidi
+  [exit 0]
+
+PASS: R3 waiting list is in arrival order (frank, grace, heidi)
+$ python3 workshop_app.py --state <tmp>/state.json cancel S1 alice
+OK: alice cancelled their confirmed place in S1.
+PROMOTED: frank moved from the waiting list to a CONFIRMED place in S1 (3/3).
+  [exit 0]
+
+PASS: R3 cancelling a confirmed member promotes the earliest waiter
+$ python3 workshop_app.py --state <tmp>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS: R3 promoted member is now confirmed and left the waiting list
+PASS: R3 cancelled member is gone from the participant list
+=== Rule 4: organizer participant list and check-in ===
+$ python3 workshop_app.py --state <tmp>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS: R4 participant list shows confirmed and waiting sections
+$ python3 workshop_app.py --state <tmp>/state.json checkin S1 ben
+OK: ben checked in for S1.
+  [exit 0]
+
+PASS: R4 organizer checks a confirmed participant in
+$ python3 workshop_app.py --state <tmp>/state.json participants S1
+Participants for S1 - Python Basics (mock) [3/3 confirmed, 2 waiting]
+Confirmed:
+  1. ben  [checked in]
+  2. chloe
+  3. frank
+Waiting list:
+  1. grace
+  2. heidi
+  [exit 0]
+
+PASS: R4 check-in is recorded in the participant list
+$ python3 workshop_app.py --state <tmp>/state.json checkin S1 grace
+ERROR: grace is on the waiting list for S1 (position 1), not confirmed; cannot check in.
+  [exit 1]
+
+PASS: R4 a waiting-list member cannot be checked in (exit 1)
+=== Persistence: state survives process restart ===
+PASS: P state file on disk holds the mutated session
+$ python3 workshop_app.py --state <tmp>/state.json status frank
+Status for frank:
+  S1  Python Basics (mock)         CONFIRMED
+  [exit 0]
+
+PASS: P a new process reloads the promoted place from disk
+=== Offline compliance: standard-library imports only ===
+PASS: A workshop_app.py imports only stdlib modules ['argparse', 'json', 'os', 'sys', 'tempfile']
+PASS: A no network modules are imported
+
+RESULT: all checks passed.

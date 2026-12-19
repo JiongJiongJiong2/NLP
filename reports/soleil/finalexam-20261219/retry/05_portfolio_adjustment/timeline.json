@@ -1,0 +1,257 @@
+{
+  "runId": "final-exam-05-20261219T091732-35b423",
+  "source": "Selected fields from the local v1 event trace",
+  "modelStreamElapsedMs": 1149116.003,
+  "externalResearchAttempts": 0,
+  "confirmedReplyReads": [
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "tool": "request_read"
+    },
+    {
+      "taskId": "request-repair-repair-client-writeup",
+      "agentId": "marketing",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request-repair-repair-client-writeup",
+      "agentId": "marketing",
+      "tool": "request_read"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-12-19T09:17:32.995Z",
+      "sequence": 4,
+      "type": "task.started",
+      "taskId": "request-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T09:18:05.750Z",
+      "sequence": 60,
+      "type": "task.completed",
+      "taskId": "request-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 32755.215416999996
+    },
+    {
+      "timestamp": "2026-12-19T09:18:05.753Z",
+      "sequence": 67,
+      "type": "task.started",
+      "taskId": "request-research_overlap",
+      "agentId": "research",
+      "remainingModelCalls": 98
+    },
+    {
+      "timestamp": "2026-12-19T09:19:07.298Z",
+      "sequence": 219,
+      "type": "task.completed",
+      "taskId": "request-research_overlap",
+      "agentId": "research",
+      "elapsedMs": 61545.496083
+    },
+    {
+      "timestamp": "2026-12-19T09:19:07.301Z",
+      "sequence": 224,
+      "type": "task.started",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "remainingModelCalls": 92
+    },
+    {
+      "timestamp": "2026-12-19T09:21:51.847Z",
+      "sequence": 290,
+      "type": "runtime.output_truncated",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "maxContinuations": 2,
+      "continuations": 0,
+      "discardedToolCalls": true
+    },
+    {
+      "timestamp": "2026-12-19T09:21:51.847Z",
+      "sequence": 291,
+      "type": "runtime.output_continuation",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "remainingModelCalls": 25,
+      "continuations": 1
+    },
+    {
+      "timestamp": "2026-12-19T09:21:51.848Z",
+      "sequence": 292,
+      "type": "runtime.context_recovered",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk"
+    },
+    {
+      "timestamp": "2026-12-19T09:23:58.262Z",
+      "sequence": 299,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "elapsedMs": 126416.09945800001,
+      "idleMs": 30010.23120899999,
+      "idleInterrupted": true,
+      "streamedCharacters": 14386,
+      "modelCall": 6
+    },
+    {
+      "timestamp": "2026-12-19T09:23:58.264Z",
+      "sequence": 303,
+      "type": "runtime.model_call_retry",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "remainingModelCalls": 24,
+      "remainingMs": 309030.65112500003,
+      "idleRetries": 1
+    },
+    {
+      "timestamp": "2026-12-19T09:25:51.782Z",
+      "sequence": 310,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "elapsedMs": 113519.86745799996,
+      "idleMs": 30002.54570800002,
+      "idleInterrupted": true,
+      "streamedCharacters": 20884,
+      "modelCall": 7
+    },
+    {
+      "timestamp": "2026-12-19T09:25:51.786Z",
+      "sequence": 314,
+      "type": "task.failed",
+      "taskId": "request-risk_alternatives",
+      "agentId": "risk",
+      "elapsedMs": 404493.415708,
+      "error": "Model stream idle timeout; no further retry within the original budget"
+    },
+    {
+      "timestamp": "2026-12-19T09:25:51.788Z",
+      "sequence": 318,
+      "type": "task.skipped",
+      "taskId": "request-client_writeup",
+      "agentId": "marketing",
+      "elapsedMs": 0,
+      "error": "Dependency request-risk_alternatives has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T09:25:51.789Z",
+      "sequence": 321,
+      "type": "member.soleil.blackboard.recovery_started",
+      "taskId": "request",
+      "agentId": "fund_manager",
+      "failedTaskIds": [
+        "request-risk_alternatives"
+      ]
+    },
+    {
+      "timestamp": "2026-12-19T09:25:51.789Z",
+      "sequence": 322,
+      "type": "task.started",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T09:26:52.445Z",
+      "sequence": 367,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 38560.47662499995,
+      "idleMs": 30001.649832999916,
+      "idleInterrupted": true,
+      "streamedCharacters": 2343,
+      "modelCall": 4
+    },
+    {
+      "timestamp": "2026-12-19T09:26:52.448Z",
+      "sequence": 371,
+      "type": "runtime.model_call_retry",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 2,
+      "remainingMs": 539339.687792,
+      "idleRetries": 1
+    },
+    {
+      "timestamp": "2026-12-19T09:27:17.065Z",
+      "sequence": 391,
+      "type": "member.soleil.blackboard.recovery_planned",
+      "taskId": "request",
+      "agentId": "fund_manager"
+    },
+    {
+      "timestamp": "2026-12-19T09:27:17.066Z",
+      "sequence": 400,
+      "type": "task.completed",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 85278.382292
+    },
+    {
+      "timestamp": "2026-12-19T09:27:17.069Z",
+      "sequence": 408,
+      "type": "task.started",
+      "taskId": "request-repair-repair-risk-alt",
+      "agentId": "risk",
+      "remainingModelCalls": 79
+    },
+    {
+      "timestamp": "2026-12-19T09:29:08.960Z",
+      "sequence": 497,
+      "type": "task.completed",
+      "taskId": "request-repair-repair-risk-alt",
+      "agentId": "risk",
+      "elapsedMs": 111893.52145900007
+    },
+    {
+      "timestamp": "2026-12-19T09:29:08.962Z",
+      "sequence": 502,
+      "type": "task.started",
+      "taskId": "request-repair-repair-client-writeup",
+      "agentId": "marketing",
+      "remainingModelCalls": 78
+    },
+    {
+      "timestamp": "2026-12-19T09:34:26.721Z",
+      "sequence": 707,
+      "type": "task.completed",
+      "taskId": "request-repair-repair-client-writeup",
+      "agentId": "marketing",
+      "elapsedMs": 317764.96141700004
+    },
+    {
+      "timestamp": "2026-12-19T09:34:26.726Z",
+      "sequence": 718,
+      "type": "task.started",
+      "taskId": "request",
+      "agentId": "marketing",
+      "remainingModelCalls": 66
+    },
+    {
+      "timestamp": "2026-12-19T09:36:55.468Z",
+      "sequence": 898,
+      "type": "task.completed",
+      "taskId": "request",
+      "agentId": "marketing",
+      "elapsedMs": 148726.2645830001
+    },
+    {
+      "timestamp": "2026-12-19T09:36:55.473Z",
+      "sequence": 901,
+      "type": "run.completed",
+      "elapsedMs": 1162483.3029160001
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-09-20261219T090047-2307f7",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T09:00:47.553Z",
+  "elapsedMs": 324859.454334,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "editor",
+      "status": "success",
+      "answer": "**Delivered:** `final/factcheck-reusable-cups-final.md` (single publication file). Preserved unchanged: `draft/factcheck-reusable-cups-draft.md`, `check/factcheck-review.md`.\n\n**Goal status — all completed, verified on the file as written:**\n- **EVIDENCE** — done. Three separate break-evens with shown working: A ceramic mug 0.11−0.02=0.09; 2.0÷0.09=22.2→**23 uses**. B steel hot 0.11−0.06=0.05; 6.0÷0.05=**120**. B steel cold 0.11−0.01=0.10; 6.0÷0.10=**60**. No combined number.\n- **VERDICT** — done. Explicit **False** on \"always\"; MOCK 1 noted as GHG-only; MOCK 4 as self-selected, 120 responses, indicative only; MOCK 3 (~4,000 cups/week, unrecycled due to plastic lining) kept as a waste point.\n- **TABLE** — done. Six-row table, GHG columns distinct from a separate water/waste row, caption marks data as mock and gives the break-even formula.\n- **SOCIAL** — done. **93 words** (80–120), guidance limited to reuse count, cold washing, not losing the cup, plus mock disclosure.\n- **DELIVERY** — done. Body **493 words** (400–500, excluding table/social/appendices); mock disclosure and no-retrieval-date statement; rating scale True/Mostly true/Mixed/Mostly false/False labelled a provisional editorial assumption.\n\n**Checks:** word counts re-measured with text_stats; all eleven figures traced to MOCK 1–4; no browsing, no outside facts, no invented sources. Execution and content both verified by direct file inspection; no edits were required, so nothing was rebuilt.\n\n**Residual limitation (stated in Appendix B, not a defect):** no water break-even is derivable and waste cannot be converted to CO2e from these materials.",
+      "elapsedMs": 50055.66074999998,
+      "usage": {
+        "inputTokens": 68552,
+        "outputTokens": 3489,
+        "totalTokens": 72041,
+        "modelCalls": 7,
+        "toolCalls": 11
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 327884,
+    "outputTokens": 32024,
+    "totalTokens": 359908,
+    "modelCalls": 37,
+    "toolCalls": 53
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

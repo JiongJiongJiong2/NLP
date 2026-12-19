@@ -1,0 +1,95 @@
+{
+  "runId": "final-exam-04-20261219T084830-ba0026",
+  "source": "Selected fields from the local v1 event trace",
+  "modelStreamElapsedMs": 233784.587,
+  "externalResearchAttempts": 0,
+  "confirmedReplyReads": [],
+  "events": [
+    {
+      "timestamp": "2026-12-19T08:48:30.787Z",
+      "sequence": 4,
+      "type": "task.started",
+      "taskId": "request-plan",
+      "agentId": "chief_editor",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:48:57.185Z",
+      "sequence": 36,
+      "type": "task.completed",
+      "taskId": "request-plan",
+      "agentId": "chief_editor",
+      "elapsedMs": 26397.964542
+    },
+    {
+      "timestamp": "2026-12-19T08:48:57.187Z",
+      "sequence": 43,
+      "type": "task.started",
+      "taskId": "request-evidence-brief",
+      "agentId": "reporter",
+      "remainingModelCalls": 100
+    },
+    {
+      "timestamp": "2026-12-19T08:49:32.396Z",
+      "sequence": 117,
+      "type": "task.completed",
+      "taskId": "request-evidence-brief",
+      "agentId": "reporter",
+      "elapsedMs": 35209.885084
+    },
+    {
+      "timestamp": "2026-12-19T08:49:32.398Z",
+      "sequence": 122,
+      "type": "task.started",
+      "taskId": "request-verdict-check",
+      "agentId": "fact_checker",
+      "remainingModelCalls": 100
+    },
+    {
+      "timestamp": "2026-12-19T08:50:31.198Z",
+      "sequence": 217,
+      "type": "task.completed",
+      "taskId": "request-verdict-check",
+      "agentId": "fact_checker",
+      "elapsedMs": 58800.867292
+    },
+    {
+      "timestamp": "2026-12-19T08:50:31.200Z",
+      "sequence": 222,
+      "type": "task.started",
+      "taskId": "request-draft-factcheck",
+      "agentId": "editor",
+      "remainingModelCalls": 98
+    },
+    {
+      "timestamp": "2026-12-19T08:51:47.638Z",
+      "sequence": 375,
+      "type": "task.completed",
+      "taskId": "request-draft-factcheck",
+      "agentId": "editor",
+      "elapsedMs": 76439.186542
+    },
+    {
+      "timestamp": "2026-12-19T08:51:47.641Z",
+      "sequence": 384,
+      "type": "task.started",
+      "taskId": "request",
+      "agentId": "editor",
+      "remainingModelCalls": 92
+    },
+    {
+      "timestamp": "2026-12-19T08:52:24.772Z",
+      "sequence": 500,
+      "type": "task.completed",
+      "taskId": "request",
+      "agentId": "editor",
+      "elapsedMs": 37131.351790999994
+    },
+    {
+      "timestamp": "2026-12-19T08:52:24.775Z",
+      "sequence": 503,
+      "type": "run.completed",
+      "elapsedMs": 233994.633125
+    }
+  ]
+}

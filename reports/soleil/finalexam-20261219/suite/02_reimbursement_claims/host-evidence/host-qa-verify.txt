@@ -1,0 +1,264 @@
+==============================================================================
+Independent CLI verification of reimbursement.py
+Data file: /private/tmp/reimb-qa-82v4vh40/data.json
+==============================================================================
+
+-- Baseline: seeded mock data and budget --
+
+$ python3 reimbursement.py --data <data> budget
+Budget summary (Mock Semester A 2026)
+  Semester budget : HKD 5,000.00
+  Committed       : HKD 550.00  (approved + paid)
+  Remaining       : HKD 4,450.00
+  Waiting claims  : 4 (HKD 5,070.00)
+[exit 0]
+[PASS] baseline: semester budget HKD 5,000.00 shown
+[PASS] baseline: committed HKD 550.00 (approved + paid)
+[PASS] baseline: remaining HKD 4,450.00
+[PASS] baseline: data file created on first run
+
+-- Rule 1: a member sees only their own claims --
+
+$ python3 reimbursement.py --data <data> my-claims --member M1
+Claims for Mock Member Alice Chan (M1) - only their own claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C1   M1     HKD 120.00     Printing     2026-09-08 waiting    Print 60 event posters
+  C2   M1     HKD 300.00     Transport    2026-09-05 approved   Van hire for outreach visit
+[exit 0]
+[PASS] R1: M1 view shows M1's own claims C1 and C2
+[PASS] R1: M1 view does NOT show M2's claims C3 and C4
+[PASS] R1: status is shown for each claim
+
+$ python3 reimbursement.py --data <data> my-claims --member M2
+Claims for Mock Member Ben Lee (M2) - only their own claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C3   M2     HKD 250.00     Refreshments 2026-09-02 paid       Drinks for welcome night
+  C4   M2     HKD 4,800.00   Venue        2026-09-10 waiting    Venue deposit for semester-end dinner
+[exit 0]
+[PASS] R1: M2 view shows C3 and C4 and hides M1's C1
+
+-- Rule 1: submit a claim (amount, category, date, purpose) --
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 45.50 --category Printing --date 2026-09-12 --purpose Flyers for open day
+OK: Submitted claim C8 for HKD 45.50 (Printing, 2026-09-12) - status: WAITING for the treasurer. Mock Member Alice Chan now has 2 of 3 waiting claims.
+[exit 0]
+[PASS] R1: valid claim accepted (exit 0)
+[PASS] R1: new claim stored as WAITING
+[PASS] R1: claim id C8 allocated
+
+$ python3 reimbursement.py --data <data> my-claims --member M1
+Claims for Mock Member Alice Chan (M1) - only their own claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C1   M1     HKD 120.00     Printing     2026-09-08 waiting    Print 60 event posters
+  C2   M1     HKD 300.00     Transport    2026-09-05 approved   Van hire for outreach visit
+  C8   M1     HKD 45.50      Printing     2026-09-12 waiting    Flyers for open day
+[exit 0]
+[PASS] R1: new claim appears in the member's own view with its amount
+
+-- Rule 1: invalid submissions are refused --
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount abc --category Printing --date 2026-09-12 --purpose x
+Refused: Amount 'abc' is not a number (for example 120.50).
+[exit 1]
+[PASS] R1: refused non-numeric amount (exit 1 + Refused: message)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 0 --category Printing --date 2026-09-12 --purpose x
+Refused: Amount must be greater than zero.
+[exit 1]
+[PASS] R1: refused zero amount (exit 1 + Refused: message)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount -5 --category Printing --date 2026-09-12 --purpose x
+Refused: Amount must be greater than zero.
+[exit 1]
+[PASS] R1: refused negative amount (exit 1 + Refused: message)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 1.234 --category Printing --date 2026-09-12 --purpose x
+Refused: Amount may have at most 2 decimal places.
+[exit 1]
+[PASS] R1: refused three decimal places (exit 1 + Refused: message)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 10 --category Printing --date 12/09/2026 --purpose x
+Refused: Expense date '12/09/2026' is not a valid date. Use YYYY-MM-DD, e.g. 2026-09-08.
+[exit 1]
+[PASS] R1: refused bad date (exit 1 + Refused: message)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 10 --category Printing --date 2026-09-12 --purpose    
+Refused: A short purpose is required.
+[exit 1]
+[PASS] R1: refused blank purpose (exit 1 + Refused: message)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 10 --category    --date 2026-09-12 --purpose x
+Refused: Category is required. Suggested: Printing, Transport, Refreshments, Stationery, Venue, Equipment, Other.
+[exit 1]
+[PASS] R1: refused blank category (exit 1 + Refused: message)
+
+-- Rule 2: at most three waiting claims per member --
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 10 --category Stationery --date 2026-09-12 --purpose Pens
+OK: Submitted claim C9 for HKD 10.00 (Stationery, 2026-09-12) - status: WAITING for the treasurer. Mock Member Alice Chan now has 3 of 3 waiting claims.
+[exit 0]
+[PASS] R2: third waiting claim accepted (exit 0)
+
+$ python3 reimbursement.py --data <data> submit --member M1 --amount 10 --category Stationery --date 2026-09-12 --purpose Glue
+Refused: Mock Member Alice Chan already has 3 claims waiting for a decision (limit is 3: C1, C8, C9). The treasurer must approve or reject one of them before another claim can be submitted.
+[exit 1]
+[PASS] R2: fourth waiting claim refused (exit 1)
+[PASS] R2: refusal message names the limit of 3
+[PASS] R2: refusal message lists the waiting claim ids
+
+$ python3 reimbursement.py --data <data> my-claims --member M1
+Claims for Mock Member Alice Chan (M1) - only their own claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C1   M1     HKD 120.00     Printing     2026-09-08 waiting    Print 60 event posters
+  C2   M1     HKD 300.00     Transport    2026-09-05 approved   Van hire for outreach visit
+  C8   M1     HKD 45.50      Printing     2026-09-12 waiting    Flyers for open day
+  C9   M1     HKD 10.00      Stationery   2026-09-12 waiting    Pens
+[exit 0]
+[PASS] R2: refused claim was not stored
+[PASS] R2: M1 still has exactly 3 waiting claims
+
+$ python3 reimbursement.py --data <data> my-claims --member M3
+Claims for Mock Member Chloe Wong (M3) - only their own claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C5   M3     HKD 90.00      Stationery   2026-09-09 waiting    Folders and markers
+  C6   M3     HKD 200.00     Transport    2026-08-30 rejected   Taxi to supplier
+  C7   M3     HKD 60.00      Printing     2026-09-11 waiting    Name badges
+[exit 0]
+[PASS] R2: another member is unaffected by M1's limit
+
+-- Rule 4: budget guard (committed = approved + paid) --
+
+$ python3 reimbursement.py --data <data> approve C4
+WARNING: approving claim C4 (HKD 4,800.00) would make the committed total (approved + paid) HKD 5,350.00, which exceeds the HKD 5,000.00 semester budget by HKD 350.00. Claim C4 stays WAITING - nothing was approved. Reject it, or ask the member to claim a smaller amount.
+[exit 1]
+[PASS] R4: over-budget approval refused (exit 1)
+[PASS] R4: WARNING shown to the treasurer
+[PASS] R4: warning names the would-be total HKD 5,350.00
+[PASS] R4: warning says the total exceeds the budget
+
+$ python3 reimbursement.py --data <data> claims
+All claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C1   M1     HKD 120.00     Printing     2026-09-08 waiting    Print 60 event posters
+  C2   M1     HKD 300.00     Transport    2026-09-05 approved   Van hire for outreach visit
+  C3   M2     HKD 250.00     Refreshments 2026-09-02 paid       Drinks for welcome night
+  C4   M2     HKD 4,800.00   Venue        2026-09-10 waiting    Venue deposit for semester-end dinner
+  C5   M3     HKD 90.00      Stationery   2026-09-09 waiting    Folders and markers
+  C6   M3     HKD 200.00     Transport    2026-08-30 rejected   Taxi to supplier
+  C7   M3     HKD 60.00      Printing     2026-09-11 waiting    Name badges
+  C8   M1     HKD 45.50      Printing     2026-09-12 waiting    Flyers for open day
+  C9   M1     HKD 10.00      Stationery   2026-09-12 waiting    Pens
+[exit 0]
+[PASS] R4: C4 stays WAITING after the warning
+
+$ python3 reimbursement.py --data <data> budget
+Budget summary (Mock Semester A 2026)
+  Semester budget : HKD 5,000.00
+  Committed       : HKD 550.00  (approved + paid)
+  Remaining       : HKD 4,450.00
+  Waiting claims  : 6 (HKD 5,125.50)
+[exit 0]
+[PASS] R4: committed total unchanged at HKD 550.00
+[PASS] R4: remaining budget unchanged at HKD 4,450.00
+
+-- Rule 3: approve / reject / mark paid; paid is terminal --
+
+$ python3 reimbursement.py --data <data> approve C1
+OK: Approved claim C1 for HKD 120.00. Committed total is now HKD 670.00 of HKD 5,000.00; remaining budget HKD 4,330.00.
+[exit 0]
+[PASS] R3: approve a waiting claim (exit 0)
+
+$ python3 reimbursement.py --data <data> approve C1
+Refused: claim C1 is already APPROVED and only needs to be marked as paid.
+[exit 1]
+[PASS] R3: approving an already-approved claim refused
+
+$ python3 reimbursement.py --data <data> pay C1
+OK: Marked claim C1 (HKD 120.00) as PAID. Committed total stays HKD 670.00 of HKD 5,000.00; remaining budget HKD 4,330.00.
+[exit 0]
+[PASS] R3: mark an approved claim as paid (exit 0)
+
+$ python3 reimbursement.py --data <data> approve C1
+Refused: claim C1 is already PAID. Paid claims are final and cannot be approved again.
+[exit 1]
+[PASS] R3: approving a PAID claim refused
+
+$ python3 reimbursement.py --data <data> pay C1
+Refused: claim C1 is already PAID. Paid claims are final and cannot be paid again.
+[exit 1]
+[PASS] R3: paying a PAID claim again refused
+
+$ python3 reimbursement.py --data <data> reject C1
+Refused: claim C1 is already PAID and cannot be rejected.
+[exit 1]
+[PASS] R3: rejecting a PAID claim refused
+
+$ python3 reimbursement.py --data <data> pay C7
+Refused: claim C7 is still WAITING; approve it before marking it as paid.
+[exit 1]
+[PASS] R3: paying a still-WAITING claim refused
+
+$ python3 reimbursement.py --data <data> reject C5 --reason no receipt
+OK: Rejected claim C5 for HKD 90.00. Reason: no receipt
+[exit 0]
+[PASS] R3: reject a waiting claim (exit 0)
+
+$ python3 reimbursement.py --data <data> approve C5
+Refused: claim C5 was REJECTED and cannot be approved.
+[exit 1]
+[PASS] R3: approving a REJECTED claim refused
+
+$ python3 reimbursement.py --data <data> approve C999
+Refused: no claim with id 'C999'.
+[exit 1]
+[PASS] R3: unknown claim id refused
+
+-- Persistence: every command above was a separate process --
+
+$ python3 reimbursement.py --data <data> budget
+Budget summary (Mock Semester A 2026)
+  Semester budget : HKD 5,000.00
+  Committed       : HKD 670.00  (approved + paid)
+  Remaining       : HKD 4,330.00
+  Waiting claims  : 4 (HKD 4,915.50)
+[exit 0]
+[PASS] R5: fresh process sees committed HKD 670.00 (550 + C1 120)
+[PASS] R5: fresh process sees remaining HKD 4,330.00
+
+$ python3 reimbursement.py --data <data> claims
+All claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C1   M1     HKD 120.00     Printing     2026-09-08 paid       Print 60 event posters
+  C2   M1     HKD 300.00     Transport    2026-09-05 approved   Van hire for outreach visit
+  C3   M2     HKD 250.00     Refreshments 2026-09-02 paid       Drinks for welcome night
+  C4   M2     HKD 4,800.00   Venue        2026-09-10 waiting    Venue deposit for semester-end dinner
+  C5   M3     HKD 90.00      Stationery   2026-09-09 rejected   Folders and markers
+  C6   M3     HKD 200.00     Transport    2026-08-30 rejected   Taxi to supplier
+  C7   M3     HKD 60.00      Printing     2026-09-11 waiting    Name badges
+  C8   M1     HKD 45.50      Printing     2026-09-12 waiting    Flyers for open day
+  C9   M1     HKD 10.00      Stationery   2026-09-12 waiting    Pens
+[exit 0]
+[PASS] R5: C1 persisted as paid
+[PASS] R5: C5 persisted as rejected
+[PASS] R5: C4 persisted as waiting
+[PASS] R5: data file is valid JSON holding all 9 claims
+
+-- Offline: standard library only, no network modules --
+[PASS] R5: app imports only standard-library modules
+[PASS] R5: app imports no network modules
+
+-- Documented gap (see QA_REPORT.md G-1) --
+
+$ python3 reimbursement.py --data <data> my-claims --member M2
+Claims for Mock Member Ben Lee (M2) - only their own claims:
+  ID   MEMBER AMOUNT         CATEGORY     DATE       STATUS     PURPOSE
+  C3   M2     HKD 250.00     Refreshments 2026-09-02 paid       Drinks for welcome night
+  C4   M2     HKD 4,800.00   Venue        2026-09-10 waiting    Venue deposit for semester-end dinner
+[exit 0]
+[OBSERVED] the CLI has no authentication: any caller can read another
+           member's claims by passing --member. Isolation is enforced by
+           the interactive member menu only. Disclosed in README assumption 8.
+
+==============================================================================
+RESULT: 51 passed, 0 failed, 51 checks total
+==============================================================================

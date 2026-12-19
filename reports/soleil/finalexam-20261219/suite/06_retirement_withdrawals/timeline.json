@@ -1,0 +1,256 @@
+{
+  "runId": "final-exam-06-20261219T085225-6e8b54",
+  "source": "Selected fields from the local v1 event trace",
+  "modelStreamElapsedMs": 1290874.185,
+  "externalResearchAttempts": 0,
+  "confirmedReplyReads": [
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "tool": "request_read"
+    },
+    {
+      "taskId": "request-repair-client2",
+      "agentId": "marketing",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request-repair-client2",
+      "agentId": "marketing",
+      "tool": "request_read"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-12-19T08:52:25.271Z",
+      "sequence": 4,
+      "type": "task.started",
+      "taskId": "request-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:53:20.621Z",
+      "sequence": 50,
+      "type": "task.completed",
+      "taskId": "request-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 55350.841583
+    },
+    {
+      "timestamp": "2026-12-19T08:53:20.624Z",
+      "sequence": 57,
+      "type": "task.started",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "remainingModelCalls": 99
+    },
+    {
+      "timestamp": "2026-12-19T08:54:56.307Z",
+      "sequence": 82,
+      "type": "runtime.output_truncated",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "maxContinuations": 2,
+      "continuations": 0,
+      "discardedToolCalls": false
+    },
+    {
+      "timestamp": "2026-12-19T08:54:56.308Z",
+      "sequence": 83,
+      "type": "runtime.output_continuation",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "remainingModelCalls": 28,
+      "continuations": 1
+    },
+    {
+      "timestamp": "2026-12-19T08:56:21.218Z",
+      "sequence": 95,
+      "type": "runtime.output_truncated",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "maxContinuations": 2,
+      "continuations": 1,
+      "discardedToolCalls": false
+    },
+    {
+      "timestamp": "2026-12-19T08:56:21.218Z",
+      "sequence": 96,
+      "type": "runtime.output_continuation",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "remainingModelCalls": 27,
+      "continuations": 2
+    },
+    {
+      "timestamp": "2026-12-19T08:58:50.693Z",
+      "sequence": 135,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "elapsedMs": 67926.16999999998,
+      "idleMs": 30005.851958000043,
+      "idleInterrupted": true,
+      "streamedCharacters": 6606,
+      "modelCall": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:58:50.693Z",
+      "sequence": 139,
+      "type": "runtime.model_call_retry",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "remainingModelCalls": 24,
+      "remainingMs": 269923.05874999997,
+      "idleRetries": 1
+    },
+    {
+      "timestamp": "2026-12-19T08:59:50.828Z",
+      "sequence": 146,
+      "type": "runtime.model_call_finished",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "elapsedMs": 60136.62691699999,
+      "idleMs": 30002.871125000005,
+      "idleInterrupted": true,
+      "streamedCharacters": 5506,
+      "modelCall": 7
+    },
+    {
+      "timestamp": "2026-12-19T08:59:50.830Z",
+      "sequence": 150,
+      "type": "task.failed",
+      "taskId": "request-simulate",
+      "agentId": "research",
+      "elapsedMs": 390215.121125,
+      "error": "Model stream idle timeout; no further retry within the original budget"
+    },
+    {
+      "timestamp": "2026-12-19T08:59:50.833Z",
+      "sequence": 154,
+      "type": "task.skipped",
+      "taskId": "request-review",
+      "agentId": "risk",
+      "elapsedMs": 0,
+      "error": "Dependency request-simulate has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T08:59:50.834Z",
+      "sequence": 158,
+      "type": "task.skipped",
+      "taskId": "request-client_doc",
+      "agentId": "marketing",
+      "elapsedMs": 0,
+      "error": "Dependency request-simulate has not succeeded."
+    },
+    {
+      "timestamp": "2026-12-19T08:59:50.835Z",
+      "sequence": 161,
+      "type": "member.soleil.blackboard.recovery_started",
+      "taskId": "request",
+      "agentId": "fund_manager",
+      "failedTaskIds": [
+        "request-simulate"
+      ]
+    },
+    {
+      "timestamp": "2026-12-19T08:59:50.836Z",
+      "sequence": 162,
+      "type": "task.started",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T09:00:59.909Z",
+      "sequence": 230,
+      "type": "member.soleil.blackboard.recovery_planned",
+      "taskId": "request",
+      "agentId": "fund_manager"
+    },
+    {
+      "timestamp": "2026-12-19T09:00:59.911Z",
+      "sequence": 239,
+      "type": "task.completed",
+      "taskId": "request-repair-plan",
+      "agentId": "fund_manager",
+      "elapsedMs": 69076.34120899998
+    },
+    {
+      "timestamp": "2026-12-19T09:00:59.913Z",
+      "sequence": 248,
+      "type": "task.started",
+      "taskId": "request-repair-sim2",
+      "agentId": "research",
+      "remainingModelCalls": 86
+    },
+    {
+      "timestamp": "2026-12-19T09:06:45.771Z",
+      "sequence": 434,
+      "type": "task.completed",
+      "taskId": "request-repair-sim2",
+      "agentId": "research",
+      "elapsedMs": 345853.42875
+    },
+    {
+      "timestamp": "2026-12-19T09:06:45.773Z",
+      "sequence": 439,
+      "type": "task.started",
+      "taskId": "request-repair-review2",
+      "agentId": "risk",
+      "remainingModelCalls": 77
+    },
+    {
+      "timestamp": "2026-12-19T09:11:35.355Z",
+      "sequence": 578,
+      "type": "task.completed",
+      "taskId": "request-repair-review2",
+      "agentId": "risk",
+      "elapsedMs": 289587.574208
+    },
+    {
+      "timestamp": "2026-12-19T09:11:35.358Z",
+      "sequence": 583,
+      "type": "task.started",
+      "taskId": "request-repair-client2",
+      "agentId": "marketing",
+      "remainingModelCalls": 71
+    },
+    {
+      "timestamp": "2026-12-19T09:14:44.893Z",
+      "sequence": 759,
+      "type": "task.completed",
+      "taskId": "request-repair-client2",
+      "agentId": "marketing",
+      "elapsedMs": 189538.56804199982
+    },
+    {
+      "timestamp": "2026-12-19T09:14:44.895Z",
+      "sequence": 771,
+      "type": "task.started",
+      "taskId": "request",
+      "agentId": "marketing",
+      "remainingModelCalls": 62
+    },
+    {
+      "timestamp": "2026-12-19T09:16:08.290Z",
+      "sequence": 870,
+      "type": "task.completed",
+      "taskId": "request",
+      "agentId": "marketing",
+      "elapsedMs": 83396.00908300001
+    },
+    {
+      "timestamp": "2026-12-19T09:16:08.293Z",
+      "sequence": 873,
+      "type": "run.completed",
+      "elapsedMs": 1423042.1049169998
+    }
+  ]
+}

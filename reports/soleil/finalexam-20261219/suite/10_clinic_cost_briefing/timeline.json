@@ -1,0 +1,136 @@
+{
+  "runId": "final-exam-10-20261219T084154-4fce78",
+  "source": "Selected fields from the local v1 event trace",
+  "modelStreamElapsedMs": 395827.575,
+  "externalResearchAttempts": 0,
+  "confirmedReplyReads": [
+    {
+      "taskId": "request",
+      "agentId": "editor",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request",
+      "agentId": "editor",
+      "tool": "request_read"
+    },
+    {
+      "taskId": "request-check",
+      "agentId": "fact_checker",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request-check",
+      "agentId": "fact_checker",
+      "tool": "request_read"
+    },
+    {
+      "taskId": "request-draft",
+      "agentId": "editor",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request-draft",
+      "agentId": "editor",
+      "tool": "request_read"
+    },
+    {
+      "taskId": "request-factbase",
+      "agentId": "reporter",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request-factbase",
+      "agentId": "reporter",
+      "tool": "request_read"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-12-19T08:41:54.155Z",
+      "sequence": 4,
+      "type": "task.started",
+      "taskId": "request-plan",
+      "agentId": "chief_editor",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:42:23.755Z",
+      "sequence": 50,
+      "type": "task.completed",
+      "taskId": "request-plan",
+      "agentId": "chief_editor",
+      "elapsedMs": 29600.806207999998
+    },
+    {
+      "timestamp": "2026-12-19T08:42:23.758Z",
+      "sequence": 57,
+      "type": "task.started",
+      "taskId": "request-factbase",
+      "agentId": "reporter",
+      "remainingModelCalls": 99
+    },
+    {
+      "timestamp": "2026-12-19T08:43:18.428Z",
+      "sequence": 141,
+      "type": "task.completed",
+      "taskId": "request-factbase",
+      "agentId": "reporter",
+      "elapsedMs": 54671.70849999999
+    },
+    {
+      "timestamp": "2026-12-19T08:43:18.431Z",
+      "sequence": 146,
+      "type": "task.started",
+      "taskId": "request-draft",
+      "agentId": "editor",
+      "remainingModelCalls": 98
+    },
+    {
+      "timestamp": "2026-12-19T08:44:55.771Z",
+      "sequence": 304,
+      "type": "task.completed",
+      "taskId": "request-draft",
+      "agentId": "editor",
+      "elapsedMs": 97341.78945899999
+    },
+    {
+      "timestamp": "2026-12-19T08:44:55.773Z",
+      "sequence": 309,
+      "type": "task.started",
+      "taskId": "request-check",
+      "agentId": "fact_checker",
+      "remainingModelCalls": 91
+    },
+    {
+      "timestamp": "2026-12-19T08:46:56.154Z",
+      "sequence": 413,
+      "type": "task.completed",
+      "taskId": "request-check",
+      "agentId": "fact_checker",
+      "elapsedMs": 120383.706416
+    },
+    {
+      "timestamp": "2026-12-19T08:46:56.156Z",
+      "sequence": 422,
+      "type": "task.started",
+      "taskId": "request",
+      "agentId": "editor",
+      "remainingModelCalls": 89
+    },
+    {
+      "timestamp": "2026-12-19T08:48:30.239Z",
+      "sequence": 648,
+      "type": "task.completed",
+      "taskId": "request",
+      "agentId": "editor",
+      "elapsedMs": 94075.745459
+    },
+    {
+      "timestamp": "2026-12-19T08:48:30.243Z",
+      "sequence": 651,
+      "type": "run.completed",
+      "elapsedMs": 396089.130916
+    }
+  ]
+}

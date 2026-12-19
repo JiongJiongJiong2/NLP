@@ -1,0 +1,116 @@
+{
+  "runId": "final-exam-07-20261219T085351-92fce3",
+  "source": "Selected fields from the local v1 event trace",
+  "modelStreamElapsedMs": 793168.438,
+  "externalResearchAttempts": 0,
+  "confirmedReplyReads": [
+    {
+      "taskId": "request",
+      "agentId": "release",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request",
+      "agentId": "release",
+      "tool": "request_read"
+    },
+    {
+      "taskId": "request-package",
+      "agentId": "release",
+      "tool": "board_read"
+    },
+    {
+      "taskId": "request-package",
+      "agentId": "release",
+      "tool": "request_read"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-12-19T08:53:51.533Z",
+      "sequence": 4,
+      "type": "task.started",
+      "taskId": "request-plan",
+      "agentId": "lead",
+      "remainingModelCalls": 6
+    },
+    {
+      "timestamp": "2026-12-19T08:54:15.055Z",
+      "sequence": 50,
+      "type": "task.completed",
+      "taskId": "request-plan",
+      "agentId": "lead",
+      "elapsedMs": 23522.254083
+    },
+    {
+      "timestamp": "2026-12-19T08:54:15.057Z",
+      "sequence": 57,
+      "type": "task.started",
+      "taskId": "request-build",
+      "agentId": "dev",
+      "remainingModelCalls": 99
+    },
+    {
+      "timestamp": "2026-12-19T08:57:17.354Z",
+      "sequence": 215,
+      "type": "task.completed",
+      "taskId": "request-build",
+      "agentId": "dev",
+      "elapsedMs": 182300.585333
+    },
+    {
+      "timestamp": "2026-12-19T08:57:17.356Z",
+      "sequence": 220,
+      "type": "task.started",
+      "taskId": "request-verify",
+      "agentId": "qa",
+      "remainingModelCalls": 93
+    },
+    {
+      "timestamp": "2026-12-19T09:03:23.169Z",
+      "sequence": 450,
+      "type": "task.completed",
+      "taskId": "request-verify",
+      "agentId": "qa",
+      "elapsedMs": 365811.136708
+    },
+    {
+      "timestamp": "2026-12-19T09:03:23.171Z",
+      "sequence": 455,
+      "type": "task.started",
+      "taskId": "request-package",
+      "agentId": "release",
+      "remainingModelCalls": 81
+    },
+    {
+      "timestamp": "2026-12-19T09:08:01.954Z",
+      "sequence": 806,
+      "type": "task.completed",
+      "taskId": "request-package",
+      "agentId": "release",
+      "elapsedMs": 278785.9659170001
+    },
+    {
+      "timestamp": "2026-12-19T09:08:01.958Z",
+      "sequence": 815,
+      "type": "task.started",
+      "taskId": "request",
+      "agentId": "release",
+      "remainingModelCalls": 64
+    },
+    {
+      "timestamp": "2026-12-19T09:09:01.842Z",
+      "sequence": 963,
+      "type": "task.completed",
+      "taskId": "request",
+      "agentId": "release",
+      "elapsedMs": 59884.93758400006
+    },
+    {
+      "timestamp": "2026-12-19T09:09:01.844Z",
+      "sequence": 966,
+      "type": "run.completed",
+      "elapsedMs": 910320.778208
+    }
+  ]
+}

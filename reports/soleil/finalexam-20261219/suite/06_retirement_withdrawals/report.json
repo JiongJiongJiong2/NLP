@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-06-20261219T085225-6e8b54",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:52:25.270Z",
+  "elapsedMs": 1423042.1049169998,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "marketing",
+      "status": "success",
+      "answer": "**Delivered — all four goals complete.**\n\n| Goal | Status | Evidence |\n|---|---|---|\n| SIM | Completed | `simulation.md` §4–§10: start-of-retirement HKD 1,002,196.34 (640,000×1.04⁷ + 160,000), four 10-year HKD tables, years 11–25, worked arithmetic, assumptions A1–A11 |\n| ADJUST | Completed | One change: move HKD 200,000 equity→cash at start of retirement yr 1; cost 0.1% = HKD 200.00; post-move total 1,001,996.34 |\n| RISK | Completed | `risk_review.md`: 14 rows recomputed to the cent, closed-form cross-check agrees; drivers ranked; suitability \"at the edge\"; P1–P6 provisional |\n| CLIENT | Completed | `client_explanation.md`: explanation **498 words** (text_stats, table excluded), both 10-year tables, simulation-only caveat |\n\n**Depletion within 25 years:** current base — not within 25 (ends 93,776, ~yr 27); current stress — **yr 20**; adjusted base — not within 25 (ends 4,670, ~yr 26); adjusted stress — **yr 21**. The adjustment is roughly a wash: +1 year in stress, −1 in base.\n\n**Files:** `client_explanation.md`, `simulation.md`, `risk_review.md`, `simulation_tables_v2.csv`; `simulation_tables.csv` retained but superseded.\n\n**One edit made:** `simulation.md` §11 \"cannot fund\" → \"only just funds… marginal, not impossible\" (risk review I8). No figures changed.\n\n**Unresolved (provisional, per your reply):** whether HKD 4,000/month is a minimum or a target, and acceptable drawdown — both left explicitly unknown. Simulation only; no trades executed.",
+      "elapsedMs": 83396.00908300001,
+      "usage": {
+        "inputTokens": 113793,
+        "outputTokens": 3312,
+        "totalTokens": 117105,
+        "modelCalls": 7,
+        "toolCalls": 11
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 859057,
+    "outputTokens": 112896,
+    "totalTokens": 971953,
+    "modelCalls": 65,
+    "toolCalls": 78
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

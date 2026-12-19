@@ -1,0 +1,82 @@
+==============================================================================
+Lost-and-found evidence run
+python      : 3.9.6
+app         : <WORKTREE>/runs/final-exam-suite-20261219T084153-511df0/final-exam-08-20261219T085421-f054ef/artifacts/lostfound.py
+temp data   : /private/tmp/lostfound-demo-n3qyyb4o/demo_data.json
+==============================================================================
+[PASS] SEED: 10 mock items with unique ids and all four statuses
+        observed: 10 items, statuses=['claim pending', 'disposed', 'returned', 'stored'], ids=['LF-001', 'LF-002', 'LF-003', 'LF-004', 'LF-005', 'LF-006', 'LF-007', 'LF-008', 'LF-009', 'LF-010']
+
+--- R1: member files a claim on a stored item and sees its status ---
+[PASS] R1 claim filed on stored item LF-001 is pending
+        observed: C-0004 item=LF-001 member=Alice Chan status=pending
+[PASS] R1 item LF-001 moved to 'claim pending'
+        observed: LF-001 status=claim pending
+[PASS] R1 member can view their own claim status
+        observed: member_claims('Alice Chan') -> [('C-0004', 'pending')]
+
+--- R2: second member claims the same item -> conflict, no auto-decision ---
+[PASS] R2 second claim is recorded as pending
+        observed: C-0005 member=Ben Ortiz status=pending
+[PASS] R2 conflict flag set on the second claim
+        observed: C-0005.conflict=True, C-0004.conflict=False
+[PASS] R2 organizer conflict list shows LF-001 with both claims
+        observed: [
+  {
+    "item_id": "LF-001",
+    "item_status": "claim pending",
+    "description": "Black wireless earbuds in a white charging case",
+    "pending_claims": [
+      "C-0004",
+      "C-0005"
+    ],
+    "members": [
+      "Alice Chan",
+      "Ben Ortiz"
+    ]
+  }
+]
+[PASS] R2 nothing decided automatically (2 pending, 0 accepted)
+        observed: pending=['C-0004', 'C-0005'] accepted=[]
+
+--- R3: organizer accepts/rejects; at most one accepted; accept -> returned ---
+[PASS] R3 organizer accept sets claim to accepted
+        observed: C-0004 status=accepted decided_at=2026-12-19T09:00:36Z
+[PASS] R3 accepting marks item LF-001 returned
+        observed: LF-001 status=returned
+[PASS] R3 a second accepted claim on the same item is refused
+        observed: error='item LF-001 already has accepted claim C-0004; at most one accepted claim per item'; accepted claims on LF-001=['C-0004']
+[PASS] R3 organizer reject sets claim to rejected, invariant still holds
+        observed: C-0005 status=rejected; accepted on LF-001=['C-0004']
+[PASS] R3 member sees the rejected outcome
+        observed: member_claims('Ben Ortiz') -> [('C-0005', 'rejected')]
+
+--- R4: organizer disposes a stored item; disposed/returned accept no claims ---
+[PASS] R4 organizer marks stored item LF-004 disposed
+        observed: LF-004 status=disposed disposed_at=2026-12-19T09:00:36Z
+[PASS] R4 disposed item refuses a new claim
+        observed: error="item LF-004 is 'disposed' and accepts no new claims"
+[PASS] R4 returned item refuses a new claim
+        observed: error="item LF-006 is 'returned' and accepts no new claims"
+[PASS] R4 only a stored item can be disposed (returned LF-001 refused)
+        observed: error="item LF-001 is 'returned'; only a stored item can be disposed"
+
+--- Persistence: same data file read by a separate process (restart) ---
+[PASS] PERSIST: data file on disk holds the accepted claim and disposed item
+        observed: /private/tmp/lostfound-demo-n3qyyb4o/demo_data.json (3874 bytes)
+[PASS] RESTART: fresh CLI process still shows Alice's accepted claim
+        observed: rc=0 claims=[('C-0004', 'LF-001', 'accepted')]
+[PASS] RESTART: fresh CLI process still shows LF-001 returned with 2 claims
+        observed: rc=0 item_status=returned claims=[('C-0004', 'accepted'), ('C-0005', 'rejected')]
+[PASS] RESTART: conflict list is empty again after the organizer decided
+        observed: rc=0 conflicts=[]
+
+--- CLI end-to-end: member claim + organizer accept through the real CLI ---
+[PASS] CLI: claim via CLI then accept via CLI -> item returned
+        observed: claim rc=0 id=C-0006 status=pending; accept rc=0 item_status=returned
+
+==============================================================================
+RESULT: 22/22 checks passed
+All four rules and restart persistence verified.
+temp data file kept for inspection: /private/tmp/lostfound-demo-n3qyyb4o/demo_data.json
+==============================================================================

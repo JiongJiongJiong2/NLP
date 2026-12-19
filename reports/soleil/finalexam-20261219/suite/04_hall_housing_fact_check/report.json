@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-04-20261219T084830-ba0026",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:48:30.786Z",
+  "elapsedMs": 233994.633125,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "editor",
+      "status": "success",
+      "answer": "**Delivered: `factcheck_final.md`** (reader-facing fact-check + reader reply). `evidence_brief.md` and `verdict_notes.md` preserved unchanged.\n\n**Goal status — all completed:**\n- **EVIDENCE** ✅ MOCK 1 headline and body sentence quoted verbatim with the 15 June condition; MOCK 2 points-system sentence and \"subject to availability\" quoted; MOCK 3 figures exact (2,400/2,400; 300/120; 5,000/3,100; 400/250) with what they do and do not show; MOCK 4 labelled an unverified anecdote.\n- **VERDICT** ✅ \"Misleading\" stated in the opening line, with the reading judged made explicit and \"False\" noted as defensible on a strict literal reading. Year 2 case explained as consistent with MOCK 2, not a breach of MOCK 1. Mock status and absence of external verification flagged.\n- **DELIVERABLE** ✅ Fact-check 462–464 words (463 as stated; 492–494 with the provisional note) — inside 400–500. Reader reply 95 words (≤120). Over-readable wording quoted with more accurate alternatives for both the prospectus headline and \"every undergraduate\", plus the \"bed\" vs \"hall place\" over-read.\n\n**Verification:** word counts re-measured with a whitespace counter; all six fact-checker fixes (U1–U6) confirmed present in the final text; `artifact_check` reported no syntax errors (Markdown, so no browser behaviour tested).\n\n**Unresolved (provisional, non-blocking):** the requester never confirmed the rating scale or intended readership. Both are labelled provisional in the file; no requester reply exists, so nothing was treated as confirmed.\n\nNo edits were needed — the draft met every requirement, so I did not rebuild it.",
+      "elapsedMs": 37131.351790999994,
+      "usage": {
+        "inputTokens": 79286,
+        "outputTokens": 4673,
+        "totalTokens": 83959,
+        "modelCalls": 9,
+        "toolCalls": 13
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 310806,
+    "outputTokens": 24841,
+    "totalTokens": 335647,
+    "modelCalls": 37,
+    "toolCalls": 48
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}

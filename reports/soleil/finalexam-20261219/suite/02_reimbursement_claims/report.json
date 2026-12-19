@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "final-exam-02-20261219T084154-1f80f9",
+  "name": "shared-collaboration-workspace",
+  "provider": "ust",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "strategy": "soleil-planned-blackboard",
+  "status": "success",
+  "startedAt": "2026-12-19T08:41:54.163Z",
+  "elapsedMs": 716925.0165830001,
+  "results": [
+    {
+      "taskId": "request",
+      "agentId": "release",
+      "status": "success",
+      "answer": "Delivered v1.0.0 in the workspace root (9 files; all 8 prior files preserved).\n\n**Added:** `DELIVERY.md` — 3-line run instructions, goal-by-goal status, evidence provenance, remaining work. **Edited:** `README.md` — one file-table row only. No application file changed.\n\n**Goal status**\n- **G1** submit claim (amount/category/date/purpose, validated) + own-claims status view — implemented in `reimbursement.py`; checks G1.1–G1.5.\n- **G2** max three waiting claims, 4th refused with limit message — implemented; G2.1–G2.9.\n- **G3** approve/reject waiting, pay approved, paid terminal — implemented; G3.1–G3.10.\n- **G4** committed = approved + paid; over-HKD 5,000 approval warns and leaves claim waiting; remaining budget shown — implemented; G4.1–G4.11 (incl. exact-5,000 boundary, one cent over).\n- **G5** JSON file reloaded on start, atomic save, stdlib only — implemented; G5.1–G5.8.\n- **G6** app + `README.md` + `EVIDENCE.md` + `RELEASE_NOTES.md` + `SELFCHECK_TRANSCRIPT.txt` — present.\n\n**Evidence, honestly labelled:** the 55-check transcript (55 passed, 0 failed, exit 0) was run by the test operator, not by any agent; stored verbatim. I re-read `reimbursement.py` in full and confirmed the four rules and seed arithmetic (committed HKD 550.00; C4 HKD 4,800.00 → HKD 5,350.00 refused) — code review, not execution.\n\n**Unfinished:** `python3 qa_verify.py` has not been run (no shell here); paste its output into `QA_REPORT.md` §2.2. Interactive walkthrough unconfirmed. No output was fabricated.",
+      "elapsedMs": 50668.57241599995,
+      "usage": {
+        "inputTokens": 196045,
+        "outputTokens": 3320,
+        "totalTokens": 199365,
+        "modelCalls": 10,
+        "toolCalls": 14
+      }
+    }
+  ],
+  "usage": {
+    "inputTokens": 984243,
+    "outputTokens": 80766,
+    "totalTokens": 1065009,
+    "modelCalls": 55,
+    "toolCalls": 73
+  },
+  "evaluation": {
+    "checked": 0,
+    "passed": 0,
+    "successRate": null
+  }
+}
