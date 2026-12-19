@@ -1,0 +1,20 @@
+Manifest: 49 files verified, 40 match the original receipts, 9 have revision hashes
+03 C08: 41 / 7 / 5 documented in final article; article/social 492/120 words
+05 C04: analysis and client qualify overlap; allocation and arithmetic retained; client text 479 words
+09 C02/C10: full sections 471/109 words; steel ties at 60/120, lower at 61/121
+10 C02: full briefing/social sections 465/101 words
+01 CLI regression: 8/8 checks passed, exit 0, no skips
+02 reimbursement regression: Ran 28 tests, exit 0, no skips
+07 C10 README entry (Python 3.11.9): Ran 26 tests, exit 0, no skips
+07 C10 unittest entry (Python 3.11.9): Ran 26 tests, exit 0, no skips
+08 C10 discovery (Python 3.11.9): Ran 33 tests, exit 0, no skips
+08 C10 direct script (Python 3.11.9): Ran 33 tests, exit 0, no skips
+07 C10 README entry (Python 3.9.6): Ran 26 tests, exit 0, no skips
+07 C10 unittest entry (Python 3.9.6): Ran 26 tests, exit 0, no skips
+08 C10 discovery (Python 3.9.6): Ran 33 tests, exit 0, no skips
+08 C10 direct script (Python 3.9.6): Ran 33 tests, exit 0, no skips
+07 C10 README entry (Python 3.13.13): Ran 26 tests, exit 0, no skips
+07 C10 unittest entry (Python 3.13.13): Ran 26 tests, exit 0, no skips
+08 C10 discovery (Python 3.13.13): Ran 33 tests, exit 0, no skips
+08 C10 direct script (Python 3.13.13): Ran 33 tests, exit 0, no skips
+Review register: original 93/100; revised 100/100

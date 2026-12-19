@@ -1,0 +1,102 @@
+WORKSHOP REGISTRATION SYSTEM - TEST EVIDENCE
+============================================
+
+STATUS: NOT EXECUTED IN THIS BUILD ENVIRONMENT
+------------------------------------------------
+This build sandbox exposed file, browser and calculation tools only - there was
+no shell / process-execution tool available. Python could not be run here, so
+this file contains NO captured program output. Nothing below is presented as
+real output of app.py or test_rules.py.
+
+The code was written and reviewed by reading it, not by running it. Treat the
+rules as UNVERIFIED until the commands below have been run on a machine with
+Python 3.8+.
+
+HOW TO PRODUCE THE REAL EVIDENCE
+--------------------------------
+From the workspace root (the folder containing app.py):
+
+    python3 test_rules.py
+
+To save it to this file:
+
+    python3 test_rules.py > evidence/test_output.txt 2>&1
+
+The script prints one "PASS  <test_name>" or "FAIL  <test_name>" line per test,
+then a separator, then a line of the form "<N> tests, <N> passed, 0 failed" and
+a final "RESULT: PASS" (or "RESULT: FAIL"). It exits with status 0 only when
+every test passed.
+
+Manual smoke check of the CLI (also not run here):
+
+    python3 app.py list
+    python3 app.py register --name "Cara Lee" --session W2
+    python3 app.py status   --name "Cara Lee" --session W2
+    python3 app.py participants --session W2
+    python3 app.py checkin  --name "Alice Chan" --session W2
+
+WHAT THE TESTS ARE DESIGNED TO COVER (by reading test_rules.py)
+---------------------------------------------------------------
+TestSeedData
+  - exactly three sessions W1/W2/W3, exactly one (W2) starts FULL
+  - reopening the database twice does not duplicate sessions or registrations
+TestRule1MemberActions
+  - list sessions with capacity/confirmed/waiting/status
+  - register -> CONFIRMED, status_of reports CONFIRMED, cancel -> not registered
+  - unknown session code is rejected
+TestRule2NoDuplicateRegistration
+  - second registration for the same member+session raises DuplicateRegistration
+    and leaves the counts unchanged
+  - cancel then re-register is allowed and yields exactly one row
+  - duplicate on the waiting list is also rejected
+TestRule3WaitingListFifoAndPromotion
+  - full session queues members in order, positions 1 and 2
+  - cancelling a confirmed member promotes the earliest waiting member
+  - cancelling a waiting member promotes nobody
+  - confirmed count never exceeds capacity
+  - a direct SQL INSERT of an extra CONFIRMED row is blocked by a trigger
+TestRule4OrganizerCheckIn
+  - participant list shows confirmed + waiting with check-in state
+  - check-in of a confirmed participant works and is idempotent
+  - check-in of a waiting-list member raises NotConfirmed
+  - check-in of an unregistered member raises NotRegistered
+  - a direct SQL check-in of a waiting member is blocked by a trigger
+TestRestartPersistence
+  - registrations, waiting order, cancellation and check-in survive close/reopen
+  - a cancelled seeded registration is not re-added on restart
+  - the database file and its parent folder are created automatically
+TestMemberIdentityTrimming  (added for review-1)
+  - status_of() trims surrounding spaces, so a padded name is not a false
+    "not registered"; also covers a padded session code and a waiting position
+TestCliLayer  (added for review-1)
+  - register then status with " Cara Lee " reports CONFIRMED, not "not registered"
+  - register " Gus Ho " on the seeded-full W2 reports "WAITING ... position 1"
+    instead of raising TypeError on a None status lookup
+  - checkin and cancel accept a padded name
+
+REVIEW-1 FIX (member identity trimming)
+---------------------------------------
+Defect: WorkshopDB.status_of() queried with the raw member argument while
+register()/cancel()/check_in() trimmed it first. Via the CLI this produced a
+false "not registered" for a padded name, and the full-session branch of main()
+then did info["position"] on a None, raising TypeError.
+
+Changes made (read, not executed):
+  - app.py status_of(): member = (member or "").strip() before the query.
+  - app.py main(): args.name / args.session are stripped once after parsing, so
+    every sub-command and every echoed message uses the trimmed value.
+  - app.py print_status(): trims member and session code for display.
+  - app.py print_waiting(): new helper used by both the CLI and member mode; it
+    reports the waiting position and degrades to a message without a position
+    instead of raising TypeError if the row cannot be re-read.
+  - test_rules.py: new TestMemberIdentityTrimming and TestCliLayer classes.
+
+LIMITATIONS
+-----------
+- No execution evidence exists for this build. The PASS/FAIL summary must be
+  produced by running the command above. The review-1 fix and the new tests were
+  written and re-read, but NOT run, in this environment.
+- The interactive menus (member/organizer) were not exercised at all; only the
+  non-interactive sub-commands and the data layer are covered by test_rules.py.
+- Concurrency was not tested; writes use BEGIN IMMEDIATE, which serialises
+  writers, but no multi-process test was run.
