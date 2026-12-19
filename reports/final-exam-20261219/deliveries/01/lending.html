@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Society Equipment Lending</title>
+<style>
+  :root { --line:#c9ced6; --ink:#1b1f24; --muted:#5b6470; --ok:#0a6b2d; --bad:#a11b1b; --bg:#f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:18px 22px 40px; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  h1 { font-size:20px; margin:0 0 2px; }
+  h2 { font-size:17px; margin:18px 0 8px; }
+  h3 { font-size:15px; margin:16px 0 6px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 10px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:10px 0; }
+  .bar label { font-size:13px; color:var(--muted); }
+  input[type=text], input[type=date] { font:inherit; padding:5px 7px; border:1px solid var(--line); border-radius:5px; background:#fff; }
+  button { font:inherit; padding:5px 11px; border:1px solid #8d96a3; border-radius:5px; background:#fff; cursor:pointer; }
+  button:hover { background:#eef1f5; }
+  button.primary { background:#1f4e8c; border-color:#1f4e8c; color:#fff; }
+  button.primary:hover { background:#173c6d; }
+  nav { display:flex; gap:8px; margin:14px 0 0; }
+  .tab { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+  .tab.active { background:#1f4e8c; border-color:#1f4e8c; color:#fff; font-weight:600; }
+  main { background:#fff; border:1px solid var(--line); border-radius:0 8px 8px 8px; padding:4px 16px 18px; }
+  .msg { border:1px solid var(--line); border-left:5px solid #8d96a3; background:#fff; border-radius:6px; padding:9px 12px; margin:12px 0 0; font-weight:600; }
+  .msg.ok { border-left-color:var(--ok); color:var(--ok); }
+  .msg.bad { border-left-color:var(--bad); color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid #e3e6ea; vertical-align:middle; }
+  th { background:#eef1f5; font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  td.id { font-family:ui-monospace, Consolas, monospace; font-weight:600; }
+  .st-available { color:var(--ok); }
+  .st-onloan { color:#8a5a00; }
+  .st-maint { color:var(--bad); }
+  .overdue { color:var(--bad); font-weight:700; }
+  .ontime { color:var(--muted); }
+  .empty { color:var(--muted); font-style:italic; }
+  footer { margin-top:18px; color:var(--muted); font-size:12px; }
+  code { font-family:ui-monospace, Consolas, monospace; background:#eef1f5; padding:1px 4px; border-radius:3px; }
+</style>
+</head>
+<body>
+
+<h1>Student Society Equipment Lending</h1>
+<p class="sub">Single-file offline app &middot; no network, no packages &middot; records are saved in this browser (localStorage key <code>lending.v1</code>) and survive a restart.</p>
+
+<div id="msg" class="msg" role="status" aria-live="polite">Ready. 10 mock items loaded.</div>
+
+<div class="bar">
+  <label for="todayInput">Reference date (today)</label>
+  <input type="date" id="todayInput">
+  <button id="btnSetToday">Set date</button>
+  <button id="btnReset">Reset to 10 mock items</button>
+  <span class="sub" id="storeInfo" style="margin:0"></span>
+</div>
+
+<nav>
+  <button id="tabMember" class="tab active">Member</button>
+  <button id="tabManager" class="tab">Manager</button>
+</nav>
+
+<main>
+  <section id="panelMember">
+    <h2>Member</h2>
+    <p>
+      <label for="memberName">Your name</label>
+      <input type="text" id="memberName" placeholder="e.g. Alice" size="18">
+      <button id="btnSetMember" class="primary">Use this name</button>
+    </p>
+    <p>Signed in as <strong id="whoami">(no name yet)</strong> &mdash; holding <strong id="heldCount">0</strong> of 2 items.</p>
+
+    <p>
+      <label for="borrowId">Borrow by item ID</label>
+      <input type="text" id="borrowId" placeholder="e.g. CAM-01" size="10">
+      <button id="btnBorrowId" class="primary">Borrow 7 days</button>
+    </p>
+
+    <h3>Available items (<span id="availCount">0</span>)</h3>
+    <table id="availableTable">
+      <thead><tr><th>ID</th><th>Item</th><th>Category</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h3>My current loans</h3>
+    <table id="myLoansTable">
+      <thead><tr><th>ID</th><th>Item</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="panelManager" hidden>
+    <h2>Manager</h2>
+
+    <h3>Outstanding loans (<span id="loanCount">0</span>)</h3>
+    <table id="loansTable">
+      <thead><tr><th>ID</th><th>Item</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h3>All items (<span id="allCount">0</span>)</h3>
+    <table id="allItemsTable">
+      <thead><tr><th>ID</th><th>Item</th><th>Category</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  Rules: R1 borrow an available item for 7 days &middot; R2 at most 2 items held at a time &middot;
+  R3 manager lists outstanding/overdue loans and records returns &middot; R4 items under maintenance cannot be borrowed.
+  <br>To start over, press <em>Reset to 10 mock items</em> (or clear this site's data).
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var LOAN_DAYS = 7;
+  var MAX_ITEMS = 2;
+  var KEY = "lending.v1";
+
+  var AVAILABLE = "available";
+  var ON_LOAN = "on loan";
+  var MAINTENANCE = "under maintenance";
+
+  var SEED = [
+    { id: "CAM-01", name: "Canon EOS 250D DSLR camera",      category: "Camera",         status: AVAILABLE },
+    { id: "CAM-02", name: "Sony ZV-1 vlogging camera",        category: "Camera",         status: AVAILABLE },
+    { id: "MIC-01", name: "Rode Wireless GO II mic kit",      category: "Microphone",     status: AVAILABLE },
+    { id: "MIC-02", name: "Shure SM58 vocal microphone",      category: "Microphone",     status: AVAILABLE },
+    { id: "PRJ-01", name: "Epson EB-X51 projector",           category: "Projector",      status: AVAILABLE },
+    { id: "PRJ-02", name: "BenQ MH733 projector",             category: "Projector",      status: MAINTENANCE },
+    { id: "LGT-01", name: "Godox SL-60W LED video light",     category: "Lighting",       status: AVAILABLE },
+    { id: "TRP-01", name: "Manfrotto Befree tripod",          category: "Tripod",         status: AVAILABLE },
+    { id: "AUD-01", name: "Zoom H5 audio recorder",           category: "Audio Recorder", status: AVAILABLE },
+    { id: "SCR-01", name: "100-inch portable projector screen", category: "Screen",       status: AVAILABLE }
+  ];
+
+  var db = null;
+  var today = "";
+  var member = "";
+
+  /* ---------- storage ---------- */
+
+  function seedData() {
+    return {
+      version: 1,
+      items: SEED.map(function (i) {
+        return { id: i.id, name: i.name, category: i.category, status: i.status };
+      }),
+      loans: []
+    };
+  }
+
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage full/blocked */ }
+  }
+
+  function load() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (!raw) { db = seedData(); save(); return; }
+    try { db = JSON.parse(raw); } catch (e) { db = seedData(); save(); return; }
+    if (!db || !Array.isArray(db.items) || !Array.isArray(db.loans)) { db = seedData(); save(); }
+  }
+
+  /* ---------- dates (all ISO YYYY-MM-DD, UTC arithmetic) ---------- */
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function systemToday() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  function toUTC(iso) {
+    var p = String(iso).split("-");
+    return Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  }
+
+  function addDays(iso, n) {
+    var t = new Date(toUTC(iso));
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  }
+
+  function daysBetween(fromIso, toIso) {
+    return Math.round((toUTC(toIso) - toUTC(fromIso)) / 86400000);
+  }
+
+  /* ---------- lookups ---------- */
+
+  function findItem(id) {
+    var key = String(id || "").trim().toUpperCase();
+    if (!key) { return null; }
+    for (var i = 0; i < db.items.length; i++) {
+      if (db.items[i].id.toUpperCase() === key) { return db.items[i]; }
+    }
+    return null;
+  }
+
+  function openLoanFor(itemId) {
+    for (var i = 0; i < db.loans.length; i++) {
+      var l = db.loans[i];
+      if (l.item_id === itemId && l.returned_date === null) { return l; }
+    }
+    return null;
+  }
+
+  function openLoansFor(name) {
+    var key = String(name || "").trim().toLowerCase();
+    return db.loans.filter(function (l) {
+      return l.returned_date === null && l.member.trim().toLowerCase() === key;
+    });
+  }
+
+  function availableItems() {
+    return db.items.filter(function (i) { return i.status === AVAILABLE; });
+  }
+
+  function outstanding() {
+    var rows = [];
+    db.loans.forEach(function (l) {
+      if (l.returned_date !== null) { return; }
+      var overdue = l.due_date < today;
+      rows.push({
+        loan: l,
+        item: findItem(l.item_id),
+        overdue: overdue,
+        days_overdue: overdue ? daysBetween(l.due_date, today) : 0
+      });
+    });
+    rows.sort(function (a, b) {
+      if (a.loan.due_date !== b.loan.due_date) { return a.loan.due_date < b.loan.due_date ? -1 : 1; }
+      return a.loan.item_id < b.loan.item_id ? -1 : 1;
+    });
+    return rows;
+  }
+
+  /* ---------- rule operations: return {ok, message} ---------- */
+
+  function borrowItem(name, itemId) {
+    name = String(name || "").trim();
+    if (!name) { return { ok: false, message: "A member name is required before borrowing." }; }
+
+    var item = findItem(itemId);
+    if (!item) { return { ok: false, message: "No item with ID \u201c" + String(itemId) + "\u201d. Pick one from the available list." }; }
+
+    if (item.status === MAINTENANCE) {
+      return { ok: false, message: "Item " + item.id + " (" + item.name + ") is under maintenance and cannot be borrowed." };
+    }
+    if (item.status === ON_LOAN) {
+      var open = openLoanFor(item.id);
+      if (open) {
+        return { ok: false, message: "Item " + item.id + " (" + item.name + ") is already on loan to " + open.member + " (due " + open.due_date + ")." };
+      }
+      return { ok: false, message: "Item " + item.id + " (" + item.name + ") is already on loan." };
+    }
+
+    var held = openLoansFor(name);
+    if (held.length >= MAX_ITEMS) {
+      return { ok: false, message: name + " already holds " + held.length + " items, which is the maximum of " + MAX_ITEMS + ". Return an item before borrowing another." };
+    }
+
+    var due = addDays(today, LOAN_DAYS);
+    db.loans.push({
+      item_id: item.id,
+      member: name,
+      borrow_date: today,
+      due_date: due,
+      returned_date: null
+    });
+    item.status = ON_LOAN;
+    save();
+    return { ok: true, message: "OK: " + name + " borrowed " + item.id + " (" + item.name + "). Borrow date " + today + ", due date " + due + " (" + LOAN_DAYS + " days)." };
+  }
+
+  function returnItem(itemId) {
+    var item = findItem(itemId);
+    if (!item) { return { ok: false, message: "No item with ID \u201c" + String(itemId) + "\u201d." }; }
+    var loan = openLoanFor(item.id);
+    if (!loan) { return { ok: false, message: "Item " + item.id + " (" + item.name + ") is not on loan, so it cannot be returned." }; }
+    loan.returned_date = today;
+    item.status = AVAILABLE;
+    save();
+    return { ok: true, message: "OK: " + loan.member + " returned " + item.id + " (" + item.name + ") on " + today + ". The item is available again." };
+  }
+
+  function setMaintenance(itemId) {
+    var item = findItem(itemId);
+    if (!item) { return { ok: false, message: "No item with ID \u201c" + String(itemId) + "\u201d." }; }
+    if (item.status === MAINTENANCE) { return { ok: false, message: "Item " + item.id + " (" + item.name + ") is already under maintenance." }; }
+    if (item.status === ON_LOAN) { return { ok: false, message: "Item " + item.id + " (" + item.name + ") is on loan; record its return before marking it under maintenance." }; }
+    item.status = MAINTENANCE;
+    save();
+    return { ok: true, message: "OK: " + item.id + " (" + item.name + ") is now under maintenance and cannot be borrowed." };
+  }
+
+  function clearMaintenance(itemId) {
+    var item = findItem(itemId);
+    if (!item) { return { ok: false, message: "No item with ID \u201c" + String(itemId) + "\u201d." }; }
+    if (item.status !== MAINTENANCE) { return { ok: false, message: "Item " + item.id + " (" + item.name + ") is not under maintenance." }; }
+    item.status = AVAILABLE;
+    save();
+    return { ok: true, message: "OK: " + item.id + " (" + item.name + ") is available again." };
+  }
+
+  /* ---------- rendering ---------- */
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function statusCell(status) {
+    var cls = status === AVAILABLE ? "st-available" : (status === ON_LOAN ? "st-onloan" : "st-maint");
+    return '<span class="' + cls + '">' + esc(status) + "</span>";
+  }
+
+  function setMsg(text, ok) {
+    var el = document.getElementById("msg");
+    el.textContent = text;
+    el.className = "msg" + (ok === true ? " ok" : (ok === false ? " bad" : ""));
+  }
+
+  function render() {
+    document.getElementById("todayInput").value = today;
+    document.getElementById("whoami").textContent = member ? member : "(no name yet)";
+    document.getElementById("heldCount").textContent = member ? String(openLoansFor(member).length) : "0";
+
+    var avail = availableItems();
+    document.getElementById("availCount").textContent = String(avail.length);
+    var ab = document.querySelector("#availableTable tbody");
+    if (!avail.length) {
+      ab.innerHTML = '<tr><td colspan="5" class="empty">(no items available)</td></tr>';
+    } else {
+      ab.innerHTML = avail.map(function (i) {
+        return "<tr>" +
+          '<td class="id">' + esc(i.id) + "</td>" +
+          "<td>" + esc(i.name) + "</td>" +
+          "<td>" + esc(i.category) + "</td>" +
+          "<td>" + statusCell(i.status) + "</td>" +
+          '<td><button class="borrow" data-id="' + esc(i.id) + '" id="borrow-' + esc(i.id) + '">Borrow 7 days</button></td>' +
+          "</tr>";
+      }).join("");
+    }
+
+    var mine = member ? openLoansFor(member) : [];
+    var mb = document.querySelector("#myLoansTable tbody");
+    if (!mine.length) {
+      mb.innerHTML = '<tr><td colspan="5" class="empty">(no current loans)</td></tr>';
+    } else {
+      mb.innerHTML = mine.map(function (l) {
+        var item = findItem(l.item_id);
+        var overdue = l.due_date < today;
+        var st = overdue
+          ? '<span class="overdue">OVERDUE by ' + daysBetween(l.due_date, today) + " day(s)</span>"
+          : '<span class="ontime">on time</span>';
+        return "<tr>" +
+          '<td class="id">' + esc(l.item_id) + "</td>" +
+          "<td>" + esc(item ? item.name : "?") + "</td>" +
+          "<td>" + esc(l.borrow_date) + "</td>" +
+          "<td>" + esc(l.due_date) + "</td>" +
+          "<td>" + st + "</td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    var rows = outstanding();
+    document.getElementById("loanCount").textContent = String(rows.length);
+    var lb = document.querySelector("#loansTable tbody");
+    if (!rows.length) {
+      lb.innerHTML = '<tr><td colspan="7" class="empty">(no outstanding loans)</td></tr>';
+    } else {
+      lb.innerHTML = rows.map(function (r) {
+        var st = r.overdue
+          ? '<span class="overdue">OVERDUE by ' + r.days_overdue + " day(s)</span>"
+          : '<span class="ontime">on time</span>';
+        return "<tr>" +
+          '<td class="id">' + esc(r.loan.item_id) + "</td>" +
+          "<td>" + esc(r.item ? r.item.name : "?") + "</td>" +
+          "<td>" + esc(r.loan.member) + "</td>" +
+          "<td>" + esc(r.loan.borrow_date) + "</td>" +
+          "<td>" + esc(r.loan.due_date) + "</td>" +
+          "<td>" + st + "</td>" +
+          '<td><button class="ret" data-id="' + esc(r.loan.item_id) + '" id="return-' + esc(r.loan.item_id) + '">Record return</button></td>' +
+          "</tr>";
+      }).join("");
+    }
+
+    document.getElementById("allCount").textContent = String(db.items.length);
+    var tb = document.querySelector("#allItemsTable tbody");
+    tb.innerHTML = db.items.map(function (i) {
+      var action;
+      if (i.status === MAINTENANCE) {
+        action = '<button class="clear" data-id="' + esc(i.id) + '" id="clear-' + esc(i.id) + '">End maintenance</button>';
+      } else if (i.status === ON_LOAN) {
+        action = '<span class="empty">on loan</span>';
+      } else {
+        action = '<button class="maint" data-id="' + esc(i.id) + '" id="maint-' + esc(i.id) + '">Mark under maintenance</button>';
+      }
+      return "<tr>" +
+        '<td class="id">' + esc(i.id) + "</td>" +
+        "<td>" + esc(i.name) + "</td>" +
+        "<td>" + esc(i.category) + "</td>" +
+        "<td>" + statusCell(i.status) + "</td>" +
+        "<td>" + action + "</td>" +
+        "</tr>";
+    }).join("");
+
+    document.getElementById("storeInfo").textContent =
+      "Saved in this browser \u00b7 " + db.items.length + " items \u00b7 " + db.loans.length + " loan record(s)";
+  }
+
+  function apply(result) {
+    setMsg(result.message, result.ok);
+    render();
+  }
+
+  /* ---------- wiring ---------- */
+
+  function showTab(which) {
+    var isMember = which === "member";
+    document.getElementById("panelMember").hidden = !isMember;
+    document.getElementById("panelManager").hidden = isMember;
+    document.getElementById("tabMember").className = "tab" + (isMember ? " active" : "");
+    document.getElementById("tabManager").className = "tab" + (isMember ? "" : " active");
+  }
+
+  document.getElementById("tabMember").addEventListener("click", function () { showTab("member"); });
+  document.getElementById("tabManager").addEventListener("click", function () { showTab("manager"); });
+
+  document.getElementById("btnSetMember").addEventListener("click", function () {
+    var v = document.getElementById("memberName").value.trim();
+    if (!v) { setMsg("Please type a member name first.", false); return; }
+    member = v;
+    setMsg("Signed in as " + member + ".", true);
+    render();
+  });
+
+  document.getElementById("memberName").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { document.getElementById("btnSetMember").click(); }
+  });
+
+  document.getElementById("btnBorrowId").addEventListener("click", function () {
+    var id = document.getElementById("borrowId").value.trim();
+    if (!member) {
+      var typed = document.getElementById("memberName").value.trim();
+      if (typed) { member = typed; }
+    }
+    apply(borrowItem(member, id));
+  });
+
+  document.getElementById("borrowId").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { document.getElementById("btnBorrowId").click(); }
+  });
+
+  document.getElementById("btnSetToday").addEventListener("click", function () {
+    var v = document.getElementById("todayInput").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { setMsg("Please choose a valid date (YYYY-MM-DD).", false); return; }
+    today = v;
+    setMsg("Reference date set to " + today + ".", true);
+    render();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function () {
+    db = seedData();
+    save();
+    member = "";
+    document.getElementById("memberName").value = "";
+    setMsg("Reset: 10 mock items restored, all loans cleared.", true);
+    render();
+  });
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) { return; }
+    var id = t.getAttribute("data-id");
+    if (!id) { return; }
+    if (t.classList.contains("borrow")) {
+      if (!member) {
+        var typed = document.getElementById("memberName").value.trim();
+        if (typed) { member = typed; }
+      }
+      apply(borrowItem(member, id));
+    } else if (t.classList.contains("ret")) {
+      apply(returnItem(id));
+    } else if (t.classList.contains("maint")) {
+      apply(setMaintenance(id));
+    } else if (t.classList.contains("clear")) {
+      apply(clearMaintenance(id));
+    }
+  });
+
+  /* ---------- start ---------- */
+
+  load();
+  today = systemToday();
+  render();
+})();
+</script>
+</body>
+</html>

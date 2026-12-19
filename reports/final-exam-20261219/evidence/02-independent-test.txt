@@ -1,0 +1,33 @@
+test_audit_trail_records_each_change_with_timestamp (test_reimbursement.TestAuditAndPersistence) ... ok
+test_data_survives_restart (test_reimbursement.TestAuditAndPersistence) ... ok
+test_database_is_real_sqlite_file (test_reimbursement.TestAuditAndPersistence) ... ok
+test_member_sees_own_claims_and_submits (test_reimbursement.TestCliSmoke) ... ok
+test_restart_keeps_data (test_reimbursement.TestCliSmoke) ... ok
+test_treasurer_sees_budget_and_over_budget_warning (test_reimbursement.TestCliSmoke) ... ok
+test_amount_parsing_accepts_common_formats (test_reimbursement.TestRule1SubmissionAndVisibility) ... ok
+test_member_sees_only_own_claims (test_reimbursement.TestRule1SubmissionAndVisibility) ... ok
+test_submit_creates_waiting_claim_with_all_fields (test_reimbursement.TestRule1SubmissionAndVisibility) ... ok
+test_treasurer_cannot_submit (test_reimbursement.TestRule1SubmissionAndVisibility) ... ok
+test_validation_rejects_bad_input (test_reimbursement.TestRule1SubmissionAndVisibility) ... ok
+test_fourth_waiting_claim_is_refused (test_reimbursement.TestRule2WaitingLimit) ... ok
+test_limit_frees_up_after_decision (test_reimbursement.TestRule2WaitingLimit) ... ok
+test_limit_is_per_member (test_reimbursement.TestRule2WaitingLimit) ... ok
+test_non_waiting_claims_do_not_count (test_reimbursement.TestRule2WaitingLimit) ... ok
+test_approve_then_pay (test_reimbursement.TestRule3Transitions) ... ok
+test_paid_claim_cannot_be_approved_or_paid_again (test_reimbursement.TestRule3Transitions) ... ok
+test_reject_waiting (test_reimbursement.TestRule3Transitions) ... ok
+test_rejected_claim_cannot_be_approved_or_paid (test_reimbursement.TestRule3Transitions) ... ok
+test_unknown_claim_id (test_reimbursement.TestRule3Transitions) ... ok
+test_waiting_claim_cannot_be_marked_paid (test_reimbursement.TestRule3Transitions) ... ok
+test_approval_exactly_at_budget_is_allowed (test_reimbursement.TestRule4Budget) ... ok
+test_approval_over_budget_warns_and_keeps_waiting (test_reimbursement.TestRule4Budget) ... ok
+test_rejected_and_waiting_claims_do_not_consume_budget (test_reimbursement.TestRule4Budget) ... ok
+test_mock_data_present (test_reimbursement.TestSeeding) ... ok
+test_seed_budget_baseline (test_reimbursement.TestSeeding) ... ok
+test_seed_does_not_reset_user_changes (test_reimbursement.TestSeeding) ... ok
+test_seed_is_idempotent_across_restarts (test_reimbursement.TestSeeding) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 1.696s
+
+OK

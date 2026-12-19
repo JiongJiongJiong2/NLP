@@ -1,0 +1,61 @@
+5B61105F6D862653F99FF63DCFD4E9613DCCAD08C77D189A73989A8CE225DB25  .\lost_and_found\__init__.py
+6FBDF3C61DC1467E1BEE4ED6BA0A072A8C8352343DE08C9C46F1F375E88293FF  .\lost_and_found\__main__.py
+377985F924FCA002E4E984C289CBF99DB93F6E00EB9435838BFE510F784D8CC6  .\lost_and_found\cli.py
+A9FE9D08CC097DEFFBFB66C51A35C0FA9B5845DA33D4E097C35D233CC80EA749  .\lost_and_found\seed_data.py
+6645F06931D3B8A4E3BD4700C7820C170080AA14CD020A9AC3954899D8241163  .\lost_and_found\service.py
+FC1FB9E17B9DA68AC39CB03172D95DD64F70199D405496AF2049F94A8AAEFA27  .\lost_and_found\store.py
+5F9824E68D0083A20F7E44DF39F727F1D7B993FC381DCD944617D722BC10C1E6  .\lost_and_found\tests\__init__.py
+DCEA1049AADFAFDC785B0F1904B74EBAFE20F9D200461F5D284BD5A26AEB916E  .\lost_and_found\tests\test_rules.py
+test_cli_list_and_claim_and_organizer (lost_and_found.tests.test_rules.TestCli) ... ok
+test_cli_organizer_reports_real_claim_statuses (lost_and_found.tests.test_rules.TestCli)
+Regression: the CONFLICTS block must not claim both sides pending. ... ok
+test_cli_refuses_claim_on_disposed_item (lost_and_found.tests.test_rules.TestCli) ... ok
+test_data_survives_reopen (lost_and_found.tests.test_rules.TestPersistence) ... ok
+test_database_file_is_created_on_disk (lost_and_found.tests.test_rules.TestPersistence) ... ok
+test_claim_on_stored_item_is_pending_and_visible_to_member (lost_and_found.tests.test_rules.TestRule1ClaimOnStoredItem) ... ok
+test_claim_on_unknown_item (lost_and_found.tests.test_rules.TestRule1ClaimOnStoredItem) ... ok
+test_claim_requires_member_name (lost_and_found.tests.test_rules.TestRule1ClaimOnStoredItem) ... ok
+test_member_sees_accepted_and_rejected_statuses (lost_and_found.tests.test_rules.TestRule1ClaimOnStoredItem) ... ok
+test_same_member_cannot_double_claim_pending_item (lost_and_found.tests.test_rules.TestRule1ClaimOnStoredItem) ... ok
+test_conflict_cleared_when_organizer_decides (lost_and_found.tests.test_rules.TestRule2ConflictFlagged) ... ok
+test_second_claim_flags_conflict_and_stays_pending (lost_and_found.tests.test_rules.TestRule2ConflictFlagged) ... ok
+test_third_claim_adds_more_conflicts (lost_and_found.tests.test_rules.TestRule2ConflictFlagged) ... ok
+test_accept_marks_returned_and_voids_other_claims (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions) ... ok
+test_cannot_accept_a_second_claim_on_same_item (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions) ... ok
+test_cannot_accept_same_claim_twice (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions) ... ok
+test_reject_one_of_three_clears_only_its_own_conflicts (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions)
+Regression: rejecting 1 of 3 claims must close the 2 rows naming it. ... ok
+test_reject_one_of_two_keeps_item_claim_pending (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions) ... ok
+test_reject_returns_item_to_stored (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions) ... ok
+test_unknown_claim_id (lost_and_found.tests.test_rules.TestRule3OrganizerDecisions) ... ok
+test_cannot_dispose_item_with_pending_claim (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_cannot_dispose_returned_or_disposed_item (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_claim_on_disposed_item_is_refused (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_claim_on_item_returned_by_accept_is_refused (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_claim_on_returned_item_is_refused (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_claim_on_seeded_disposed_item_is_refused (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_dispose_stored_item (lost_and_found.tests.test_rules.TestRule4DisposeAndClosedItems) ... ok
+test_reset_is_deterministic (lost_and_found.tests.test_rules.TestSeedData) ... ok
+test_seed_if_empty_does_not_duplicate (lost_and_found.tests.test_rules.TestSeedData) ... ok
+test_seed_statuses_are_valid (lost_and_found.tests.test_rules.TestSeedData) ... ok
+test_ten_items_with_all_required_fields (lost_and_found.tests.test_rules.TestSeedData) ... ok
+test_no_network_modules_used (lost_and_found.tests.test_rules.TestStdlibOnly) ... ok
+test_no_third_party_imports (lost_and_found.tests.test_rules.TestStdlibOnly) ... skipped 'sys.stdlib_module_names needs Python 3.10+'
+
+----------------------------------------------------------------------
+Ran 33 tests in 7.544s
+
+OK (skipped=1)
+Items: 10
+  ID      STATUS         DATE        CATEGORY     DESCRIPTION
+  ----------------------------------------------------------------------------------------
+  LF-001  stored         2026-09-02  electronics  Black wireless earbuds in a scuffed charging case (MOCK ITEM)
+  LF-002  stored         2026-09-03  clothing     Navy blue hoodie, size M, society logo on the chest (MOCK ITEM)
+  LF-003  stored         2026-09-05  stationery   Green A5 notebook with graph paper, name scribbled inside (MOCK ITEM)
+  LF-004  stored         2026-09-08  keys         Keyring with two brass keys and a red bottle-opener tag (MOCK ITEM)
+  LF-005  stored         2026-09-09  bottle       Stainless steel water bottle, dented lid, stickers on the side (MOCK ITEM)
+  LF-006  stored         2026-09-11  documents    Plastic folder with printed lecture handouts, no name (MOCK ITEM)
+  LF-007  stored         2026-09-12  electronics  USB-C phone charger with a frayed white cable (MOCK ITEM)
+  LF-008  stored         2026-09-15  accessories  Silver analogue wristwatch, cracked strap, stopped at 3:10 (MOCK ITEM)
+  LF-009  returned       2026-08-28  clothing     Grey scarf left in the common room, already collected (MOCK ITEM)
+  LF-010  disposed       2026-08-21  stationery   Broken plastic ruler, kept too long and thrown away (MOCK ITEM)

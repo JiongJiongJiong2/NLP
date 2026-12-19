@@ -12,6 +12,7 @@ import { createFusionTools } from './fusion-tools.js';
 import { ContextPool } from './context-pool.js';
 
 export interface CollaborationOptions {
+  onDialogue?: (entry: Record<string, unknown>) => void;
   dispatcher: AgentDefinition;
   workspaceRoot: string;
   runDirectory: string;
@@ -74,6 +75,7 @@ export function createCollaborationSession(config: RunConfig, tasks: Task[], opt
     return pool ? pool.toolsFor({ rootId: guard(), agentId: agent.id, taskId: task.id }, workerTools, guard) : workerTools;
   };
   const runtime = new PiRuntime(config.runtime, {
+    onDialogue: options.onDialogue,
     streamIdleTimeoutMs: options.streamIdleTimeoutMs,
     ...(options.deepseekThinking ? { deepseekThinking: { effort: 'low' as const } } : {}),
     createTools,

@@ -1,0 +1,15 @@
+﻿task,round,run_id,model_calls,tool_calls,seconds,questions,status,receipt_event,files,error,task_sha256
+01,initial,01_equipment_lending-182e1301,51,59,327,0,failed,,0,qa · Model call limit reached (24),62a7edd9e07add31e899489a5e299926acd11b9bee7bd9024b4678f736ab4864
+02,initial,02_reimbursement_claims-ef849791,88,112,352,0,success,1296,7,,d85b0859914552182b9747efc29f17a89a2276c62dff05d270b7fe12ad16b9df
+03,initial,03_campus_accessibility-807066b6,95,126,275,0,success,1401,5,,d61395a91852a5e421896bf04f645eb0e832a5b88c0fd98dffad63e167d21945
+04,initial,04_hall_housing_fact_check-e288d649,87,119,302,0,success,1266,3,,48439c7c535f5edeb52132b4127dd889308df8f9074b0049e159d3cc74069c34
+05,initial,05_portfolio_adjustment-3d60ff4b,85,105,397,0,success,1221,3,,fa938e8afab89bde89766e14a24b992d3ef58ed35f87589fbb44d18d0b717ed6
+06,initial,06_retirement_withdrawals-ce5f15b5,100,143,871,1,failed,,0,marketing · Model call limit reached (8),962d4fc1c9fb836b600e124e29a0ce100cf4a770a8caa463dbd16569858a5780
+07,initial,07_workshop_registration-e6bcc71d,100,141,793,0,failed,,0,qa · Model call limit reached (8) / release · Model call limit reached (6),31279c2e0eca72187180e50b088d963cb26c0acd593ffe97fb93eb1e29e58f1e
+08,initial,08_lost_and_found-fdfe4f3d,29,31,228,0,failed,,0,dev · Model call limit reached (24),907d67f60ec4d9daf42d637c1abc9f3e4bdb86fca5d35b7be3de17725f2ad32a
+09,initial,09_reusable_cups_fact_check-0181b7ab,70,82,208,0,success,978,3,,e8b524e1513eff268060866ea409292c89263e0f82d1d70c2f2618bec7d79f8a
+10,initial,10_clinic_cost_briefing-3396049c,49,58,129,0,success,693,2,,14b9ae369792e17108f5f1c2f68059d04f71fd079ba790e48da3604dbe5b6246
+01,retry,01_equipment_lending-5726dcde,126,164,990,0,success,1904,7,,62a7edd9e07add31e899489a5e299926acd11b9bee7bd9024b4678f736ab4864
+06,retry,06_retirement_withdrawals-c081ee91,134,186,1348,0,success,1972,3,,962d4fc1c9fb836b600e124e29a0ce100cf4a770a8caa463dbd16569858a5780
+07,retry,07_workshop_registration-bd60f98d,103,123,357,0,success,1450,5,,31279c2e0eca72187180e50b088d963cb26c0acd593ffe97fb93eb1e29e58f1e
+08,retry,08_lost_and_found-52b8a60d,138,180,731,1,success,2055,11,,907d67f60ec4d9daf42d637c1abc9f3e4bdb86fca5d35b7be3de17725f2ad32a
