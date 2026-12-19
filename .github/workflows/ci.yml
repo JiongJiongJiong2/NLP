@@ -25,6 +25,17 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Select sandbox-compatible Chrome on Ubuntu
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # Ubuntu's AppArmor profile grants user namespaces to this Chrome binary.
+          chrome=/opt/google/chrome/chrome
+          if [[ ! -x "$chrome" ]]; then
+            echo "::error::Expected runner-installed Chrome at $chrome"
+            exit 1
+          fi
+          echo "FUSION_CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
       - run: npm run check
       - run: npm run demo
       - run: npm run example:member
