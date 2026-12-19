@@ -2,11 +2,7 @@
   "name": "shared-collaboration-workspace",
   "runtime": {
     "provider": "mock",
-    "maxTurns": 24,
-    "maxOutputTokens": 1024,
-    "timeoutMs": 180000,
-    "temperature": 0,
-    "contextWindow": 32768
+    "temperature": 0
   },
   "strategy": "round-robin",
   "agents": [
@@ -43,6 +39,5 @@
     }
   ],
   "maxTasks": 40,
-  "maxModelCalls": 60,
   "outputDir": "runs"
 }

@@ -4,7 +4,8 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { parseConfig, parseTasks, readJson } from '../config.js';
+import { parseTasks, readJson } from '../config.js';
+import { readCollaborationConfig } from './config.js';
 import { TraceRecorder, redact } from '../trace.js';
 import { dispatcherAgent } from '../strategies/soleil/blackboard/system.js';
 import { runCollaboration } from './engine.js';
@@ -13,9 +14,11 @@ async function main() {
   if (existsSync('.env')) loadEnvFile('.env');
   const { values } = parseArgs({ options: {
     config: { type: 'string', default: 'configs/collaboration.mock.json' }, tasks: { type: 'string', default: 'examples/tasks.json' },
+    provider: { type: 'string' },
     workspace: { type: 'string', default: '.cache/collaboration/artifacts' }, interactive: { type: 'boolean', default: false },
   } });
-  const config = parseConfig(readJson(values.config));
+  if (values.provider !== undefined && values.provider !== 'mock' && values.provider !== 'ust') throw new Error('provider must be mock or ust');
+  const config = readCollaborationConfig({ configPath: values.config, provider: values.provider });
   const tasks = parseTasks(readJson(values.tasks));
   const dispatcher = config.agents.find((agent) => agent.capabilities.includes('dispatch')) ?? structuredClone(dispatcherAgent);
   const registered = config.agents.find((agent) => agent.id === dispatcher.id);

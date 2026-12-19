@@ -9,6 +9,15 @@ import { assertArtifactPathNoLinks } from '../scenarios/workspace.js';
 
 interface State { version: 1; entries: MemoryEntry[]; results: TaskResult[] }
 export interface ConversationEntry { id: string; text: string; kind: string; authorId: string; taskId?: string }
+export interface RequesterReply {
+  id: string;
+  rootTaskId: string;
+  taskId: string;
+  agentId: string;
+  question: string;
+  answer: string;
+  answerTruncated?: true;
+}
 
 /** Workspace-scoped explicit memory. No private model reasoning is collected. */
 export class FileMemoryStore implements MemoryStore {
@@ -45,6 +54,23 @@ export class FileMemoryStore implements MemoryStore {
       id: `message:${m.id}`, scope: 'shared', content: m.text.slice(0, 100000), sourceTaskIds: m.taskId ? [m.taskId] : [], metadata: { kind: m.kind, authorId: m.authorId },
     })));
   }
+  rememberRequesterReply(reply: Omit<RequesterReply, 'id' | 'answerTruncated'>) {
+    const id = `human-answer:${randomUUID()}`;
+    this.putMany([{
+      id, scope: 'shared', content: `${reply.question}\nHuman answer: ${reply.answer}`,
+      sourceTaskIds: [...new Set([reply.rootTaskId, reply.taskId])],
+      metadata: { requesterReply: { id, ...reply } },
+    }]);
+  }
+  requesterReplies(rootTaskIds: readonly string[]): RequesterReply[] {
+    return this.state.entries.flatMap(entry => {
+      const reply = entry.metadata?.requesterReply as RequesterReply | undefined;
+      return entry.scope === 'shared' && reply?.id === entry.id && rootTaskIds.includes(reply.rootTaskId) ? [reply] : [];
+    }).slice(-8).map(reply => ({
+      ...reply, answer: reply.answer.slice(0, 1200),
+      ...(reply.answer.length > 1200 ? { answerTruncated: true as const } : {}),
+    }));
+  }
   read(id: string, agentId: string): MemoryEntry | undefined {
     const entry = this.state.entries.find((item) => item.id === id && this.visible(item, agentId));
     return entry ? structuredClone(entry) : undefined;
@@ -56,7 +82,7 @@ export class FileMemoryStore implements MemoryStore {
       .sort((a, b) => b.score - a.score || b.index - a.index).slice(0, 8).map(({ entry }) => structuredClone(entry));
   }
   recentShared(excludeTaskIds: readonly string[] = []) {
-    return this.state.entries.filter((entry) => entry.scope === 'shared' && !entry.sourceTaskIds.some((id) => excludeTaskIds.includes(id)))
+    return this.state.entries.filter((entry) => entry.scope === 'shared' && !entry.metadata?.requesterReply && !entry.sourceTaskIds.some((id) => excludeTaskIds.includes(id)))
       .slice(-12).map((entry) => ({ id: entry.id, scope: entry.scope, content: entry.content.slice(0, 1000), sourceTaskIds: entry.sourceTaskIds, metadata: entry.metadata }));
   }
   completedResults(excludeIds: readonly string[] = []): TaskResult[] {

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import type { AgentDefinition, RunConfig, Task } from './core/contracts.js';
 
 type ObjectValue = Record<string, unknown>;
+/** Common run budget; explicit configuration values always take precedence. */
+export const DEFAULT_EXECUTION_LIMITS = Object.freeze({ maxModelCalls: 120, maxTurns: 30, timeoutMs: 600000 });
 function object(value: unknown, name: string): ObjectValue {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${name} must be an object`);
   return value as ObjectValue;
@@ -41,8 +43,9 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
   const temperature = runtime.temperature ?? 0;
   if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error('temperature must be between 0 and 2');
   if (runtime.supportsUsageInStreaming !== undefined && typeof runtime.supportsUsageInStreaming !== 'boolean') throw new Error('supportsUsageInStreaming must be a boolean');
-  const contextWindow = integer(runtime.contextWindow, 32768, 'contextWindow');
   const live = runtime.provider === 'ust';
+  const contextOverride = live ? env.UST_CONTEXT_WINDOW : undefined;
+  const contextWindow = integer(contextOverride === undefined ? runtime.contextWindow : Number(contextOverride), 32768, 'contextWindow');
   const outputOverride = live ? env.UST_MAX_OUTPUT_TOKENS : undefined;
   const continuationOverride = live ? env.UST_MAX_OUTPUT_CONTINUATIONS : undefined;
   const maxOutputTokens = integer(outputOverride === undefined ? runtime.maxOutputTokens : Number(outputOverride), live ? 16384 : 1024, 'maxOutputTokens');
@@ -54,14 +57,14 @@ export function parseConfig(raw: unknown, env: NodeJS.ProcessEnv = process.env):
     strategy: input.strategy,
     agents,
     maxTasks: integer(input.maxTasks, 20, 'maxTasks'),
-    maxModelCalls: integer(input.maxModelCalls, 30, 'maxModelCalls'),
+    maxModelCalls: integer(input.maxModelCalls, DEFAULT_EXECUTION_LIMITS.maxModelCalls, 'maxModelCalls'),
     outputDir: text(input.outputDir ?? 'runs', 'outputDir'),
     runtime: {
       provider: runtime.provider,
       model: runtime.provider === 'mock' ? 'mock-tool-agent' : text(env.UST_MODEL, 'UST_MODEL'),
-      maxTurns: integer(runtime.maxTurns, 4, 'maxTurns'),
+      maxTurns: integer(runtime.maxTurns, DEFAULT_EXECUTION_LIMITS.maxTurns, 'maxTurns'),
       maxOutputTokens, maxOutputContinuations, contextWindow,
-      timeoutMs: integer(runtime.timeoutMs, 30000, 'timeoutMs'),
+      timeoutMs: integer(runtime.timeoutMs, DEFAULT_EXECUTION_LIMITS.timeoutMs, 'timeoutMs'),
       temperature,
       supportsUsageInStreaming: runtime.supportsUsageInStreaming ?? false,
     },

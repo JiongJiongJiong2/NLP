@@ -1,0 +1,154 @@
+{
+  "kind": "product-packaging-index",
+  "packagedDate": "2026-11-22",
+  "originalFilesUnmodified": true,
+  "files": [
+    {
+      "path": "01-booking-system/QA_REPORT.md",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 13964,
+      "sha256": "2deae1b5be3bd00bdb133cd87fcf1e9a9c50f56e0d8f77914a91f8a6125ea8f6"
+    },
+    {
+      "path": "01-booking-system/README.md",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 7325,
+      "sha256": "1230b1e458c89f33cabefb7031d70da585d61de2ff3fefbe789acb5b0855feba"
+    },
+    {
+      "path": "01-booking-system/RELEASE_NOTES.md",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 6106,
+      "sha256": "7f0cfa0a0d4eb0816897a4198426d9e576b76077bac5e7ffb74d4ba233da6b58"
+    },
+    {
+      "path": "01-booking-system/USER_GUIDE.md",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 5643,
+      "sha256": "2ad62e049dc50d68b68a446e602a12251d7375f0d299f796e6e52cb8a532a95b"
+    },
+    {
+      "path": "01-booking-system/VERSION",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 6,
+      "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03"
+    },
+    {
+      "path": "01-booking-system/app.py",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 21269,
+      "sha256": "e8e2b5e03bf3b8875e32db0adcbd78f8feee05e03f66a090a04cb36675792629"
+    },
+    {
+      "path": "01-booking-system/requirements.txt",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 16,
+      "sha256": "76571d5df62392d623f80fd01ffeaa70a7167623978e87569060c2f44208cebe"
+    },
+    {
+      "path": "01-booking-system/templates/dashboard.html",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 5681,
+      "sha256": "2441a06bc0f58a7516908d243c720bf0f04a0194ee767d51fa122b903febfb49"
+    },
+    {
+      "path": "01-booking-system/templates/index.html",
+      "sourceScenario": "software",
+      "sourceStage": "task-2",
+      "bytes": 8671,
+      "sha256": "cab1ed7712a306f281b62613bcebb15d6af8c8b93ae5092136b1b8ba301e13e2"
+    },
+    {
+      "path": "02-campus-ai-news/fact_check_report_ai_hkust.md",
+      "sourceScenario": "newsroom",
+      "sourceStage": "task-1",
+      "bytes": 10468,
+      "sha256": "d683571054f355c4338d9f15706ec9e987a24ad152d46534e0986a08262ef8fc"
+    },
+    {
+      "path": "02-campus-ai-news/final_publication_package_ai_hkust.md",
+      "sourceScenario": "newsroom",
+      "sourceStage": "task-1",
+      "bytes": 11863,
+      "sha256": "403e65b8a2e80a5f34b13e19ad125e383219953504ff85e76461c5d5d574ab61"
+    },
+    {
+      "path": "02-campus-ai-news/research_brief_ai_hkust.md",
+      "sourceScenario": "newsroom",
+      "sourceStage": "task-1",
+      "bytes": 11869,
+      "sha256": "dd843ca8bd970338a569c90a5b6081654239561d0525bb805335dc769ef682bb"
+    },
+    {
+      "path": "03-ai-detector-fact-check/fact_check_article_ai_detectors.md",
+      "sourceScenario": "newsroom",
+      "sourceStage": "task-2",
+      "bytes": 14252,
+      "sha256": "71051f003f9ecafb7ecf03251db4747284f979bceee96daf02ec8f0a3aad19f9"
+    },
+    {
+      "path": "03-ai-detector-fact-check/fact_check_report_ai_detectors.md",
+      "sourceScenario": "newsroom",
+      "sourceStage": "task-2",
+      "bytes": 22122,
+      "sha256": "c5cb443f07cdc8bf9044f6111226cb38febba7f9057c61141d4b8cc7e1e4592f"
+    },
+    {
+      "path": "03-ai-detector-fact-check/research_brief_ai_detectors.md",
+      "sourceScenario": "newsroom",
+      "sourceStage": "task-2",
+      "bytes": 15588,
+      "sha256": "bd247ece0cd85e829361b9cd270b701bb4b55e6f72925a6ca8f92d074437b268"
+    },
+    {
+      "path": "04-simulated-investment/marketing/task-1-s3-client-introduction-zh.md",
+      "sourceScenario": "fund",
+      "sourceStage": "task-1",
+      "bytes": 7943,
+      "sha256": "c5fc991ee97c1d78269327768c30bcd8ddfd0af52663079da949298b69fb50da"
+    },
+    {
+      "path": "04-simulated-investment/research/task-1-s1-us-etf-portfolio-draft.md",
+      "sourceScenario": "fund",
+      "sourceStage": "task-1",
+      "bytes": 10505,
+      "sha256": "902bda8e4cff7f3e21d2be690a1c4077a57bef077c27b6781e99f8645976c627"
+    },
+    {
+      "path": "04-simulated-investment/risk/task-1-s2-risk-review.md",
+      "sourceScenario": "fund",
+      "sourceStage": "task-1",
+      "bytes": 18150,
+      "sha256": "58a61a630d94207752329ba9d1b968404cc933bdd4985b273292a809afaab57b"
+    },
+    {
+      "path": "05-semiconductor-slides/presentation/task-2-semiconductor-future-2026.html",
+      "sourceScenario": "fund",
+      "sourceStage": "task-2",
+      "bytes": 32190,
+      "sha256": "388862442e08dca3c7351d319e6705196a6921f7e2d0f2ce27cc6db2b0caa25e"
+    },
+    {
+      "path": "05-semiconductor-slides/research/task-2-s1-semiconductor-industry-research.md",
+      "sourceScenario": "fund",
+      "sourceStage": "task-2",
+      "bytes": 23007,
+      "sha256": "10e7c8a169dc9f9509177a1a3963c7521bf29b7218917f05e6f7df9e85411fd2"
+    },
+    {
+      "path": "05-semiconductor-slides/risk/task-2-s3-presentation-review.md",
+      "sourceScenario": "fund",
+      "sourceStage": "task-2",
+      "bytes": 10246,
+      "sha256": "4cab356755b2243b059f5e5a13c75451dc0359f09e6478ea304213c027ca7595"
+    }
+  ]
+}

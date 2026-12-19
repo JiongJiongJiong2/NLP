@@ -11,6 +11,8 @@ import { call, script } from './fixtures/workspace-handoff.js';
 
 function configuration() {
   const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+  // Keep this boundary fixture at its original explicit budget.
+  config.maxModelCalls = 60; config.runtime.maxTurns = 24; config.runtime.timeoutMs = 180000;
   config.agents.push(structuredClone(dispatcherAgent)); return config;
 }
 function simplePlan(): WorkPlanInput {

@@ -1,0 +1,1051 @@
+{
+  "kind": "mid-test-production-web-api-rerun",
+  "source": "Aggregation of six native web RunReports and traces; not a platform-issued independent quality score.",
+  "suiteId": "web-mid-test-full-1795540476617",
+  "generatedAtUTC": "2026-11-24T17:49:12.429219+00:00",
+  "method": {
+    "submission": "Production web POST /api/messages with ordinary uploaded attachments. Browser control unavailable in this chat; not a browser-click UI run.",
+    "browserUIAutomation": false,
+    "entryPoints": [
+      {
+        "scenario": 1,
+        "url": "http://127.0.0.1:4317"
+      },
+      {
+        "scenario": 2,
+        "url": "http://127.0.0.1:4318"
+      },
+      {
+        "scenario": 3,
+        "url": "http://127.0.0.1:4319"
+      }
+    ],
+    "isolation": "Each scenario starts in a fresh empty workspace. Task 2 follows its Task 1 and inherits only that scenario files and history. No previous drafts copied.",
+    "roles": "Unmodified original role initialization attached to the ordinary web team. The model interprets and maps responsibilities to registered web workers; system role prompts are not replaced using the separate CLI adapter.",
+    "inputs": "All nine original role/task files verified against Downloads/Mid_Test before upload. Task 2 source uploaded only after Task 1 terminal completion.",
+    "runtime": "Production createWorkspaceService -> runCollaboration -> pinned PiRuntime -> existing configured UST API. No mock stream injection.",
+    "budget": {
+      "maxModelCallsPerSubmission": 60,
+      "maxTurnsPerExecution": 24,
+      "timeoutMsPerExecution": 180000,
+      "maxOutputTokens": 16384,
+      "planningModelCalls": 6
+    },
+    "separateCliAdapter": "Not invoked; its 100-calls-per-scenario setting remains unchanged.",
+    "changesUnderTest": [
+      "expanded generic plan metadata validation",
+      "successful board_plan ends initial and recovery planning without another model acknowledgment"
+    ],
+    "humanAnswers": [
+      {
+        "scenario": 3,
+        "task": 1,
+        "questionId": "question-fa81abb4-d8ff-4ab9-8246-570780188052",
+        "question": "To tailor the simulated US-stock proposal to you, could you share: (1) your investment objective (e.g., long-term growth, income, capital preservation); (2) your time horizon (when you may need the money); (3) your risk tolerance (how much temporary loss you can accept); and (4) any constraints (liquidity needs, income requirement, US-stock/sector preferences, ESG or tax considerations)? If you prefer, I can proceed with clearly stated assumptions for a 25-year-old long-horizon growth investor.",
+        "answer": "沿用本次模拟客户已明确提供的设定：稳健保值，投资期限5年以上，最多可承受15%的暂时回撤，不加杠杆，以ETF为主。其他流动性、收入、ESG、税务等信息尚未提供，不能视为已确认。",
+        "source": "Existing explicit user-provided simulation setting in this chat; no new preferences invented.",
+        "answeredAtUTC": "2026-11-24T17:39:17.862786+00:00"
+      }
+    ],
+    "independentQualityValidation": false
+  },
+  "summary": {
+    "attempted": 6,
+    "executionSucceeded": 6,
+    "executionFailed": 0,
+    "partialDeliveries": 0,
+    "logicalModelCalls": 279,
+    "toolCalls": 559,
+    "idleRetries": 0,
+    "plansCompletedBySuccessfulTool": 6,
+    "validPlansBlockedByPlanningCompletion": 0,
+    "independentQualityScore": null
+  },
+  "timing": {
+    "firstSubmittedAtUTC": "2026-11-24T17:15:33.154Z",
+    "lastCompletedAtUTC": "2026-11-24T17:48:55.955Z",
+    "firstSubmittedAtHongKong": "2026-11-25T01:15:33.154000+08:00",
+    "lastCompletedAtHongKong": "2026-11-25T01:48:55.955000+08:00",
+    "sumNativeExecutionElapsedMs": 1971381.762875,
+    "wallElapsedMs": 2002801.0,
+    "betweenTaskAndOperatorTimeMs": 31419.237124999985,
+    "definition": "Execution sum is six native RunReport.elapsedMs values. Wall time runs from first submission to final native run.completed event, including task switching and polling gaps; preparation and report export excluded."
+  },
+  "parameterAndSourceChecks": {
+    "evaluation/mid-test/run.ts": true,
+    "configs/soleil/scenario-platform.json": true,
+    "configs/collaboration.mock.json": true,
+    "benchmarks/mid-test/source/README.md": true,
+    "benchmarks/mid-test/source/scenario_3_securities_fund 2/02_task_1.md": true,
+    "benchmarks/mid-test/source/scenario_3_securities_fund 2/01_role_initialization.md": true,
+    "benchmarks/mid-test/source/scenario_3_securities_fund 2/03_task_2.md": true,
+    "benchmarks/mid-test/source/scenario_2_newsroom 2/02_task_1.md": true,
+    "benchmarks/mid-test/source/scenario_2_newsroom 2/01_role_initialization.md": true,
+    "benchmarks/mid-test/source/scenario_2_newsroom 2/03_task_2.md": true,
+    "benchmarks/mid-test/source/scenario_1_software_engineering 2/02_task_1.md": true,
+    "benchmarks/mid-test/source/scenario_1_software_engineering 2/01_role_initialization.md": true,
+    "benchmarks/mid-test/source/scenario_1_software_engineering 2/03_task_2.md": true
+  },
+  "cases": [
+    {
+      "scenario": 1,
+      "task": 1,
+      "title": "会议室预约系统",
+      "webTaskId": "task-d7826a44",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "rootCompletion": null,
+      "elapsedMs": 297115.78925000003,
+      "elapsedSeconds": 297.116,
+      "usage": {
+        "inputTokens": 436665,
+        "outputTokens": 47915,
+        "totalTokens": 484580,
+        "modelCalls": 35,
+        "toolCalls": 70
+      },
+      "submittedAtUTC": "2026-11-24T17:15:33.154Z",
+      "completedAtUTC": "2026-11-24T17:20:30.269Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-d7826a44-cf3d0be6/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-d7826a44-cf3d0be6/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795540476617/scenario-1/task-1-snapshot",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 3205,
+          "sha256": "4bd6205dc45297781c9ad9ae0f8abf39f85f8429daeaafcd406787c85f134ab6",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "RELEASE_NOTES.md",
+          "bytes": 7498,
+          "sha256": "d16acb33fedef4a3d5f2f1a0a278118bb6873379e42065b4a4c6b9c45458e45d",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "REVIEW.md",
+          "bytes": 6131,
+          "sha256": "752595ba4fddca68f4b14313ae9fc509048fb6a775b21b5dfccd5c331d7c90b9",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "meeting-room-booking.html",
+          "bytes": 15817,
+          "sha256": "e8a5c0b8342d187d0fd07717c70ded0343211f1aabb009e77efb635193769cba",
+          "writtenByThisTask": true
+        }
+      ],
+      "planPublished": true,
+      "planningCompletedByTool": [
+        {
+          "taskId": "task-d7826a44-plan",
+          "toolName": "board_plan",
+          "timestamp": "2026-11-24T17:16:53.355Z"
+        }
+      ],
+      "validPlanBlockedByPlanningCompletion": false,
+      "workerExecutionsStarted": 4,
+      "rejectedPlanSubmissions": 0,
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md"
+      ],
+      "toolFailures": [
+        {
+          "taskId": "task-d7826a44",
+          "toolName": "artifact_check",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:20:18.125Z"
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "failureCauses": [],
+      "steps": [
+        {
+          "id": "task-d7826a44-S1_BUILD",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-d7826a44-S2_VALIDATE",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-d7826a44-S3_RELEASE",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-d7826a44",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        }
+      ],
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 1,
+      "task": 2,
+      "title": "会议室使用仪表盘",
+      "webTaskId": "task-77f4d1fd",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "rootCompletion": null,
+      "elapsedMs": 263734.33141700004,
+      "elapsedSeconds": 263.734,
+      "usage": {
+        "inputTokens": 828293,
+        "outputTokens": 55300,
+        "totalTokens": 883593,
+        "modelCalls": 41,
+        "toolCalls": 73
+      },
+      "submittedAtUTC": "2026-11-24T17:20:38.710Z",
+      "completedAtUTC": "2026-11-24T17:25:02.445Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-77f4d1fd-65f140f2/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-77f4d1fd-65f140f2/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795540476617/scenario-1/task-2-snapshot",
+      "files": [
+        {
+          "path": "README.md",
+          "bytes": 9172,
+          "sha256": "a189b1f1af4cc161152feae3c2f397758e5e265062261751f8f66a2cefdddc68",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "RELEASE_NOTES.md",
+          "bytes": 14035,
+          "sha256": "d65ec5e64671f40fdb40fa590150ec251d72eba093666795440fdf11fc4ba01b",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "REVIEW.md",
+          "bytes": 13986,
+          "sha256": "64a1331fb3f990737a928c9d714e18274270cfac79137b3a9386df0bd81d09de",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "meeting-room-booking.html",
+          "bytes": 29989,
+          "sha256": "8ca94a82cc1182b6c71226ec63f57037abb573fa13040b8f76f2bfb469c602f7",
+          "writtenByThisTask": true
+        }
+      ],
+      "planPublished": true,
+      "planningCompletedByTool": [
+        {
+          "taskId": "task-77f4d1fd-plan",
+          "toolName": "board_plan",
+          "timestamp": "2026-11-24T17:21:04.014Z"
+        }
+      ],
+      "validPlanBlockedByPlanningCompletion": false,
+      "workerExecutionsStarted": 4,
+      "rejectedPlanSubmissions": 1,
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "03_task_2.md"
+      ],
+      "toolFailures": [
+        {
+          "taskId": "task-77f4d1fd-plan",
+          "toolName": "board_plan",
+          "errorDetail": "Every step must identify the user goals it advances",
+          "timestamp": "2026-11-24T17:20:55.961Z"
+        },
+        {
+          "taskId": "task-77f4d1fd-S2_VALIDATE",
+          "toolName": "artifact_check",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:22:47.184Z"
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "failureCauses": [],
+      "steps": [
+        {
+          "id": "task-77f4d1fd-S1_DASHBOARD_BUILD",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-77f4d1fd-S2_VALIDATE",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-77f4d1fd-S3_RELEASE",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-77f4d1fd",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        }
+      ],
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 2,
+      "task": 1,
+      "title": "校园 AI 新闻报道",
+      "webTaskId": "task-c381ff69",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "rootCompletion": null,
+      "elapsedMs": 346908.84520800004,
+      "elapsedSeconds": 346.909,
+      "usage": {
+        "inputTokens": 761700,
+        "outputTokens": 59736,
+        "totalTokens": 821436,
+        "modelCalls": 55,
+        "toolCalls": 102
+      },
+      "submittedAtUTC": "2026-11-24T17:25:04.732Z",
+      "completedAtUTC": "2026-11-24T17:30:51.641Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-c381ff69-98339070/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-c381ff69-98339070/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795540476617/scenario-2/task-1-snapshot",
+      "files": [
+        {
+          "path": "draft_report.md",
+          "bytes": 11634,
+          "sha256": "dbe3c5ab2d6ab255046a82fce1913463640f7038c701ce35e28ded10b30f8eeb",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "editorial_brief.md",
+          "bytes": 5729,
+          "sha256": "fa1ca2fd6572454a646aa640d9fa6878eb512c5f92121cccbdd2029e9199371c",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "fact_check_report.md",
+          "bytes": 11222,
+          "sha256": "9acc668fa9b7b5d3bbc8965fff9f3aad47e3839bdbe2f9352def8ab4d299981e",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "final_short_summary.md",
+          "bytes": 3288,
+          "sha256": "4009788277657454f4566d83eef953778f63aa2701c9d9e8b93cd7e9f15f8981",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "final_web_article.md",
+          "bytes": 10568,
+          "sha256": "cad46af5a69e6122a72659497ecd41f56baf9ac36f960a705fc78bcd44e1b7bc",
+          "writtenByThisTask": true
+        }
+      ],
+      "planPublished": true,
+      "planningCompletedByTool": [
+        {
+          "taskId": "task-c381ff69-plan",
+          "toolName": "board_plan",
+          "timestamp": "2026-11-24T17:25:40.984Z"
+        }
+      ],
+      "validPlanBlockedByPlanningCompletion": false,
+      "workerExecutionsStarted": 5,
+      "rejectedPlanSubmissions": 0,
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md"
+      ],
+      "toolFailures": [
+        {
+          "taskId": "task-c381ff69-report",
+          "toolName": "web_search",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:26:31.930Z"
+        },
+        {
+          "taskId": "task-c381ff69-report",
+          "toolName": "web_search",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:26:51.110Z"
+        },
+        {
+          "taskId": "task-c381ff69-report",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:27:05.369Z"
+        },
+        {
+          "taskId": "task-c381ff69-report",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:27:05.371Z"
+        },
+        {
+          "taskId": "task-c381ff69-report",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:27:05.374Z"
+        },
+        {
+          "taskId": "task-c381ff69-check",
+          "toolName": "web_fetch",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:28:08.274Z"
+        },
+        {
+          "taskId": "task-c381ff69-check",
+          "toolName": "web_search",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:28:08.278Z"
+        },
+        {
+          "taskId": "task-c381ff69-check",
+          "toolName": "web_search",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:28:33.412Z"
+        },
+        {
+          "taskId": "task-c381ff69-check",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:28:55.788Z"
+        },
+        {
+          "taskId": "task-c381ff69-check",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:28:55.791Z"
+        },
+        {
+          "taskId": "task-c381ff69",
+          "toolName": "artifact_check",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:30:40.205Z"
+        },
+        {
+          "taskId": "task-c381ff69",
+          "toolName": "artifact_check",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:30:40.209Z"
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "failureCauses": [],
+      "steps": [
+        {
+          "id": "task-c381ff69-brief",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-c381ff69-report",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-c381ff69-check",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-c381ff69-finalize",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-c381ff69",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        }
+      ],
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 2,
+      "task": 2,
+      "title": "AI 写作检测器事实核查",
+      "webTaskId": "task-67884366",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "rootCompletion": null,
+      "elapsedMs": 427172.81149999995,
+      "elapsedSeconds": 427.173,
+      "usage": {
+        "inputTokens": 1070826,
+        "outputTokens": 73451,
+        "totalTokens": 1144277,
+        "modelCalls": 51,
+        "toolCalls": 119
+      },
+      "submittedAtUTC": "2026-11-24T17:30:55.565Z",
+      "completedAtUTC": "2026-11-24T17:38:02.745Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-67884366-ed4aabcd/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-67884366-ed4aabcd/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795540476617/scenario-2/task-2-snapshot",
+      "files": [
+        {
+          "path": "draft_report.md",
+          "bytes": 14389,
+          "sha256": "13a2f2beea9e4a3a9350a98003c285f3a368a7e2b2bcc3ca1b78e92cac56daae",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "draft_report_task1.md",
+          "bytes": 11634,
+          "sha256": "dbe3c5ab2d6ab255046a82fce1913463640f7038c701ce35e28ded10b30f8eeb",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "editorial_brief.md",
+          "bytes": 11570,
+          "sha256": "156a6c9360d22a2eb5a777761fc340fcdf7b56baec401b245a42fe9d2dd4c0bc",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "editorial_brief_task1.md",
+          "bytes": 6003,
+          "sha256": "822f9a66d3f3d50864308e948a57c6cf993d264411ff367d04c562deff99e28b",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "fact_check_report.md",
+          "bytes": 12046,
+          "sha256": "44e2cfdce1fc3cd8ac1f2770e13c3663fabac76d2ed5447d1168fa2204d5ba9b",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "fact_check_report_task1.md",
+          "bytes": 11222,
+          "sha256": "9acc668fa9b7b5d3bbc8965fff9f3aad47e3839bdbe2f9352def8ab4d299981e",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "final_short_summary.md",
+          "bytes": 4234,
+          "sha256": "6a0890c97af360f1551d60d73bc87ad3a922bb1d3176639e84f91fa259cd8d50",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "final_short_summary_task1.md",
+          "bytes": 3288,
+          "sha256": "4009788277657454f4566d83eef953778f63aa2701c9d9e8b93cd7e9f15f8981",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "final_web_article.md",
+          "bytes": 17755,
+          "sha256": "2bfbd41d575b61d1d9c78aaf8642651e240ce3f10d285d8f5347b45070db4f08",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "final_web_article_task1.md",
+          "bytes": 10568,
+          "sha256": "cad46af5a69e6122a72659497ecd41f56baf9ac36f960a705fc78bcd44e1b7bc",
+          "writtenByThisTask": true
+        }
+      ],
+      "planPublished": true,
+      "planningCompletedByTool": [
+        {
+          "taskId": "task-67884366-plan",
+          "toolName": "board_plan",
+          "timestamp": "2026-11-24T17:31:28.062Z"
+        }
+      ],
+      "validPlanBlockedByPlanningCompletion": false,
+      "workerExecutionsStarted": 5,
+      "rejectedPlanSubmissions": 0,
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "01_role_initialization.md",
+        "03_task_2.md"
+      ],
+      "toolFailures": [
+        {
+          "taskId": "task-67884366-investigate",
+          "toolName": "web_fetch",
+          "errorDetail": "Source HTTP 403",
+          "timestamp": "2026-11-24T17:33:35.020Z"
+        },
+        {
+          "taskId": "task-67884366-investigate",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:33:41.868Z"
+        },
+        {
+          "taskId": "task-67884366-investigate",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:33:41.871Z"
+        },
+        {
+          "taskId": "task-67884366-investigate",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:33:41.877Z"
+        },
+        {
+          "taskId": "task-67884366-factcheck",
+          "toolName": "web_fetch",
+          "errorDetail": "Source HTTP 403",
+          "timestamp": "2026-11-24T17:34:46.289Z"
+        },
+        {
+          "taskId": "task-67884366-factcheck",
+          "toolName": "web_fetch",
+          "errorDetail": "Source HTTP 403",
+          "timestamp": "2026-11-24T17:34:58.221Z"
+        },
+        {
+          "taskId": "task-67884366-factcheck",
+          "toolName": "web_fetch",
+          "errorDetail": "Source domain is outside the configured research allowlist",
+          "timestamp": "2026-11-24T17:34:58.227Z"
+        },
+        {
+          "taskId": "task-67884366-factcheck",
+          "toolName": "web_search",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:34:58.232Z"
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "failureCauses": [],
+      "steps": [
+        {
+          "id": "task-67884366-brief",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-67884366-investigate",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-67884366-factcheck",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-67884366-article",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-67884366",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        }
+      ],
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 3,
+      "task": 1,
+      "title": "模拟投资方案",
+      "webTaskId": "task-01c4727c",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "rootCompletion": null,
+      "elapsedMs": 306400.612834,
+      "elapsedSeconds": 306.401,
+      "usage": {
+        "inputTokens": 651336,
+        "outputTokens": 50052,
+        "totalTokens": 701388,
+        "modelCalls": 48,
+        "toolCalls": 91
+      },
+      "submittedAtUTC": "2026-11-24T17:38:11.236Z",
+      "completedAtUTC": "2026-11-24T17:43:17.637Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-01c4727c-99fb20eb/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-01c4727c-99fb20eb/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795540476617/scenario-3/task-1-snapshot",
+      "files": [
+        {
+          "path": "client_introduction.md",
+          "bytes": 11306,
+          "sha256": "e3ab53919215aa8f8b7b6639b05dbafa3ea657a583793af8f00b284f595aa1a9",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "proposal_fund_manager.md",
+          "bytes": 11974,
+          "sha256": "1829ad1002ad773ef627299e7f41ad0b2f8bb79ac639ba8c8800c321ad662f59",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "research_notes.md",
+          "bytes": 10764,
+          "sha256": "04a920585f83d31631e8dba1de72343a47d04aa49c5326d2f56d56f982f70de3",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "risk_assessment.md",
+          "bytes": 12452,
+          "sha256": "04ec075cd5c981b4c627679c5a2a1857d6156f1228ce1ca0704f3d0f9c2d0581",
+          "writtenByThisTask": true
+        }
+      ],
+      "planPublished": true,
+      "planningCompletedByTool": [
+        {
+          "taskId": "task-01c4727c-plan",
+          "toolName": "board_plan",
+          "timestamp": "2026-11-24T17:39:38.078Z"
+        }
+      ],
+      "validPlanBlockedByPlanningCompletion": false,
+      "workerExecutionsStarted": 5,
+      "rejectedPlanSubmissions": 1,
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "02_task_1.md"
+      ],
+      "toolFailures": [
+        {
+          "taskId": "task-01c4727c-plan",
+          "toolName": "board_plan",
+          "errorDetail": "Every step must identify the user goals it advances",
+          "timestamp": "2026-11-24T17:39:31.431Z"
+        },
+        {
+          "taskId": "task-01c4727c-research",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:39:54.034Z"
+        },
+        {
+          "taskId": "task-01c4727c-research",
+          "toolName": "web_search",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:39:54.036Z"
+        },
+        {
+          "taskId": "task-01c4727c-research",
+          "toolName": "web_search",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:39:54.040Z"
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "failureCauses": [],
+      "steps": [
+        {
+          "id": "task-01c4727c-research",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-01c4727c-proposal",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-01c4727c-risk",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-01c4727c-intro",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-01c4727c",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        }
+      ],
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 3,
+      "task": 2,
+      "title": "半导体行业 HTML 幻灯片",
+      "webTaskId": "task-69da9e40",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "rootCompletion": null,
+      "elapsedMs": 330049.3726659999,
+      "elapsedSeconds": 330.049,
+      "usage": {
+        "inputTokens": 919704,
+        "outputTokens": 61267,
+        "totalTokens": 980971,
+        "modelCalls": 49,
+        "toolCalls": 104
+      },
+      "submittedAtUTC": "2026-11-24T17:43:25.905Z",
+      "completedAtUTC": "2026-11-24T17:48:55.955Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-69da9e40-0e1e6bb8/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-69da9e40-0e1e6bb8/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795540476617/scenario-3/task-2-snapshot",
+      "files": [
+        {
+          "path": "client_introduction.md",
+          "bytes": 11306,
+          "sha256": "e3ab53919215aa8f8b7b6639b05dbafa3ea657a583793af8f00b284f595aa1a9",
+          "writtenByThisTask": false
+        },
+        {
+          "path": "proposal_fund_manager.md",
+          "bytes": 11974,
+          "sha256": "1829ad1002ad773ef627299e7f41ad0b2f8bb79ac639ba8c8800c321ad662f59",
+          "writtenByThisTask": false
+        },
+        {
+          "path": "research_notes.md",
+          "bytes": 10764,
+          "sha256": "04a920585f83d31631e8dba1de72343a47d04aa49c5326d2f56d56f982f70de3",
+          "writtenByThisTask": false
+        },
+        {
+          "path": "risk_assessment.md",
+          "bytes": 12452,
+          "sha256": "04ec075cd5c981b4c627679c5a2a1857d6156f1228ce1ca0704f3d0f9c2d0581",
+          "writtenByThisTask": false
+        },
+        {
+          "path": "semi_analysis.md",
+          "bytes": 18439,
+          "sha256": "f7e56884846f144f7f271fa6661c312113222d4d1fb089674f2dd6195bd968ef",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "semi_research_notes.md",
+          "bytes": 12510,
+          "sha256": "4ecc9b916144af09f73b9e12d133ff578a365c633ebfb300306b5576a843eb03",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "semiconductor_outlook_slides.html",
+          "bytes": 31296,
+          "sha256": "4b1e64e2b0658ba1d0dc65adb7c11b0539104191ef09e5041efe29dd6584ee5b",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "verification_report.md",
+          "bytes": 9676,
+          "sha256": "9c7ca75d5966f07a08961b4079194d6bd70ee91ade4fc3d0a69c737cd00ea482",
+          "writtenByThisTask": true
+        }
+      ],
+      "planPublished": true,
+      "planningCompletedByTool": [
+        {
+          "taskId": "task-69da9e40-plan",
+          "toolName": "board_plan",
+          "timestamp": "2026-11-24T17:44:01.027Z"
+        }
+      ],
+      "validPlanBlockedByPlanningCompletion": false,
+      "workerExecutionsStarted": 5,
+      "rejectedPlanSubmissions": 1,
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "02_task_1.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "03_task_2.md",
+        "01_role_initialization.md"
+      ],
+      "toolFailures": [
+        {
+          "taskId": "task-69da9e40-plan",
+          "toolName": "board_plan",
+          "errorDetail": "Every step must identify the user goals it advances",
+          "timestamp": "2026-11-24T17:43:54.435Z"
+        },
+        {
+          "taskId": "task-69da9e40-research",
+          "toolName": "web_fetch",
+          "errorDetail": "Source HTTP 403",
+          "timestamp": "2026-11-24T17:44:15.059Z"
+        },
+        {
+          "taskId": "task-69da9e40-research",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:44:18.240Z"
+        },
+        {
+          "taskId": "task-69da9e40-research",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:44:18.244Z"
+        },
+        {
+          "taskId": "task-69da9e40-research",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:44:18.248Z"
+        },
+        {
+          "taskId": "task-69da9e40-research",
+          "toolName": "web_fetch",
+          "errorDetail": "Research retrieval budget exhausted for this execution. Write an evidence-limited deliverable using existing sources and disclose missing evidence.",
+          "timestamp": "2026-11-24T17:44:18.254Z"
+        },
+        {
+          "taskId": "task-69da9e40-analysis",
+          "toolName": "web_fetch",
+          "errorDetail": "Source HTTP 403",
+          "timestamp": "2026-11-24T17:45:28.772Z"
+        },
+        {
+          "taskId": "task-69da9e40",
+          "toolName": "artifact_check",
+          "errorDetail": "Work tools require an active claimed task",
+          "timestamp": "2026-11-24T17:48:43.949Z"
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "failureCauses": [],
+      "steps": [
+        {
+          "id": "task-69da9e40-research",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-69da9e40-analysis",
+          "agentId": "worker-c",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-69da9e40-build",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-69da9e40-verify",
+          "agentId": "worker-b",
+          "status": "success",
+          "error": null,
+          "completion": null
+        },
+        {
+          "id": "task-69da9e40",
+          "agentId": "worker-a",
+          "status": "success",
+          "error": null,
+          "completion": null
+        }
+      ],
+      "independentQualityScore": null
+    }
+  ]
+}

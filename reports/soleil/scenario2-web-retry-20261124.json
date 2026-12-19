@@ -1,0 +1,29 @@
+{
+  "kind": "engineering-run-summary",
+  "source": "Native blackboard run report; summary assembled by Codex, not an independent benchmark score.",
+  "entry": "http://127.0.0.1:4317/",
+  "taskId": "task-ccb001e2",
+  "previousTaskId": "task-89664ad0",
+  "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-ccb001e2-f101f3c1/report.json",
+  "events": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-ccb001e2-f101f3c1/events.jsonl",
+  "status": "failed",
+  "elapsedMs": 60091.06620900001,
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0,
+    "modelCalls": 2,
+    "toolCalls": 0
+  },
+  "error": "Model stream idle timeout; no further retry within the original budget",
+  "task1": "not started",
+  "task2": "not started",
+  "newArtifacts": [],
+  "budget": {
+    "maxModelCalls": 60,
+    "maxTurns": 24,
+    "timeoutMs": 180000,
+    "maxOutputTokens": 16384
+  },
+  "inputUnchanged": true
+}

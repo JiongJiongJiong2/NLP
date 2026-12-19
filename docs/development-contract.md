@@ -57,9 +57,13 @@ UST 密钥仅来自环境变量或本地被忽略的 `.env`。JSON 配置、提�
 
 ## 预算和计量
 
+未显式指定的 `maxModelCalls`、`runtime.maxTurns`、`runtime.timeoutMs` 统一继承 `DEFAULT_EXECUTION_LIMITS`（120、30、600000 ms）。这是默认配置行为的有意调整；已有显式预算值仍优先。网页、通用协作 CLI、原始 Mid_Test 入口和公共场景平台使用相同默认值，不在测试适配器中覆盖固定轮数或时限。连接/离线冒烟配置可以显式采用更小预算；它们不代表业务协作入口的默认值。
+
+新增 `readCollaborationConfig({configPath?, provider?, maxModelCalls?, env?})` 供网页和协作入口装配同一配置；默认读取 `configs/collaboration.mock.json`。该配置省略单次输出与窗口声明，由解析器按 provider 继承默认值或环境覆盖；切换传输不删除用户显式配置的容量和预算，也不继承短连接冒烟的角色提示与预算。显式调用预算经 `parseConfig` 的正安全整数校验；不修改运行结果、用量和 v1 事件语义。CLI 可通过 `--provider` 切换传输，仍默认离线。
+
 `maxTasks` 限制一次运行实际派发的任务数，包含子任务；运行器也会拒绝输入任务数量超过上限的运行。`maxModelCalls` 是整次运行的逻辑模型调用预算，剩余额度通过 `RuntimeContext.maxModelCalls` 传给 runtime。`runtime.maxTurns` 是每任务的逻辑调用上限，`maxOutputTokens` 是单次响应的输出上限。
 
-可选 `runtime.maxOutputContinuations` 默认 2，范围 0–5，控制输出截断后的额外续接提示数；0 关闭。它不会增加原有调用或超时预算。UST 默认单次输出上限为 16384，可通过 `UST_MAX_OUTPUT_TOKENS` / `UST_MAX_OUTPUT_CONTINUATIONS` 覆盖；mock 不读取这两个变量。截断的工具调用整批不执行，成功工具状态在同一 Agent 中保留；失败的部分文字不作为成功答案返回。新增 `runtime.output_*` 恢复事件沿用 v1 外层，原有事件及必填字段不变。配置、调用方及本机流式回归同步更新，详见 [输出恢复说明](output-recovery.md)。
+可选 `runtime.maxOutputContinuations` 默认 2，范围 0–5，控制输出截断后的额外续接提示数；0 关闭。它不会增加原有调用或超时预算。UST 默认单次输出上限为 16384，可通过 `UST_MAX_OUTPUT_TOKENS` / `UST_MAX_OUTPUT_CONTINUATIONS` 覆盖。可选 `UST_CONTEXT_WINDOW` 覆盖上下文声明，必须为正整数且不小于输出上限，只应使用服务商确认的容量；不会自动扩容。mock 不读取这些变量。截断的工具调用整批不执行；未执行草稿可从下一请求移除，长文字保留末尾上下文并由宿主完整拼接。原始要求和成功工具调用及其结果保持完整，失败的部分文字不作为成功答案返回。`runtime.output_*` 和新增 `runtime.context_recovered`（模式、移出/保留字符数、上下文声明）仅记录元数据，沿用 v1 外层，原有事件及必填字段不变。配置、调用方及本机流式回归同步更新，详见 [输出恢复说明](output-recovery.md)。
 
 `timeoutMs` 限制 PiRuntime 中模型与工具执行阶段的等待时间，不是整个自定义策略的总超时，也不覆盖任意同步 `createTools` 工厂。策略和工厂应保持可终止，工具应处理取消信号；不要把该字段当成所有扩展代码都会被强制中断的保证。
 

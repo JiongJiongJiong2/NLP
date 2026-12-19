@@ -50,6 +50,12 @@ export class PiRuntime implements AgentRuntime {
     let truncations = 0;
     let continuations = 0;
     let truncatedToolCalls = false;
+    let truncatedWithoutText = false;
+    let terminalToolName: string | undefined;
+    // Rewritten unfinished output no longer occupies its original output usage.
+    // Keep the input anchor separately; never alter provider usage in reports.
+    let continuationAnchor: { inputTokens: number; suffixStart: number; freshFrom: number } | undefined;
+    let lastRequestInputTokens: number | undefined;
     let idleRetries = 0;
     let idleInterrupted = false;
     let toolCompletion: { toolName: string; answer: string } | undefined;
@@ -137,6 +143,7 @@ export class PiRuntime implements AgentRuntime {
       const terminal = this.options.completeAfterTool?.(definition, task);
       if (terminal) {
         if (!tools.some(tool => tool.name === terminal.toolName) || !terminal.answer.trim()) throw new Error('Tool completion requires a registered tool and a nonempty host acknowledgment');
+        terminalToolName = terminal.toolName;
         const acknowledgment = { toolName: terminal.toolName, answer: cleanText(terminal.answer) };
         for (const [index, tool] of tools.entries()) {
           tools[index] = { ...tool, execute: async (...args) => {
@@ -177,25 +184,30 @@ export class PiRuntime implements AgentRuntime {
         callWarningEmitted = true;
         context.emit('runtime.budget_warning', { remainingModelCalls: remainingCalls, remainingMs, budgetPhase: context.budgetPhase }, scope);
       }
-      const budgetNotice = `\n\nRuntime budget: ${remainingCalls} model responses remain in this execution; ${remainingMs} ms remain before its original deadline.${closing ? ' Budget is nearly exhausted. Stop optional research and repeated reads. Save completed work, publish a concise handoff using the board when available, and finish. State unfinished requirements honestly; do not claim correctness or completion without evidence.' : ''}`;
+      const budgetNotice = `\n\nRuntime budget: ${remainingCalls} model responses remain in this execution; ${remainingMs} ms remain before its original deadline.${terminalToolName ? ` Complete this execution by calling ${terminalToolName} with complete valid arguments matching its declared schema. Keep unpublished prose short and preserve every requested requirement.` : ''}${closing ? ' Budget is nearly exhausted. Stop optional research and repeated reads. Save completed work, publish a concise handoff using the board when available, and finish. State unfinished requirements honestly; do not claim correctness or completion without evidence.' : ''}`;
       let maxTokens = this.config.maxOutputTokens;
+      let inputTokens: number | undefined;
+      for (let index = messages.messages.length - 1; index >= (continuationAnchor?.freshFrom ?? 0); index--) {
+        const prior = messages.messages[index]!;
+        if (prior.role !== 'assistant') continue;
+        const input = prior.usage.input + prior.usage.cacheRead + prior.usage.cacheWrite;
+        if (!input) continue;
+        inputTokens = input + prior.usage.output + estimateTokens(messages.messages.slice(index + 1).map(({ role, content }) => ({ role, content })));
+        break;
+      }
+      if (inputTokens === undefined && continuationAnchor) {
+        inputTokens = continuationAnchor.inputTokens + estimateTokens(messages.messages.slice(continuationAnchor.suffixStart).map(({ role, content }) => ({ role, content })));
+      }
+      inputTokens ??= estimateTokens({ systemPrompt: messages.systemPrompt, tools: messages.tools, messages: messages.messages.map(({ role, content }) => ({ role, content })) });
       if (continuations > 0) {
-        let inputTokens: number | undefined;
-        for (let index = messages.messages.length - 1; index >= 0; index--) {
-          const prior = messages.messages[index]!;
-          if (prior.role !== 'assistant') continue;
-          const input = prior.usage.input + prior.usage.cacheRead + prior.usage.cacheWrite;
-          if (!input) continue;
-          inputTokens = input + prior.usage.output + estimateTokens(messages.messages.slice(index + 1).map(({ role, content }) => ({ role, content })));
-          break;
-        }
-        inputTokens ??= estimateTokens({ systemPrompt: messages.systemPrompt, tools: messages.tools, messages: messages.messages.map(({ role, content }) => ({ role, content })) });
         maxTokens = Math.min(maxTokens, this.config.contextWindow - inputTokens - 256);
         if (maxTokens < 1) return failureStream(selectedModel, 'Output token limit recovery stopped: insufficient context space for continuation');
         if (maxTokens !== this.config.maxOutputTokens) context.emit('runtime.output_tokens_adjusted', { maxOutputTokens: maxTokens, configuredMaxOutputTokens: this.config.maxOutputTokens }, scope);
       }
+      lastRequestInputTokens = inputTokens;
       usage.modelCalls += 1;
       truncatedToolCalls = false;
+      truncatedWithoutText = false;
       idleInterrupted = false;
       const call = { modelCall: usage.modelCalls, startedAt: performance.now(), lastProgressAt: performance.now(), firstProgressMs: undefined as number | undefined, streamedCharacters: 0 };
       activeCall = call;
@@ -238,7 +250,8 @@ export class PiRuntime implements AgentRuntime {
                 // arguments. Remove the entire batch before Pi can run any tool.
                 truncatedToolCalls = event.message.content.some((part) => part.type === 'toolCall');
                 const content = event.message.content.filter((part) => part.type !== 'toolCall');
-                if (!content.some((part) => part.type === 'text' && part.text)) content.push({ type: 'text', text: '[Response truncated; no tools from this response were executed.]' });
+                truncatedWithoutText = !content.some((part) => part.type === 'text' && part.text);
+                if (truncatedWithoutText) content.push({ type: 'text', text: '[Response truncated; no tools from this response were executed.]' });
                 protectedStream.push({ ...event, message: { ...event.message, content } });
               } else protectedStream.push(event);
             }
@@ -308,7 +321,9 @@ export class PiRuntime implements AgentRuntime {
       if (!agent.state.isStreaming || stopReason || deadline.expired()) return;
       const remainingMs = deadline.remainingMs();
       context.emit('runtime.time_budget_warning', { remainingMs, budgetPhase: context.budgetPhase }, scope);
-      agent.steer({ role: 'user', content: [{ type: 'text', text: 'The original task deadline is approaching. Stop optional investigation, preserve saved artifacts, publish a short handoff, and finish with verified results and explicit unfinished items. The deadline has not been extended.' }], timestamp: Date.now() });
+      // A queued Pi steering turn can consume a length response before the
+      // host sees it, bypassing recovery and its cap. The next real request
+      // already includes the closing budget notice; do not manufacture a turn.
     }, Math.max(0, deadline.remainingMs() - this.config.timeoutMs * (this.options.deferToolsNearDeadline ? 0.3 : 0.2)));
     try {
       const sharedIds = Object.keys(context.shared);
@@ -344,8 +359,9 @@ export class PiRuntime implements AgentRuntime {
           }
           return failed(agent.state.error ?? last?.errorMessage ?? 'Agent produced no successful response');
         }
-        const text = last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\n');
+        const text = last.stopReason === 'length' && truncatedWithoutText ? '' : last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\n');
         if (last.stopReason !== 'length') {
+          if (terminalToolName) return failed(`Execution ended without successful terminal tool: ${terminalToolName}`);
           if (!text.trim()) return failed('Agent produced no text answer');
           const answer = [...fragments, text].join('');
           return succeeded(answer);
@@ -358,9 +374,47 @@ export class PiRuntime implements AgentRuntime {
         if (stopReason) return failed(stopReason);
         continuations++;
         context.emit('runtime.output_continuation', { continuations, remainingModelCalls: maxCalls - usage.modelCalls }, scope);
-        nextPrompt = truncatedToolCalls
+        nextPrompt = terminalToolName
+          ? `Your last unpublished response was cut off. No tools from that response were executed. Discard that draft and call ${terminalToolName} with compact, complete, valid arguments matching its declared schema and all original requirements. Preserve completed tool results and files; do not repeat completed writes or claims.`
+          : truncatedToolCalls
           ? 'Your last response was cut off during a tool call. NO tools from that response were executed. Reissue the unfinished work as smaller, complete tool calls. Inspect existing files and preserve all prior completed tool results; do not repeat completed writes or claims. Finish the original task with a brief handoff.'
           : 'Your last text response was cut off at the output limit. Continue exactly where it ended, without repeating or restarting the earlier text. Preserve completed work and existing files. Finish the original task; avoid recopying files or source code into the final handoff.';
+
+        const index = agent.state.messages.lastIndexOf(last);
+        const inputTokens = last.usage.input + last.usage.cacheRead + last.usage.cacheWrite;
+        const estimatedInput = inputTokens || lastRequestInputTokens || estimateTokens({ systemPrompt: definition.systemPrompt, tools,
+          messages: agent.state.messages.slice(0, index).map(({ role, content }) => ({ role, content })) });
+        const occupied = estimatedInput + (last.usage.output || estimateTokens({ role: last.role, content: last.content }));
+        const discardDraft = truncatedToolCalls || !!terminalToolName;
+        const needsSpace = this.config.contextWindow - occupied - estimateTokens(nextPrompt) - 256 < Math.min(1024, this.config.maxOutputTokens);
+        const tailLimit = Math.min(2048, Math.max(64, Math.floor(this.config.contextWindow / 16)));
+        let tailPoints = Array.from(text).slice(-tailLimit);
+        let tail = tailPoints.join('');
+        if (discardDraft || (needsSpace && (text.length > 0 || last.content.some(part => part.type === 'thinking')))) {
+          const messages = agent.state.messages.slice();
+          if (!discardDraft) {
+            nextPrompt += text
+              ? ' The runtime has retained the entire earlier visible text for final assembly outside this request; only its ending is included above for continuity. Continue after that ending. Do not reconstruct or repeat the omitted prefix. Write large artifacts in smaller complete file-tool calls when available.'
+              : ' No visible text was produced by the interrupted response. Resume the original request without exposing internal reasoning.';
+            const following = [...messages.slice(index + 1).map(({ role, content }) => ({ role, content })),
+              { role: 'user', content: [{ type: 'text', text: nextPrompt }] }];
+            const available = this.config.contextWindow - estimatedInput - estimateTokens(following) - 256;
+            const outputReserve = Math.min(this.config.maxOutputTokens, 1024, Math.max(1, Math.floor(available / 2)));
+            while (tailPoints.length > 1 && estimatedInput + estimateTokens([{ role: 'assistant', content: [{ type: 'text', text: tail }] }, ...following]) + 256 + outputReserve > this.config.contextWindow) {
+              tailPoints = tailPoints.slice(-Math.max(1, Math.floor(tailPoints.length / 2)));
+              tail = tailPoints.join('');
+            }
+          }
+          const retained = discardDraft ? '' : tail;
+          // Only this unexecuted response changes. Original instructions, reads,
+          // completed calls/results and any queued steering remain intact.
+          if (retained) messages[index] = { ...last, content: [{ type: 'text', text: retained }] };
+          else messages.splice(index, 1);
+          agent.replaceMessages(messages);
+          continuationAnchor = { inputTokens: estimatedInput, suffixStart: index, freshFrom: index + (retained ? 1 : 0) };
+          context.emit('runtime.context_recovered', { mode: terminalToolName ? 'terminal_tool' : truncatedToolCalls ? 'tool_retry' : 'text_tail',
+            removedCharacters: text.length - retained.length, retainedCharacters: retained.length, contextWindow: this.config.contextWindow }, scope);
+        }
       }
     } catch (error) {
       if (deadline.expired()) cancel(timeoutReason);

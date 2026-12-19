@@ -12,7 +12,7 @@ const task = { id: 'delivery', prompt: 'Create the requested deliverable and rep
 const config: RuntimeConfig = { provider: 'ust', model: 'local-test', apiKey: 'local-secret', maxTurns: 8,
   maxOutputTokens: 16384, maxOutputContinuations: 2, contextWindow: 32768, timeoutMs: 3000,
   temperature: 0, supportsUsageInStreaming: true };
-type Reply = { text?: string; finish?: string; calls?: { id: string; name: string; arguments: string }[]; input?: number; output?: number };
+type Reply = { text?: string; reasoning?: string; finish?: string; calls?: { id: string; name: string; arguments: string }[]; input?: number; output?: number };
 type WireMessage = { role: string; content: string | { type: string; text?: string }[]; tool_call_id?: string; tool_calls?: unknown[] };
 type ApiRequest = { max_tokens: number; messages: WireMessage[] };
 const wireText = (message: WireMessage) => typeof message.content === 'string' ? message.content : message.content.map((part) => part.text ?? '').join('');
@@ -23,6 +23,7 @@ function reply(response: ServerResponse, value: Reply) {
     choices: [{ index: 0, delta, finish_reason }], ...(usage ? { usage } : {}),
   })}\n\n`);
   chunk({ role: 'assistant', ...(value.text ? { content: value.text } : {}),
+    ...(value.reasoning ? { reasoning_content: value.reasoning } : {}),
     ...(value.calls ? { tool_calls: value.calls.map((call, index) => ({ index, id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } })) } : {}) }, null);
   const input = value.input ?? 10, output = value.output ?? 3;
   chunk({}, value.finish ?? 'stop', { prompt_tokens: input, completion_tokens: output, total_tokens: input + output });
@@ -185,6 +186,207 @@ test('context exhaustion stops before another request and leaves a failed partia
     assert.equal(result.usage.modelCalls, 1);
     assert.equal(requests.length, 1);
   });
+});
+
+test('long output continues with bounded context while retaining the entire delivered text and actual usage', async () => {
+  const prefix = '开头必须保留。' + '正文内容🙂'.repeat(3000) + '从这里续写';
+  await withApi((index, response) => reply(response, index === 1
+    ? { text: prefix, finish: 'length', input: 1200, output: 7400 }
+    : { text: '，完成。', input: 1600, output: 3 }), async (runtime, requests) => {
+    const events: { type: string; data: Record<string, unknown> }[] = [];
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+      .execute(agent, task, { shared: {}, emit: (type, data) => events.push({ type, data }) });
+    assert.equal(result.status, 'success', result.error);
+    assert.equal(result.answer, prefix + '，完成。');
+    assert.equal(requests.length, 2);
+    const previous = requests[1]!.messages.find(message => message.role === 'assistant');
+    assert.ok(previous);
+    assert.ok(wireText(previous).length < 3000);
+    assert.ok(wireText(previous).endsWith('从这里续写'));
+    assert.ok(!wireText(previous).includes('开头必须保留'));
+    assert.ok(requests[1]!.messages.some(message => message.role === 'user' && wireText(message).includes(task.prompt)));
+    assert.deepEqual(result.usage, { inputTokens: 2800, outputTokens: 7403, totalTokens: 10203, modelCalls: 2, toolCalls: 0 });
+    assert.ok(events.some(event => event.type === 'runtime.context_recovered'));
+    assert.ok(!JSON.stringify(events).includes('开头必须保留'));
+  });
+});
+
+test('long tool-call drafts are discarded without replaying prior successful writes', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'compact-tools-'));
+  let writes = 0;
+  try {
+    await withApi((index, response) => reply(response, index === 1
+      ? { calls: [{ id: 'saved', name: 'save_artifact', arguments: '{"content":"original"}' }], finish: 'tool_calls' }
+      : index === 2 ? { text: 'unfinished draft '.repeat(3000), calls: [{ id: 'cut', name: 'save_artifact', arguments: '{"content":"partial' }], finish: 'length', input: 1300, output: 8000 }
+      : { text: 'Saved original file.', input: 1600, output: 4 }), async (runtime, requests) => {
+      const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 }, {
+        createTools: () => [{ name: 'save_artifact', label: 'Save', description: 'Save once.', parameters: Type.Object({ content: Type.String() }),
+          execute: async (_id, params) => { writes++; writeFileSync(join(directory, 'result.txt'), (params as { content: string }).content);
+            return { content: [{ type: 'text', text: 'Saved result.txt' }], details: {} }; } }],
+      }).execute(agent, task, { shared: {}, emit: () => {} });
+      assert.equal(result.status, 'success', result.error);
+      assert.equal(result.answer, 'Saved original file.');
+      assert.equal(writes, 1);
+      assert.equal(readFileSync(join(directory, 'result.txt'), 'utf8'), 'original');
+      assert.equal(result.usage.modelCalls, 3); assert.equal(result.usage.toolCalls, 1);
+      assert.equal(requests.length, 3);
+      assert.ok(requests[2]!.messages.some(message => message.role === 'tool' && message.tool_call_id === 'saved'));
+      assert.ok(!JSON.stringify(requests[2]).includes('unfinished draft'));
+      assert.ok(!JSON.stringify(requests[2]).includes('"id":"cut"'));
+    });
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('uncommitted long planning output regenerates its terminal tool within the original call budget', async () => {
+  let published = 0;
+  await withApi((index, response) => reply(response, index === 1
+    ? { text: 'Uncommitted planning draft. '.repeat(2000), finish: 'length', input: 1500, output: 9000 }
+    : { calls: [{ id: 'published', name: 'publish_plan', arguments: '{"plan":"complete"}' }], finish: 'tool_calls' }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096, maxTurns: 2 }, {
+      completeAfterTool: () => ({ toolName: 'publish_plan', answer: 'Plan committed.' }),
+      createTools: () => [{ name: 'publish_plan', label: 'Publish plan', description: 'Commit a valid plan.', parameters: Type.Object({ plan: Type.String() }),
+        execute: async () => { published++; return { content: [{ type: 'text', text: 'Committed.' }], details: {} }; } }],
+    }).execute(agent, task, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'success', result.error); assert.equal(result.answer, 'Plan committed.');
+    assert.equal(published, 1); assert.equal(requests.length, 2); assert.equal(result.usage.modelCalls, 2);
+    assert.ok(!JSON.stringify(requests[1]).includes('Uncommitted planning draft'));
+    assert.match(wireText(requests[1]!.messages.at(-1)!), /publish_plan/);
+  });
+});
+
+test('context recovery without provider usage uses the compact request rather than the discarded output', async () => {
+  const prefix = 'large response '.repeat(4000);
+  await withApi((index, response) => reply(response, { text: index === 1 ? prefix : 'done', finish: index === 1 ? 'length' : 'stop', input: 0, output: 0 }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+      .execute(agent, task, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'success', result.error); assert.equal(result.answer, prefix + 'done');
+    assert.equal(requests.length, 2); assert.equal(result.usage.totalTokens, 0);
+    assert.ok(JSON.stringify(requests[1]).length < 10000);
+  });
+});
+
+test('context recovery cannot evict an oversized original request', async () => {
+  await withApi((_index, response) => reply(response, { text: 'draft '.repeat(3000), finish: 'length', input: 8100, output: 2000 }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+      .execute(agent, { ...task, prompt: 'Do not drop this requirement.' }, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'failed'); assert.match(result.error!, /context space/);
+    assert.equal(requests.length, 1); assert.equal(result.usage.modelCalls, 1);
+    assert.equal(result.partialAnswer, 'draft '.repeat(3000));
+  });
+});
+
+test('continuation tail adapts to the remaining space when original input occupies most of the window', async () => {
+  for (const repetitions of [20, 400]) {
+    const prefix = '必须保留的长正文。'.repeat(repetitions);
+    await withApi((index, response) => reply(response, index === 1
+      ? { text: prefix, finish: 'length', input: 7200, output: 992 }
+      : { text: '结束。', input: 7800, output: 3 }), async (runtime, requests) => {
+      const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+        .execute(agent, task, { shared: {}, emit: () => {} });
+      assert.equal(result.status, 'success', result.error); assert.equal(result.answer, prefix + '结束。');
+      assert.equal(requests.length, 2); assert.ok(requests[1]!.max_tokens > 0);
+      const tail = requests[1]!.messages.find(message => message.role === 'assistant');
+      assert.ok(tail); assert.ok(wireText(tail).length < 512);
+      assert.ok(prefix.endsWith(wireText(tail)));
+    });
+  }
+});
+
+test('a terminal-tool recovery cannot succeed with only a plain text response', async () => {
+  let published = 0;
+  await withApi((index, response) => reply(response, { text: index === 1 ? 'Uncommitted draft. '.repeat(2000) : 'Plan ready.', finish: index === 1 ? 'length' : 'stop', input: 1500, output: index === 1 ? 9000 : 3 }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 }, {
+      completeAfterTool: () => ({ toolName: 'publish_plan', answer: 'Plan committed.' }),
+      createTools: () => [{ name: 'publish_plan', label: 'Publish plan', description: 'Commit a valid plan.', parameters: Type.Object({ plan: Type.String() }),
+        execute: async () => { published++; return { content: [{ type: 'text', text: 'Committed.' }], details: {} }; } }],
+    }).execute(agent, task, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'failed'); assert.match(result.error!, /terminal tool/);
+    assert.equal(result.answer, ''); assert.equal(published, 0); assert.equal(requests.length, 2);
+  });
+});
+
+test('a later truncation without usage retains the prior measured request input estimate', async () => {
+  const parts = ['第一段'.repeat(1000), '中'.repeat(2800), '完成'];
+  await withApi((index, response) => reply(response, { text: parts[index - 1], finish: index < 3 ? 'length' : 'stop',
+    input: index === 1 ? 3800 : 0, output: index === 1 ? 3900 : 0 }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+      .execute(agent, { ...task, prompt: '的'.repeat(4000) }, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'success', result.error); assert.equal(result.answer, parts.join(''));
+    assert.equal(requests.length, 3); assert.equal(result.usage.inputTokens, 3800); assert.equal(result.usage.outputTokens, 3900);
+    assert.ok(requests[2]!.messages.some(message => message.role === 'user' && wireText(message).includes('的'.repeat(4000))));
+  });
+});
+
+test('a deadline warning cannot bypass output recovery or its disabled continuation limit', async () => {
+  for (const maxOutputContinuations of [0, 2]) {
+    await withApi((index, response) => {
+      if (index === 1) setTimeout(() => reply(response, { text: 'THE PREFIX', finish: 'length' }), 850);
+      else reply(response, { text: ' done' });
+    }, async (runtime, requests) => {
+      const events: string[] = [];
+      const result = await new PiRuntime({ ...runtime, timeoutMs: 1000, maxOutputContinuations })
+        .execute(agent, task, { shared: {}, emit: type => events.push(type) });
+      assert.ok(events.includes('runtime.time_budget_warning'));
+      assert.equal(result.outputRecovery?.truncations, 1);
+      if (maxOutputContinuations === 0) {
+        assert.equal(result.status, 'failed'); assert.equal(result.partialAnswer, 'THE PREFIX'); assert.equal(requests.length, 1);
+      } else {
+        assert.equal(result.status, 'success', result.error); assert.equal(result.answer, 'THE PREFIX done'); assert.equal(requests.length, 2);
+        assert.match(wireText(requests[1]!.messages[0]!), /Budget is nearly exhausted/);
+      }
+    });
+  }
+});
+
+test('a reasoning-only truncated response frees context without leaking a placeholder into the answer', async () => {
+  await withApi((index, response) => reply(response, index === 1
+    ? { reasoning: 'internal draft '.repeat(4000), finish: 'length', input: 1200, output: 9000 }
+    : { text: 'Verified deliverable ready.' }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+      .execute(agent, task, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'success', result.error); assert.equal(result.answer, 'Verified deliverable ready.');
+    assert.equal(requests.length, 2);
+    assert.ok(!JSON.stringify(requests[1]).includes('internal draft'));
+    assert.ok(!JSON.stringify(requests[1]).includes('[Response truncated;'));
+  });
+});
+
+test('multiple long truncations retain every text fragment within the existing continuation cap', async () => {
+  const parts = ['first '.repeat(3000), 'second '.repeat(3000), 'done'];
+  await withApi((index, response) => reply(response, { text: parts[index - 1], finish: index < 3 ? 'length' : 'stop', input: 1200 + index * 100, output: index < 3 ? 9000 : 3 }), async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 })
+      .execute(agent, task, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'success', result.error); assert.equal(result.answer, parts.join(''));
+    assert.equal(requests.length, 3); assert.equal(result.usage.modelCalls, 3);
+    assert.deepEqual(result.outputRecovery, { truncations: 2, continuations: 2 });
+    assert.ok(JSON.stringify(requests[2]).length < 10000);
+    assert.equal(result.usage.outputTokens, 18003);
+  });
+});
+
+test('an idle continuation retry retains the compact context accounting and original output', async () => {
+  const prefix = 'retained response '.repeat(3000);
+  await withApi((index, response) => {
+    if (index === 2) return;
+    reply(response, { text: index === 1 ? prefix : 'done', finish: index === 1 ? 'length' : 'stop', input: 1200, output: index === 1 ? 9000 : 3 });
+  }, async (runtime, requests) => {
+    const result = await new PiRuntime({ ...runtime, contextWindow: 8192, maxOutputTokens: 4096 }, { streamIdleTimeoutMs: 40 })
+      .execute(agent, task, { shared: {}, emit: () => {} });
+    assert.equal(result.status, 'success', result.error); assert.equal(result.answer, prefix + 'done');
+    assert.equal(requests.length, 3); assert.equal(result.usage.modelCalls, 3);
+    assert.equal(result.requestRecovery?.idleRetries, 1);
+    assert.ok(JSON.stringify(requests[2]).length < 10000);
+  });
+});
+
+test('a verified live context-window override permits a larger request without changing mock configuration', () => {
+  const raw = readJson('configs/ust.example.json');
+  const env = { UST_MODEL: 'local-test', UST_API_KEY: 'local-secret', UST_BASE_URL: 'https://example.test/v1', UST_CONTEXT_WINDOW: '131072', UST_MAX_OUTPUT_TOKENS: '65536' };
+  const live = parseConfig(raw, env).runtime;
+  assert.equal(live.contextWindow, 131072); assert.equal(live.maxOutputTokens, 65536);
+  assert.equal(parseConfig(readJson('configs/mock.json'), env).runtime.contextWindow, 32768);
+  for (const value of ['0', '-1', '1.5', 'invalid']) assert.throws(() => parseConfig(raw, { ...env, UST_CONTEXT_WINDOW: value }), /contextWindow/);
+  assert.throws(() => parseConfig(raw, { ...env, UST_CONTEXT_WINDOW: '32768' }), /maxOutputTokens/);
 });
 
 test('an idle model stream retries once within the original call and time budgets', async () => {

@@ -1,0 +1,112 @@
+{
+  "kind": "engineering-run-summary",
+  "source": "Native blackboard report/events plus separately labeled Codex content-coverage observations; no independent Mid-Test grader.",
+  "entry": "http://127.0.0.1:4317/",
+  "taskId": "task-ce2f5ba5",
+  "runId": "workspace-task-ce2f5ba5-772d8cf5",
+  "startedAt": "2026-11-24T06:30:13.662Z",
+  "runtimeStatus": "success",
+  "elapsedMs": 320571.85904199997,
+  "usage": {
+    "inputTokens": 966693,
+    "outputTokens": 53763,
+    "totalTokens": 1020456,
+    "modelCalls": 52,
+    "toolCalls": 108
+  },
+  "stages": [
+    {
+      "taskId": "task-ce2f5ba5-plan",
+      "agentId": "board-dispatcher",
+      "status": "completed",
+      "elapsedMs": 46009.720541,
+      "modelCalls": 6,
+      "error": null
+    },
+    {
+      "taskId": "task-ce2f5ba5-s1",
+      "agentId": "worker-a",
+      "status": "completed",
+      "elapsedMs": 62185.94566700001,
+      "modelCalls": 8,
+      "error": null
+    },
+    {
+      "taskId": "task-ce2f5ba5-s2",
+      "agentId": "worker-a",
+      "status": "completed",
+      "elapsedMs": 67890.194792,
+      "modelCalls": 12,
+      "error": null
+    },
+    {
+      "taskId": "task-ce2f5ba5-s3",
+      "agentId": "worker-b",
+      "status": "completed",
+      "elapsedMs": 76800.92966700002,
+      "modelCalls": 11,
+      "error": null
+    },
+    {
+      "taskId": "task-ce2f5ba5-s4",
+      "agentId": "worker-c",
+      "status": "completed",
+      "elapsedMs": 45573.96675000002,
+      "modelCalls": 8,
+      "error": null
+    },
+    {
+      "taskId": "task-ce2f5ba5",
+      "agentId": "worker-c",
+      "status": "completed",
+      "elapsedMs": 21965.325249999994,
+      "modelCalls": 7,
+      "error": null
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "news-report-ai-hkust-v2.md",
+      "bytes": 13541,
+      "sha256": "3d88029d4535c39437bd3743285a955d49f252b5b481759ba4cf198adc50ad79"
+    },
+    {
+      "path": "fact-check-ai-writing-detectors-v2.md",
+      "bytes": 13447,
+      "sha256": "a693496e0e51b22a5e54c504adcafec8aa0ca10446124a0a30ce81c05538b74a"
+    },
+    {
+      "path": "fact-check-review-s1-s2.md",
+      "bytes": 8643,
+      "sha256": "7d3704546592acf0c1fe76a08d10ea4f5ceb946ffacf6cc7b175aa8ad5f5a23e"
+    },
+    {
+      "path": "final-delivery-summary.md",
+      "bytes": 5126,
+      "sha256": "17cdb76927641692aff1d33d8f90f6e55c1f990af821bcaf7bdf0a1b0d231c9b"
+    }
+  ],
+  "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-ce2f5ba5-772d8cf5/artifact-snapshot",
+  "bundle": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-ce2f5ba5-772d8cf5/scenario2-deliverables.zip",
+  "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-ce2f5ba5-772d8cf5/report.json",
+  "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-ce2f5ba5-772d8cf5/events.jsonl",
+  "sameInputAndUploads": true,
+  "isolatedWorkspace": false,
+  "context": "Existing workspace and prior drafts/memory retained; old drafts preserved and v2 files produced. Independent task graphs still execute serially through the shared gateway.",
+  "budget": {
+    "maxModelCalls": 60,
+    "maxTurns": 24,
+    "timeoutMs": 180000,
+    "maxOutputTokens": 16384
+  },
+  "midTestSnapshotsUnchanged": true,
+  "recoveryPasses": 0,
+  "idleRetries": 0,
+  "independentQualityScore": null,
+  "contentCoverageObservations": {
+    "author": "Codex document inspection, not platform scoring",
+    "task1": "Reporting material, source notes, story rationale and channel outlines were saved. The newsletter/social/channel sections mainly provide publication instructions rather than complete channel-ready copy. This remains a delivery gap relative to preparing publication across channels.",
+    "task2": "A fact-check article, conclusion, evidence discussion and uncertainties were delivered; the agent review read abstract pages, not full papers or current detector benchmarks. Content correctness was not independently scored.",
+    "elapsedTime": "The generated summary estimates 4–6 minutes. Exact 320571.859042 ms is measured by the host RunReport, including planning and final delivery."
+  }
+}

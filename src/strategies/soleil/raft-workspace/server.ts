@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import { parseConfig, readJson, TraceRecorder, redact, runCollaboration, type EmitEvent, type Task } from '../../../index.js';
+import { readCollaborationConfig, TraceRecorder, redact, runCollaboration, type EmitEvent, type Task } from '../../../index.js';
 import type { CollaborationOptions } from '../../../collaboration/engine.js';
 import { dispatcherAgent } from '../blackboard/system.js';
 import { WorkspaceService, type WorkspaceMessage, type WorkspaceTask, type WorkspaceResult } from './workspace.js';
@@ -35,13 +35,7 @@ async function readBody(request: IncomingMessage): Promise<Record<string, unknow
 
 export function createWorkspaceService(statePath = '.cache/raft-workspace/state.json', hooks: Pick<CollaborationOptions, 'mockStream'> = {}): WorkspaceService {
   if (existsSync('.env')) loadEnvFile('.env');
-  const raw = readJson('configs/collaboration.mock.json') as { runtime: Record<string, unknown> };
-  if (!hooks.mockStream && process.env.RAFT_WORKSPACE_PROVIDER === 'ust') {
-    raw.runtime.provider = 'ust';
-    // Inherit the live provider's output/context defaults rather than the mock allowance.
-    delete raw.runtime.maxOutputTokens; delete raw.runtime.contextWindow;
-  }
-  const config = parseConfig(raw);
+  const config = readCollaborationConfig({ provider: !hooks.mockStream && process.env.RAFT_WORKSPACE_PROVIDER === 'ust' ? 'ust' : 'mock' });
   config.agents.push(structuredClone(dispatcherAgent));
   const workspaceRoot = resolve(dirname(statePath), 'artifacts');
   let service: WorkspaceService;

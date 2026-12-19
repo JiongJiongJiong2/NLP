@@ -1,0 +1,118 @@
+{
+  "kind": "engineering-run-summary",
+  "source": "Native blackboard report/events plus separate Codex content-coverage inspection; no independent Mid-Test scorer.",
+  "entry": "http://127.0.0.1:4317/",
+  "taskId": "task-b15eee71",
+  "runId": "workspace-task-b15eee71-6ff18deb",
+  "referenceTaskId": "task-ce2f5ba5",
+  "startedAt": "2026-11-24T06:52:17.414Z",
+  "runtimeStatus": "success",
+  "elapsedMs": 208832.17874999996,
+  "usage": {
+    "inputTokens": 662371,
+    "outputTokens": 40734,
+    "totalTokens": 703105,
+    "modelCalls": 40,
+    "toolCalls": 77
+  },
+  "stages": [
+    {
+      "taskId": "task-b15eee71-plan",
+      "agentId": "board-dispatcher",
+      "status": "completed",
+      "elapsedMs": 19001.33079200005,
+      "modelCalls": 5
+    },
+    {
+      "taskId": "task-b15eee71-s1",
+      "agentId": "worker-a",
+      "status": "completed",
+      "elapsedMs": 72686.92695800005,
+      "modelCalls": 10
+    },
+    {
+      "taskId": "task-b15eee71-s2",
+      "agentId": "worker-b",
+      "status": "completed",
+      "elapsedMs": 50876.333041999955,
+      "modelCalls": 10
+    },
+    {
+      "taskId": "task-b15eee71-s3",
+      "agentId": "worker-c",
+      "status": "completed",
+      "elapsedMs": 50962.84779100004,
+      "modelCalls": 9
+    },
+    {
+      "taskId": "task-b15eee71",
+      "agentId": "worker-c",
+      "status": "completed",
+      "elapsedMs": 15159.822792000137,
+      "modelCalls": 6
+    }
+  ],
+  "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-b15eee71-6ff18deb/report.json",
+  "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-b15eee71-6ff18deb/events.jsonl",
+  "sameInputAndUploads": true,
+  "originalFilesVerified": true,
+  "budget": {
+    "maxModelCalls": 60,
+    "maxTurns": 24,
+    "timeoutMs": 180000,
+    "maxOutputTokens": 16384
+  },
+  "midTestSnapshotsUnchanged": true,
+  "isolatedWorkspace": false,
+  "executionScope": "Revalidation of existing v2 drafts and source pages, plus new verification records and final summary. Not a fresh from-scratch task run.",
+  "artifacts": [
+    {
+      "path": "news-report-ai-hkust-v2.md",
+      "bytes": 13541,
+      "sha256": "3d88029d4535c39437bd3743285a955d49f252b5b481759ba4cf198adc50ad79",
+      "origin": "reused prior artifact",
+      "unchangedSincePreviousRun": true
+    },
+    {
+      "path": "fact-check-ai-writing-detectors-v2.md",
+      "bytes": 13447,
+      "sha256": "a693496e0e51b22a5e54c504adcafec8aa0ca10446124a0a30ce81c05538b74a",
+      "origin": "reused prior artifact",
+      "unchangedSincePreviousRun": true
+    },
+    {
+      "path": "fact-check-review-s1-s2.md",
+      "bytes": 8643,
+      "sha256": "7d3704546592acf0c1fe76a08d10ea4f5ceb946ffacf6cc7b175aa8ad5f5a23e",
+      "origin": "reused prior artifact",
+      "unchangedSincePreviousRun": true
+    },
+    {
+      "path": "news-report-ai-hkust-v2-verification.md",
+      "bytes": 4206,
+      "sha256": "80e5108deeaed267734ad176fae94542ef661da2916860003ffbac83c3fd6729",
+      "origin": "written in this run"
+    },
+    {
+      "path": "fact-check-ai-writing-detectors-v2-verification.md",
+      "bytes": 6616,
+      "sha256": "726339d9f4e6b7846e7e074832d931572687e369674bc8702e4c0008a05e36de",
+      "origin": "written in this run"
+    },
+    {
+      "path": "final-reply-task-b15eee71.md",
+      "bytes": 7057,
+      "sha256": "c62d79431592000e2f3b70d45f7208767eeb082147d2450842e22be652c6f727",
+      "origin": "written in this run"
+    }
+  ],
+  "bundle": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-b15eee71-6ff18deb/scenario2-retest-deliverables.zip",
+  "idleRetries": 0,
+  "recoveryPasses": 0,
+  "independentQualityScore": null,
+  "contentCoverageObservation": {
+    "author": "Codex inspection, not platform scoring",
+    "finding": "The v2 news article is unchanged from the prior run. Its channel section still mostly gives publication outlines rather than complete channel-ready text. The agent verification marks it qualified, but this known delivery gap was not repaired.",
+    "elapsedTime": "208832.17875 ms is host-measured for this revalidation run. The agent-authored summary only estimates a range."
+  }
+}

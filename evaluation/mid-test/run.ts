@@ -4,7 +4,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { parseConfig, readJson, runCollaboration, TraceRecorder, redact, type AgentDefinition, type Task } from '../../src/index.js';
+import { readCollaborationConfig, runCollaboration, TraceRecorder, redact, type AgentDefinition, type Task } from '../../src/index.js';
 
 interface Role { id: string; title: string; prompt: string }
 export interface Scenario { id: string; directory: string; roles: Role[]; requests: string[]; sourceHashes: Record<string, string> }
@@ -35,12 +35,11 @@ function taskPrompt(scenario: Scenario, index: number): string {
   return `Original dataset request:\n${scenario.requests[index]}\n\nExecution context: Today is ${date}. This is Task ${index + 1} of the SAME scenario group. ${index ? 'Inspect earlier task results, existing files and prior reviews; preserve and extend the shared workspace.' : 'Start in this scenario workspace.'} Fulfil the original requested functionality and deliverables. Choose file names and structure appropriate to the request; do not substitute a smaller prototype without human agreement. Use the shared system tools and disclose unsupported requirements, unanswered questions and unverified behavior.`;
 }
 
-export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', outputDir: string, maxModelCalls: number, resume?: string, onlyTask?: number) {
+export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', outputDir: string, maxModelCalls?: number, resume?: string, onlyTask?: number) {
   const runId = `mid-test-${scenario.id}-${Date.now()}-${randomUUID().slice(0, 6)}`;
-  const config = parseConfig(readJson(provider === 'ust' ? 'configs/ust.example.json' : 'configs/mock.json'));
+  const config = readCollaborationConfig({ provider, maxModelCalls });
   const { agents, dispatcher } = scenarioTeam(scenario);
-  config.agents = agents; config.name = `Mid_Test ${scenario.id}`; config.maxTasks = 40; config.maxModelCalls = maxModelCalls;
-  config.runtime.maxTurns = 24; config.runtime.timeoutMs = 180000;
+  config.agents = agents; config.name = `Mid_Test ${scenario.id}`;
   config.outputDir = outputDir;
   const trace = new TraceRecorder(runId, outputDir, [config.runtime.apiKey ?? '']);
   const workspaceRoot = join(trace.directory, 'artifacts'); mkdirSync(workspaceRoot, { recursive: true });
@@ -73,17 +72,18 @@ export async function runScenario(scenario: Scenario, provider: 'mock' | 'ust', 
 
 async function main() {
   if (existsSync('.env')) loadEnvFile('.env');
-  const { values } = parseArgs({ options: { 'test-dir': { type: 'string', default: '/Users/soleil/Downloads/Mid_Test' }, provider: { type: 'string', default: 'mock' }, scenario: { type: 'string' }, resume: { type: 'string' }, task: { type: 'string' }, output: { type: 'string', default: 'runs' }, 'max-model-calls': { type: 'string', default: '100' } } });
+  const { values } = parseArgs({ options: { 'test-dir': { type: 'string', default: '/Users/soleil/Downloads/Mid_Test' }, provider: { type: 'string', default: 'mock' }, scenario: { type: 'string' }, resume: { type: 'string' }, task: { type: 'string' }, output: { type: 'string', default: 'runs' }, 'max-model-calls': { type: 'string' } } });
   if (values.resume && !values.scenario) throw new Error('--resume requires --scenario');
   if (values.task && (!values.resume || !['1', '2'].includes(values.task))) throw new Error('--task 1 or 2 requires --resume');
   if (values.provider !== 'ust' && values.provider !== 'mock') throw new Error('provider must be mock or ust');
-  const budget = Number(values['max-model-calls']); if (!Number.isSafeInteger(budget) || budget < 1 || budget > 150) throw new Error('max-model-calls must be 1..150 per scenario');
+  const budget = values['max-model-calls'] === undefined ? undefined : Number(values['max-model-calls']);
+  if (budget !== undefined && (!Number.isSafeInteger(budget) || budget < 1)) throw new Error('max-model-calls must be a positive integer');
   const root = resolve(values['test-dir']);
   const scenarios = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && /^scenario_\d/.test(entry.name) && (!values.scenario || entry.name.startsWith(`scenario_${values.scenario}_`))).sort((a, b) => a.name.localeCompare(b.name)).map((entry) => readScenario(join(root, entry.name)));
   if (!scenarios.length) throw new Error('No matching scenarios');
   const summaries = [];
   for (const scenario of scenarios) {
-    console.log(`Starting ${scenario.id}; provider=${values.provider}; budget=${budget}.`);
+    console.log(`Starting ${scenario.id}; provider=${values.provider}; budget=${budget ?? 'shared configuration'}.`);
     const summary = await runScenario(scenario, values.provider, resolve(values.output), budget, values.resume, values.task ? Number(values.task) : undefined); summaries.push(summary); console.log(JSON.stringify(summary, null, 2));
   }
   const summaryPath = join(resolve(values.output), `mid-test-summary-${Date.now()}.json`);

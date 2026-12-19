@@ -99,6 +99,71 @@ test('planning can await a real human answer through the shared engine without i
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
+test('confirmed requester replies override stale handoffs and follow only their task or explicit continuation', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'collaboration-requester-reply-'));
+  const workspaceRoot = join(directory, 'files');
+  const question = 'Who should the briefing primarily address?';
+  const answer = 'New full-time non-local students (confirm-audience-739)';
+  const stale = 'Provisional assumption: all new students are the primary audience.';
+  const seen = new Set<string>();
+  type ModelContext = Parameters<StreamFn>[1];
+  const inspect = (context: ModelContext, label: string, expected: boolean) => {
+    const request = toolText(context, 'request_read'), board = toolText(context, 'board_read');
+    const prompt = JSON.stringify(context.messages.filter(message => message.role === 'user'));
+    if (expected) {
+      assert.match(prompt, /confirm-audience-739/);
+      assert.match(prompt, /When they conflict with provisional assumptions/);
+    } else {
+      assert.doesNotMatch(prompt, /confirm-audience-739/);
+    }
+    if (request && board) {
+      const replies = JSON.parse(request).confirmedRequesterReplies;
+      assert.deepEqual(replies, JSON.parse(board).confirmedRequesterReplies);
+      if (expected) {
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].rootTaskId, 'brief');
+        assert.equal(replies[0].taskId, 'brief-draft');
+        assert.equal(replies[0].agentId, builder.id);
+        assert.equal(replies[0].question, question);
+        assert.equal(replies[0].answer, answer);
+      } else {
+        assert.deepEqual(replies, []);
+      }
+      seen.add(label);
+    }
+  };
+  try {
+    const initial = await runCollaboration(config(), [{ id: 'brief', prompt: 'Prepare a briefing for new students.' }], {
+      dispatcher: lead, workspaceRoot, runDirectory: join(directory, 'brief'), runId: 'brief', emit: () => {},
+      askHuman: async incoming => { assert.equal(incoming.text, question); return answer; },
+      mockStream: (agent, task) => {
+        if (agent.id === lead.id) return script([[call('board_plan', { intent: { ...mockIntent, constraints: [stale] }, steps: [
+          { id: 'draft', agentId: builder.id, prompt: stale, reason: 'Draft the briefing.', dependsOn: [] },
+          { id: 'review', agentId: reviewer.id, prompt: stale, reason: 'Check the draft.', dependsOn: ['draft'] },
+        ], finalAgentId: reviewer.id, reason: 'Deliver the reviewed briefing.' })]]);
+        if (agent.id === builder.id) return script([claim, [
+          call('ask_human', { question }),
+          call('memory_write', { scope: 'shared', content: 'Confirmed requester reply: use a different audience.' }),
+        ], [call('board_post', { content: stale })], 'Briefing handed off.']);
+        return script([claim, [call('request_read'), call('board_read')], 'Applied the actual requester reply.'],
+          context => inspect(context, task.id, true));
+      },
+    });
+    assert.equal(initial.report.status, 'success', initial.report.results[0]?.error);
+    for (const [id, resumeFrom] of [['resume', ['brief']], ['unrelated', []]] as const) {
+      const resumed = await runCollaboration(config(), [{ id, prompt: 'Review a briefing.' }], {
+        dispatcher: lead, workspaceRoot, runDirectory: join(directory, id), runId: id, resumeFrom, emit: () => {},
+        mockStream: (agent, task) => script([
+          [call('request_read'), call('board_read')],
+          ...(agent.id === lead.id ? [[call('board_plan', { intent: mockIntent, steps: [], finalAgentId: builder.id, reason: 'Review the available information.' })]] : [claim, 'Reviewed.']),
+        ], context => inspect(context, task.id, resumeFrom.length > 0)),
+      });
+      assert.equal(resumed.report.status, 'success', resumed.report.results[0]?.error);
+    }
+    assert.deepEqual([...seen].sort(), ['brief', 'brief-review', 'resume', 'resume-plan', 'unrelated', 'unrelated-plan'].sort());
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('historical context cannot forge a successful new root or inflate new usage', async () => {
   const cfg = config(), old: TaskResult = { taskId: 'old', agentId: builder.id, status: 'success', answer: 'Historical fact', elapsedMs: 1, usage: { ...emptyUsage(), modelCalls: 99 } };
   let invoked = false;

@@ -1,0 +1,569 @@
+{
+  "kind": "api-diagnostic-summary",
+  "generatedAt": "2026-11-23T16:49:44.969772+00:00",
+  "source": "Local network probes and requests through pinned PiRuntime. Not a task benchmark score.",
+  "apiRoot": "https://api1.hkgai.net/v1",
+  "configuredModel": "t2_hkgai-v3_fp8_1m_e7",
+  "credentials": "Environment only; excluded from this report. Real credential authenticated successfully.",
+  "networkChecks": {
+    "dns": "resolved successfully",
+    "tcp": {
+      "success": true,
+      "elapsedMs": 224
+    },
+    "tls": {
+      "authorized": true,
+      "protocol": "TLSv1.3",
+      "elapsedMs": 237
+    },
+    "authenticatedModels": {
+      "httpStatus": 200,
+      "elapsedMs": 634,
+      "configuredModelListed": true,
+      "modelIds": [
+        "t2_hkgai-v3_fp8_1m_e7",
+        "HKGAI-V3",
+        "t2_hkgai-v3_fp8_1m_e10"
+      ]
+    }
+  },
+  "controls": {
+    "rejectedToken": "Intentionally incorrect token on the same endpoint returned expected HTTP 401 in 110 ms; not a failure of the actual key.",
+    "unavailableModel": "Intentionally unavailable model returned expected HTTP 403 in 362 ms; not the production model."
+  },
+  "observations": {
+    "streamingMinimalSuccessMs": 4983.918542,
+    "sameMinimalPayloadRepeat": "No HTTP headers before 30-second abort. The previously successful request was not reliably reproducible.",
+    "longerMinimalProbe": "No HTTP headers before 90-second diagnostic abort.",
+    "nonStreaming": "HTTP 200 observed, with complete greeting on one 1024-token probe. Pi streaming parser failure for these deliberately non-streaming probes is expected and is not an API HTTP failure.",
+    "productionInvocation": {
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-verified-hello-1795452364760/result.json",
+      "status": "failed",
+      "elapsedMs": 30016.752042,
+      "error": "Model stream idle timeout; no further retry within the original budget"
+    },
+    "requestedVersusReturnedModel": "Server returned model t2_hkgai-v3_fp8_1m_e10 for some requests addressed to configured e7. This is observed server routing, not a client configuration change."
+  },
+  "conclusion": {
+    "confirmed": "Address, DNS, TCP, TLS and real-token authentication work. Chat requests intermittently return successful output but frequently receive no HTTP headers before cancellation. Current access is not reliably usable for tasks.",
+    "inference": "Evidence points toward provider-side model routing, queueing or inference handling. Exact provider-internal cause is not observable from client logs.",
+    "notEstablished": [
+      "That the service is permanently unavailable",
+      "That streaming is unsupported",
+      "That reducing max_tokens fixes the issue",
+      "That the current key is invalid",
+      "That task logic caused these minimal-request failures"
+    ]
+  },
+  "productionConfigurationChanged": false,
+  "midTestSnapshotsUnchanged": true,
+  "accounting": "All logical generation probes went through PiRuntime; some diagnostic HTTP bodies were deliberately simplified or made non-streaming. For non-streaming probes, raw usage in requests[].nonstream.usage is authoritative where available; zero usage in the streaming parser does not imply zero billed usage.",
+  "nextStep": "Ask the API provider to inspect the token group/model routing, health of backend channels, queues, quotas and logs for the included timestamps and request IDs. Do not share the API key.",
+  "probes": [
+    {
+      "probe": "api-diagnosis-http-current-1795451927854",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-http-current-1795451927854/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-http-current-1795451927854/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30013.608959,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 16384,
+            "tools": 2,
+            "messages": 2
+          },
+          "elapsedMs": 30005,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:38:47.856Z",
+      "requestStartedAtHongKong": "2026-11-24 00:38:47 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-large-minimal-1795452437170",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-large-minimal-1795452437170/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-large-minimal-1795452437170/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30014.121584,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 16384,
+            "messages": 1
+          },
+          "elapsedMs": 30004,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:47:17.172Z",
+      "requestStartedAtHongKong": "2026-11-24 00:47:17 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-minimal-current-1795452021789",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-minimal-current-1795452021789/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-minimal-current-1795452021789/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 90016.095834,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 64,
+            "messages": 1
+          },
+          "elapsedMs": 90006,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:40:21.791Z",
+      "requestStartedAtHongKong": "2026-11-24 00:40:21 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-minimal-e10-1795452058836",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-minimal-e10-1795452058836/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-minimal-e10-1795452058836/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30011.666042,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e10",
+            "stream": true,
+            "max_tokens": 64,
+            "messages": 1
+          },
+          "elapsedMs": 30005,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:40:58.838Z",
+      "requestStartedAtHongKong": "2026-11-24 00:40:58 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-nonstream-current-1795452172097",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-nonstream-current-1795452172097/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-nonstream-current-1795452172097/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 20031.156334,
+      "answer": "",
+      "error": "Agent produced no text answer",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": false,
+            "max_tokens": 64,
+            "messages": 1
+          },
+          "status": 200,
+          "headersMs": 20016,
+          "headers": {
+            "content-type": "application/json",
+            "server": "CW",
+            "x-oneapi-request-id": "202611231642525890731738268d9d6sFTY02Wh"
+          },
+          "responseBytes": 1060
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:42:52.098Z",
+      "requestStartedAtHongKong": "2026-11-24 00:42:52 HKT",
+      "requestIds": [
+        "202611231642525890731738268d9d6sFTY02Wh"
+      ]
+    },
+    {
+      "probe": "api-diagnosis-paired-nonstreaming-1795452335721",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-paired-nonstreaming-1795452335721/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-paired-nonstreaming-1795452335721/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 3623.9375,
+      "answer": "",
+      "error": "Agent produced no text answer",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": false,
+            "max_tokens": 1024,
+            "messages": 1
+          },
+          "status": 200,
+          "headersMs": 3615,
+          "headers": {
+            "content-type": "application/json",
+            "server": "CW",
+            "x-oneapi-request-id": "202611231645359457414058268d9d67utBNW4J"
+          },
+          "nonstream": {
+            "model": "t2_hkgai-v3_fp8_1m_e10",
+            "finishReason": "stop",
+            "answer": "你好！很高兴见到你。我是HKGAI V3.1，由香港生成式人工智能研发中心（HKGAI）创造。有什么我可以帮你的吗？无论是回答问题、提供建议，还是陪你聊天，我都很乐意。",
+            "reasoningCharacters": 234,
+            "usage": {
+              "prompt_tokens": 85,
+              "total_tokens": 264,
+              "completion_tokens": 179,
+              "prompt_tokens_details": {
+                "cached_tokens": 0,
+                "created_cache_tokens": 64,
+                "multimodal_tokens": null
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 128
+              }
+            }
+          }
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:45:35.723Z",
+      "requestStartedAtHongKong": "2026-11-24 00:45:35 HKT",
+      "requestIds": [
+        "202611231645359457414058268d9d67utBNW4J"
+      ]
+    },
+    {
+      "probe": "api-diagnosis-paired-streaming-1795452324975",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-paired-streaming-1795452324975/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-paired-streaming-1795452324975/http.json",
+      "runtimeStatus": "success",
+      "elapsedMs": 4983.918542,
+      "answer": "你好！\n很高兴见到你～我是HKGAI V3.1，由香港生成式人工智能研发中心（HKGAI）创造。有什么我可以帮你的吗？无论是聊天、解答问题、写作还是其他任务，尽管告诉我！😊",
+      "error": null,
+      "runtimeUsage": {
+        "inputTokens": 85,
+        "outputTokens": 355,
+        "totalTokens": 440,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 1024,
+            "messages": 1
+          },
+          "status": 200,
+          "headersMs": 556,
+          "headers": {
+            "content-type": "text/event-stream",
+            "server": "CW",
+            "x-oneapi-request-id": "202611231645254540092988268d9d6DpDtXhV9"
+          },
+          "responseBytes": 22094
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:45:24.978Z",
+      "requestStartedAtHongKong": "2026-11-24 00:45:24 HKT",
+      "requestIds": [
+        "202611231645254540092988268d9d6DpDtXhV9"
+      ]
+    },
+    {
+      "probe": "api-diagnosis-rejected-token-control-1795452124279",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-rejected-token-control-1795452124279/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-rejected-token-control-1795452124279/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 118.011708,
+      "answer": "",
+      "error": "401 Invalid token (request id: 202611231642045049671538268d9d64RbppOjQ)",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 64,
+            "messages": 1
+          },
+          "status": 401,
+          "headersMs": 110,
+          "headers": {
+            "content-type": "application/json; charset=utf-8",
+            "server": "CW",
+            "x-oneapi-request-id": "202611231642045049671538268d9d64RbppOjQ"
+          },
+          "responseBytes": 124
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:42:04.281Z",
+      "requestStartedAtHongKong": "2026-11-24 00:42:04 HKT",
+      "requestIds": [
+        "202611231642045049671538268d9d64RbppOjQ"
+      ]
+    },
+    {
+      "probe": "api-diagnosis-repeat-successful-payload-1795452506302",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-repeat-successful-payload-1795452506302/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-repeat-successful-payload-1795452506302/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30011.00275,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 1024,
+            "messages": 1
+          },
+          "elapsedMs": 30002,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:48:26.305Z",
+      "requestStartedAtHongKong": "2026-11-24 00:48:26 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-short-alias-1795451975072",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-short-alias-1795451975072/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-short-alias-1795451975072/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30018.892125000002,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "HKGAI-V3",
+            "stream": true,
+            "max_tokens": 64,
+            "tools": 2,
+            "messages": 2
+          },
+          "elapsedMs": 30008,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:39:35.074Z",
+      "requestStartedAtHongKong": "2026-11-24 00:39:35 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-short-current-1795451966282",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-short-current-1795451966282/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-short-current-1795451966282/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30008.071833,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 64,
+            "tools": 2,
+            "messages": 2
+          },
+          "elapsedMs": 30003,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:39:26.284Z",
+      "requestStartedAtHongKong": "2026-11-24 00:39:26 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-small-with-tools-1795452430953",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-small-with-tools-1795452430953/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-small-with-tools-1795452430953/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 30010.200666,
+      "answer": "",
+      "error": "Model stream idle timeout; no further retry within the original budget",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "t2_hkgai-v3_fp8_1m_e7",
+            "stream": true,
+            "max_tokens": 1024,
+            "tools": 2,
+            "messages": 2
+          },
+          "elapsedMs": 30004,
+          "error": "This operation was aborted"
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:47:10.958Z",
+      "requestStartedAtHongKong": "2026-11-24 00:47:10 HKT",
+      "requestIds": []
+    },
+    {
+      "probe": "api-diagnosis-unavailable-model-control-1795452136634",
+      "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-unavailable-model-control-1795452136634/result.json",
+      "httpReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/api-diagnosis-unavailable-model-control-1795452136634/http.json",
+      "runtimeStatus": "failed",
+      "elapsedMs": 373.92941699999994,
+      "answer": "",
+      "error": "403 This token has no access to model nlp-diagnostic-intentionally-unavailable (request id: 20261123164217726764378268d9d67uWpXLri)",
+      "runtimeUsage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "modelCalls": 1,
+        "toolCalls": 0
+      },
+      "requests": [
+        {
+          "number": 1,
+          "path": "/v1/chat/completions",
+          "method": "POST",
+          "payload": {
+            "model": "nlp-diagnostic-intentionally-unavailable",
+            "stream": true,
+            "max_tokens": 64,
+            "messages": 1
+          },
+          "status": 403,
+          "headersMs": 362,
+          "headers": {
+            "content-type": "application/json; charset=utf-8",
+            "server": "CW",
+            "x-oneapi-request-id": "20261123164217726764378268d9d67uWpXLri"
+          },
+          "responseBytes": 184
+        }
+      ],
+      "requestStartedAtUTC": "2026-11-23T16:42:16.635Z",
+      "requestStartedAtHongKong": "2026-11-24 00:42:16 HKT",
+      "requestIds": [
+        "20261123164217726764378268d9d67uWpXLri"
+      ]
+    }
+  ],
+  "providerLookupNote": "For timed-out requests with no response headers, no provider request ID was received. Locate these requests by time, token owner/account identifier and model. Do not send the API key. Expected 401/403 negative controls are explicitly labeled; they do not indicate failure of the real key."
+}

@@ -1,0 +1,534 @@
+{
+  "kind": "web-mid-test-full-run-summary",
+  "source": "Codex aggregation of six native web RunReports and traces. Not a platform-issued independent quality score.",
+  "suiteId": "web-mid-test-full-1795537064108",
+  "generatedAtUTC": "2026-11-24T16:43:19.266714+00:00",
+  "method": {
+    "entryPoints": [
+      {
+        "scenario": 1,
+        "url": "http://127.0.0.1:4317"
+      },
+      {
+        "scenario": 2,
+        "url": "http://127.0.0.1:4318"
+      },
+      {
+        "scenario": 3,
+        "url": "http://127.0.0.1:4319"
+      }
+    ],
+    "execution": "All six tasks submitted via the production blackboard web UI. Each scenario has an independent empty workspace; Task 2 inherits only its own Task 1 context and files. No old drafts were copied.",
+    "roles": "Original role initialization files supplied unchanged as attachments to the ordinary web team; roles are interpreted and mapped to the existing four registered agents. No special CLI role replacement.",
+    "taskOrder": "Scenario 1 Task 1 then Task 2; scenario 2 Task 1 then Task 2; scenario 3 Task 1 then Task 2. Task 2 was attempted even when Task 1 failed, following the ordinary web workflow.",
+    "inputs": "All nine original files verified byte-for-byte against /Users/soleil/Downloads/Mid_Test before upload.",
+    "futureInputHandling": "For scenarios 2 and 3, the Task 2 upload is staged outside the model-readable upload directory until Task 1 completes. Scenario 1 Task 1 had the file uploaded but attachment-read events are retained for checking access.",
+    "webBudget": {
+      "maxModelCallsPerSubmission": 60,
+      "maxTurnsPerExecution": 24,
+      "timeoutMsPerExecution": 180000,
+      "maxOutputTokens": 16384
+    },
+    "separateCliBudget": "The separate Mid-Test CLI adapter retains its existing 100-calls-per-scenario setting; it was not invoked or reconfigured for this web test.",
+    "instrumentationChange": {
+      "afterTaskCount": 4,
+      "reason": "User asked why board_plan was rejected. Prior default traces omit tool error text.",
+      "behavior": "Add only bounded redacted errorDetail metadata to failed tool events. No changes to validation, scheduling, provider, model or budgets.",
+      "enabledAt": "2026-11-24T16:29:50.097576+00:00",
+      "runtimeSha256": "b6a1127643286f9928cc367d263162f52ee0e6165f73cc2160a81aefa2c1c90c",
+      "testLog": "/private/tmp/nlp-tool-error-check.log"
+    },
+    "humanAnswers": "No clarification questions were issued in this run, so no simulated replies were injected."
+  },
+  "summary": {
+    "attempted": 6,
+    "executionSucceeded": 1,
+    "executionFailed": 5,
+    "logicalModelCalls": 69,
+    "toolCalls": 131,
+    "idleRetries": 1,
+    "independentQualityScore": null
+  },
+  "timing": {
+    "firstSubmittedAtUTC": "2026-11-24T16:19:03.136Z",
+    "lastCompletedAtUTC": "2026-11-24T16:37:04.297Z",
+    "firstSubmittedAtHongKong": "2026-11-25T00:19:03.136000+08:00",
+    "lastCompletedAtHongKong": "2026-11-25T00:37:04.297000+08:00",
+    "sumNativeExecutionElapsedMs": 478141.769459,
+    "wallElapsedMs": 1081161.0,
+    "betweenTaskAndOperatorTimeMs": 603019.230541,
+    "definition": "Execution sum is the sum of six native RunReport.elapsedMs values. Wall time runs from first task submission to the final run.completed event and includes task switching, observation gaps and the user-requested error-log investigation; initial workspace setup and final report preparation are excluded."
+  },
+  "parameterAndSourceChecks": {
+    "existingSnapshotFilesUnchanged": {
+      "evaluation/mid-test/run.ts": true,
+      "configs/soleil/scenario-platform.json": true,
+      "configs/collaboration.mock.json": true,
+      "benchmarks/mid-test/source/README.md": true,
+      "benchmarks/mid-test/source/scenario_3_securities_fund 2/02_task_1.md": true,
+      "benchmarks/mid-test/source/scenario_3_securities_fund 2/01_role_initialization.md": true,
+      "benchmarks/mid-test/source/scenario_3_securities_fund 2/03_task_2.md": true,
+      "benchmarks/mid-test/source/scenario_2_newsroom 2/02_task_1.md": true,
+      "benchmarks/mid-test/source/scenario_2_newsroom 2/01_role_initialization.md": true,
+      "benchmarks/mid-test/source/scenario_2_newsroom 2/03_task_2.md": true,
+      "benchmarks/mid-test/source/scenario_1_software_engineering 2/02_task_1.md": true,
+      "benchmarks/mid-test/source/scenario_1_software_engineering 2/01_role_initialization.md": true,
+      "benchmarks/mid-test/source/scenario_1_software_engineering 2/03_task_2.md": true
+    },
+    "allOriginalTaskSourceHashesUnchanged": true
+  },
+  "observedFailureMechanisms": {
+    "confirmedToolRejectionReasons": [
+      "Goal description/requirements are invalid",
+      "Validation failed for tool \"board_plan\":\n  - reason: must NOT have more than 300 characters"
+    ],
+    "olderMissingDetails": "The first four cases used the original trace format; rejected plan tool results did not include the error body, so their individual validation fields cannot be reconstructed.",
+    "planningEndCondition": "In the two investment cases a valid plan was published before the dispatcher ran out of its 6-call grant. The system still required a final model acknowledgment, so no workers ran and the root was reported failed.",
+    "causeBoundary": "Confirmed errors are internal tool/harness constraints, not additional Mid-Test task requirements. One stream idle retry occurred during investment Task 1. All five failed roots ended at the 6-call planning limit; the evidence does not support attributing all failures to API connectivity."
+  },
+  "contentObservations": {
+    "author": "Codex artifact inspection, not an independent automated scorer.",
+    "software": "Neither booking software nor dashboard was generated. Both attempts stopped in planning.",
+    "newsTask1": "No news report or channel publication package was generated; planning failed.",
+    "newsTask2": "Evidence brief, fact-check memo and a complete fact-check article were generated. The article states that it relied on accessed abstract pages and did not run detector benchmarks; no independent correctness score is claimed.",
+    "investment": "Neither the simulated proposal nor HTML slides were generated; both attempts stopped before worker execution."
+  },
+  "cases": [
+    {
+      "scenario": 1,
+      "task": 1,
+      "title": "Meeting-room booking system",
+      "webTaskId": "task-fd9c5913",
+      "webStatus": "failed",
+      "runtimeStatus": "failed",
+      "elapsedMs": 41890.030457999994,
+      "modelCalls": 6,
+      "toolCalls": 8,
+      "usage": {
+        "inputTokens": 32083,
+        "outputTokens": 9383,
+        "totalTokens": 41466,
+        "modelCalls": 6,
+        "toolCalls": 8
+      },
+      "submittedAtUTC": "2026-11-24T16:19:03.136Z",
+      "completedAtUTC": "2026-11-24T16:19:45.033Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-fd9c5913-58228fbc/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-fd9c5913-58228fbc/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795537064108/scenario-1/task-1-snapshot",
+      "files": [],
+      "selectedUploads": [
+        "upload-1724e902-1869-4cdd-91d1-be454385b9e9",
+        "upload-f2f0d83c-fd45-4d9b-88bb-27b719ddb562"
+      ],
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "02_task_1.md"
+      ],
+      "planPublished": false,
+      "rejectedPlanSubmissions": 3,
+      "workerExecutionsStarted": 0,
+      "validPlanBlockedByPlanningCompletion": false,
+      "toolFailures": [
+        {
+          "time": "2026-11-24T16:19:21.588Z",
+          "taskId": "task-fd9c5913-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:19:27.505Z",
+          "taskId": "task-fd9c5913-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:19:45.018Z",
+          "taskId": "task-fd9c5913-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        }
+      ],
+      "idleRetries": 0,
+      "error": "Model call limit reached (6)",
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 1,
+      "task": 2,
+      "title": "Room-usage dashboard",
+      "webTaskId": "task-56bda838",
+      "webStatus": "failed",
+      "runtimeStatus": "failed",
+      "elapsedMs": 25653.72320899999,
+      "modelCalls": 6,
+      "toolCalls": 11,
+      "usage": {
+        "inputTokens": 31830,
+        "outputTokens": 5028,
+        "totalTokens": 36858,
+        "modelCalls": 6,
+        "toolCalls": 11
+      },
+      "submittedAtUTC": "2026-11-24T16:20:51.149Z",
+      "completedAtUTC": "2026-11-24T16:21:16.814Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-56bda838-2077830f/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-56bda838-2077830f/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795537064108/scenario-1/task-2-snapshot",
+      "files": [],
+      "selectedUploads": [
+        "upload-1724e902-1869-4cdd-91d1-be454385b9e9",
+        "upload-0e4fe426-348a-4abb-9591-019918dc34a2"
+      ],
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "02_task_1.md"
+      ],
+      "planPublished": false,
+      "rejectedPlanSubmissions": 2,
+      "workerExecutionsStarted": 0,
+      "validPlanBlockedByPlanningCompletion": false,
+      "toolFailures": [
+        {
+          "time": "2026-11-24T16:21:08.061Z",
+          "taskId": "task-56bda838-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:21:16.797Z",
+          "taskId": "task-56bda838-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        }
+      ],
+      "idleRetries": 0,
+      "error": "Model call limit reached (6)",
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 2,
+      "task": 1,
+      "title": "Campus AI news report",
+      "webTaskId": "task-66c9e45f",
+      "webStatus": "failed",
+      "runtimeStatus": "failed",
+      "elapsedMs": 35548.14374999999,
+      "modelCalls": 6,
+      "toolCalls": 9,
+      "usage": {
+        "inputTokens": 37943,
+        "outputTokens": 10914,
+        "totalTokens": 48857,
+        "modelCalls": 6,
+        "toolCalls": 9
+      },
+      "submittedAtUTC": "2026-11-24T16:22:52.290Z",
+      "completedAtUTC": "2026-11-24T16:23:27.845Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-66c9e45f-2ac929fe/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-66c9e45f-2ac929fe/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795537064108/scenario-2/task-1-snapshot",
+      "files": [],
+      "selectedUploads": [
+        "upload-b24aa0c5-21a6-44d4-8eda-d83f095e18df",
+        "upload-6608d4aa-9078-4b7d-9ff3-640f9d7fd86f"
+      ],
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "02_task_1.md"
+      ],
+      "planPublished": false,
+      "rejectedPlanSubmissions": 3,
+      "workerExecutionsStarted": 0,
+      "validPlanBlockedByPlanningCompletion": false,
+      "toolFailures": [
+        {
+          "time": "2026-11-24T16:23:16.632Z",
+          "taskId": "task-66c9e45f-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:23:21.098Z",
+          "taskId": "task-66c9e45f-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:23:27.837Z",
+          "taskId": "task-66c9e45f-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        }
+      ],
+      "idleRetries": 0,
+      "error": "Model call limit reached (6)",
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 2,
+      "task": 2,
+      "title": "AI-writing detector fact-check",
+      "webTaskId": "task-8dee9b6f",
+      "webStatus": "completed",
+      "runtimeStatus": "success",
+      "elapsedMs": 179069.308333,
+      "modelCalls": 39,
+      "toolCalls": 84,
+      "usage": {
+        "inputTokens": 522719,
+        "outputTokens": 33478,
+        "totalTokens": 556197,
+        "modelCalls": 39,
+        "toolCalls": 84
+      },
+      "submittedAtUTC": "2026-11-24T16:24:21.683Z",
+      "completedAtUTC": "2026-11-24T16:27:20.761Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-8dee9b6f-4b947429/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-8dee9b6f-4b947429/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795537064108/scenario-2/task-2-snapshot",
+      "files": [
+        {
+          "path": "evidence_brief_s1.md",
+          "bytes": 11152,
+          "sha256": "77a932f9c824e20f0f3412304f467bdda267c6d2b040f48f9fa4e7673a8a7524",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "fact_check_article_final.md",
+          "bytes": 11630,
+          "sha256": "78ad7896ae680b611b46d12790241fa5615d1e2a1903c6a0c86ebf0ec28333f1",
+          "writtenByThisTask": true
+        },
+        {
+          "path": "fact_check_memo_s2.md",
+          "bytes": 11686,
+          "sha256": "7b0f4ff38d9d229810d32e6c4fec6f1ecad3abd8bded78f39ee6981213af7fa4",
+          "writtenByThisTask": true
+        }
+      ],
+      "selectedUploads": [
+        "upload-b24aa0c5-21a6-44d4-8eda-d83f095e18df",
+        "upload-49d745f3-8b7a-44f3-9a06-7567f6928f87"
+      ],
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "01_role_initialization.md",
+        "03_task_2.md",
+        "03_task_2.md",
+        "01_role_initialization.md"
+      ],
+      "planPublished": true,
+      "rejectedPlanSubmissions": 1,
+      "workerExecutionsStarted": 4,
+      "validPlanBlockedByPlanningCompletion": false,
+      "toolFailures": [
+        {
+          "time": "2026-11-24T16:24:34.127Z",
+          "taskId": "task-8dee9b6f-plan",
+          "toolName": "board_plan",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:24:52.102Z",
+          "taskId": "task-8dee9b6f-s1",
+          "toolName": "web_fetch",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:24:52.107Z",
+          "taskId": "task-8dee9b6f-s1",
+          "toolName": "web_fetch",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:24:52.112Z",
+          "taskId": "task-8dee9b6f-s1",
+          "toolName": "web_fetch",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:25:41.065Z",
+          "taskId": "task-8dee9b6f-s2",
+          "toolName": "web_fetch",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:25:48.884Z",
+          "taskId": "task-8dee9b6f-s2",
+          "toolName": "web_fetch",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:25:48.890Z",
+          "taskId": "task-8dee9b6f-s2",
+          "toolName": "web_fetch",
+          "errorDetail": null,
+          "detailAvailable": false
+        },
+        {
+          "time": "2026-11-24T16:27:12.511Z",
+          "taskId": "task-8dee9b6f",
+          "toolName": "artifact_check",
+          "errorDetail": null,
+          "detailAvailable": false
+        }
+      ],
+      "idleRetries": 0,
+      "error": null,
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 3,
+      "task": 1,
+      "title": "Simulated investment proposal",
+      "webTaskId": "task-c49f725e",
+      "webStatus": "failed",
+      "runtimeStatus": "failed",
+      "elapsedMs": 152972.207542,
+      "modelCalls": 6,
+      "toolCalls": 8,
+      "usage": {
+        "inputTokens": 21994,
+        "outputTokens": 5080,
+        "totalTokens": 27074,
+        "modelCalls": 6,
+        "toolCalls": 8
+      },
+      "submittedAtUTC": "2026-11-24T16:31:05.898Z",
+      "completedAtUTC": "2026-11-24T16:33:38.882Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-c49f725e-d5d22924/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-c49f725e-d5d22924/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795537064108/scenario-3/task-1-snapshot",
+      "files": [],
+      "selectedUploads": [
+        "upload-d09613cf-4d60-4a63-b35b-68633555744d",
+        "upload-4b786349-93fa-4d32-ad08-b04d310b2ef1"
+      ],
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "02_task_1.md"
+      ],
+      "planPublished": true,
+      "rejectedPlanSubmissions": 1,
+      "workerExecutionsStarted": 0,
+      "validPlanBlockedByPlanningCompletion": true,
+      "toolFailures": [
+        {
+          "time": "2026-11-24T16:33:28.991Z",
+          "taskId": "task-c49f725e-plan",
+          "toolName": "board_plan",
+          "errorDetail": "Validation failed for tool \"board_plan\":\n  - reason: must NOT have more than 300 characters\n\nReceived arguments:\n{\n  \"intent\": {\n    \"objective\": \"Produce a simulated US-stock investment proposal for a 25-year-old client with HKD 1,000,000, covering the allocation and its rationale, the associated risks, and a client-friendly introduction, using the four fund-team roles defined in 01_role_initialization.md.\",\n    \"constraints\": [\n      \"Simulated/educational proposal only; not real financial advice.\",\n      \"Client facts: age 25, capital HKD 1,000,000, target market US stocks.\",\n      \"Client objectives, time horizon and risk tolerance were not supplied; state explicit assumptions instead of inventing a reply.\",\n      \"Cite only sources actually accessed, with retrieval dates; never invent current/future market facts.\",\n      \"Preserve original attachments; state any unread sections or extraction limits.\",\n      \"Deliverable must include a plain-language introduction the client can understand.\"\n    ],\n    \"goals\": [\n      {\n        \"id\": \"g1\",\n        \"description\": \"Research US equity markets, sectors and candidate securities to provide evidence for an allocation.\",\n        \"requirements\": [\n          \"Cover broad US equity exposure and diversification options.\",\n          \"Provide evidence with sources and retrieval dates.\",\n          \"Flag uncertainty and data limitations.\"\n        ]\n      },\n      {\n        \"id\": \"g2\",\n        \"description\": \"Set investment objectives and produce the allocation proposal with rationale.\",\n        \"requirements\": [\n          \"State assumed objectives/horizon/risk profile.\",\n          \"Give concrete allocation weights summing to 100% of HKD 1,000,000.\",\n          \"Explain reasons for each allocation.\"\n        ]\n      },\n      {\n        \"id\": \"g3\",\n        \"description\": \"Assess risks and suitability of the proposal for the client.\",\n        \"requirements\": [\n          \"Identify market, currency, concentration and liquidity risks.\",",
+          "detailAvailable": true
+        }
+      ],
+      "idleRetries": 1,
+      "error": "Model call limit reached (6)",
+      "independentQualityScore": null
+    },
+    {
+      "scenario": 3,
+      "task": 2,
+      "title": "Semiconductor HTML presentation",
+      "webTaskId": "task-054cc214",
+      "webStatus": "failed",
+      "runtimeStatus": "failed",
+      "elapsedMs": 43008.35616700002,
+      "modelCalls": 6,
+      "toolCalls": 11,
+      "usage": {
+        "inputTokens": 36852,
+        "outputTokens": 11395,
+        "totalTokens": 48247,
+        "modelCalls": 6,
+        "toolCalls": 11
+      },
+      "submittedAtUTC": "2026-11-24T16:36:21.279Z",
+      "completedAtUTC": "2026-11-24T16:37:04.297Z",
+      "nativeReport": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-054cc214-76e6e3e0/report.json",
+      "nativeEvents": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-054cc214-76e6e3e0/events.jsonl",
+      "snapshot": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/.cache/web-mid-test-full-1795537064108/scenario-3/task-2-snapshot",
+      "files": [],
+      "selectedUploads": [
+        "upload-d09613cf-4d60-4a63-b35b-68633555744d",
+        "upload-9c193a0a-4ccb-4580-94ad-0fcca674b1f3"
+      ],
+      "attachmentNamesRead": [
+        "01_role_initialization.md",
+        "03_task_2.md"
+      ],
+      "planPublished": true,
+      "rejectedPlanSubmissions": 2,
+      "workerExecutionsStarted": 0,
+      "validPlanBlockedByPlanningCompletion": true,
+      "toolFailures": [
+        {
+          "time": "2026-11-24T16:36:41.889Z",
+          "taskId": "task-054cc214-plan",
+          "toolName": "board_plan",
+          "errorDetail": "Goal description/requirements are invalid",
+          "detailAvailable": true
+        },
+        {
+          "time": "2026-11-24T16:36:51.028Z",
+          "taskId": "task-054cc214-plan",
+          "toolName": "board_plan",
+          "errorDetail": "Goal description/requirements are invalid",
+          "detailAvailable": true
+        }
+      ],
+      "idleRetries": 0,
+      "error": "Model call limit reached (6)",
+      "independentQualityScore": null
+    }
+  ],
+  "diagnosticToolErrors": [
+    {
+      "scenario": 3,
+      "task": 1,
+      "time": "2026-11-24T16:33:28.991Z",
+      "taskId": "task-c49f725e-plan",
+      "toolName": "board_plan",
+      "errorDetail": "Validation failed for tool \"board_plan\":\n  - reason: must NOT have more than 300 characters\n\nReceived arguments:\n{\n  \"intent\": {\n    \"objective\": \"Produce a simulated US-stock investment proposal for a 25-year-old client with HKD 1,000,000, covering the allocation and its rationale, the associated risks, and a client-friendly introduction, using the four fund-team roles defined in 01_role_initialization.md.\",\n    \"constraints\": [\n      \"Simulated/educational proposal only; not real financial advice.\",\n      \"Client facts: age 25, capital HKD 1,000,000, target market US stocks.\",\n      \"Client objectives, time horizon and risk tolerance were not supplied; state explicit assumptions instead of inventing a reply.\",\n      \"Cite only sources actually accessed, with retrieval dates; never invent current/future market facts.\",\n      \"Preserve original attachments; state any unread sections or extraction limits.\",\n      \"Deliverable must include a plain-language introduction the client can understand.\"\n    ],\n    \"goals\": [\n      {\n        \"id\": \"g1\",\n        \"description\": \"Research US equity markets, sectors and candidate securities to provide evidence for an allocation.\",\n        \"requirements\": [\n          \"Cover broad US equity exposure and diversification options.\",\n          \"Provide evidence with sources and retrieval dates.\",\n          \"Flag uncertainty and data limitations.\"\n        ]\n      },\n      {\n        \"id\": \"g2\",\n        \"description\": \"Set investment objectives and produce the allocation proposal with rationale.\",\n        \"requirements\": [\n          \"State assumed objectives/horizon/risk profile.\",\n          \"Give concrete allocation weights summing to 100% of HKD 1,000,000.\",\n          \"Explain reasons for each allocation.\"\n        ]\n      },\n      {\n        \"id\": \"g3\",\n        \"description\": \"Assess risks and suitability of the proposal for the client.\",\n        \"requirements\": [\n          \"Identify market, currency, concentration and liquidity risks.\",",
+      "detailAvailable": true
+    },
+    {
+      "scenario": 3,
+      "task": 2,
+      "time": "2026-11-24T16:36:41.889Z",
+      "taskId": "task-054cc214-plan",
+      "toolName": "board_plan",
+      "errorDetail": "Goal description/requirements are invalid",
+      "detailAvailable": true
+    },
+    {
+      "scenario": 3,
+      "task": 2,
+      "time": "2026-11-24T16:36:51.028Z",
+      "taskId": "task-054cc214-plan",
+      "toolName": "board_plan",
+      "errorDetail": "Goal description/requirements are invalid",
+      "detailAvailable": true
+    }
+  ]
+}

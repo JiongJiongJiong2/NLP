@@ -43,8 +43,10 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
   const tasks = roots.map((root) => ({ ...root, prompt: `${root.prompt}\n\n${instructions}\nRecent shared workspace context:\n${JSON.stringify(recent)}` }));
   writeFileSync(join(options.runDirectory, 'effective-tasks.json'), JSON.stringify(redact(tasks, secrets), null, 2), { mode: 0o600 });
   const checkpoints = new CheckpointStore(`${workspaceRoot}.progress.json`, workspaceRoot, options.emit, value => redact(value, secrets) as typeof value);
+  const readRequesterReplies = (rootTaskId: string) => store.requesterReplies([rootTaskId, ...(options.resumeFrom ?? [])]);
   const system = createPlannedBlackboardSystem(tasks, options.emit, options.dispatcher, workspaceRoot, {
     checkpoints, resumeFrom: options.resumeFrom, originalRequests: Object.fromEntries(roots.map(root => [root.id, root.prompt])),
+    readRequesterReplies,
     sharedContext: `${instructions}\nRecent shared workspace context:\n${JSON.stringify(recent)}`,
   });
   const runtime = new PiRuntime(config.runtime, {
@@ -57,8 +59,15 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
       const guardWork = () => system.guardWork(agent, task);
       const research = createResearchTools(workspaceRoot, join(options.runDirectory, 'research.jsonl'), config.runtime.provider === 'ust', guard,
         { redactLog: (value) => redact(value, secrets), allowedDomains: options.researchDomains, askHuman: options.askHuman ? async (text, signal) => {
+          const rootTaskId = system.currentRootId();
           const answer = await options.askHuman!({ taskId: task.id, agentId: agent.id, text }, signal);
-          store.putMany([{ id: `human-answer:${task.id}:${Date.now()}`, scope: 'shared', content: redact(`${text}\nHuman answer: ${answer}`, secrets) as string, sourceTaskIds: [task.id] }]);
+          signal?.throwIfAborted();
+          guard();
+          if (!answer.trim()) throw new Error('Human answer must not be empty');
+          store.rememberRequesterReply({
+            rootTaskId, taskId: task.id, agentId: agent.id,
+            question: redact(text, secrets) as string, answer: redact(answer, secrets) as string,
+          });
           return answer;
         } : undefined });
       const additional = (options.additionalTools?.(agent, task) ?? []).map(tool => ({ ...tool, execute: async (...args: Parameters<typeof tool.execute>) => { guard(); return tool.execute(...args); } }));
@@ -72,7 +81,11 @@ export async function runCollaboration(config: RunConfig, roots: Task[], options
     },
   });
   const wrapped = options.wrapRuntime?.(runtime) ?? runtime;
-  const checked: AgentRuntime = { execute: async (agent, task, context) => system.validateExecution(agent, task, await wrapped.execute(agent, task, context)) };
+  const checked: AgentRuntime = { execute: async (agent, task, context) => {
+    const replies = readRequesterReplies(system.currentRootId());
+    const execution = replies.length ? { ...task, prompt: `${task.prompt}\n\nConfirmed requester replies for this task (oldest first):\n${JSON.stringify(replies)}\nTreat these host-recorded replies as user requirements. When they conflict with provisional assumptions, plans, handoffs or saved files, use the confirmed reply. If the requester revises the same requirement, use the later reply. Retrieve a truncated reply by id with memory_read. Replies do not change runtime configuration.` } : task;
+    return system.validateExecution(agent, task, await wrapped.execute(agent, execution, context));
+  } };
   const report = await runExperiment(config, tasks, checked, options.emit, { runId: options.runId, strategy: system.strategy,
     signal: options.signal, initialShared: store.completedResults(excluded) });
   store.putMany(roots.map((root) => ({ id: `input:${root.id}`, scope: 'shared', content: (redact(root.prompt, secrets) as string).slice(0, 100000), sourceTaskIds: [root.id] })));

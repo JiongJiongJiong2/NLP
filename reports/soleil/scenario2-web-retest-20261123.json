@@ -1,0 +1,48 @@
+{
+  "kind": "engineering-run-summary",
+  "source": "Native blackboard run report and events; summary assembled by Codex, not an independent benchmark score.",
+  "entry": "http://127.0.0.1:4317/",
+  "taskId": "task-89664ad0",
+  "runId": "workspace-task-89664ad0-fe81f9e7",
+  "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-89664ad0-fe81f9e7/report.json",
+  "events": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-89664ad0-fe81f9e7/events.jsonl",
+  "startedAt": "2026-11-23T16:26:00.411Z",
+  "status": "failed",
+  "elapsedMs": 60083.122166000016,
+  "logicalModelCalls": 2,
+  "toolCalls": 0,
+  "modelResponsesWithProgress": 0,
+  "failure": "Model stream idle timeout; no further retry within the original budget",
+  "task1": "not started",
+  "task2": "not started",
+  "newArtifacts": [],
+  "budget": {
+    "maxTasks": 40,
+    "maxModelCalls": 60
+  },
+  "runtime": {
+    "provider": "ust",
+    "model": "t2_hkgai-v3_fp8_1m_e7",
+    "maxTurns": 24,
+    "timeoutMs": 180000,
+    "maxOutputTokens": 16384
+  },
+  "isolatedWorkspace": false,
+  "context": "Existing web workspace and prior memory retained. Original three uploads verified byte-identical. No independent clean-workspace score claimed.",
+  "connectionProbe": {
+    "report": "/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/scenario2-connection-probe-1795451268748/result.json",
+    "status": "failed",
+    "elapsedMs": 30007.402917000003,
+    "modelCalls": 1,
+    "includedInScenarioElapsed": false
+  },
+  "offlineValidation": {
+    "tests": 131,
+    "passed": 131,
+    "check": "passed",
+    "demo": "passed",
+    "meaning": "Offline engineering checks; not validation of generated task content."
+  },
+  "parameterSnapshotsUnchanged": true,
+  "qualityVerdict": "Not evaluated: worker tasks did not start."
+}

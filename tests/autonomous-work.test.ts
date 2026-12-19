@@ -15,6 +15,8 @@ import { call, claim, script } from './fixtures/workspace-handoff.js';
 
 function config() {
   const cfg = parseConfig(readJson('configs/collaboration.mock.json'), {});
+  // Recovery tests deliberately exercise the smaller, explicit execution budget.
+  cfg.maxModelCalls = 60; cfg.runtime.maxTurns = 24; cfg.runtime.timeoutMs = 180000;
   cfg.agents.push(structuredClone(dispatcherAgent));
   return cfg;
 }

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Room Booking</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --line:#dde3ea; --accent:#2563eb; --ok:#16a34a; --bad:#dc2626; --muted:#64748b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:#1e293b; }
+  header { background:#0f172a; color:#fff; padding:14px 22px; display:flex; align-items:center; gap:18px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  nav a { color:#cbd5e1; text-decoration:none; margin-right:14px; font-size:14px; }
+  nav a.active, nav a:hover { color:#fff; text-decoration:underline; }
+  main { max-width:1000px; margin:22px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:18px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:14px; }
+  .grid { display:grid; gap:12px; }
+  .g5 { grid-template-columns:repeat(5,1fr); }
+  .g3 { grid-template-columns:repeat(3,1fr); }
+  @media (max-width:760px){ .g5,.g3 { grid-template-columns:1fr 1fr; } }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:9px 16px; font-size:14px; cursor:pointer; }
+  button.secondary { background:#475569; }
+  button.small { padding:5px 10px; font-size:12px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+  .msg { padding:10px 12px; border-radius:6px; font-size:14px; margin-top:12px; display:none; }
+  .msg.ok { background:#dcfce7; color:#166534; display:block; }
+  .msg.err { background:#fee2e2; color:#991b1b; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:999px; }
+  .pill.ok { background:#dcfce7; color:#166534; }
+  .pill.bad { background:#fee2e2; color:#991b1b; }
+  .muted { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeting Room Booking</h1>
+  <nav>
+    <a href="/" class="active">Book a room</a>
+    <a href="/dashboard">Manager dashboard</a>
+  </nav>
+</header>
+<main>
+
+  <div class="card">
+    <h2>1. Check availability &amp; book</h2>
+    <div class="grid g5">
+      <div><label>Date</label><input type="date" id="date"></div>
+      <div><label>Start</label><input type="time" id="start" value="10:00"></div>
+      <div><label>End</label><input type="time" id="end" value="11:00"></div>
+      <div><label>Room</label><select id="room"></select></div>
+      <div><label>Capacity</label><input type="text" id="cap" disabled></div>
+    </div>
+    <div class="grid g3" style="margin-top:12px">
+      <div><label>Meeting title</label><input type="text" id="title" placeholder="e.g. Sprint planning"></div>
+      <div><label>Your name</label><input type="text" id="booker" placeholder="e.g. alice"></div>
+      <div style="display:flex; gap:10px; align-items:flex-end">
+        <button class="secondary" id="checkBtn">Check availability</button>
+        <button id="bookBtn">Book</button>
+      </div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div id="avail" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Bookings for a day</h2>
+    <div class="row">
+      <div style="flex:0 0 200px"><label>Date</label><input type="date" id="listDate"></div>
+      <button class="secondary" id="listBtn">Show bookings</button>
+    </div>
+    <div id="list" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Add a room (configurable room list)</h2>
+    <div class="grid g3">
+      <div><label>Name</label><input type="text" id="newName" placeholder="e.g. Fjord"></div>
+      <div><label>Capacity</label><input type="number" id="newCap" value="6" min="0"></div>
+      <div><label>Location</label><input type="text" id="newLoc" placeholder="e.g. Level 2"></div>
+    </div>
+    <div style="margin-top:12px"><button class="secondary" id="addRoomBtn">Add room</button></div>
+    <div class="msg" id="roomMsg"></div>
+  </div>
+
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today = localISO(new Date());
+$("date").value = today;
+$("listDate").value = today;
+
+function showMsg(el, text, ok) {
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+async function loadRooms() {
+  const res = await fetch("/api/rooms");
+  const rooms = await res.json();
+  const sel = $("room");
+  sel.innerHTML = "";
+  rooms.forEach(r => {
+    const o = document.createElement("option");
+    o.value = r.id;
+    o.textContent = `${r.name} (cap ${r.capacity})`;
+    o.dataset.cap = r.capacity;
+    sel.appendChild(o);
+  });
+  updateCap();
+}
+function updateCap() {
+  const sel = $("room");
+  const o = sel.options[sel.selectedIndex];
+  $("cap").value = o ? o.dataset.cap : "";
+}
+$("room").addEventListener("change", updateCap);
+
+$("checkBtn").addEventListener("click", async () => {
+  const q = new URLSearchParams({date:$("date").value, start:$("start").value, end:$("end").value});
+  const res = await fetch("/api/availability?" + q);
+  const data = await res.json();
+  if (!res.ok) { showMsg($("msg"), data.error, false); return; }
+  let html = "<table><tr><th>Room</th><th>Capacity</th><th>Location</th><th>Status</th></tr>";
+  data.rooms.forEach(r => {
+    html += `<tr><td>${r.room}</td><td>${r.capacity}</td><td>${r.location}</td>
+      <td><span class="pill ${r.available?'ok':'bad'}">${r.available?'Available':'Booked'}</span></td></tr>`;
+  });
+  html += "</table>";
+  $("avail").innerHTML = html;
+  showMsg($("msg"), "Availability checked for " + data.date + " " + data.start + "-" + data.end + ".", true);
+});
+
+$("bookBtn").addEventListener("click", async () => {
+  const body = {
+    room_id: parseInt($("room").value, 10),
+    title: $("title").value,
+    booker: $("booker").value,
+    date: $("date").value,
+    start: $("start").value,
+    end: $("end").value,
+  };
+  const res = await fetch("/api/bookings", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) { showMsg($("msg"), data.error, false); return; }
+  showMsg($("msg"), `Booked ${data.room_name} on ${data.start_ts} - ${data.end_ts}.`, true);
+  $("listDate").value = $("date").value;
+  loadList();
+});
+
+$("listBtn").addEventListener("click", loadList);
+async function loadList() {
+  const res = await fetch("/api/bookings?date=" + $("listDate").value);
+  const rows = await res.json();
+  if (!rows.length) { $("list").innerHTML = '<p class="muted">No bookings for this day.</p>'; return; }
+  let html = "<table><tr><th>Time</th><th>Room</th><th>Title</th><th>Booker</th><th>Status</th><th></th></tr>";
+  rows.forEach(b => {
+    const cancelled = b.status === "cancelled";
+    html += `<tr>
+      <td>${b.start_ts.slice(11)}-${b.end_ts.slice(11)}</td>
+      <td>${b.room_name}</td><td>${b.title}</td><td>${b.booker}</td>
+      <td><span class="pill ${cancelled?'bad':'ok'}">${b.status}</span></td>
+      <td>${cancelled ? "" : `<button class="small" onclick="cancelBooking(${b.id})">Cancel</button>`}</td>
+    </tr>`;
+  });
+  html += "</table>";
+  $("list").innerHTML = html;
+}
+
+async function cancelBooking(id) {
+  const res = await fetch(`/api/bookings/${id}/cancel`, {method:"POST"});
+  const data = await res.json();
+  if (!res.ok) { showMsg($("msg"), data.error, false); return; }
+  showMsg($("msg"), `Booking #${id} cancelled; the room is available again.`, true);
+  loadList();
+}
+
+$("addRoomBtn").addEventListener("click", async () => {
+  const body = {name:$("newName").value, capacity:$("newCap").value, location:$("newLoc").value};
+  const res = await fetch("/api/rooms", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) { showMsg($("roomMsg"), data.error, false); return; }
+  showMsg($("roomMsg"), `Room '${data.name}' added.`, true);
+  $("newName").value = ""; $("newLoc").value = "";
+  loadRooms();
+});
+
+loadRooms();
+loadList();
+</script>
+</body>
+</html>

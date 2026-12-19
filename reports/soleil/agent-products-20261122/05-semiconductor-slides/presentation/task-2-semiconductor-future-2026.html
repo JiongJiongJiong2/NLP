@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Future of Semiconductors — An End-2026 Investment Perspective</title>
+<style>
+  :root{
+    --bg:#0d1b2a;
+    --panel:#13263b;
+    --panel-2:#0f2033;
+    --ink:#eaf1f8;
+    --muted:#9fb3c8;
+    --accent:#4ea1ff;
+    --accent-2:#7bd1c0;
+    --warn:#ffb454;
+    --line:#24405c;
+    --fact:#7bd1c0;
+    --frame:#8fb4d9;
+    --forecast:#ffb454;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,"Noto Sans",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  .deck{position:relative;height:100vh;width:100vw;}
+  .slide{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    padding:5.2vh 6vw 9vh 6vw;
+    overflow:auto;
+  }
+  .slide.active{display:flex;}
+  .slide h1{
+    font-size:clamp(1.6rem,3.4vw,2.7rem);
+    line-height:1.15;
+    margin:0 0 .5rem 0;
+    letter-spacing:.2px;
+  }
+  .slide h2{
+    font-size:clamp(1.3rem,2.6vw,2.05rem);
+    line-height:1.2;
+    margin:0 0 1.1rem 0;
+    padding-bottom:.55rem;
+    border-bottom:2px solid var(--line);
+    color:#fff;
+  }
+  .kicker{
+    text-transform:uppercase;
+    letter-spacing:.18em;
+    font-size:.72rem;
+    color:var(--accent);
+    font-weight:700;
+    margin-bottom:.7rem;
+  }
+  ul.bullets{margin:.2rem 0 0 0;padding-left:1.15rem;}
+  ul.bullets li{
+    margin:.62rem 0;
+    line-height:1.5;
+    font-size:clamp(.92rem,1.35vw,1.12rem);
+  }
+  ul.bullets li::marker{color:var(--accent);}
+  .tag{
+    display:inline-block;
+    font-size:.62rem;
+    font-weight:700;
+    letter-spacing:.06em;
+    padding:.12rem .42rem;
+    border-radius:4px;
+    vertical-align:middle;
+    margin-right:.35rem;
+    white-space:nowrap;
+  }
+  .tag.fact{background:rgba(123,209,192,.16);color:var(--fact);border:1px solid rgba(123,209,192,.45);}
+  .tag.frame{background:rgba(143,180,217,.14);color:var(--frame);border:1px solid rgba(143,180,217,.4);}
+  .tag.forecast{background:rgba(255,180,84,.15);color:var(--forecast);border:1px solid rgba(255,180,84,.45);}
+  .lead{color:var(--muted);font-size:clamp(.9rem,1.3vw,1.05rem);line-height:1.5;margin:.2rem 0 1rem 0;}
+  .grid{display:grid;gap:1rem;}
+  .grid.two{grid-template-columns:1fr 1fr;}
+  .grid.three{grid-template-columns:repeat(3,1fr);}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:1rem 1.1rem;
+  }
+  .card h3{margin:.1rem 0 .5rem 0;font-size:1rem;color:#fff;}
+  .card p{margin:.25rem 0;font-size:.9rem;line-height:1.45;color:var(--muted);}
+  .card ul{margin:.2rem 0 0 0;padding-left:1rem;}
+  .card ul li{font-size:.88rem;line-height:1.4;margin:.3rem 0;color:var(--muted);}
+  .pill{
+    display:inline-block;font-size:.72rem;font-weight:700;
+    padding:.2rem .55rem;border-radius:999px;margin:.15rem .25rem .15rem 0;
+    background:rgba(78,161,255,.14);color:var(--accent);border:1px solid rgba(78,161,255,.4);
+  }
+  .pill.risk{background:rgba(255,120,120,.13);color:#ff9a9a;border-color:rgba(255,120,120,.4);}
+  .pill.good{background:rgba(123,209,192,.14);color:var(--accent-2);border-color:rgba(123,209,192,.4);}
+  .note{
+    margin-top:auto;
+    font-size:.78rem;
+    color:var(--muted);
+    border-top:1px dashed var(--line);
+    padding-top:.6rem;
+  }
+  /* Title slide */
+  .title-slide{justify-content:center;}
+  .title-slide .thesis{
+    font-size:clamp(1rem,1.7vw,1.35rem);
+    color:var(--accent-2);
+    max-width:60ch;
+    line-height:1.45;
+    margin:.4rem 0 1.4rem 0;
+  }
+  .title-slide .meta{color:var(--muted);font-size:.9rem;line-height:1.6;}
+  .takeaways{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin-top:1.2rem;max-width:1000px;}
+  .takeaways .card{border-left:3px solid var(--accent);}
+  /* Agenda */
+  ol.agenda{
+    columns:2;column-gap:2.4rem;margin:.4rem 0 0 0;padding-left:1.3rem;
+  }
+  ol.agenda li{
+    margin:.5rem 0;font-size:clamp(.9rem,1.3vw,1.05rem);line-height:1.4;
+    break-inside:avoid;
+  }
+  ol.agenda li::marker{color:var(--accent);font-weight:700;}
+  /* Sources table */
+  table.src{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.3rem;}
+  table.src th,table.src td{border:1px solid var(--line);padding:.5rem .6rem;text-align:left;vertical-align:top;}
+  table.src th{background:var(--panel-2);color:#fff;font-size:.78rem;letter-spacing:.03em;}
+  table.src td{color:var(--muted);}
+  /* Navigation */
+  .nav{
+    position:fixed;bottom:0;left:0;right:0;height:6.4vh;min-height:52px;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 1.4rem;
+    background:linear-gradient(180deg,rgba(13,27,42,.0),rgba(13,27,42,.92) 40%);
+    z-index:20;
+  }
+  .nav .group{display:flex;align-items:center;gap:.6rem;}
+  .nav button{
+    background:var(--panel);
+    color:var(--ink);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:.5rem .95rem;
+    font-size:.9rem;
+    cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  .nav button:hover{background:#1b3550;border-color:var(--accent);}
+  .nav button:disabled{opacity:.35;cursor:default;}
+  .counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem;min-width:5.5rem;text-align:center;}
+  .counter b{color:#fff;}
+  .progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);width:0;z-index:30;transition:width .2s;}
+  .hint{position:fixed;top:.7rem;right:1.2rem;font-size:.72rem;color:var(--muted);z-index:25;}
+  @media (max-width:820px){
+    .grid.two,.grid.three,.takeaways{grid-template-columns:1fr;}
+    ol.agenda{columns:1;}
+    .slide{padding:4vh 5vw 12vh 5vw;}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="hint">← → or Space to navigate</div>
+<div class="deck" id="deck">
+
+  <!-- 1. TITLE -->
+  <section class="slide title-slide active" aria-label="Title slide">
+    <div class="kicker">Internal Fund-Team Briefing · End-2026 Perspective</div>
+    <h1>The Future of Semiconductors:<br>An End-2026 Investment Perspective</h1>
+    <p class="thesis"><span class="tag forecast">FORECAST/ASSUMPTION</span> AI is a real structural driver, but the cycle is late and valuations embed optimism.</p>
+    <div class="takeaways">
+      <div class="card"><h3>1 · Where value sits</h3><p><span class="tag frame">ANALYST FRAMING</span> Value and pricing power concentrate in bottleneck layers, not evenly across the chain.</p></div>
+      <div class="card"><h3>2 · The key swing variable</h3><p><span class="tag forecast">FORECAST/ASSUMPTION</span> The AI-capex cycle is the dominant swing variable — real, but not linear.</p></div>
+      <div class="card"><h3>3 · The dominant tail risk</h3><p><span class="tag frame">ANALYST FRAMING</span> Geographic concentration (Taiwan) and escalating export controls.</p></div>
+    </div>
+    <p class="meta" style="margin-top:1.4rem;">
+      Audience: internal fund team &nbsp;·&nbsp; Perspective: end-of-2026 &nbsp;·&nbsp; Stated knowledge cutoff: 2026-11-21<br>
+      Evidence note: thin, honestly-disclosed source base — see the final slide. All forward-looking statements are labeled forecasts.
+    </p>
+  </section>
+
+  <!-- 2. AGENDA -->
+  <section class="slide" aria-label="Agenda">
+    <div class="kicker">Contents</div>
+    <h2>Agenda</h2>
+    <ol class="agenda">
+      <li>Industry structure &amp; value chain</li>
+      <li>Demand drivers &amp; durability</li>
+      <li>The AI-capex cycle debate</li>
+      <li>Supply dynamics</li>
+      <li>Technology roadmap: transistors &amp; nodes</li>
+      <li>Advanced packaging, chiplets &amp; HBM</li>
+      <li>Geopolitics &amp; policy</li>
+      <li>Competitive landscape</li>
+      <li>Cycle positioning &amp; valuation context</li>
+      <li>Investment implications</li>
+      <li>Key risks</li>
+      <li>Evidence limitations &amp; disclaimer</li>
+    </ol>
+    <p class="note">Every statement is tagged: <span class="tag fact">FACT-ACCESSED</span> observed from a source opened this session · <span class="tag frame">ANALYST FRAMING</span> unverified working hypothesis · <span class="tag forecast">FORECAST/ASSUMPTION</span> forward-looking judgment, not a fact.</p>
+  </section>
+
+  <!-- 3. STRUCTURE -->
+  <section class="slide" aria-label="Industry structure and value chain">
+    <div class="kicker">Section 1</div>
+    <h2>Industry Structure &amp; Value Chain</h2>
+    <p class="lead"><span class="tag frame">ANALYST FRAMING</span> A globally fragmented, highly specialised stack — each layer has different economics, cyclicality and concentration.</p>
+    <div class="grid two">
+      <div class="card">
+        <h3>Seven layers</h3>
+        <ul>
+          <li>EDA &amp; core IP — high margin, sticky, oligopolistic, low capital intensity</li>
+          <li>Design / fabless — asset-light, high R&amp;D, product-cycle driven</li>
+          <li>Foundry — capital-intensive; extreme concentration at the leading edge</li>
+          <li>Memory (DRAM/NAND/HBM) — separate, notoriously cyclical oligopoly</li>
+          <li>Equipment (WFE) — highly concentrated; a key export-control chokepoint</li>
+          <li>Materials — fragmented, with regional chokepoints</li>
+          <li>Advanced packaging / OSAT — rising strategic importance for AI</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Structural takeaways</h3>
+        <ul>
+          <li>Value and pricing power sit in <b>bottleneck layers</b> (leading-edge foundry, lithography, EDA, HBM, advanced packaging) — not spread evenly.</li>
+          <li>The chain is <b>geographically concentrated</b> in a few nodes (notably Taiwan) — the core tail risk.</li>
+          <li>Cyclicality differs sharply by layer: memory and equipment most cyclical; EDA/IP least.</li>
+        </ul>
+        <p style="margin-top:.7rem;"><span class="tag fact">FACT-ACCESSED</span> SIA projects the U.S. will grow its share of advanced logic (below 10nm) manufacturing to <b>28% of global capacity by 2032, up from 0% in 2022</b>. <span class="tag frame">ANALYST FRAMING</span> Inference from that 2032 projection (not itself a cited fact): the leading edge is today overwhelmingly non-U.S., consistent with heavy East-Asia concentration.</p>
+      </div>
+    </div>
+    <p class="note">Source: SIA (semiconductors.org), retrieved 2026-11-21. SIA's figure is a projection, not an observed outcome.</p>
+  </section>
+
+  <!-- 4. DEMAND -->
+  <section class="slide" aria-label="Demand drivers and durability">
+    <div class="kicker">Section 2</div>
+    <h2>Demand Drivers &amp; Durability</h2>
+    <p class="lead"><span class="tag frame">ANALYST FRAMING</span> Demand is best analysed by end-market, each with a different durability profile.</p>
+    <div class="grid two">
+      <div class="card">
+        <h3>AI / datacenter accelerators &amp; HBM — dominant marginal driver</h3>
+        <p><span class="tag fact">FACT-ACCESSED</span> WSTS's Q2-2026 press release is titled <i>"Global Semiconductor Market records exceptional growth in Q2 2026."</i></p>
+        <p><span class="tag fact">FACT-ACCESSED</span> Micron states HBM4 is in high-volume production for NVIDIA's Vera Rubin platform.</p>
+        <p><span class="tag frame">ANALYST FRAMING</span> Together these indicate AI/HBM is the primary growth engine as of late 2026. <b>Durability: high near-term, but the most contested</b> (see the capex debate).</p>
+      </div>
+      <div class="card">
+        <h3>Other end-markets</h3>
+        <ul>
+          <li><b>Autos / EV</b> — structurally growing, cyclically lumpy; content per vehicle rises with electrification and ADAS. <span class="tag frame">FRAMING</span></li>
+          <li><b>Industrial</b> — broad, moderate growth, tied to capex and automation. <span class="tag frame">FRAMING</span></li>
+          <li><b>Edge / consumer</b> (PC, smartphone) — mature, replacement-driven, cyclical; AI-enabled refresh is a hoped-for but unproven catalyst. <span class="tag frame">FRAMING</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Sources: WSTS (wsts.org) and Micron (micron.com), both retrieved 2026-11-21. Durability ranking is analyst framing.</p>
+  </section>
+
+  <!-- 5. AI CAPEX DEBATE -->
+  <section class="slide" aria-label="The AI-capex cycle debate">
+    <div class="kicker">Section 2 · The central analytical question</div>
+    <h2>The AI-Capex Cycle Debate</h2>
+    <div class="grid two">
+      <div class="card">
+        <h3>Bull case</h3>
+        <ul>
+          <li>AI compute demand is a multi-year structural build-out</li>
+          <li>Hyperscaler and sovereign capex is committed</li>
+          <li>HBM and advanced packaging are supply-constrained, not demand-constrained</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Bear case</h3>
+        <ul>
+          <li>Capex is being pulled forward faster than monetisation</li>
+          <li>A small number of buyers dominate</li>
+          <li>Depreciation-heavy datacenter economics could force a digestion phase</li>
+          <li>The memory/HBM cycle could turn sharply if accelerator demand pauses</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem;border-left:3px solid var(--forecast);">
+      <p><span class="tag forecast">FORECAST/ASSUMPTION</span> <b>Working judgment:</b> the AI-capex cycle is <b>real but not linear</b>. The most likely path is continued strong growth with periodic digestion; the key swing variable is whether end-demand (inference revenue, enterprise adoption) keeps pace with the installed compute base.</p>
+      <p style="color:var(--forecast);">This is a forecast, not a fact — and it is the single most important thing for this deck to frame honestly.</p>
+    </div>
+  </section>
+
+  <!-- 6. SUPPLY -->
+  <section class="slide" aria-label="Supply dynamics">
+    <div class="kicker">Section 3</div>
+    <h2>Supply Dynamics</h2>
+    <div class="grid two">
+      <div class="card">
+        <h3>Capacity &amp; capex</h3>
+        <ul>
+          <li>Leading-edge node additions are capital-intensive and slow (multi-year build). <span class="tag frame">FRAMING</span></li>
+          <li><span class="tag fact">FACT-ACCESSED</span> SIA projects the U.S. will <b>triple domestic manufacturing capacity from 2022 to 2032</b> (a 203% increase, the largest projected percent increase in the world) and capture <b>over one-quarter (28%) of total global capex from 2024–2032</b>, second only to Taiwan (31%); absent the CHIPS Act the U.S. would have captured only <b>9%</b>.</li>
+          <li><span class="tag fact">FACT-ACCESSED</span> Micron alone cites <b>"more than $250 billion in planned investment through 2035"</b> across Idaho, New York and Virginia fabs, expected to create ~90,000 direct and indirect U.S. jobs.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Cycle signals</h3>
+        <ul>
+          <li><b>Memory cycle</b> — historically the most volatile part of the chain; supply discipline and HBM mix shift are the swing factors. <span class="tag frame">FRAMING</span></li>
+          <li><b>Inventory</b> — the classic cycle signal; elevated inventory at distributors/end-customers typically precedes a downcycle. <span class="tag frame">FRAMING</span> <b>No inventory data was accessed this session — flag as a data gap.</b></li>
+        </ul>
+        <p style="margin-top:.6rem;"><span class="tag forecast">FORECAST/ASSUMPTION</span> Supply is being added at scale, but leading-edge and HBM capacity remain tight near-term; the risk is a <b>supply overhang arriving into a demand digestion phase</b>, most plausibly in memory.</p>
+      </div>
+    </div>
+    <p class="note">Sources: SIA and Micron, retrieved 2026-11-21. SIA and Micron figures are projections/plans, not observed outcomes.</p>
+  </section>
+
+  <!-- 7. TECH ROADMAP -->
+  <section class="slide" aria-label="Technology roadmap transistors and nodes">
+    <div class="kicker">Section 4</div>
+    <h2>Technology Roadmap: Transistors &amp; Nodes</h2>
+    <p class="lead"><span class="tag frame">ANALYST FRAMING — not verified against a primary source this session; the TSMC page returned HTTP 403.</span></p>
+    <div class="grid three">
+      <div class="card"><h3>Sub-2nm nodes</h3><p>The industry is transitioning to 2nm-class and below; timing and yields are the key execution risks.</p></div>
+      <div class="card"><h3>Gate-All-Around (GAA)</h3><p>The successor to FinFET, adopted at the 2nm generation to improve power/performance.</p></div>
+      <div class="card"><h3>Backside power delivery</h3><p>Moving power routing to the wafer's back side to improve density and efficiency — a key next-generation differentiator.</p></div>
+    </div>
+    <div class="card" style="margin-top:1rem;border-left:3px solid var(--forecast);">
+      <p><span class="tag forecast">FORECAST/ASSUMPTION</span> Technology leadership is a moving target; execution risk (yield, ramp, cost) is highest at node transitions and at new packaging/HBM generations. Investors should treat <b>"roadmap announced" ≠ "roadmap delivered."</b></p>
+    </div>
+  </section>
+
+  <!-- 8. PACKAGING / HBM -->
+  <section class="slide" aria-label="Advanced packaging chiplets and HBM">
+    <div class="kicker">Section 4</div>
+    <h2>Advanced Packaging, Chiplets &amp; HBM</h2>
+    <ul class="bullets">
+      <li>Chiplets and 2.5D/3D packaging are now central to AI performance — disaggregating large chips into smaller dies and co-packaging them. <span class="tag frame">FRAMING</span></li>
+      <li><span class="tag fact">FACT-ACCESSED</span> Micron's HBM4 is <b>designed for NVIDIA Vera Rubin in high-volume production</b>.</li>
+      <li><span class="tag fact">FACT-ACCESSED</span> Micron reports the <b>world's first PCIe Gen6 SSD in mass production</b>.</li>
+      <li>The HBM3E → HBM4 transition is underway; HBM is now a strategic, supply-constrained component. <span class="tag frame">FRAMING</span></li>
+      <li>Packaging capacity is a bottleneck for AI — AI performance now depends on packaging as much as on the transistor. <span class="tag frame">FRAMING</span></li>
+    </ul>
+    <p class="note">Source: Micron (micron.com), retrieved 2026-11-21. Micron's HBM4/PCIe Gen6 statements are company statements; the HBM3E→HBM4 transition framing is analyst framing.</p>
+  </section>
+
+  <!-- 9. GEOPOLITICS -->
+  <section class="slide" aria-label="Geopolitics and policy">
+    <div class="kicker">Section 5</div>
+    <h2>Geopolitics &amp; Policy</h2>
+    <div class="card" style="border-left:3px solid var(--fact);margin-bottom:1rem;">
+      <p><span class="tag fact">FACT-ACCESSED</span> SIA published a <b>"Statement on New Export Control Rule to Address Remote Access to Advanced Semiconductors" dated 11/16/26</b> — confirming U.S. export controls were actively tightening in late 2026 and now extend to <i>remote access</i> to advanced chips, a meaningful escalation beyond physical exports.</p>
+    </div>
+    <div class="grid two">
+      <div class="card">
+        <h3>Key themes</h3>
+        <ul>
+          <li><b>US/China export controls</b> — escalating and broadening (now including remote access); a structural constraint on China's access to leading-edge compute and equipment.</li>
+          <li><b>CHIPS-style subsidies</b> — large public capital flows into U.S. and allied capacity; a multi-year tailwind for equipment/materials but a potential long-run overcapacity risk.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Concentration &amp; self-sufficiency</h3>
+        <ul>
+          <li><b>Taiwan concentration</b> — the single largest tail risk: leading-edge logic and advanced packaging are heavily concentrated, creating a "silicon chokepoint."</li>
+          <li><b>China self-sufficiency</b> — Beijing's push for domestic capability is a structural threat to incumbent share in mature nodes and a source of policy retaliation risk.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note"><span class="tag forecast">FORECAST/ASSUMPTION</span> Policy is now a first-order variable, not a background factor. The direction of travel (more controls, more subsidies) is clear; the magnitude and second-order effects are not. Source: SIA, retrieved 2026-11-21.</p>
+  </section>
+
+  <!-- 10. COMPETITIVE -->
+  <section class="slide" aria-label="Competitive landscape">
+    <div class="kicker">Section 6</div>
+    <h2>Competitive Landscape</h2>
+    <p class="lead"><span class="tag frame">ANALYST FRAMING — no company financials were accessed; do not present as verified.</span></p>
+    <div class="grid two">
+      <div class="card">
+        <h3>Layer by layer</h3>
+        <ul>
+          <li><b>Leading-edge foundry</b> — extremely concentrated; a very small number of firms can make the most advanced logic.</li>
+          <li><b>Memory/HBM</b> — a three-player oligopoly (Micron is one; the others are widely known but were not verified this session). HBM is the profit pool tied to AI.</li>
+          <li><b>Equipment</b> — concentrated, especially in lithography; a policy chokepoint.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Layer by layer (cont.)</h3>
+        <ul>
+          <li><b>EDA/IP</b> — oligopolistic, high-margin, low-cyclicality.</li>
+          <li><b>Design/fabless</b> — broad; AI-accelerator designers are the fastest-growing but most concentrated in customer terms.</li>
+          <li><b>Advanced packaging/OSAT</b> — rising strategic importance; capacity is a bottleneck for AI.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note"><span class="tag frame">ANALYST FRAMING</span> The most attractive structural positions are bottleneck layers with pricing power and high barriers (leading-edge foundry, lithography, EDA, HBM, advanced packaging). The most commoditised and policy-exposed are mature-node logic and standard memory.</p>
+  </section>
+
+  <!-- 11. CYCLE / VALUATION -->
+  <section class="slide" aria-label="Cycle positioning and valuation context">
+    <div class="kicker">Section 7</div>
+    <h2>Cycle Positioning &amp; Valuation Context</h2>
+    <ul class="bullets">
+      <li><span class="tag fact">FACT-ACCESSED</span> WSTS's Q2-2026 headline ("exceptional growth") and its <b>Autumn 2026 forecast due 1 Dec 2026</b> indicate the industry was in a strong up-cycle as of late 2026, with the authoritative forecast not yet published at the cutoff.</li>
+      <li><span class="tag frame">ANALYST FRAMING</span> Semis are a <b>high-beta, cyclical</b> sector. After a strong AI-driven up-cycle, the risk/reward typically deteriorates as expectations and valuations embed continued hyper-growth.</li>
+      <li><span class="tag forecast">FORECAST/ASSUMPTION</span> Positioning judgment: the sector is likely in the <b>late-mid to late stage of the current up-cycle</b>, with AI-linked names priced for durability.</li>
+      <li><span class="tag forecast">FORECAST/ASSUMPTION</span> The asymmetry is unfavourable if AI capex merely <i>decelerates</i> (not collapses), because valuations may already discount acceleration.</li>
+    </ul>
+    <p class="note">Source: WSTS (wsts.org), retrieved 2026-11-21. No valuation data was accessed this session — all valuation statements are qualitative.</p>
+  </section>
+
+  <!-- 12. INVESTMENT IMPLICATIONS -->
+  <section class="slide" aria-label="Investment implications">
+    <div class="kicker">Section 8</div>
+    <h2>Investment Implications</h2>
+    <p class="lead"><span class="tag forecast">FORECAST/ASSUMPTION — these are judgments, not facts.</span></p>
+    <div class="grid two">
+      <div class="card" style="border-left:3px solid var(--accent-2);">
+        <h3>Relatively attractive (structurally)</h3>
+        <ul>
+          <li><b>Bottleneck layers with pricing power and high barriers:</b> leading-edge foundry, lithography/equipment, EDA/IP, HBM, advanced packaging — they capture the AI value pool and are hard to replicate.</li>
+          <li><b>AI/HBM-linked memory</b> — but only with explicit cyclicality caveats.</li>
+        </ul>
+      </div>
+      <div class="card" style="border-left:3px solid #ff9a9a;">
+        <h3>Relatively risky</h3>
+        <ul>
+          <li><b>Mature-node logic and standard memory</b> — commoditised, exposed to China self-sufficiency and subsidy-driven overcapacity.</li>
+          <li><b>Any single-name, single-geography exposure</b> — concentration risk is extreme (Taiwan).</li>
+          <li><b>Late-cycle momentum exposure</b> — buying after a strong up-cycle at peak expectations.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem;">
+      <h3>Cross-cutting implications</h3>
+      <p><span class="pill">Cyclicality</span> memory and equipment are the most cyclical; EDA/IP the least — position sizing should reflect this.</p>
+      <p><span class="pill">Valuation</span> after a strong 2026, valuations likely embed optimistic AI assumptions; margin of safety is thin.</p>
+      <p><span class="pill">Concentration</span> both within the sector (few winners) and geographically (Taiwan) — diversification is hard to achieve inside semis alone.</p>
+    </div>
+  </section>
+
+  <!-- 13. KEY RISKS -->
+  <section class="slide" aria-label="Key risks">
+    <div class="kicker">Section 9</div>
+    <h2>Key Risks</h2>
+    <p class="lead"><span class="tag forecast">FORECAST/ASSUMPTION / ANALYST FRAMING</span></p>
+    <div class="grid two">
+      <div class="card">
+        <ul>
+          <li><b>1 · Geopolitical / tail risk</b> — Taiwan concentration; escalation of US/China controls (now including remote access); retaliation. <i>Low probability, very high impact.</i></li>
+          <li><b>2 · Cyclical downturn</b> — semis are high-beta; a normal cycle turn could be severe, especially in memory.</li>
+          <li><b>3 · AI-capex disappointment</b> — the dominant risk. If hyperscaler/sovereign capex decelerates, AI-linked names (accelerators, HBM, advanced packaging, leading-edge foundry) de-rate sharply.</li>
+          <li><b>4 · Memory oversupply</b> — HBM/DRAM capacity additions could outrun demand, collapsing pricing.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <ul>
+          <li><b>5 · Policy risk</b> — subsidies can create overcapacity; controls can cut off revenue pools; rules can change abruptly.</li>
+          <li><b>6 · Technology-execution risk</b> — node transitions (sub-2nm, GAA, backside power) and new HBM/packaging generations can slip or under-yield.</li>
+          <li><b>7 · Valuation risk</b> — after a strong up-cycle, expectations are high; multiple compression can hurt even if fundamentals hold.</li>
+        </ul>
+        <p style="margin-top:.7rem;"><b>Monitoring dashboard:</b> capex guidance · HBM pricing · inventory · export-control headlines.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14. SOURCES / LIMITATIONS -->
+  <section class="slide" aria-label="Evidence limitations and disclaimer">
+    <div class="kicker">Section 10</div>
+    <h2>Evidence Limitations &amp; Disclaimer</h2>
+    <div class="grid two">
+      <div class="card">
+        <h3>Sources actually accessed (all retrieved 2026-11-21)</h3>
+        <table class="src">
+          <tr><th>Source</th><th>URL</th><th>Supports</th></tr>
+          <tr><td>WSTS</td><td>wsts.org</td><td>Forecast calendar; Q2-2026 "exceptional growth" headline</td></tr>
+          <tr><td>SIA</td><td>semiconductors.org</td><td>U.S. capacity/capex projections; 11/16/26 export-control statement</td></tr>
+          <tr><td>Micron</td><td>micron.com</td><td>HBM4 for Vera Rubin; PCIe Gen6 SSD; &gt;$250bn U.S. plan</td></tr>
+        </table>
+        <p style="margin-top:.6rem;"><b>Attempted but NOT accessed:</b> TSMC (tsmc.com) returned <b>HTTP 403</b> — any TSMC node/roadmap detail is analyst framing, not a cited fact. Web search returned only irrelevant results; the retrieval budget was exhausted after four fetches.</p>
+      </div>
+      <div class="card">
+        <h3>What this means</h3>
+        <ul>
+          <li>Only <b>3 sources</b> were actually accessed; all retrieved 2026-11-21.</li>
+          <li>All market-size, growth, capex, inventory, valuation and node-timing figures are <b>forecasts/assumptions or analyst framing</b> unless tagged <span class="tag fact">FACT-ACCESSED</span>.</li>
+          <li>SIA's capacity/capex projections are SIA's own forecasts, not observed outcomes.</li>
+          <li><b>No tickers, prices, or statistics were invented.</b> No code was run; no trades were placed.</li>
+          <li>This is internal analysis for the fund team — <b>not personalized or regulated investment advice.</b></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Prepared from the research base <i>research/task-2-s1-semiconductor-industry-research.md</i>. Forecast labels and evidence-limitation notes preserved from that source.</p>
+  </section>
+
+</div>
+
+<nav class="nav" aria-label="Slide navigation">
+  <div class="group">
+    <button id="prevBtn" type="button" aria-label="Previous slide">&#8592; Prev</button>
+    <button id="nextBtn" type="button" aria-label="Next slide">Next &#8594;</button>
+  </div>
+  <div class="counter" aria-live="polite"><b id="cur">1</b> / <span id="total">14</span></div>
+  <div class="group">
+    <button id="firstBtn" type="button" aria-label="First slide">&#8676; First</button>
+    <button id="lastBtn" type="button" aria-label="Last slide">Last &#8677;</button>
+  </div>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var total = slides.length;
+  var idx = 0;
+  var curEl = document.getElementById("cur");
+  var totalEl = document.getElementById("total");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var firstBtn = document.getElementById("firstBtn");
+  var lastBtn = document.getElementById("lastBtn");
+  var progress = document.getElementById("progress");
+
+  totalEl.textContent = String(total);
+
+  function render(){
+    for (var i = 0; i < slides.length; i++){
+      if (i === idx){ slides[i].classList.add("active"); }
+      else { slides[i].classList.remove("active"); }
+    }
+    curEl.textContent = String(idx + 1);
+    prevBtn.disabled = (idx === 0);
+    nextBtn.disabled = (idx === total - 1);
+    firstBtn.disabled = (idx === 0);
+    lastBtn.disabled = (idx === total - 1);
+    progress.style.width = ((idx) / (total - 1) * 100) + "%";
+    slides[idx].scrollTop = 0;
+  }
+
+  function go(n){
+    if (n < 0) { n = 0; }
+    if (n > total - 1) { n = total - 1; }
+    if (n === idx) { return; }
+    idx = n;
+    render();
+  }
+  function next(){ go(idx + 1); }
+  function prev(){ go(idx - 1); }
+
+  nextBtn.addEventListener("click", next);
+  prevBtn.addEventListener("click", prev);
+  firstBtn.addEventListener("click", function(){ go(0); });
+  lastBtn.addEventListener("click", function(){ go(total - 1); });
+
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === " " || k === "Enter"){
+      e.preventDefault(); next();
+    } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp"){
+      e.preventDefault(); prev();
+    } else if (k === "Home"){ e.preventDefault(); go(0); }
+    else if (k === "End"){ e.preventDefault(); go(total - 1); }
+  });
+
+  // Touch swipe support (optional, no external deps)
+  var startX = null;
+  document.addEventListener("touchstart", function(e){
+    if (e.touches && e.touches.length === 1){ startX = e.touches[0].clientX; }
+  }, {passive:true});
+  document.addEventListener("touchend", function(e){
+    if (startX === null || !e.changedTouches || e.changedTouches.length !== 1){ return; }
+    var dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 50){ if (dx < 0){ next(); } else { prev(); } }
+    startX = null;
+  }, {passive:true});
+
+  render();
+})();
+</script>
+</body>
+</html>

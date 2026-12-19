@@ -7,6 +7,7 @@ export * from './extensions/contracts.js';
 export * from './config.js';
 export * from './trace.js';
 export * from './collaboration/engine.js';
+export * from './collaboration/config.js';
 export * from './collaboration/memory.js';
 export * from './scenarios/contracts.js';
 export * from './scenarios/pack.js';

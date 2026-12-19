@@ -1,0 +1,7 @@
+﻿scenario,task,title,runtime_status,root_completion,elapsed_ms,elapsed_seconds,model_calls,tool_calls,plan_rejections,tool_plan_completions,workers_started,files,error,native_report
+1,1,会议室预约系统,success,,297115.78925000003,297.116,35,70,0,1,4,4,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-d7826a44-cf3d0be6/report.json
+1,2,会议室使用仪表盘,success,,263734.33141700004,263.734,41,73,1,1,4,4,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-77f4d1fd-65f140f2/report.json
+2,1,校园 AI 新闻报道,success,,346908.84520800004,346.909,55,102,0,1,5,5,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-c381ff69-98339070/report.json
+2,2,AI 写作检测器事实核查,success,,427172.81149999995,427.173,51,119,0,1,5,10,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-67884366-ed4aabcd/report.json
+3,1,模拟投资方案,success,,306400.612834,306.401,48,91,1,1,5,4,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-01c4727c-99fb20eb/report.json
+3,2,半导体行业 HTML 幻灯片,success,,330049.3726659999,330.049,49,104,1,1,5,8,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-69da9e40-0e1e6bb8/report.json

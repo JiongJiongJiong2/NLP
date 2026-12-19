@@ -1,0 +1,7 @@
+﻿scenario,task,title,runtime_status,elapsed_ms,elapsed_seconds,model_calls,tool_calls,idle_retries,plan_rejections,plan_published,workers_started,error,native_report
+1,1,Meeting-room booking system,failed,41890.030457999994,41.89,6,8,0,3,False,0,Model call limit reached (6),/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-fd9c5913-58228fbc/report.json
+1,2,Room-usage dashboard,failed,25653.72320899999,25.654,6,11,0,2,False,0,Model call limit reached (6),/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-56bda838-2077830f/report.json
+2,1,Campus AI news report,failed,35548.14374999999,35.548,6,9,0,3,False,0,Model call limit reached (6),/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-66c9e45f-2ac929fe/report.json
+2,2,AI-writing detector fact-check,success,179069.308333,179.069,39,84,0,1,True,4,,/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-8dee9b6f-4b947429/report.json
+3,1,Simulated investment proposal,failed,152972.207542,152.972,6,8,1,1,True,0,Model call limit reached (6),/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-c49f725e-d5d22924/report.json
+3,2,Semiconductor HTML presentation,failed,43008.35616700002,43.008,6,11,0,2,True,0,Model call limit reached (6),/Users/soleil/.codex/worktrees/soleil-platform-test/NLP/runs/workspace-task-054cc214-76e6e3e0/report.json

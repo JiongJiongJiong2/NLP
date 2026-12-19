@@ -13,11 +13,18 @@ const intent = { objective: 'Save the requested file.', constraints: [], goals: 
 const plan = { intent, steps: [{ id: 'write', agentId: 'worker-a', prompt: 'Save the requested file.', reason: 'Owns the file.', dependsOn: [], goalIds: ['file'] }], finalAgentId: 'worker-c', reason: 'Deliver the saved file.' };
 type Event = { type: string; taskId?: string; data: Record<string, unknown> };
 
+function fixtureConfig() {
+  const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+  // Preserve the explicit old limits so completion/regression boundaries stay covered.
+  config.maxModelCalls = 60; config.runtime.maxTurns = 24; config.runtime.timeoutMs = 180000;
+  return config;
+}
+
 for (const publicationCall of [1, 6]) {
   test(`a valid plan published on call ${publicationCall} starts workers without another planning response`, async () => {
     const directory = mkdtempSync(join(tmpdir(), 'plan-completion-'));
     try {
-      const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+      const config = fixtureConfig();
       config.agents.push(structuredClone(dispatcherAgent));
       const events: Event[] = [];
       const emit: EmitEvent = (type, data, scope) => events.push({ type, data, taskId: scope?.taskId });
@@ -54,7 +61,7 @@ for (const publicationCall of [1, 6]) {
 test('a truncated plan never commits; a complete retry ends planning without another response', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'truncated-plan-completion-'));
   try {
-    const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+    const config = fixtureConfig();
     config.agents.push(structuredClone(dispatcherAgent));
     const events: Event[] = [];
     const result = await runCollaboration(config, [{ id: 'request', prompt: 'Offline truncated-plan fixture.' }], {
@@ -84,10 +91,46 @@ test('a truncated plan never commits; a complete retry ends planning without ano
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
+test('an oversized unpublished planning draft is recovered before workers execute the original requirements', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'long-plan-context-'));
+  try {
+    const config = fixtureConfig();
+    config.agents.push(structuredClone(dispatcherAgent));
+    const events: Event[] = [];
+    const result = await runCollaboration(config, [{ id: 'request', prompt: 'Offline context fixture: save result.md containing the required text.' }], {
+      dispatcher: dispatcherAgent, workspaceRoot: join(directory, 'files'), runDirectory: join(directory, 'run'), runId: 'offline-long-plan-context',
+      emit: (type, data, scope) => events.push({ type, data, taskId: scope?.taskId }),
+      mockStream: (agent, task) => {
+        if (agent.id !== dispatcherAgent.id) return task.id === 'request-write'
+          ? script([claim, [call('workspace_write', { path: 'result.md', content: 'Required text preserved.' })], 'MOCK saved.'])
+          : script([claim, [call('workspace_read', { path: 'result.md' })], 'MOCK delivered.']);
+        const base = script(['Unpublished draft. '.repeat(4000), [call('board_plan', plan)]]);
+        let turn = 0;
+        return async (...args) => {
+          const response = await (await base(...args)).result();
+          const first = turn++ === 0;
+          const message = { ...response, ...(first ? { stopReason: 'length' as const } : {}),
+            usage: { ...response.usage, input: 4000, output: first ? 32000 : 30, totalTokens: first ? 36000 : 4030 } };
+          const stream = createAssistantMessageEventStream();
+          stream.push({ type: 'start', partial: message }); stream.push({ type: 'done', reason: first ? 'length' : 'toolUse', message }); stream.end(); return stream;
+        };
+      },
+    });
+    assert.equal(result.report.status, 'success', result.report.results[0]?.error);
+    assert.equal(readFileSync(join(directory, 'files/result.md'), 'utf8'), 'Required text preserved.');
+    assert.equal(events.filter(event => event.type === 'runtime.context_recovered').length, 1);
+    assert.equal(events.filter(event => event.type === 'runtime.model_call_started' && event.taskId === 'request-plan').length, 2);
+    assert.equal(events.filter(event => event.type.endsWith('.plan_published')).length, 1);
+    assert.equal(result.report.usage.modelCalls, 8);
+    assert.equal(result.report.usage.outputTokens, 32030);
+    assert.equal(config.maxModelCalls, 60); assert.equal(config.runtime.maxTurns, 24); assert.equal(config.runtime.timeoutMs, 180000);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 test('successful terminal publication closes the grant before later tools in the same response can run', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'closed-plan-grant-'));
   try {
-    const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+    const config = fixtureConfig();
     config.agents.push(structuredClone(dispatcherAgent));
     let laterSideEffects = 0;
     const result = await runCollaboration(config, [{ id: 'request', prompt: 'Offline terminal-grant fixture.' }], {
@@ -104,7 +147,7 @@ test('successful terminal publication closes the grant before later tools in the
 test('a repair plan published on its sixth call resumes actual saved work without an acknowledgment', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'repair-completion-'));
   try {
-    const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+    const config = fixtureConfig();
     config.agents.push(structuredClone(dispatcherAgent));
     const events: Event[] = [];
     const result = await runCollaboration(config, [{ id: 'request', prompt: 'Offline recovery fixture: complete the file.' }], {
@@ -139,7 +182,7 @@ test('a repair plan published on its sixth call resumes actual saved work withou
 test('rejected plans at the sixth call do not complete planning or start workers', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'rejected-completion-'));
   try {
-    const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+    const config = fixtureConfig();
     config.agents.push(structuredClone(dispatcherAgent));
     const events: Event[] = [];
     const result = await runCollaboration(config, [{ id: 'request', prompt: 'Offline invalid-plan fixture.' }], {
@@ -163,7 +206,7 @@ test('rejected plans at the sixth call do not complete planning or start workers
 test('cancellation during plan publication wins over tool completion and does not start workers', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'cancelled-completion-'));
   try {
-    const config = parseConfig(readJson('configs/collaboration.mock.json'), {});
+    const config = fixtureConfig();
     config.agents.push(structuredClone(dispatcherAgent));
     const controller = new AbortController(), started: string[] = [];
     const result = await runCollaboration(config, [{ id: 'request', prompt: 'Offline cancellation fixture.' }], {
