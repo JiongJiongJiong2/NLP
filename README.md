@@ -2,7 +2,7 @@
 
 [FinalExam 2 汇总与交付文件](reports/final-exam-20261219/README.md) · [100 项复核明细](reports/final-exam-20261219/checks.md) · [运行方法](evaluation/final/README.md)
 
-[系统架构文档](docs/final-report/system-architecture.md) · [最终报告 PDF](output/pdf/course-final-report.pdf) · [报告源稿](docs/final-report/course-final-report.md) · [四位成员的 Git 记录](docs/final-report/figures/git-history/) · [第 13 周演示 PPT](output/final-report-sources/projectPPT.pptx) · [提交包与运行证据](output/course-final-report-and-evidence.zip)
+[系统架构文档](docs/final-report/system-architecture.md) · [最终报告 PDF](output/pdf/course-final-report.pdf) · [报告源稿](docs/final-report/course-final-report.md) · [四位成员的 Git 记录](docs/final-report/figures/git-history/full/) · [第 13 周演示 PPT](output/final-report-sources/projectPPT.pptx) · [最终提交包（含指定题结果）](output/DaLuRens-NLP-Final-Submission.zip)
 
 ## 复核期中和课堂 Final
 
@@ -12,7 +12,7 @@
 python docs/final-report/reproduce.py
 ```
 
-脚本核对提交包的 SHA-256 清单，从事件和交付回执重算结果，并核对期中冻结候选的 116 个源码文件。期中原轮应得到 **6/6**、场景累计 **2,695.522 秒**，同版本复跑应得到 **4/6**、累计 **2,609.222 秒**。课堂 Final 应得到 **1/1**、指定文件 **3/3**、规划到交付 **262.326 秒**。脚本还会复核 Final 的题包、记忆调用与检查登记。完整明细及原始文件在 `.cache/course-review/evidence/`。这些数字对应归档的交付记录，质量检查和失败案例详见报告第 4–6 节。
+脚本使用[历史复核归档](output/course-final-report-and-evidence.zip)核对 SHA-256 清单，从事件和交付回执重算结果，并核对期中冻结候选的 116 个源码文件。期中原轮应得到 **6/6**、场景累计 **2,695.522 秒**，同版本复跑应得到 **4/6**、累计 **2,609.222 秒**。课堂 Final 应得到 **1/1**、指定文件 **3/3**、规划到交付 **262.326 秒**。脚本还会复核 Final 的题包、记忆调用与检查登记。完整明细及原始文件在 `.cache/course-review/evidence/`。这些数字对应归档的交付记录，质量检查和失败案例详见报告第 4–6 节。
 
 ## 回放课堂 Final
 

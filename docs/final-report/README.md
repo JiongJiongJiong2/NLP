@@ -1,10 +1,18 @@
 # 课程项目结项材料总览
 
-本页的单个文件名从当前目录查找，跨目录路径从提交包根目录查找。 标记为“私有仓库提交”“团队工作树运行”或“团队留存”的条目仅注明历史来源。
+## 12 月 20 日提交说明
+
+本组指定题为第 10 题 Campus Clinic Cost Briefing。课堂运行用时 262.326 秒，交付三项指定成果和一份事实表。题目正文与 12 月题库第 10 题的 SHA-256 相同。其余九题为选做。融合版在这九题首轮交付 5 题，提高调用上限后补跑其余 4 题，原始交付通过 84/90 项组内检查。
+
+十题合计首轮交付 6/10，补跑 4/4，原始交付通过 93/100 项。黄同学人工修订 9 份文件后，组内复验记录为 100/100。两次检查均无教师评分。CXQ 原生黑板作为迭代对照。报告第 4.3、4.4 节和附录 C 对应最新归档。原始回执和修订清单位于提交包 `evidence/reports/final-exam-20261219/`。最终源码基于 `main` 的 `9431990`，完整 Git 截图见 [附录 C 材料](figures/git-history/full/)。
+
+## 历史材料与运行说明
+
+本页的单个文件名从当前目录查找，跨目录路径从提交包的 `evidence/` 目录查找。 标记为“私有仓库提交”“团队工作树运行”或“团队留存”的条目仅注明历史来源。
 
 团队以多 Agent 融合框架完成课程项目的期中实测和现场 Final 演示。组长 He Jiongle 发起项目，主导整体协作机制、系统架构与框架创建，和 Chen Xiangqi、Huang Zirui、Li Yuanjian 共同完成系统。英文报告先介绍融合架构、成员分工和运行结果，另收录框架间路由的扩展实验。英文课程最终报告（`course-final-report.md`） · 现场题包与交付（`docs/final-report/experiments/final-package/README.md`） · 期中运行审计（`docs/final-report/experiments/run-audit/README.md`） · 路由实验（`docs/final-report/experiments/routing/README.md`）
 
-盘点日期为 2026 年 12 月 7 日。核对范围包括共享仓库、四位成员的 GitHub 分支、关联工作树中的实验、课程项目目录的演示与课堂记录。可定位的实跑与展示集中在 11 月。交付回执、Agent 自验、独立复核和教师评分在下文各按其来源记录。
+以下历史盘点截至 2026 年 12 月 7 日。核对范围包括共享仓库、四位成员的 GitHub 分支、关联工作树中的实验、课程项目目录的演示与课堂记录。可定位的实跑与展示集中在 11 月。交付回执、Agent 自验、独立复核和教师评分在下文各按其来源记录。
 
 11 月 24 日，融合框架的冻结候选在学校 HKGAI 期中轮的三个场景中提交六题，累计 44 分 56 秒。11 月 25 日，团队现场演示的最终系统用 4 分 22 秒完成校医院收费简报的澄清、写作、核查和交付。两轮均预先指定融合框架。另行开发的路由原型研究如何为新场景选择负责人，以及如何委派一项工作并核验回执。期中六题归档（`output/cxq-test-artifacts/runs/cxq-claim-first-acceptance-20261124/report.md`） · 现场 Final 运行（`output/final-report-sources/campus-clinic/report.json`） · 框架路由专题（`framework-routing.md`） · PPT 与证据索引（`evidence.md`）
 
@@ -12,7 +20,7 @@
 
 ## 系统怎样完成一项工作
 
-共同底座固定 Pi Agent 和 Pi AI 两个包为 `0.57.1`，统一模型调用、预算、耗时、任务结果和 v1 事件日志。稳定分支和集成分支同在 `6f5b948`，提供单 Agent、固定轮流分配两个顺序基线。另行开发的场景平台能按原题给四个角色分两次发布任务，保留对话和阶段文件，记录真人答复及人工评审。一、二阶段属于同一场景，软件第二题还需要第一题的应用与预约记录。公共架构（`docs/architecture.md`） · 场景运行协议（`docs/scenario-platform.md`） · 原始题包（`benchmarks/mid-test/README.md`）
+共同底座固定 Pi Agent 和 Pi AI 两个包为 `0.57.1`，统一模型调用、预算、耗时、任务结果和 v1 事件日志。早期稳定分支和集成分支同在 `6f5b948`，提供单 Agent、固定轮流分配两个顺序基线。另行开发的场景平台能按原题给四个角色分两次发布任务，保留对话和阶段文件，记录真人答复及人工评审。一、二阶段属于同一场景，软件第二题还需要第一题的应用与预约记录。公共架构（`docs/architecture.md`） · 场景运行协议（`docs/scenario-platform.md`） · 原始题包（`benchmarks/mid-test/README.md`）
 
 PPT 展示的是现场融合系统的执行流程。He Jiongle 主导系统架构，将 Chen Xiangqi 实现的调度员和共享黑板用于工作分配。调度员发布分工与依赖，执行者认领任务、保存文件并交接。其他角色通过黑板、文件和可选上下文池取用前序证据。复核人可以打开页面、对照来源或用具名输入复算数值。登记缺陷后，原作者修改文件，原复核人对新版本再测，交付角色保留文件哈希和未解决事项。可运行的融合分支为 `369fbe8`。六题全部交付的候选另有冻结清单，含 116 个源码文件，清单摘要以 `1e605707` 开头。复现该轮应依清单选版。融合设计与组件出处（私有仓库提交 `369fbe8`） · 冻结源码清单（`output/cxq-test-artifacts/runs/cxq-claim-first-acceptance-20261124/source-manifest.json`） · 启动参数（`output/cxq-test-artifacts/runs/cxq-claim-first-acceptance-20261124/experiment.json`）
 
